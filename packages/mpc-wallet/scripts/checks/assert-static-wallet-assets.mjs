@@ -308,6 +308,11 @@ function assertWorkerWasmCompressionEligibility(assets) {
   }
 }
 
+const VOICEID_OPERATOR_ROUTES = new Set([
+  '/sdk/voiceid/host.js',
+  '/sdk/voiceid/ort.wasm.bundle.min.js',
+]);
+
 async function assertAssetReferencesResolve(assets, routes) {
   for (const asset of assets.filter(isReferencedRouteAsset)) {
     const content = await fs.readFile(sourceFileToFilePath(asset.sourceFile), 'utf-8');
@@ -315,8 +320,9 @@ async function assertAssetReferencesResolve(assets, routes) {
     for (const reference of references) {
       const referencedRoute = referencedRouteForSpecifier(asset.route, reference);
       if (!referencedRoute) continue;
-      // This optional package is installed separately by the Wallet host operator.
-      if (referencedRoute === '/sdk/voiceid/host.js') continue;
+      // The VoiceID package (its host plugin and its model engine) is installed separately by
+      // the Wallet host operator. The phrase card of Wallet core loads the engine from there.
+      if (VOICEID_OPERATOR_ROUTES.has(referencedRoute)) continue;
       assert(
         routes.has(referencedRoute),
         `${asset.route} references missing static asset ${referencedRoute}`,
