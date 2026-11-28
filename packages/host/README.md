@@ -26,3 +26,25 @@ Rules:
 - This folder imports no module code. It imports from `packages/shared-ts` only. Two contracts
   there (the external auth configuration and the Wallet Session limits) move to their owners in
   Slice 8.
+
+## The checkout service
+
+`src/checkoutService.ts` builds the checkout Worker of
+[Refactor 250](../../docs/refactor-250-seams-checkout.md) from `packages/checkout`, as the Auth
+Worker is built from `packages/auth`. `src/checkout-worker.ts` is its entry, and
+`wrangler.local-checkout-worker.toml` is the configuration of a local run.
+
+| Part | What it is |
+| --- | --- |
+| Routes | Each path under `/checkout/` is a route of the checkout Worker. Each other path is the frame document, with its Content-Security-Policy |
+| Frame script | `pnpm -C packages/host build:checkout-origin` builds `dist/checkout-origin/checkout-frame.js`. The Worker serves it as a static asset |
+| Database | `CHECKOUT_DB`, with the migrations of `packages/checkout/migrations` |
+| Schedule | A cron trigger each minute ends what is past its time and sends the due order events |
+| Project | The checkout project of a request is the Seams project environment of its key |
+| Keys | The Wallet Console binding, or `WALLET_LOCAL_DEPLOYMENT_JSON`: a secret key for the merchant's server, a publishable key with its origin and environment for the frame |
+| Operator | `CHECKOUT_OPERATOR_TOKEN`: the Console's credential for `/checkout/projects/...` |
+| One tap | `checkoutProofCheck` checks a Seams Auth statement for the audience `checkout`. The Auth Worker issues one when `AUTH_AUDIENCES_JSON` names `checkout` |
+
+Secrets: `CHECKOUT_CLIENT_TOKEN_KEY`, `CHECKOUT_EVENTS_KEY`, `CHECKOUT_RAIL_KEYS_JSON` (one
+encryption key for each rail that the deployment loads) and `CHECKOUT_OPERATOR_TOKEN`.
+`tests/checkout/host-service.unit.test.ts` tests the service with the static key store.

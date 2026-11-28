@@ -1,14 +1,13 @@
 # Refactor 250: Seams Checkout, with stablecoin payments as a plugin
 
-Status: 2026-11-29. Slices 2 to 4 and 7 to 9, and the Worker part of Slice 10, are built on
-`dev`: the checkout Worker, the Stripe and
-KOMOJU rails (cards, konbini, bank transfer, PayPay and KOMOJU's other Japanese methods), the
-merchant's server client, the page
-SDK, the checkout frame and an example shop. Section 8 has the result of each slice and what each open slice waits
-for. The plan was revised on 2026-11-18 after a review of the architecture. The Slice 0
-unknowns have answers from public documentation (2026-11-18). With
-them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T19 finish
-Slice 0. This plan builds on
+Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens and the
+deploy, are built on `dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini,
+bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's server client, the
+page SDK, the checkout frame and an example shop. Section 8 has the result of each slice and
+what each open slice waits for. The plan was revised on 2026-11-18 after a review of the
+architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18). With
+them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T19 finish Slice
+0. This plan builds on
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), which separates auth, the
 MPC wallet, the wallet connectors and the checkout, and renames `@seams/wallet` to
 `@seams/mpc-wallet`. The Seams names in this plan are final: the wallet keeps the Seams brand
@@ -1235,7 +1234,7 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **Waits for the owner (T1):** the sandbox test with one real test payment at each
     provider. It checks the Stripe parameter above, KOMOJU's `total` against the order amount
     (the default tax differs between KOMOJU API versions) and the KOMOJU 3-D Secure dialog.
-  - **Waits for Refactor 251 (`packages/host`):** a service entry that builds the Worker and
+  - **Built on 2026-11-29 (Slice 10):** a service entry that builds the Worker and
     its schedule, checkout scopes in the project credentials (the `credentials` port of the
     Worker is the adapter), and the operator's credential for the project routes.
 - **Slice 3: the checkout frame with cards, for guests.** `checkoutOrigin`, the frame document,
@@ -1288,7 +1287,7 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **Not checked (waits for T1):** the real Stripe.js and the real KOMOJU Fields in the frame,
     under the policy. KOMOJU's 3-D Secure dialog host is not documented, so `frame-src` can
     need one more host.
-  - **Waits for Refactor 251 (`packages/host`):** the build of `checkout-service/index.html`
+  - **Built on 2026-11-29 (Slice 10):** the build of `checkout-service/index.html`
     with the frame script, and the response header with the policy for the project's origins.
 - **Slice 4: konbini, bank transfer and PayPay.** The voucher and bank screens, the
   `pending_offline` state, deadlines, expiry and stock release, the cancel on a change of
@@ -1480,6 +1479,26 @@ Each slice ships alone and keeps the invariants of Section 9.
     | `POST /checkout/projects/{project}/orders/{order}/refunds` | A refund through the rail |
     | `POST /checkout/projects/{project}/orders/{order}/review` | Ends the review of the unexpected payments. The records stay |
 
+  - **Built on 2026-11-29: the service in `packages/host`.** `src/checkoutService.ts` builds
+    the checkout Worker and the checkout origin from `packages/checkout`, beside the Auth
+    Worker. The entry is `src/checkout-worker.ts`, with a D1 binding, a cron trigger each
+    minute and the frame script as a static asset (`pnpm -C packages/host build:checkout-origin`).
+    A wrangler dry run bundles it (151 KiB with the frame script).
+    - **The project is the Seams environment of the key.** The key store checks a publishable
+      key only with its environment, so the page SDK has `environmentId`, as `createSeamsAuth`
+      has, and the frame sends it.
+    - **The key checks** are those of `packages/host/src/credentials`: the Wallet Console
+      binding, or the static configuration of one environment. A secret key needs no scope
+      yet, because the key store has no checkout scope.
+    - **The operator** calls the project routes with `CHECKOUT_OPERATOR_TOKEN`.
+    - **One tap** uses `checkoutProofCheck`, which wraps auth's `verifyProofStatement` for the
+      audience `checkout`. So there is one copy of that check.
+    - **`frame-ancestors`** comes from `CHECKOUT_FRAME_ANCESTORS`. The key store has no call
+      that lists a key's allowed origins, so the policy cannot name each project's origins.
+      Each request still checks the embedding page against its project.
+    - **The example shop** runs this service with a static key store.
+    - **Tests:** `tests/checkout/host-service.unit.test.ts`, with the real key checks, a D1
+      database and a real Seams Auth statement.
   - **Not built: the Console screens in `seams-console`.** That repository installs the
     published `@seams/host` 0.77.0, which has no checkout service. Code there that calls the
     checkout cannot be built or run until a release has it. No commit was made in
@@ -1487,17 +1506,16 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **Not built: the receiving addresses** (Slice 6), **the theme editor** (the page gives the
     theme in `checkout.open` today; a project default needs one more configuration field),
     **the rotation of the event secret**, and **domain registration for Apple Pay** (Slice 8).
-  - **Waits for Refactor 251:** `packages/host` builds and publishes the checkout Worker, its
-    D1 migrations, its schedule and the checkout origin, and gives the Console a credential for
-    the operator routes.
+  - **Waits for Refactor 251:** the publish of `@seams/host` with the checkout service
+    (Release B), and a checkout scope in the key store.
   - **Waits for the owner:** the decision D1, the review T4 before a live merchant, a release
     that has the checkout, and the deploy. Nothing was deployed.
 
 ### What the open work waits for (2026-11-29)
 
-Built and committed on `dev`: Slices 2, 3, 4, 7, 8 and 9, and the Worker part of Slice 10. Tests:
-`pnpm -C tests test:checkout`, 175 cases, green in Chromium and WebKit on 2026-11-29. CI runs
-them in the browsers job of Validate Wallet, where Firefox runs too.
+Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens
+and the deploy. Tests: `pnpm -C tests test:checkout`, 195 cases, green in Chromium and WebKit on
+2026-11-29. CI runs them in the browsers job of Validate Wallet, where Firefox runs too.
 
 | Open item | Waits for |
 | --- | --- |
@@ -1505,16 +1523,14 @@ them in the browsers job of Validate Wallet, where Firefox runs too.
 | T2 | The owner: D1, D2, D3, D5, D8, D9, D13 and D14. The code follows each recommendation |
 | T3 | The owner: who funds the gas relayer, and the gas cap (D14). Blocks Slice 6 |
 | T4, T5 | The owner: the review by a lawyer and a PCI QSA, and the PCI texts. Block each live merchant |
-| T6 to T10 | T1. Then the provider calls of Slices 2 to 4, 7 and 8 run once in each test account |
+| T6 to T10 | T1. Then the provider calls of Slices 2 to 5, 7 and 8 run once in each test account |
 | T14 to T19 | The owner sends the questions of [refactor-250-provider-questions.md](handoffs/refactor-250-provider-questions.md) |
-| Slice 5 | Refactor 251: the login token and its JWKS (Slice 5) and `auth.prove` with the audience `checkout` (Slice 6). Then the identity interface (D4), `signIn: 'offer'`, the JWKS check, order history, saved methods and one-tap payment. The type test that `createSeamsAuth` satisfies `CheckoutIdentity` needs the same |
+| Slice 5, KOMOJU saved methods | T1: KOMOJU's customer mode, checked in a test account |
 | Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), T3, and a paid NEAR indexer plan or another source (T13, T19) |
-| Slice 10, the service | Refactor 251: `packages/host` builds the checkout Worker, its migrations, its schedule and the checkout origin, and gives the operator's credential |
+| Slice 10, the publish | Refactor 251 Release B: `@seams/host` is published from `packages/host` with the checkout service |
+| Slice 10, a checkout scope | The Console: a scope for the checkout routes in the key store, and a call that lists a key's allowed origins for `frame-ancestors` |
 | Slice 10, the Console | A release of `@seams/host` with the checkout service, because `seams-console` installs the published package. Then the screens call the operator routes. The deploy is the owner's |
-| Section 10, intended behaviours | The journeys run here against fakes. A journey file in [Intended Behaviours](intended-behaviours.md) needs the checkout service in the local Wallet system, so it waits for the service of Slice 10 |
-
-Slices 2 to 4 wait only for the stage dialog, because a guest checkout needs no account. Slice
-5 waits for the login token of Refactor 251. Slice 6 waits for Release B of Refactor 251.
+| Section 10, intended behaviours | The journeys run here against fakes. A journey file in [Intended Behaviours](intended-behaviours.md) needs the checkout service in the local Wallet system. The services of the intended tests (`tests/scripts/start-wallet-intended-services.mjs`) do not run the Auth Worker or the checkout service yet |
 
 ## 9. Invariants
 

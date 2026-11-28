@@ -21,6 +21,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     publishableKey: open.publishableKey,
     parentOrigin,
     loginToken: open.loginToken,
+    environmentId: open.environmentId,
   });
   const send = (message: FrameMessage): void => port.postMessage(message);
   const report = (status: CheckoutStatus): void => send({ type: 'status', status });

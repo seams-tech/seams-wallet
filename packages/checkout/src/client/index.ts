@@ -35,6 +35,8 @@ export type CheckoutConfig = {
   /** The origin that serves the checkout frame, for example `https://checkout.example.com`. */
   readonly checkoutOrigin: string;
   readonly publishableKey: string;
+  /** The project environment of the publishable key. A Seams host needs it. */
+  readonly environmentId?: string;
   /**
    * The dialog of the page, when another Seams package on the page already has one. Without it
    * the checkout makes its own dialog.
@@ -216,6 +218,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
     const base: Omit<OpenMessage, 'loginToken'> = {
       type: 'open',
       publishableKey: config.publishableKey,
+      environmentId: config.environmentId ?? null,
       clientToken: options.clientToken,
       stage: session.stage,
       presentation: session.presentation,

@@ -40,6 +40,8 @@ export type CheckoutStatus = 'open' | 'confirming' | 'pending' | 'paid' | 'faile
 export type OpenMessage = {
   readonly type: 'open';
   readonly publishableKey: string;
+  /** The project environment of the publishable key, when the operator's key store needs it. */
+  readonly environmentId: string | null;
   readonly clientToken: string;
   /** The stage that shows the frame. The frame's size messages carry it back. */
   readonly stage: string;
@@ -118,6 +120,7 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
   const keys = [
     'type',
     'publishableKey',
+    'environmentId',
     'clientToken',
     'stage',
     'presentation',
@@ -135,9 +138,11 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
   if (!isString(layout) || !LAYOUTS.includes(layout)) return null;
   if (locale !== 'en' && locale !== 'ja') return null;
   if (methods !== null && !(isArray(methods) && methods.every(isCheckoutMethod))) return null;
-  const { loginToken, signIn } = value;
+  const { loginToken, signIn, environmentId } = value;
   if (!isJwtOrNull(loginToken) || typeof signIn !== 'boolean') return null;
+  if (environmentId !== null && !isToken(environmentId)) return null;
   return {
+    environmentId,
     loginToken,
     signIn,
     type: 'open',

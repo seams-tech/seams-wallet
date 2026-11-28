@@ -23,11 +23,12 @@ const CHECKOUT_PORT = Number(process.env.CHECKOUT_PORT ?? 4410);
 const SHOP_PORT = Number(process.env.SHOP_PORT ?? 4411);
 const CHECKOUT_ORIGIN = `http://localhost:${CHECKOUT_PORT}`;
 const SHOP_ORIGIN = `http://localhost:${SHOP_PORT}`;
-const PROJECT = 'baumkuchen-shop';
+// The checkout project is the Seams environment of the shop's keys.
+const PROJECT = 'env-baumkuchen';
 // Local credentials of the example. A real deployment gets them from the host's key store.
 const SECRET_KEY = `sk_local_${randomBytes(12).toString('hex')}`;
 const PUBLISHABLE_KEY = 'pk_local_baumkuchen';
-const OPERATOR_KEY = randomBytes(16).toString('hex');
+const OPERATOR_KEY = randomBytes(24).toString('hex');
 const key = () => randomBytes(32).toString('base64url');
 
 const outdir = await mkdtemp(path.join(tmpdir(), 'checkout-shop-'));
@@ -48,11 +49,12 @@ async function bundle(entry, platform) {
 const load = async (entry) => import(pathToFileURL(await bundle(path.join(checkoutPackage, entry), 'node')).href);
 const text = async (entry) => readFile(await bundle(entry, 'browser'), 'utf8');
 
-const { createCheckoutWorker } = await load('src/worker/index.ts');
-const { stripeRail } = await load('src/worker/rails/stripe.ts');
-const { komojuRail } = await load('src/worker/rails/komoju.ts');
+// The same service that the host deploys, with a key store of one environment.
+const { createCheckoutService } = await import(
+  pathToFileURL(await bundle(path.join(repo, 'packages/host/src/checkoutService.ts'), 'node')).href
+);
 const { createCheckoutServer, verifyOrderEvent, SIGNATURE_HEADER } = await load('src/server/index.ts');
-const { CHECKOUT_FRAME_HTML, CHECKOUT_FRAME_SCRIPT, checkoutFrameCsp } = await load('src/frame/document.ts');
+const { CHECKOUT_FRAME_SCRIPT } = await load('src/frame/document.ts');
 const frameScript = await text(path.join(checkoutPackage, 'src/frame/main.ts'));
 const shopScript = await text(path.join(example, 'src/shop.ts'));
 
@@ -65,17 +67,32 @@ for (const name of (await readdir(migrations)).sort()) {
   await db.batch(statements.map((statement) => db.prepare(statement)));
 }
 
-const worker = createCheckoutWorker({
-  db,
-  rails: [stripeRail, komojuRail],
-  keys: { clientToken: key(), events: key(), rails: { stripe: key(), komoju: key() } },
-  credentials: {
-    secretKey: async (value) => (value === SECRET_KEY ? { projectId: PROJECT } : null),
-    publishableKey: async (value, origin) =>
-      value === PUBLISHABLE_KEY && origin === SHOP_ORIGIN ? { projectId: PROJECT } : null,
-    operator: async (request) => request.headers.get('authorization') === `Bearer ${OPERATOR_KEY}`,
-  },
-  checkoutOrigin: CHECKOUT_ORIGIN,
+const worker = createCheckoutService({
+  CHECKOUT_DB: db,
+  WALLET_LOCAL_DEPLOYMENT_JSON: JSON.stringify({
+    credential: {
+      apiKeyId: 'key-local',
+      publishableKey: PUBLISHABLE_KEY,
+      secretKey: SECRET_KEY,
+      allowedOrigins: [SHOP_ORIGIN],
+      scopes: ['wallets.read'],
+    },
+    deployment: {
+      orgId: 'org-local',
+      projectId: 'project-local',
+      environmentId: PROJECT,
+      environmentKey: 'test',
+      signingRootVersion: 'v1',
+    },
+    // The key store of the Wallet needs these fields. The checkout reads none of them.
+    tenantRoot: { identityDigestB64u: key(), custodyLineageB64u: key(), signingRootId: 'root-local' },
+  }),
+  CHECKOUT_ORIGIN,
+  CHECKOUT_CLIENT_TOKEN_KEY: key(),
+  CHECKOUT_EVENTS_KEY: key(),
+  CHECKOUT_RAIL_KEYS_JSON: JSON.stringify({ stripe: key(), komoju: key() }),
+  CHECKOUT_OPERATOR_TOKEN: OPERATOR_KEY,
+  CHECKOUT_FRAME_ANCESTORS: SHOP_ORIGIN,
 });
 
 async function readBody(request) {
@@ -92,18 +109,20 @@ function send(response, status, type, body, headers = {}) {
 // The checkout origin: the Worker under /checkout/, and the frame document for the other paths.
 createServer(async (request, response) => {
   const url = new URL(request.url, CHECKOUT_ORIGIN);
+  // A deployed Worker serves the script as a static asset.
   if (url.pathname === `/${CHECKOUT_FRAME_SCRIPT}`) return send(response, 200, 'text/javascript', frameScript);
-  if (!url.pathname.startsWith('/checkout/')) {
-    return send(response, 200, 'text/html', CHECKOUT_FRAME_HTML, {
-      'content-security-policy': checkoutFrameCsp([SHOP_ORIGIN]),
-    });
+  const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await readBody(request);
+  try {
+    const answer = await worker.fetch(
+      new Request(url, { method: request.method, headers: request.headers, body }),
+      (work) => void work.catch((error) => console.error('[checkout] background work failed', error)),
+    );
+    const headers = Object.fromEntries(answer.headers);
+    send(response, answer.status, answer.headers.get('content-type') ?? 'application/json', await answer.text(), headers);
+  } catch (error) {
+    console.error('[checkout] request failed', error);
+    send(response, 500, 'text/plain', 'The request failed');
   }
-  const body = request.method === 'GET' ? undefined : await readBody(request);
-  const answer = await worker.fetch(
-    new Request(url, { method: request.method, headers: request.headers, body }),
-    (work) => void work.catch((error) => console.error('[checkout] background work failed', error)),
-  );
-  send(response, answer.status, answer.headers.get('content-type') ?? 'application/json', await answer.text());
 }).listen(CHECKOUT_PORT);
 setInterval(() => void worker.scheduled().catch((error) => console.error('[checkout] tick failed', error)), 30_000);
 
@@ -156,7 +175,7 @@ createServer(async (request, response) => {
   const file = files[url.pathname];
   if (file) return send(response, 200, file[0], file[1]);
   if (url.pathname === '/api/config') {
-    return send(response, 200, 'application/json', JSON.stringify({ checkoutOrigin: CHECKOUT_ORIGIN, publishableKey: PUBLISHABLE_KEY }));
+    return send(response, 200, 'application/json', JSON.stringify({ checkoutOrigin: CHECKOUT_ORIGIN, publishableKey: PUBLISHABLE_KEY, environmentId: PROJECT }));
   }
   if (url.pathname === '/api/orders' && request.method === 'POST') {
     // The cart and its prices live on the server. The browser sends no amount.

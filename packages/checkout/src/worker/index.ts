@@ -53,8 +53,15 @@ import { readClientToken, seal } from './vault';
 export type CheckoutCredentials = {
   /** The project of a secret key, for the merchant's server. */
   secretKey(key: string): Promise<{ readonly projectId: string } | null>;
-  /** The project of a publishable key, when `origin` is one of its allowed origins. */
-  publishableKey(key: string, origin: string): Promise<{ readonly projectId: string } | null>;
+  /**
+   * The project of a publishable key, when `origin` is one of its allowed origins.
+   * `environmentId` is the environment that the page names, when its key store needs one.
+   */
+  publishableKey(
+    key: string,
+    origin: string,
+    environmentId: string | null,
+  ): Promise<{ readonly projectId: string } | null>;
   /** True for a request of the operator, who connects accounts and sets the routing. */
   operator(request: Request): Promise<boolean>;
 };
@@ -203,6 +210,7 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     const principal = await credentials.publishableKey(
       request.headers.get('seams-publishable-key') ?? '',
       request.headers.get('seams-parent-origin') ?? '',
+      request.headers.get('seams-environment-id'),
     );
     if (principal?.projectId !== order.project_id) throw unauthorized();
     return order.order_id;

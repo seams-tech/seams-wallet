@@ -54,6 +54,7 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     publishableKey: open.publishableKey,
     parentOrigin,
     loginToken: open.loginToken,
+    environmentId: open.environmentId,
   });
   /** The answers of the page to `sign_in` and `prove`. One question is open at a time. */
   const answers: { login?: (token: string | null) => void; proof?: (statement: string | null) => void } = {};

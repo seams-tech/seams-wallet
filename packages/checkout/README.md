@@ -19,6 +19,8 @@ wallet file.
 | `src/shared` | Each of the above | Bundled |
 | `migrations` | The checkout Worker's D1 database | With the Worker |
 
+`packages/host` builds the Worker and the frame into the checkout service (its README says how).
+
 ## The merchant's backend
 
 ```ts
@@ -48,7 +50,7 @@ The browser result is a hint. Only a checked order event says that an order is p
 ```ts
 import { createCheckout } from '@seams/checkout/client';
 
-const checkout = createCheckout({ checkoutOrigin, publishableKey });
+const checkout = createCheckout({ checkoutOrigin, publishableKey, environmentId, identity: auth });
 const result = await checkout.open({
   clientToken: order.clientToken,
   layout: 'list', // 'list' | 'accordion' | 'tabs'
@@ -60,6 +62,11 @@ const result = await checkout.open({
 
 `checkout.open` shows the checkout in the page's stage dialog. `checkout.mount(element, options)`
 puts it into an element of the page. A guest pays with an email address only.
+
+`identity` is optional. It is the object of `createSeamsAuth` from `@seams/auth/client`, or the
+shop's own login with `token()`, `signIn(stage)` and optionally `prove(...)`. With it, a guest
+sees a sign-in offer, and a signed-in customer can save a card and pay the next order in one tap.
+Without it, the checkout loads no login code.
 
 `checkout.headless(element, options)` lets the page draw the list, the vouchers and the
 status. The element holds a small checkout frame with only the provider's card fields or

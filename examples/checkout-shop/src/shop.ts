@@ -1,6 +1,10 @@
 import { createCheckout, type CheckoutOptions } from '@seams/checkout/client';
 
-type ShopConfig = { readonly checkoutOrigin: string; readonly publishableKey: string };
+type ShopConfig = {
+  readonly checkoutOrigin: string;
+  readonly publishableKey: string;
+  readonly environmentId: string;
+};
 
 const result = document.getElementById('result')!;
 const inline = document.getElementById('inline')!;

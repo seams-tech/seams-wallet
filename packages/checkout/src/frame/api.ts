@@ -22,6 +22,7 @@ type FrameCredentials = {
   readonly publishableKey: string;
   /** The origin of the page that embeds the frame, as the browser reports it. */
   readonly parentOrigin: string;
+  readonly environmentId: string | null;
 };
 
 export type FrameApi = {
@@ -44,6 +45,7 @@ export function createFrameApi(credentials: FrameCredentials & { readonly loginT
         'seams-publishable-key': credentials.publishableKey,
         'seams-parent-origin': credentials.parentOrigin,
         ...(loginToken ? { 'seams-login-token': loginToken } : {}),
+        ...(credentials.environmentId ? { 'seams-environment-id': credentials.environmentId } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

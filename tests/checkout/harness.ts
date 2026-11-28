@@ -55,7 +55,7 @@ type CheckoutOptions = {
 export type TestCheckout = Awaited<ReturnType<typeof openCheckout>>;
 
 /** A database with each migration of the checkout applied, in a local Workers runtime. */
-async function openDatabase(): Promise<{ db: D1; close: () => Promise<void> }> {
+export async function openDatabase(): Promise<{ db: D1; close: () => Promise<void> }> {
   const runtime = new Miniflare({
     modules: true,
     script: 'export default {};',
