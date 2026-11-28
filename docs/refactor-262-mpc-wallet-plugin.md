@@ -25,6 +25,11 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   that passkey's PRF result for its first envelope. Where the platform gives PRF at creation,
   sign-up and wallet creation use one prompt; otherwise two. Recommended: the same prompt count
   as today first, measured in Slice 3; a second prompt only where the platform needs it.
+- **Q6. Step-up and Refactor 233.** Refactor 233 Slice 5 rewrites step-up as runners of the
+  factor table (`stepUpConfirmation`). Step-up computes its WebAuthn challenge in four places
+  (the ECDSA operation, the Ed25519 session policy, the Ed25519 export confirmation and the
+  registration intents), each on both sides. Recommended: bind step-up to the audience
+  `wallet` inside the runners of Refactor 233 Slice 5, after that slice, not twice.
 - **Q5. VoiceID.** Today's VoiceID host plugin becomes the `voice` gate of auth (Refactor 233,
   Section 4) in the slice that replaces its flow (Slice 2 for unlock). Recommended.
 
@@ -106,8 +111,8 @@ Each one has a recommendation. The slices follow the recommendation until the ow
     `wallet`), and on the old driver the journeys "a passkey unlocks a locked wallet", "a
     linked device signs until the owner removes it" and "a recovery code recovers the account"
     passed on 2026-11-29.
-  - Not yet: the email code and VoiceID unlock, the sink to the custody worker, step-up, and
-    the new driver.
+  - Not yet: the email code and VoiceID unlock, the sink to the custody worker, step-up (Q6),
+    and the new driver.
 - **Slice 3: creation.** `wallet.create()` for the signed-in account (Q2, Q4): the first envelope
   from a proof with a secret sink, and the chain registration of today. Journeys: registration
   (2). Rows: 1.1, 2.2, 3.10, 5.1, 6.10.
