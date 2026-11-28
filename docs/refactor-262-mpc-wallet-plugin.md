@@ -72,28 +72,42 @@ Each one has a recommendation. The slices follow the recommendation until the ow
 
 ## Slices
 
-- **Slice 1: one document for auth and the wallet.** The wallet service document of the
-  Wallet origin also runs the auth core of the account frame, so that one frame on one origin
-  holds both (D6). The wallet host registers in that document as the `mpc-wallet` plugin of the
-  auth core and gets its `PluginHost` (with `prove` and the secret sink), which Slices 2 to 6
-  call. On the page, `createMpcWallet({ auth, ...config })` makes today's client router, and
-  gives auth a `StageHost` over the router's overlay, so auth's account frame is the wallet's
-  frame: one frame, one dialog. The wallet frame is made by the frame kit's `createFrame`, so
-  auth's `connectFrame` can reach it. The old overlay stays until Slice 8 moves it to the stage
-  dialog (rows 7.12 and 7.13); the page half keeps its own port to the frame until then (row
-  6.25). A new driver (`journeys/mpcWalletDriver.ts`) runs the intended test app built with
-  `createSeamsAuth` and `createMpcWallet`, against the local Wallet system and a local Auth
-  Worker. Journeys: all 12, on the old account layer.
+- **Slice 1: the auth proofs in the wallet's document.** The wallet's document is on the
+  account origin (D6), so it runs auth's proof code itself: the passkey ceremony, the device key
+  and the email code, each for the audience `wallet`, with the secret sink to the custody
+  worker. The wallet trusts its own records at unlock (D7), so its proofs need no Auth Worker
+  for a passkey or a device key, and no page frame of auth. The page keeps today's wallet frame
+  and overlay; one frame for auth and the wallet on the page (rows 6.25, 7.12 and 7.13) moves
+  to Refactor 251 Slice 8, after the account layer.
 
-  Why not the frame kit's dialog first: the overlay does more than the stage dialog does
-  (Facts), and moving each of those behaviours is rows 7.12 and 7.13, about 3,600 lines of old
-  code. The account layer of Slices 2 to 6 does not need it; it needs the auth core in the
-  wallet's document.
-- **Slice 2: unlock.** New code: the plugin asks the Gateway for a challenge for the audience
-  `wallet`, calls `host.prove` with a secret sink to the custody worker, and new Gateway routes
-  check the proof with `verifyWalletFactorProof` and issue the Wallet Session with today's
-  issuance services. Step-up uses the same proof. Journeys: unlock and signing (2), step-up (2),
-  sign-in on an empty browser. Rows: 2.1, 2.8, 2.9, 4.2, 4.6, 5.16, 6.8, 6.17.
+  Why not one page frame first: the wallet's overlay must own its frame, and auth's stage
+  dialog must own its frame. One frame needs the overlay on the stage dialog, and the overlay
+  does more than the stage dialog does (Facts): rows 7.12 and 7.13, about 3,600 lines of old
+  code. The account layer does not need it.
+- **Slice 2: unlock.** Each unlock proof is a proof of auth for the audience `wallet`, checked
+  against the wallet's pinned keys (`verifyWalletFactorProof`), and the factor secret goes into
+  the custody worker through a sink, not through the main thread (rows 2.1, 2.8). Step-up uses
+  the same proof. Journeys: unlock and signing (2), step-up (2), sign-in on an empty browser.
+  Rows: 2.1, 2.8, 2.9, 4.2, 4.6, 5.16, 6.8, 6.17.
+
+  Built on 2026-11-29, part 1: **the passkey unlock challenge is auth's challenge for the
+  audience `wallet`.**
+  - The Gateway's `/wallet/unlock/challenge` (passkey) answers a nonce (`challenge`) and stores
+    as the WebAuthn challenge `webauthnChallengeB64u('wallet', nonce)` of
+    `packages/auth/src/proofs/audience.ts`. The verify route is unchanged: it checks the
+    assertion against the stored challenge. So the passkey signs the audience name, and the
+    proof is refused by each other audience.
+  - The browser asks for it in one place, `authMethods/passkey/unlockChallenge.ts`. It derives
+    the challenge itself and refuses a Gateway that names another one. Three copies of the
+    request (the unlock, the linked device and the pending registration recovery) are merged.
+  - The answer adds `challenge`; a wallet frame of this version needs a Gateway of this version
+    (D16 ships them together).
+  - Checks: `conformance/routes/loginRoutes.test.ts` (the route asks for the audience
+    `wallet`), and on the old driver the journeys "a passkey unlocks a locked wallet", "a
+    linked device signs until the owner removes it" and "a recovery code recovers the account"
+    passed on 2026-11-29.
+  - Not yet: the email code and VoiceID unlock, the sink to the custody worker, step-up, and
+    the new driver.
 - **Slice 3: creation.** `wallet.create()` for the signed-in account (Q2, Q4): the first envelope
   from a proof with a secret sink, and the chain registration of today. Journeys: registration
   (2). Rows: 1.1, 2.2, 3.10, 5.1, 6.10.

@@ -6,8 +6,7 @@ import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import { isUserCancellationError, toError } from '@shared/utils/errors';
 import { isWalletCustodySeedBinding } from '@shared/passkey-custody/custodySecretBinding';
 import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import { joinNormalizedUrl } from '@shared/utils/normalize';
-import { isObject } from '@shared/utils/validation';
+import { requestPasskeyUnlockChallenge } from '@/SeamsWeb/operations/authMethods/passkey/unlockChallenge';
 import { emailOtpProviderOfSubject } from '@shared/utils/walletAuthAuthority';
 import {
   mpcMaterialActivationRefsEqual,
@@ -35,7 +34,6 @@ import {
   establishUnlockedWalletEd25519ExportRootCapabilityV1 as establishUnlockedExportRootCapabilityV1,
   walletCustodyCeremonyTransportFromWorkerContextV1,
 } from '@/core/signingEngine/walletCustody/unlockedEd25519ExportRootCapability';
-import { type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
 import { resolveConfiguredWalletSessionBudget } from '../unlockSessionPolicy';
 import { passkeyPrfFirstB64uFromCredential } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
@@ -69,49 +67,6 @@ import {
   activateLinkedDeviceEd25519Runtime,
   linkedDeviceEd25519SessionFromPasskeyUnlock,
 } from './linkedDeviceRuntimes';
-
-function fetchWithGlobalThis(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  return globalThis.fetch(input, init);
-}
-
-type LinkedDevicePasskeyChallenge = Readonly<{
-  readonly challengeId: string;
-  readonly challengeB64u: string;
-}>;
-
-async function requestLinkedDevicePasskeyChallenge(args: {
-  readonly relayUrl: string;
-  readonly walletId: WalletId;
-  readonly rpId: string;
-}): Promise<LinkedDevicePasskeyChallenge> {
-  const response = await fetchWithGlobalThis(
-    joinNormalizedUrl(args.relayUrl, '/wallet/unlock/challenge'),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        unlockBackend: 'passkey',
-        userId: String(args.walletId),
-        rpId: args.rpId,
-      }),
-    },
-  );
-  const raw: unknown = await response.json().catch(() => ({}));
-  const body = isObject(raw) ? raw : {};
-  if (!response.ok || body.ok !== true) {
-    throw new Error(
-      typeof body.message === 'string'
-        ? body.message
-        : `wallet/unlock/challenge failed (HTTP ${response.status})`,
-    );
-  }
-  const challengeId = String(body.challengeId || '').trim();
-  const challengeB64u = String(body.challengeB64u || '').trim();
-  if (!challengeId || !challengeB64u) {
-    throw new Error('[login] linked passkey challenge is incomplete');
-  }
-  return { challengeId, challengeB64u };
-}
 
 function linkedDevicePasskeyAllowCredential(credentialIdB64u: string): WebAuthnAllowCredential {
   return {
@@ -613,9 +568,9 @@ export async function unlockLinkedDevicePasskey(
       status: 'running',
       authMethod: 'passkey',
     });
-    const challenge = await requestLinkedDevicePasskeyChallenge({
+    const challenge = await requestPasskeyUnlockChallenge({
       relayUrl,
-      walletId: selection.walletId,
+      walletId: String(selection.walletId),
       rpId: selection.authMethod.rpId,
     });
     emitUnlockEvent(onEvent, unlockSubjectId, {

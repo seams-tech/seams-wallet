@@ -46,6 +46,25 @@ test('POST /auth/passkey/options passes user_id, rp_id and ttl_ms and returns th
   ]);
 });
 
+test('POST /wallet/unlock/challenge asks for a challenge of the audience wallet and passes the nonce', async () => {
+  const createOptions = recordedCalls({ ...PASSKEY_OPTIONS, challenge: 'wallet-nonce-0123456789' });
+  const fake = {
+    createOptions,
+    router: routerWith({ walletUnlock: { createWebAuthnLoginOptions: createOptions.answer } }),
+  };
+  const response = await fake.router.call('POST', '/wallet/unlock/challenge', {
+    body: { unlockBackend: 'passkey', userId: WALLET_ID, rpId: 'wallet.example.test' },
+  });
+  expect(response).toEqual({
+    status: 200,
+    body: { ...PASSKEY_OPTIONS, challenge: 'wallet-nonce-0123456789', unlockBackend: 'passkey' },
+  });
+  // The WebAuthn challenge is auth's challenge for this audience (Refactor 251, Section 4).
+  expect(fake.createOptions.calls).toEqual([
+    expect.objectContaining({ audience: 'wallet', userId: WALLET_ID, rpId: 'wallet.example.test' }),
+  ]);
+});
+
 test('POST /auth/passkey/options maps the home and service failures to their statuses', async () => {
   const statuses = {
     wallet_home_unavailable: 503,

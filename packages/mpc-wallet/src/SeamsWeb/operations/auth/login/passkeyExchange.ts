@@ -4,8 +4,7 @@ import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import { UnlockEventPhase } from '@/core/types/sdkSentEvents';
 import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
-import { joinNormalizedUrl } from '@shared/utils/normalize';
-import { isObject } from '@shared/utils/validation';
+import { requestPasskeyUnlockChallenge } from '@/SeamsWeb/operations/authMethods/passkey/unlockChallenge';
 import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
 import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
 import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
@@ -397,31 +396,12 @@ export async function completePasskeyWalletUnlock(
     status: 'running',
     authMethod: 'passkey',
   });
-  const challengeResponse = await fetch(
-    joinNormalizedUrl(args.relayUrl, '/wallet/unlock/challenge'),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        unlockBackend: 'passkey',
-        userId: String(args.walletIdentity.walletId),
-        rpId: args.rpId,
-      }),
-    },
-  );
-  const challengeBodyUnknown: unknown = await challengeResponse.json().catch(() => ({}));
-  const challengeBody = isObject(challengeBodyUnknown) ? challengeBodyUnknown : {};
-  const challengeMessage = typeof challengeBody.message === 'string' ? challengeBody.message : '';
-  if (!challengeResponse.ok || challengeBody.ok !== true) {
-    throw new Error(
-      challengeMessage || `wallet/unlock/challenge failed (HTTP ${challengeResponse.status})`,
-    );
-  }
-  const challengeId = String(challengeBody.challengeId || '').trim();
-  const challengeB64u = String(challengeBody.challengeB64u || '').trim();
-  if (!challengeId || !challengeB64u) {
-    throw new Error('wallet/unlock/challenge returned invalid challenge');
-  }
+  const challenge = await requestPasskeyUnlockChallenge({
+    relayUrl: args.relayUrl,
+    walletId: String(args.walletIdentity.walletId),
+    rpId: args.rpId,
+  });
+  const { challengeId, challengeB64u } = challenge;
   const activation = args.activation
     ? {
         ...args.activation,
@@ -432,7 +412,7 @@ export async function completePasskeyWalletUnlock(
   const credentialIds = resolveLoginPasskeyPromptCredentialIds({
     authenticators: args.authenticators,
     signerSlot: args.signerSlot,
-    serverCredentialIds: parseLoginChallengeCredentialIds(challengeBody.credentialIds),
+    serverCredentialIds: parseLoginChallengeCredentialIds(challenge.credentialIds),
   });
   const credential = await args.collectCredentialForChallenge({
     challengeB64u,

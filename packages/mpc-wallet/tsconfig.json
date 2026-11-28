@@ -48,6 +48,6 @@
       "qrcode": ["./node_modules/@types/qrcode/index.d.ts"]
     }
   },
-  "include": ["src/**/*", "../mpc-wallet-server/src/**/*", "../shared-ts/src/**/*"],
+  "include": ["src/**/*", "../mpc-wallet-server/src/**/*", "../shared-ts/src/**/*", "../auth/src/**/*"],
   "exclude": ["node_modules", "dist", "../dist", "../../tests/scripts/**/*"]
 }

@@ -20,9 +20,8 @@ import {
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
 } from '@shared/utils/routerAbEcdsaDerivation';
-import { joinNormalizedUrl } from '@shared/utils/normalize';
+import { requestPasskeyUnlockChallenge } from '../authMethods/passkey/unlockChallenge';
 import { base64UrlDecode } from '@shared/utils/base64';
-import { requireRecord, requireNonEmptyString } from '@shared/utils/validation';
 import { generateSessionId } from '@/core/signingEngine/session/passkey/prfCache';
 import {
   toWalletId,
@@ -42,11 +41,6 @@ import type {
   PendingRegistrationRecoverySigningSurface,
 } from './pendingEcdsaRegistrationRecoveryValidation';
 import { requireEcdsaProjection } from './pendingEcdsaRegistrationRecoveryValidation';
-type PasskeyUnlockChallenge = {
-  readonly challengeId: string;
-  readonly challengeB64u: string;
-};
-
 function requireParsedThresholdSessionId(value: string) {
   const parsed = parseThresholdEcdsaSessionId(value);
   if (!parsed.ok) throw new Error('ECDSA registration recovery could not create a session id');
@@ -78,30 +72,6 @@ function buildEcdsaUnlockPolicy(args: {
       runtime_policy_scope: args.runtimePolicyScope,
     },
   });
-}
-async function requestPasskeyUnlockChallenge(args: {
-  readonly relayerUrl: string;
-  readonly walletId: string;
-  readonly rpId: string;
-}): Promise<PasskeyUnlockChallenge> {
-  const response = await fetch(joinNormalizedUrl(args.relayerUrl, '/wallet/unlock/challenge'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ unlockBackend: 'passkey', userId: args.walletId, rpId: args.rpId }),
-  });
-  const raw: unknown = await response.json().catch(() => ({}));
-  const body = requireRecord(raw, 'Passkey unlock challenge response');
-  if (!response.ok || body.ok !== true) {
-    throw new Error(
-      typeof body.message === 'string' && body.message
-        ? body.message
-        : `wallet/unlock/challenge failed (HTTP ${response.status})`,
-    );
-  }
-  return {
-    challengeId: requireNonEmptyString(body.challengeId, 'Passkey unlock challenge ID'),
-    challengeB64u: requireNonEmptyString(body.challengeB64u, 'Passkey unlock challenge'),
-  };
 }
 function isAuthenticatorTransport(value: string): value is AuthenticatorTransport {
   return (
@@ -222,7 +192,7 @@ async function unlockWithPasskey(args: {
     authMethod: 'passkey',
   });
   const challenge = await requestPasskeyUnlockChallenge({
-    relayerUrl: args.relayerUrl,
+    relayUrl: args.relayerUrl,
     walletId: String(args.pending.walletId),
     rpId: args.pending.auth.rpId,
   });

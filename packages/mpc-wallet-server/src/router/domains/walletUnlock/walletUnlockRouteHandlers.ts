@@ -1000,6 +1000,8 @@ export async function handleWalletUnlockChallengeRoute(input: {
   const result =
     unlockBackend === 'passkey'
       ? await input.service.createWebAuthnLoginOptions({
+          // A wallet unlock is a proof of Seams Auth for the audience `wallet`.
+          audience: 'wallet',
           userId: body.userId,
           rpId: body.rpId,
           ttlMs: body.ttlMs,

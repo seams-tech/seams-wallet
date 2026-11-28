@@ -655,6 +655,11 @@ type RouterApiMethodTypes = {
   };
   createWebAuthnLoginOptions: {
     readonly input: {
+      /**
+       * With an audience, the challenge is a proof of Seams Auth for that audience: the result
+       * names the nonce, and the stored WebAuthn challenge is derived from the audience and it.
+       */
+      readonly audience?: 'wallet';
       readonly userId?: unknown;
       readonly user_id?: unknown;
       readonly rpId?: unknown;
@@ -665,6 +670,8 @@ type RouterApiMethodTypes = {
     readonly result: {
       readonly ok: boolean;
       readonly challengeId?: string;
+      /** The nonce of a challenge for an audience. */
+      readonly challenge?: string;
       readonly challengeB64u?: string;
       readonly credentialIds?: string[];
       readonly expiresAtMs?: number;

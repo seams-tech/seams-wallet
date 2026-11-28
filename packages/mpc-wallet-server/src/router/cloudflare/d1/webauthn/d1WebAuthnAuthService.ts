@@ -1,3 +1,4 @@
+import { webauthnChallengeB64u } from '../../../../../../auth/src/proofs/audience';
 import {
   WalletLifecycleLocator,
   type WalletLifecycleRoutingPublisher,
@@ -155,7 +156,10 @@ export class CloudflareD1WebAuthnAuthService {
       const createdAtMs = Date.now();
       const expiresAtMs = createdAtMs + webAuthnLoginChallengeTtlMs(input.ttlMs ?? input.ttl_ms);
       const challengeId = secureRandomBase64Url(16, 'WebAuthn login challenge id');
-      const challengeB64u = secureRandomBase64Url(32, 'WebAuthn login challenge');
+      const nonce = secureRandomBase64Url(32, 'WebAuthn login challenge');
+      const challengeB64u = input.audience
+        ? await webauthnChallengeB64u(input.audience, nonce)
+        : nonce;
       const credentialIds: string[] = [];
       const seenCredentialIds = new Set<string>();
       const bindings = await this.webAuthnStore.readBindingRows({
@@ -215,7 +219,14 @@ export class CloudflareD1WebAuthnAuthService {
         expiresAtMs,
       });
 
-      return { ok: true, challengeId, challengeB64u, credentialIds, expiresAtMs };
+      return {
+        ok: true,
+        challengeId,
+        ...(input.audience ? { challenge: nonce } : {}),
+        challengeB64u,
+        credentialIds,
+        expiresAtMs,
+      };
     } catch (error: unknown) {
       return failure('internal', errorMessage(error) || 'Failed to create login options');
     }
