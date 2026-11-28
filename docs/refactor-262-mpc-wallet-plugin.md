@@ -1,6 +1,6 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
-Status: 2026-11-29. Plan only; no slice is built. This is the browser half of
+Status: 2026-11-29. No slice is built. The baseline of the old driver is green again. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
 251 depend on it. The owner chose a separate plan on 2026-11-29.
 
@@ -40,10 +40,23 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   channel can carry the same protocol.
 - The Gateway's pinned-key check exists: `accountLayer/walletFactorProof.ts` (Refactor 251,
   Slice 7, `653299a7d`).
-- Baseline on 2026-11-29: the old driver did not start. The intended Wallet build failed in
-  `assert-static-wallet-assets.mjs`: `/sdk/phraseCard-*.js` references the missing
-  `/sdk/voiceid/ort.wasm.bundle.min.js`. This came with the phrase card move of Refactor 233
-  Slice 1 (`b3cc9ea6d`), not with Refactor 251. Slice 1 needs a green baseline first.
+- Baseline on 2026-11-29: the old driver did not start, because the intended Wallet build
+  refused `/sdk/voiceid/ort.wasm.bundle.min.js` as a missing asset. The phrase card of Wallet
+  core loads that VoiceID engine since Refactor 233 Slice 1, and the operator installs it with
+  the VoiceID package. `2aca84429` lets the check accept it, as it accepts the VoiceID host
+  plugin. The journey "registration with a passkey" then passed on the old driver (9.5 minutes
+  with the builds).
+- The wallet shows its frame with its own overlay on the page
+  (`walletIframe/client/overlay/overlay-controller.ts`, 1,125 lines, and `overlay-styles.ts`,
+  616 lines): the frame must be a child of that overlay's own `<dialog>`. The account frame of
+  auth is a child of the frame kit's stage dialog. So one frame for auth and the wallet needs
+  the wallet's surfaces on the stage dialog first (rows 7.12 and 7.13).
+- The overlay does more than the stage dialog does today: an anchored card inside an app's
+  own dialog (on the top layer or in the page, modal or not), a minimized card, the fade times
+  of a wallet step, the visual scale of the anchored sign-in menu, the transaction review that
+  the page draws and then hands to the frame (with a move from the app's button), the theme of
+  the review, the rectangle of the card, and a wait until the card is gone. The frame kit left
+  the anchored card and minimize for this work (Refactor 251, Slice 3).
 
 ## Rules
 
@@ -59,14 +72,19 @@ Each one has a recommendation. The slices follow the recommendation until the ow
 
 ## Slices
 
-- **Slice 1: the plugin and its workers.** `/sdk/mpc-wallet/host.js` (the host half) starts
+- **Slice 1a: the wallet's surfaces on the stage dialog.** The frame kit gets what the overlay
+  does and the stage dialog does not (Facts), each with its own browser check. The router gets
+  an overlay on a `StageHost`, and the old overlay goes. Checks: `tests/frame-kit`,
+  `tests/wallet-ui` (with `confirmation-overlay` and `export-parent`), `tests/wallet-iframe`
+  (with `overlay-elevation`), and the 12 journeys on the old driver. Rows: 7.12, 7.13.
+- **Slice 1b: the plugin and its workers.** `/sdk/mpc-wallet/host.js` (the host half) starts
   today's wallet host runtime in the account frame and connects it to the plugin channel. Wallet
   screens use `host.openSurface`. `createMpcWallet({ auth })` (the page half) is today's client
   router over `auth.channel('mpc-wallet')`. A new driver (`journeys/mpcWalletDriver.ts`) and a
   test app with `createSeamsAuth` and `createMpcWallet` run against the local Wallet system and a
   local Auth Worker. Journeys: all 12, on the old account layer. Rows that Slice 8 can close:
-  6.25 (the wallet half of the iframe protocol), 7.13 (the old overlay), 6.19 and 7.1 (the old
-  hosted auth menu entry).
+  6.25 (the wallet half of the iframe protocol), 6.19 and 7.1 (the old hosted auth menu
+  entry).
 - **Slice 2: unlock.** New code: the plugin asks the Gateway for a challenge for the audience
   `wallet`, calls `host.prove` with a secret sink to the custody worker, and new Gateway routes
   check the proof with `verifyWalletFactorProof` and issue the Wallet Session with today's
