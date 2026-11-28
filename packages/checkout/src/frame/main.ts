@@ -5,6 +5,7 @@ import {
   type CheckoutMethod,
   type CustomerDetails,
   type CustomerField,
+  isNextStep,
   type NextStep,
   type RailStart,
 } from '../shared/methods';
@@ -12,12 +13,13 @@ import { formatAmount } from '../shared/money';
 import {
   CHECKOUT_PROTOCOL,
   parseOpenMessage,
+  parsePageCommand,
   type CheckoutStatus,
   type FrameMessage,
   type OpenMessage,
 } from '../shared/protocol';
 import { createFrameApi, FrameApiError, type FrameApi } from './api';
-import { mountCardFields, mountWalletButton, type CardFields } from './providers';
+import { handleCardAction, mountCardFields, mountWalletButton, type CardFields } from './providers';
 import { FRAME_CSS } from './styles';
 import { runHeadless } from './headless';
 import { textsFor, type FrameTexts } from './texts';
@@ -51,7 +53,20 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     clientToken: open.clientToken,
     publishableKey: open.publishableKey,
     parentOrigin,
+    loginToken: open.loginToken,
   });
+  /** The answers of the page to `sign_in` and `prove`. One question is open at a time. */
+  const answers: { login?: (token: string | null) => void; proof?: (statement: string | null) => void } = {};
+  port.onmessage = (event: MessageEvent) => {
+    const command = parsePageCommand(event.data);
+    if (command?.type === 'login') answers.login?.(command.token);
+    if (command?.type === 'proof') answers.proof?.(command.statement);
+  };
+  const ask = <K extends keyof typeof answers>(key: K, message: FrameMessage) =>
+    new Promise<string | null>((resolve) => {
+      answers[key] = resolve;
+      send(message);
+    });
   const send = (message: FrameMessage): void => port.postMessage(message);
   const modal = open.presentation === 'modal';
 
@@ -252,6 +267,74 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     show(summary, form);
     if (refused) error.textContent = texts.errorDeclined;
 
+    const { customer } = session;
+    const signedIn = customer.kind === 'signed_in' ? customer : null;
+    if (customer.kind === 'guest' && open.signIn) {
+      const offer = el('button', { className: 'co-link', type: 'button', textContent: texts.signInOffer });
+      offer.onclick = async () => {
+        const token = await ask('login', { type: 'sign_in' });
+        if (!token) return;
+        api.setLoginToken(token);
+        await boot();
+      };
+      form.before(el('div', { className: 'co-account' }, offer));
+    }
+    if (signedIn) {
+      const label = signedIn.email ? texts.signedInAs(signedIn.email) : texts.signedIn;
+      form.before(el('p', { className: 'co-account', textContent: label }));
+    }
+    /** A signed-in customer keeps the card at the provider. A change starts a new attempt. */
+    let saveCard = false;
+    const saveBox = el('input', { type: 'checkbox', name: 'save_card' });
+    saveBox.onchange = () => {
+      saveCard = saveBox.checked;
+      if (selected === 'card') void startMethod('card');
+    };
+    const saveRow = signedIn ? el('label', { className: 'co-check' }, saveBox, el('span', { textContent: texts.saveCard })) : null;
+
+    /** One tap: the customer proves a login method for this order, and the saved card pays. */
+    async function payWithSaved(savedCard: string): Promise<void> {
+      error.textContent = '';
+      status.textContent = texts.preparing;
+      try {
+        const { challenge } = await api.oneTap();
+        const proof = await ask('proof', { type: 'prove', challenge });
+        if (!proof) {
+          status.textContent = '';
+          return;
+        }
+        const attempt = await api.start({ method: 'card', details, locale: open.locale, oneTap: { savedCard, proof } });
+        const start = attempt.start;
+        if (start?.kind === 'card_action' && attempt.state === 'requires_action') {
+          const result = await handleCardAction(start, open.locale);
+          if (result.kind === 'refused') {
+            status.textContent = '';
+            error.textContent = result.message ?? texts.errorDeclined;
+            return;
+          }
+        }
+        showConfirming();
+      } catch {
+        status.textContent = '';
+        error.textContent = texts.errorGeneric;
+      }
+    }
+    const saved =
+      signedIn?.oneTap && signedIn.savedCards.length > 0
+        ? el(
+            'div',
+            { className: 'co-saved', attrs: { role: 'group', 'aria-label': texts.savedCards } },
+            ...signedIn.savedCards.map((card) =>
+              el('button', {
+                className: 'co-pay',
+                type: 'button',
+                textContent: texts.payWithSaved(card.brand, card.last4),
+                onclick: () => void payWithSaved(card.id),
+              }),
+            ),
+          )
+        : null;
+
     /** What the pay button does next: ask for details, or submit the provider's fields. */
     let step: 'details' | 'fields' | 'busy' = 'busy';
     let selected: CheckoutMethod | null = null;
@@ -285,6 +368,7 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
         status.textContent = '';
         return;
       }
+      if (start.kind === 'card_action') return showConfirming();
       if (start.kind !== 'card_form') return showNextStep(method, start, amount);
       let ready = false;
       const mounted = await mountCardFields(start, {
@@ -300,19 +384,26 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       if (selected !== method) return mounted.destroy();
       cardFields = mounted;
       submitFields = mounted.submit;
+      if (method === 'card') provider.after(...[saveRow].filter((row) => row !== null));
       step = 'fields';
       button.disabled = !ready;
       status.textContent = '';
     }
 
     async function startMethod(method: CheckoutMethod): Promise<void> {
+      // A new attempt replaces the provider part of the old one.
+      cardFields?.destroy();
+      cardFields = null;
+      submitFields = null;
+      provider.replaceChildren();
       step = 'busy';
       button.disabled = true;
       button.textContent = texts.pay(amount);
       inputs.replaceChildren();
       status.textContent = texts.preparing;
       try {
-        const attempt = await api.start({ method, details, locale: open.locale });
+        const save = method === 'card' && signedIn ? { saveMethod: saveCard } : {};
+        const attempt = await api.start({ method, details, locale: open.locale, ...save });
         if (selected === method) await mount(method, attempt.start);
       } catch (failure) {
         if (selected !== method) return;
@@ -332,6 +423,9 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       submitFields = null;
       button.hidden = false;
       provider.replaceChildren();
+      saveRow?.remove();
+      saved?.remove();
+      if (method === 'card' && saved) provider.before(saved);
       if (!refused) error.textContent = '';
       placePanel(method);
       const option = ordered.find((candidate) => candidate.method === method)!;
@@ -414,7 +508,7 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     if (state !== 'open') return showPaid();
     const attempt = session.attempt;
     const start = attempt?.start;
-    const offline = start && start.kind !== 'card_form' && start.kind !== 'wallet_button' ? start : null;
+    const offline = start && isNextStep(start) ? start : null;
     if (attempt && offline && !(returned && offline.kind === 'redirect')) {
       const { order } = session;
       return showNextStep(attempt.method, offline, formatAmount(order.amount, order.currency, open.locale));

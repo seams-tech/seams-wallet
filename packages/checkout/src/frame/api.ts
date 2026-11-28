@@ -27,10 +27,15 @@ type FrameCredentials = {
 export type FrameApi = {
   session(): Promise<CheckoutSession>;
   start(input: StartAttemptInput): Promise<NonNullable<CheckoutSession['attempt']>>;
+  /** The challenge of a one-tap payment, for a signed-in customer. */
+  oneTap(): Promise<{ readonly challenge: string }>;
+  /** The customer signed in: each later call names the customer. */
+  setLoginToken(token: string | null): void;
 };
 
 /** The frame's client of the checkout Worker, which has the same origin as the frame. */
-export function createFrameApi(credentials: FrameCredentials): FrameApi {
+export function createFrameApi(credentials: FrameCredentials & { readonly loginToken: string | null }): FrameApi {
+  let loginToken = credentials.loginToken;
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
     const response = await fetch(path, {
       method,
@@ -38,6 +43,7 @@ export function createFrameApi(credentials: FrameCredentials): FrameApi {
         authorization: `Bearer ${credentials.clientToken}`,
         'seams-publishable-key': credentials.publishableKey,
         'seams-parent-origin': credentials.parentOrigin,
+        ...(loginToken ? { 'seams-login-token': loginToken } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -50,5 +56,9 @@ export function createFrameApi(credentials: FrameCredentials): FrameApi {
   return {
     session: () => call('GET', CHECKOUT_ROUTES.session),
     start: (input) => call('POST', CHECKOUT_ROUTES.attempts, input),
+    oneTap: () => call('POST', CHECKOUT_ROUTES.oneTap, {}),
+    setLoginToken(token) {
+      loginToken = token;
+    },
   };
 }

@@ -1,4 +1,4 @@
-import { CHECKOUT_ROUTES } from '../shared/api';
+import { CHECKOUT_ROUTES, type CheckoutOrder } from '../shared/api';
 import { isPlainObject, isString } from '@shared/utils/validation';
 import { connectRail, projectConfig, type CheckoutContext } from './context';
 import { CheckoutError, loadOrder, orderView, settleOrder } from './payments';
@@ -66,6 +66,24 @@ async function projectOrder(context: CheckoutContext, projectId: string, orderId
   const order = await getOrder(context.db, orderId);
   if (order?.project_id !== projectId) throw new CheckoutError('not_found', 'No such order');
   return orderId;
+}
+
+/** The orders of one customer in a project, newest first, for the merchant's server. */
+export async function customerOrders(
+  context: CheckoutContext,
+  projectId: string,
+  subject: string,
+  query: URLSearchParams,
+): Promise<{ readonly orders: CheckoutOrder[] }> {
+  const ids = await listProjectOrderIds(context.db, projectId, {
+    needsReview: false,
+    customer: subject,
+    beforeMs: Number(query.get('before')) || Number.MAX_SAFE_INTEGER,
+    limit: PAGE,
+  });
+  const orders = [];
+  for (const id of ids) orders.push(orderView(await settleOrder(context, id)));
+  return { orders };
 }
 
 /** An action of the operator on one order: a refund, or the end of a review. */

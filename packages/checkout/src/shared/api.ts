@@ -1,4 +1,4 @@
-import type { CheckoutMethod, CustomerDetails, CustomerField, RailStart } from './methods';
+import type { CheckoutMethod, CustomerDetails, CustomerField, RailStart, SavedCard } from './methods';
 import type { Currency, MinorUnits } from './money';
 import type { AttemptState, OrderState } from './orderState';
 
@@ -6,6 +6,7 @@ import type { AttemptState, OrderState } from './orderState';
 export const CHECKOUT_ROUTES = {
   orders: '/checkout/orders',
   session: '/checkout/session',
+  oneTap: '/checkout/one-tap',
   attempts: '/checkout/attempts',
   webhooks: '/checkout/webhooks',
   projects: '/checkout/projects',
@@ -86,12 +87,29 @@ export type CheckoutSession = {
   readonly methods: readonly MethodOption[];
   /** The active attempt with its next step, when the order has one. */
   readonly attempt: (AttemptView & { readonly start: RailStart | null }) | null;
+  /**
+   * `guest`: the project has a login, and the customer is not signed in. `signed_in`: the login
+   * token is valid. `none`: the project has no login.
+   */
+  readonly customer:
+    | { readonly kind: 'none' | 'guest' }
+    | {
+        readonly kind: 'signed_in';
+        readonly email: string | null;
+        readonly savedCards: readonly SavedCard[];
+        /** A saved card can pay in one tap, with a proof of the customer's login method. */
+        readonly oneTap: boolean;
+      };
 };
 
 export type StartAttemptInput = {
   readonly method: CheckoutMethod;
   readonly details?: CustomerDetails;
   readonly locale?: CheckoutLocale;
+  /** A signed-in customer keeps the card at the provider for the next order. */
+  readonly saveMethod?: boolean;
+  /** One tap: a saved card, with the proof for the challenge of `POST /checkout/one-tap`. */
+  readonly oneTap?: { readonly savedCard: string; readonly proof: string };
 };
 
 export type CheckoutLocale = 'en' | 'ja';

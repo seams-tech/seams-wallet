@@ -1,8 +1,8 @@
 import type { CheckoutSession } from '../shared/api';
-import type { CheckoutMethod, CustomerDetails, RailStart } from '../shared/methods';
+import { isNextStep, type CheckoutMethod, type CustomerDetails, type RailStart } from '../shared/methods';
 import { parsePageCommand, type CheckoutStatus, type FrameMessage, type OpenMessage } from '../shared/protocol';
 import { createFrameApi, FrameApiError } from './api';
-import { mountCardFields, mountWalletButton, type CardFields } from './providers';
+import { handleCardAction, mountCardFields, mountWalletButton, type CardFields } from './providers';
 import { el, offeredMethods, showRoot } from './view';
 
 const POLL_MS = 1500;
@@ -16,7 +16,12 @@ const EAGER_METHODS: readonly CheckoutMethod[] = ['card', 'apple_pay', 'google_p
  * checkout Worker. So the provider's script still never runs on the page.
  */
 export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: string): void {
-  const api = createFrameApi({ clientToken: open.clientToken, publishableKey: open.publishableKey, parentOrigin });
+  const api = createFrameApi({
+    clientToken: open.clientToken,
+    publishableKey: open.publishableKey,
+    parentOrigin,
+    loginToken: open.loginToken,
+  });
   const send = (message: FrameMessage): void => port.postMessage(message);
   const report = (status: CheckoutStatus): void => send({ type: 'status', status });
   const fail = (code: string, message: string | null = null): void => send({ type: 'error', code, message });
@@ -72,6 +77,10 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
       part = button;
       return;
     }
+    if (start.kind === 'card_action') {
+      const result = await handleCardAction(start, open.locale);
+      return result.kind === 'submitted' ? waitForRail() : fail('declined', result.message);
+    }
     send({ type: 'next_step', method, step: start });
     if (start.kind === 'redirect') waitForRail();
     else report('pending');
@@ -115,7 +124,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     if (state !== 'open') return report(state === 'expired' || state === 'cancelled' ? 'failed' : 'paid');
     send({ type: 'methods', order: session.order, methods: offeredMethods(session.methods, open) });
     const resume = session.attempt?.start;
-    if (session.attempt && resume && resume.kind !== 'card_form' && resume.kind !== 'wallet_button') {
+    if (session.attempt && resume && isNextStep(resume)) {
       send({ type: 'next_step', method: session.attempt.method, step: resume });
     }
     port.onmessage = (event: MessageEvent) => void command(event);

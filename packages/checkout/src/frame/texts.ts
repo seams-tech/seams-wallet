@@ -42,6 +42,12 @@ type Texts = {
   readonly redirectOpen: (method: string) => string;
   readonly otherMethod: string;
   readonly returned: string;
+  readonly signInOffer: string;
+  readonly signedInAs: (email: string) => string;
+  readonly signedIn: string;
+  readonly payWithSaved: (brand: string, last4: string) => string;
+  readonly saveCard: string;
+  readonly savedCards: string;
 };
 
 const en: Texts = {
@@ -123,6 +129,12 @@ const en: Texts = {
   redirectOpen: (method) => `Open ${method}`,
   otherMethod: 'Use another payment method',
   returned: 'You can close this window and go back to the shop.',
+  signInOffer: 'Sign in for saved cards and order history',
+  signedInAs: (email) => `Signed in as ${email}`,
+  signedIn: 'Signed in',
+  payWithSaved: (brand, last4) => `Pay with ${brand} ending ${last4}`,
+  saveCard: 'Save this card for next time',
+  savedCards: 'Saved cards',
 };
 
 const ja: Texts = {
@@ -204,6 +216,12 @@ const ja: Texts = {
   redirectOpen: (method) => `${method}を開く`,
   otherMethod: '別のお支払い方法を選ぶ',
   returned: 'この画面を閉じて、ショップにお戻りください。',
+  signInOffer: 'ログインすると、保存したカードと注文履歴を使えます',
+  signedInAs: (email) => `${email}でログイン中`,
+  signedIn: 'ログイン中',
+  payWithSaved: (brand, last4) => `${brand}（末尾${last4}）で支払う`,
+  saveCard: '次回のためにこのカードを保存する',
+  savedCards: '保存したカード',
 };
 
 export type FrameTexts = Texts;

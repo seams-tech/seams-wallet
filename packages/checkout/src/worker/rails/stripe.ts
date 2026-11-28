@@ -53,6 +53,15 @@ const YEN_LIMITS = {
   paypay: [50, 1_000_000],
 } as const;
 const EXPIRED_CODE = 'payment_intent_payment_attempt_expired';
+/** The names of card brands for a person. */
+const CARD_BRANDS: Readonly<Record<string, string>> = {
+  visa: 'Visa',
+  mastercard: 'Mastercard',
+  amex: 'American Express',
+  jcb: 'JCB',
+  diners: 'Diners Club',
+  discover: 'Discover',
+};
 const STORES: Readonly<Record<string, KonbiniStore>> = {
   familymart: 'family_mart',
   lawson: 'lawson',
@@ -211,6 +220,31 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
     }
   }
 
+  /**
+   * The Stripe customer of a signed-in customer, and what the card PaymentIntent needs of it:
+   * the customer, the consent to save the card, or the saved card to charge now.
+   */
+  async function customerBody(attempt: RailAttempt): Promise<{ ref: string; body: RailBody } | null> {
+    const { customer } = attempt;
+    if (!customer) return null;
+    const ref =
+      customer.ref ??
+      requireNonEmptyString(
+        (await http.post('/v1/customers', { metadata: { seams_subject: customer.subject } }, `${attempt.id}-customer`)).id,
+        'customer id',
+      );
+    if (customer.savedCard) {
+      // A card ID from the browser charges only a card of this customer.
+      const card = await http.get(`/v1/payment_methods/${encodeURIComponent(customer.savedCard)}`);
+      if (card.customer !== ref) throw new RailError('refused', 'saved_card_not_found', 'The customer has no such card');
+      return {
+        ref,
+        body: { customer: ref, payment_method: customer.savedCard, confirm: true, return_url: attempt.returnUrl },
+      };
+    }
+    return { ref, body: { customer: ref, ...(customer.save ? { setup_future_usage: 'on_session' } : {}) } };
+  }
+
   async function verify(webhook: RailWebhook): Promise<RailEvent | null> {
     const valid = await verifyTimestamped({
       secret: account.secrets.webhookSecret ?? '',
@@ -272,7 +306,8 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         },
         ...(await confirmBody(attempt)),
       };
-      const intent = await http.post('/v1/payment_intents', body, attempt.id);
+      const customer = method === 'card' ? await customerBody(attempt) : null;
+      const intent = await http.post('/v1/payment_intents', { ...body, ...customer?.body }, attempt.id);
       const ref = requireNonEmptyString(intent.id, 'PaymentIntent id');
       const payment = paymentState(intent);
       if (method !== 'card' && !wallet) return { ref, payment, ...nextStep(intent) };
@@ -281,10 +316,30 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
       return {
         ref,
         payment,
-        start: wallet
+        ...(customer ? { customerRef: customer.ref } : {}),
+        start: attempt.customer?.savedCard
+          ? { kind: 'card_action', publishableKey, clientSecret }
+          : wallet
           ? { kind: 'wallet_button', wallet: method, publishableKey, clientSecret }
           : { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret },
       };
+    },
+    async savedCards(customerRef) {
+      const list = await http.get(
+        `/v1/customers/${encodeURIComponent(customerRef)}/payment_methods?type=card&limit=10`,
+      );
+      return (isArray(list.data) ? list.data : []).flatMap((item) => {
+        const card = asRecord(asRecord(item)?.card);
+        const id = asRecord(item)?.id;
+        if (!card || !isString(id)) return [];
+        return {
+          id,
+          brand: CARD_BRANDS[String(card.brand)] ?? String(card.brand),
+          last4: String(card.last4),
+          expMonth: Number(card.exp_month),
+          expYear: Number(card.exp_year),
+        };
+      });
     },
     async registerWalletDomain(domain) {
       // Apple Pay and Google Pay work only on a domain that the merchant's account names.

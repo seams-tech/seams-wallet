@@ -73,6 +73,8 @@ export type RailStart =
       readonly publishableKey: string;
       readonly clientSecret: string;
     }
+  /** A saved card was charged. The customer can still need to pass the issuer's check. */
+  | { readonly kind: 'card_action'; readonly publishableKey: string; readonly clientSecret: string }
   /** The customer approves the payment at the provider's page or in its app. */
   | { readonly kind: 'redirect'; readonly url: string }
   | {
@@ -96,6 +98,20 @@ export type RailStart =
 
 /** A next step that the page draws: a voucher, bank details or a link to a wallet app. */
 export type NextStep = Variant<RailStart, 'kind', 'voucher' | 'bank_details' | 'redirect'>;
+
+export function isNextStep(start: RailStart): start is NextStep {
+  return start.kind === 'voucher' || start.kind === 'bank_details' || start.kind === 'redirect';
+}
+
+/** A card that a returning customer saved at one provider. */
+export type SavedCard = {
+  readonly id: string;
+  readonly rail: string;
+  readonly brand: string;
+  readonly last4: string;
+  readonly expMonth: number;
+  readonly expYear: number;
+};
 
 export type VoucherCode = {
   readonly stores: readonly KonbiniStore[];

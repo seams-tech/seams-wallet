@@ -2,6 +2,13 @@ import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject, isString } from '@shared/utils/validation';
 import { isCheckoutMethod, type CheckoutMethod } from '../shared/methods';
 import type { D1 } from './d1';
+import {
+  isHttpsUrl,
+  parseIdentityConfig,
+  type CheckoutProofCheck,
+  type IdentityConfig,
+  type JwksCache,
+} from './identity';
 import type { PaymentRail, RailAccount, RailModule } from './rails/rail';
 import { getRailAccount, type ProjectRow } from './store';
 import { unseal } from './vault';
@@ -27,6 +34,9 @@ export type CheckoutContext = {
   readonly now: () => number;
   /** The origin of the checkout frame. A provider sends the customer back to a page of it. */
   readonly checkoutOrigin: string;
+  readonly jwks: JwksCache;
+  /** The check of a one-tap proof. Without it, a returning customer has no one-tap payment. */
+  readonly proofs: CheckoutProofCheck | null;
 };
 
 /** The configuration of one project. It lives on the server: the browser cannot change it. */
@@ -37,18 +47,9 @@ export type ProjectConfig = {
   readonly eventUrl: string | null;
   /** How many days a konbini voucher or bank details stay payable: 1 to 60. The default is 3. */
   readonly voucherDays?: number;
+  /** The login of returning customers. Without it, each customer pays as a guest. */
+  readonly identity?: IdentityConfig;
 };
-
-function isEventUrl(value: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return false;
-  }
-  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-  return url.protocol === 'https:' || (url.protocol === 'http:' && local);
-}
 
 /** Checks a configuration from the operator against the rails that this Worker loads. */
 export function parseProjectConfig(
@@ -58,9 +59,9 @@ export function parseProjectConfig(
   if (!isPlainObject(input) || !isPlainObject(input.routing)) {
     throw new Error('A project configuration has a routing table and an eventUrl');
   }
-  const { voucherDays, ...required } = input;
+  const { voucherDays, identity, ...required } = input;
   if (!hasExactKeys(required, ['routing', 'eventUrl'])) {
-    throw new Error('A project configuration has a routing table, an eventUrl and voucherDays');
+    throw new Error('A project configuration has a routing table, an eventUrl, voucherDays and identity');
   }
   const days = voucherDays === undefined ? undefined : Number(voucherDays);
   if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 60)) {
@@ -76,10 +77,15 @@ export function parseProjectConfig(
     routing[method] = rail.id;
   }
   const { eventUrl } = input;
-  if (eventUrl !== null && !(isString(eventUrl) && isEventUrl(eventUrl))) {
+  if (eventUrl !== null && !isHttpsUrl(eventUrl)) {
     throw new Error('The eventUrl is an https URL, or null');
   }
-  return { routing, eventUrl, ...(days === undefined ? {} : { voucherDays: days }) };
+  return {
+    routing,
+    eventUrl,
+    ...(days === undefined ? {} : { voucherDays: days }),
+    ...(identity === undefined || identity === null ? {} : { identity: parseIdentityConfig(identity) }),
+  };
 }
 
 export function projectConfig(project: ProjectRow): ProjectConfig {

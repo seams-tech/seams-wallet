@@ -17,6 +17,7 @@ type FakePayment = {
   state: AttemptState;
   paidAmount: number | null;
   failure: { code: string; message: string } | null;
+  customerRef: string | null;
 };
 
 const WEBHOOK_SECRET = 'fake-webhook-secret';
@@ -55,15 +56,34 @@ export class FakeProvider {
     // An idempotent provider gives the same payment to a repeat of the same attempt.
     const existing = [...this.payments.values()].find((payment) => payment.attempt.id === attempt.id);
     if (existing) return existing;
+    const { customer } = attempt;
+    if (customer?.savedCard && this.cardOwners.get(customer.savedCard) !== customer.ref) {
+      throw new RailError('refused', 'saved_card_not_found', 'The customer has no such card');
+    }
     const payment: FakePayment = {
       ref: `fp_${this.nextRef++}`,
       attempt,
       state: startState(attempt.method),
       paidAmount: null,
       failure: null,
+      customerRef: customer ? (customer.ref ?? `cus_${this.nextRef}`) : null,
     };
+    // A saved card is charged at once, as a card that needs no 3-D Secure.
+    if (customer?.savedCard) {
+      payment.state = 'succeeded';
+      payment.paidAmount = attempt.amount;
+    }
     this.payments.set(payment.ref, payment);
     return payment;
+  }
+
+  /** The cards of each customer, and the customer of each card. */
+  readonly cardOwners = new Map<string, string | null>();
+
+  savedCards(customerRef: string) {
+    return [...this.cardOwners.entries()]
+      .filter(([, owner]) => owner === customerRef)
+      .map(([id]) => ({ id, brand: 'Visa', last4: id.slice(-4), expMonth: 12, expYear: 2030 }));
   }
 
   read(ref: string): RailPaymentState {
@@ -106,6 +126,8 @@ export class FakeProvider {
     const payment = this.payments.get(ref)!;
     payment.state = 'succeeded';
     payment.paidAmount = amount ?? payment.attempt.amount;
+    // A card that the customer chose to save stays with the customer.
+    if (payment.attempt.customer?.save) this.cardOwners.set(`pm_${ref}_4242`, payment.customerRef);
   }
 
   decline(ref: string): void {
@@ -176,11 +198,13 @@ export function fakeRail(
           publishableKey,
           clientSecret: `${payment.ref}_secret`,
         });
+        const cardAction: RailStart = { kind: 'card_action', publishableKey, clientSecret: `${payment.ref}_secret` };
         const starts: Partial<Record<CheckoutMethod, RailStart>> = {
           apple_pay: wallet('apple_pay'),
           google_pay: wallet('google_pay'),
-          card:
-            cardFields === 'stripe'
+          card: attempt.customer?.savedCard
+            ? cardAction
+            : cardFields === 'stripe'
               ? { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret: `${payment.ref}_secret` }
               : { kind: 'card_form', fields: 'komoju', publishableKey, sessionId: payment.ref },
           konbini: {
@@ -206,11 +230,13 @@ export function fakeRail(
           payment: provider.read(payment.ref),
           start: starts[attempt.method] ?? redirect,
           ...(offline ? { deadlineMs } : {}),
+          ...(payment.customerRef ? { customerRef: payment.customerRef } : {}),
         };
       },
       read: async (ref) => provider.read(ref),
       cancel: async (ref) => provider.cancel(ref),
       refund: async (ref, amount, refundId) => provider.refund(ref, amount, refundId),
+      savedCards: async (customerRef) => provider.savedCards(customerRef),
       async registerWalletDomain(domain) {
         provider.walletDomains.push(domain);
       },

@@ -50,6 +50,10 @@ export type OpenMessage = {
   readonly methods: readonly CheckoutMethod[] | null;
   readonly theme: CheckoutTheme;
   readonly locale: CheckoutLocale;
+  /** The customer's login token, from the page's identity. Null for a guest. */
+  readonly loginToken: string | null;
+  /** The frame offers sign-in to a guest. The page then runs the sign-in of its identity. */
+  readonly signIn: boolean;
 };
 
 export type FrameMessage =
@@ -57,6 +61,10 @@ export type FrameMessage =
   | { readonly type: 'status'; readonly status: CheckoutStatus }
   /** The customer selected the close button or the done button. */
   | { readonly type: 'close' }
+  /** The customer asks to sign in. The page answers with `login`. */
+  | { readonly type: 'sign_in' }
+  /** A one-tap payment needs a proof for this challenge. The page answers with `proof`. */
+  | { readonly type: 'prove'; readonly challenge: string }
   /** Headless: the order and its methods, after the frame read them. */
   | { readonly type: 'methods'; readonly order: CheckoutSession['order']; readonly methods: readonly MethodOption[] }
   /** Headless: a next step that the page draws. */
@@ -67,7 +75,18 @@ export type FrameMessage =
 /** What the page asks of a headless frame. */
 export type PageCommand =
   | { readonly type: 'select'; readonly method: CheckoutMethod; readonly details: CustomerDetails }
-  | { readonly type: 'pay' };
+  | { readonly type: 'pay' }
+  /** The answer to `sign_in`: the new login token, or null when the customer did not sign in. */
+  | { readonly type: 'login'; readonly token: string | null }
+  /** The answer to `prove`: the proof statement, or null when the customer did not approve. */
+  | { readonly type: 'proof'; readonly statement: string | null };
+
+/** A login token or a proof statement is a JWT: longer than the other fields. */
+const MAX_JWT = 8192;
+
+function isJwtOrNull(value: unknown): value is string | null {
+  return value === null || (isString(value) && value.length > 0 && value.length <= MAX_JWT);
+}
 
 const LAYOUTS: readonly string[] = ['list', 'accordion', 'tabs'];
 const STATUSES: readonly string[] = ['open', 'confirming', 'pending', 'paid', 'failed'];
@@ -106,6 +125,8 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
     'methods',
     'theme',
     'locale',
+    'loginToken',
+    'signIn',
   ] as const;
   if (!hasExactKeys(value, keys) || value.type !== 'open') return null;
   const { publishableKey, clientToken, stage, presentation, layout, methods, locale } = value;
@@ -114,7 +135,11 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
   if (!isString(layout) || !LAYOUTS.includes(layout)) return null;
   if (locale !== 'en' && locale !== 'ja') return null;
   if (methods !== null && !(isArray(methods) && methods.every(isCheckoutMethod))) return null;
+  const { loginToken, signIn } = value;
+  if (!isJwtOrNull(loginToken) || typeof signIn !== 'boolean') return null;
   return {
+    loginToken,
+    signIn,
     type: 'open',
     publishableKey,
     clientToken,
@@ -136,6 +161,10 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
     return isString(status) && STATUSES.includes(status)
       ? { type: 'status', status: status as CheckoutStatus }
       : null;
+  }
+  if (hasExactKeys(value, ['type']) && value.type === 'sign_in') return { type: 'sign_in' };
+  if (hasExactKeys(value, ['type', 'challenge']) && value.type === 'prove') {
+    return isToken(value.challenge) ? { type: 'prove', challenge: value.challenge } : null;
   }
   if (hasExactKeys(value, ['type', 'order', 'methods']) && value.type === 'methods') {
     const { order, methods } = value;
@@ -165,6 +194,12 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
 /** A command of the page, as a headless frame accepts it. Only known customer fields pass. */
 export function parsePageCommand(value: unknown): PageCommand | null {
   if (hasExactKeys(value, ['type']) && value.type === 'pay') return { type: 'pay' };
+  if (hasExactKeys(value, ['type', 'token']) && value.type === 'login') {
+    return isJwtOrNull(value.token) ? { type: 'login', token: value.token } : null;
+  }
+  if (hasExactKeys(value, ['type', 'statement']) && value.type === 'proof') {
+    return isJwtOrNull(value.statement) ? { type: 'proof', statement: value.statement } : null;
+  }
   if (!hasExactKeys(value, ['type', 'method', 'details']) || value.type !== 'select') return null;
   const { method, details } = value;
   if (!isCheckoutMethod(method) || !isPlainObject(details)) return null;

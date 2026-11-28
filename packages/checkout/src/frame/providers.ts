@@ -56,6 +56,7 @@ type StripeConfirm = { error?: { message?: string } };
 type StripeClient = {
   elements(options: object): StripeElements;
   confirmPayment(options: object): Promise<StripeConfirm>;
+  handleNextAction(options: { clientSecret: string }): Promise<StripeConfirm>;
 };
 type KomojuFields = HTMLElement & { submit(): Promise<unknown> };
 
@@ -236,6 +237,22 @@ export async function mountWalletButton(
   });
   element.mount(options.container);
   return { destroy: () => element.destroy() };
+}
+
+/**
+ * Runs the issuer's check of a saved card that the server charged, such as 3-D Secure, in
+ * Stripe's own frame.
+ */
+export async function handleCardAction(
+  start: Variant<RailStart, 'kind', 'card_action'>,
+  locale: CheckoutLocale,
+): Promise<CardSubmit> {
+  await loadScript(PROVIDER_SCRIPTS.stripe, false);
+  if (!window.Stripe) throw new Error('Stripe.js did not start');
+  const result = await window.Stripe(start.publishableKey, { locale }).handleNextAction({
+    clientSecret: start.clientSecret,
+  });
+  return result.error ? { kind: 'refused', message: result.error.message ?? null } : { kind: 'submitted' };
 }
 
 export function mountCardFields(

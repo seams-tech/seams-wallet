@@ -3,10 +3,10 @@ import {
   connectFrame,
   createFrame,
   createStageDialog,
-  isCurrentStageMessage,
   isStageHost,
   type FrameConnection,
   type FrameSpec,
+  type Stage,
   type StageHost,
 } from '../../../frame-kit/src/index';
 import { secureRandomId } from '@shared/utils/secureRandomId';
@@ -40,6 +40,33 @@ export type CheckoutConfig = {
    * the checkout makes its own dialog.
    */
   readonly stageHost?: StageHost;
+  /**
+   * The login of the shop's customers: Seams Auth, or the shop's own login. Without it, each
+   * customer pays as a guest, and the checkout loads no login code.
+   */
+  readonly identity?: CheckoutIdentity;
+};
+
+/** The answer of `prove`. Only `proved` has a statement. */
+export type IdentityProof =
+  | { readonly kind: 'proved'; readonly statement: string }
+  | { readonly kind: 'cancelled' | 'unavailable' };
+
+/**
+ * What the checkout needs of a login. The object of `createSeamsAuth` from `@seams/auth/client`
+ * has this shape, and a shop's own login can give its own object. Neither package imports the
+ * other.
+ */
+export type CheckoutIdentity = {
+  /** The customer's login token, or null for a guest. It opens no dialog. */
+  token(): Promise<string | null>;
+  /** Signs the customer in as a stage of the checkout's dialog, and gives the new login token. */
+  signIn(stage: StageHost): Promise<string | null>;
+  /**
+   * Proves a login method of the customer for one challenge of the checkout. A one-tap
+   * payment with a saved card needs it.
+   */
+  prove?(request: { readonly audience: 'checkout'; readonly challenge: string }): Promise<IdentityProof>;
 };
 
 export type CheckoutOptions = {
@@ -50,6 +77,8 @@ export type CheckoutOptions = {
   readonly methods?: readonly CheckoutMethod[];
   readonly theme?: CheckoutTheme;
   readonly locale?: CheckoutLocale;
+  /** `offer`: a guest sees a sign-in button. A guest can always pay. The default is `offer`. */
+  readonly signIn?: 'offer' | 'off';
 };
 
 /**
@@ -139,6 +168,8 @@ type Session = {
   onHeadless?(message: HeadlessMessage): void;
   onStatus(status: CheckoutStatus): void;
   onClose(): void;
+  /** The customer asked to sign in. It gives the new login token, or null. */
+  signIn(): Promise<string | null>;
 };
 
 export function createCheckout(config: CheckoutConfig): Checkout {
@@ -148,6 +179,22 @@ export function createCheckout(config: CheckoutConfig): Checkout {
   }
   let ownDialog: StageHost | null = null;
   const stageHost = (): StageHost => config.stageHost ?? (ownDialog ??= createStageDialog());
+  const identity = config.identity ?? null;
+
+  /** The customer's token now. A failure of the login gives a guest. */
+  async function loginToken(): Promise<string | null> {
+    return identity ? await identity.token().catch(() => null) : null;
+  }
+
+  async function signInIn(host: StageHost): Promise<string | null> {
+    return identity ? await identity.signIn(host).catch(() => null) : null;
+  }
+
+  async function prove(challenge: string): Promise<string | null> {
+    if (!identity?.prove) return null;
+    const result = await identity.prove({ audience: 'checkout', challenge }).catch(() => null);
+    return result?.kind === 'proved' ? result.statement : null;
+  }
   const frameSpec = (locale: CheckoutLocale): FrameSpec => ({
     url: `${checkoutOrigin}/`,
     title: locale === 'ja' ? 'お支払い' : 'Checkout',
@@ -166,7 +213,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
     /** Commands that wait for the connection. */
     const waiting: PageCommand[] = [];
     const { options } = session;
-    const open: OpenMessage = {
+    const base: Omit<OpenMessage, 'loginToken'> = {
       type: 'open',
       publishableKey: config.publishableKey,
       clientToken: options.clientToken,
@@ -176,6 +223,11 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       methods: options.methods ? [...options.methods] : null,
       theme: parseTheme(options.theme),
       locale: options.locale ?? 'en',
+      signIn: identity !== null && options.signIn !== 'off',
+    };
+    const post = (command: PageCommand): void => {
+      if (connection) connection.port.postMessage(command);
+      else waiting.push(command);
     };
     const connect = async (): Promise<void> => {
       while (!abort.signal.aborted) {
@@ -203,9 +255,14 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         if (message.type === 'close') session.onClose();
         else if (message.type === 'status') session.onStatus(message.status);
         else if (message.type === 'size') session.onSize(message.stage, message.heightCssPx);
+        else if (message.type === 'sign_in') void session.signIn().then((token) => post({ type: 'login', token }));
+        else if (message.type === 'prove') void prove(message.challenge).then((statement) => post({ type: 'proof', statement }));
         else session.onHeadless?.(message);
       };
       connection.onClosed(() => void connect());
+      // A new document of the frame gets the token of now: the customer can have signed in.
+      const open: OpenMessage = { ...base, loginToken: await loginToken() };
+      if (abort.signal.aborted) return;
       connection.port.postMessage(open);
       for (const command of waiting.splice(0)) connection.port.postMessage(command);
     };
@@ -215,10 +272,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         abort.abort();
         connection?.close();
       },
-      post(command) {
-        if (connection) connection.port.postMessage(command);
-        else waiting.push(command);
-      },
+      post,
     };
   }
 
@@ -230,31 +284,46 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       const frame = host.createFrame(spec);
       return new Promise<CheckoutResult>((resolve) => {
         let status: CheckoutStatus = 'open';
+        let height: number | null = null;
         const finish = (): void => {
           stop();
           stage.close();
           frame.remove();
           resolve({ kind: RESULTS[status] });
         };
-        const stage = host.show({
-          content: { kind: 'frame', frame },
-          title: spec.title,
-          presentation: 'modal',
-          onDismiss: finish,
-        });
+        const showFrame = (): Stage => {
+          const shown = host.show({
+            content: { kind: 'frame', frame },
+            title: spec.title,
+            presentation: 'modal',
+            onDismiss: finish,
+          });
+          if (height !== null) shown.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx: height });
+          return shown;
+        };
+        let stage = showFrame();
+        // The frame names this ID in each size. The stage changes when sign-in takes the dialog.
+        const frameStage = secureRandomId('checkout', 16);
         const { stop } = run({
           frame,
-          stage: stage.instance,
+          stage: frameStage,
           presentation: 'modal',
           options,
           onSize(named, heightCssPx) {
-            if (!isCurrentStageMessage(stage, named)) return;
-            stage.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx });
+            if (named !== frameStage) return;
+            height = heightCssPx;
+            if (stage.isCurrent()) stage.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx });
           },
           onStatus(next) {
             status = next;
           },
           onClose: finish,
+          async signIn() {
+            // The sign-in is a stage of the same dialog. Then the checkout comes back.
+            const token = await signInIn(host);
+            if (!stage.isCurrent()) stage = showFrame();
+            return token;
+          },
         });
       });
     },
@@ -286,6 +355,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           if (status === 'paid' || status === 'failed') settle({ kind: RESULTS[status] });
         },
         onClose() {},
+        signIn: () => signInIn(stageHost()),
         onHeadless(message) {
           if (message.type === 'methods') ready({ order: message.order, methods: message.methods });
           else if (message.type === 'next_step') emit({ kind: 'next_step', method: message.method, step: message.step });
@@ -329,6 +399,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           if (status !== 'open' && status !== 'confirming') settle({ kind: RESULTS[status] });
         },
         onClose() {},
+        signIn: () => signInIn(stageHost()),
       });
       return {
         result,

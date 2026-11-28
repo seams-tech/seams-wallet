@@ -1339,6 +1339,43 @@ Each slice ships alone and keeps the invariants of Section 9.
 - **Slice 5: returning customers.** The identity interface, `signIn: 'offer'`, the JWKS check
   in the checkout Worker, order history, saved methods per provider and one-tap payment with
   `prove`. Needs the login token of Refactor 251 (its Slices 5 and 6).
+
+  Built on 2026-11-29 on `dev`, not released or deployed, against the auth code of Refactor 251
+  Slices 5 and 6 (`dfffea893`):
+  - **The identity interface (D4).** `CheckoutIdentity` in `@seams/checkout/client`:
+    `token()`, `signIn(stage)` and the optional `prove({ audience: 'checkout', challenge })`.
+    `createCheckout({ identity })` takes it. `tests/checkout/identity.typecheck.ts` proves that
+    the object of `createSeamsAuth` satisfies it; the test fails when the interface changes.
+    Without an identity the checkout loads no login code, and the boundary test still holds.
+  - **`signIn: 'offer'`** (the default with an identity). A guest sees a sign-in button in the
+    frame. The page runs `identity.signIn` as a stage of the checkout's dialog, and then shows
+    the checkout stage again. The frame reads the session again with the new login token. A
+    guest can always pay (D9).
+  - **The JWKS check in the Worker.** The project's `identity` is `{ issuer, jwksUrl,
+    audience, tokenType? }`. The Worker checks the login token itself (ES256 or RS256, the
+    issuer, the audience, the expiry and the `typ` header), with a cached key set. So Seams
+    Auth (`tokenType: 'seams-login+jwt'`, audience the project ID) and a shop's own login both
+    work, and the checkout imports no auth code. A token that is not valid gives a guest.
+  - **Order history.** A signed-in customer names the order at the first attempt, and another
+    customer cannot pay it. `GET /checkout/orders?customer=<subject>` (secret key) and
+    `listCustomerOrders` give the merchant's server one customer's orders.
+  - **Saved methods per provider.** `checkout_customers` keeps the provider customer of each
+    subject and rail. The Stripe rail makes a Stripe customer, saves the card only when the
+    customer selects "Save this card" (`setup_future_usage: on_session`), and lists the saved
+    cards. A card saved at one provider shows only when the card method routes to it.
+  - **One-tap payment with `prove`.** `POST /checkout/one-tap` gives a challenge for the order
+    and the customer. The page asks `identity.prove`, and the frame starts the attempt with the
+    saved card and the statement. The Worker checks the statement through the port
+    `CheckoutProofCheck`, which the host gives from auth's `verifyProofStatement`, and uses
+    each challenge once for five minutes. The rail charges the card only when it belongs to the
+    customer. A 3-D Secure check runs in Stripe's frame (`card_action`). A payment that is
+    complete at the start goes through `applyRailPayment`, which checks the amount.
+  - **Tests:** 191 cases in Chromium and WebKit. New: the token checks, a guest, the order
+    binding, the history, saved cards, one tap (success, a used or expired challenge, another
+    customer's proof or card, no login, no proof check), the Stripe customer calls and a
+    browser case from sign-in to a one-tap payment.
+  - **Not built:** saved methods at KOMOJU (its customer mode is not checked in a test account),
+    one tap in headless mode, and a list of orders for the customer inside the frame.
 - **Slice 6: the stablecoin rail.** Both halves, with the MPC wallet and the wallet connectors:
   the onchain quote, the move to the Wallet confirmer, the transfer search and the poll. JPYC
   on Ethereum and USDC on Ethereum and NEAR (Fact F7), with the relayer of D14. Build it

@@ -124,6 +124,7 @@ test.describe('the checkout frame, in a dialog', () => {
     await expect(frame.getByRole('radio', { name: 'クレジットカード' })).toBeChecked();
     await expect(frame.getByRole('button', { name: /を支払う$/ })).toBeVisible();
     await expect(frame.locator('main')).toHaveAttribute('lang', 'ja');
+    await expect(frame.getByLabel('Card number')).toBeVisible();
     const locale = await frame.locator('main').evaluate(() => (window as any).fakeStripe.elements.locale);
     expect(locale).toBe('ja');
   });
@@ -485,5 +486,52 @@ test.describe('headless mode', () => {
     );
     await expect.poll(() => events(page)).toContainEqual({ kind: 'status', status: 'pending' });
     expect(japan.last.attempt.details).toEqual({ email: 'buyer@example.com', konbini_store: 'lawson' });
+  });
+});
+
+test.describe('returning customers in the frame', () => {
+  test('a guest signs in from the frame, saves the card, and the next order pays in one tap', async ({ page }) => {
+    const { createIssuer, IDENTITY, readProof } = await import('./identityKeys');
+    const issuer = await createIssuer();
+    const cards = new FakeProvider();
+    checkout = await openCheckout({ rails: [fakeRail(cards)], fetch: (url) => issuer.serve(url), proofs: readProof });
+    await checkout.setUp({ card: 'fake' }, undefined, { identity: IDENTITY });
+    await openShop(page, { ...checkout, provider: cards });
+    const login = await issuer.loginToken('alice', checkout.clock.nowMs);
+    // The page's login: the test signs each token and proof in Node.
+    await page.exposeFunction('signProof', (challenge: string) => issuer.proof('alice', challenge, checkout.clock.nowMs));
+    await page.evaluate((token) => {
+      let current: string | null = null;
+      (globalThis as Record<string, unknown>).testIdentity = {
+        token: async () => current,
+        async signIn() {
+          current = token;
+          return token;
+        },
+        prove: async ({ challenge }: { challenge: string }) => ({
+          kind: 'proved',
+          statement: await (globalThis as unknown as { signProof(c: string): Promise<string> }).signProof(challenge),
+        }),
+      };
+    }, login);
+
+    const first = (await checkout.createOrder({ reference: 'first' })).body;
+    await openCheckoutInPage(page, { clientToken: first.clientToken });
+    const frame = frameOf(page);
+    await frame.getByRole('button', { name: 'Sign in for saved cards and order history' }).click();
+    await expect(frame.getByText('Signed in as alice@example.com')).toBeVisible();
+    await frame.getByLabel('Save this card for next time').check();
+    await frame.getByLabel('Card number').fill(GOOD_CARD);
+    await frame.getByRole('button', { name: /^Pay ¥/ }).click();
+    await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
+    await frame.getByRole('button', { name: 'Done' }).click();
+    expect(await checkoutResult(page)).toBe('paid');
+    expect(cards.last.attempt.customer).toMatchObject({ subject: 'alice', save: true });
+
+    const second = (await checkout.createOrder({ reference: 'second' })).body;
+    await openCheckoutInPage(page, { clientToken: second.clientToken });
+    await frame.getByRole('button', { name: /^Pay with Visa ending/ }).click();
+    await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
+    expect((await checkout.getOrder(second.id)).state).toBe('paid');
   });
 });

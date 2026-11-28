@@ -13,6 +13,7 @@ export const CARD_ATTEMPT: RailAttempt = {
   locale: 'ja',
   returnUrl: 'https://checkout.example.test/return',
   offlineDays: 3,
+  customer: null,
   createdAtMs: NOW_MS,
 };
 

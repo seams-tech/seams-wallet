@@ -12,6 +12,7 @@ import type {
 import type { OrderEvent } from '../../packages/checkout/src/shared/events';
 import type { D1 } from '../../packages/checkout/src/worker/d1';
 import { createCheckoutWorker, type CheckoutWorker } from '../../packages/checkout/src/worker/index';
+import type { CheckoutProofCheck } from '../../packages/checkout/src/worker/identity';
 import type { RailModule } from '../../packages/checkout/src/worker/rails/rail';
 import { FakeProvider, fakeRail } from './fakeRail';
 
@@ -48,6 +49,7 @@ type CheckoutOptions = {
   /** The rails that the Worker loads. The default is one fake rail that takes cards. */
   readonly rails?: readonly RailModule[];
   readonly fetch?: (url: string, init: RequestInit) => Promise<Response> | null;
+  readonly proofs?: CheckoutProofCheck;
 };
 
 export type TestCheckout = Awaited<ReturnType<typeof openCheckout>>;
@@ -102,6 +104,7 @@ export async function openCheckout(options: CheckoutOptions = {}) {
       operator: async (request) => request.headers.get('authorization') === `Bearer ${OPERATOR_KEY}`,
     },
     checkoutOrigin: CHECKOUT_ORIGIN,
+    ...(options.proofs ? { proofs: options.proofs } : {}),
     fetch: fetcher as typeof fetch,
     now: () => clock.nowMs,
   });
@@ -128,6 +131,8 @@ export async function openCheckout(options: CheckoutOptions = {}) {
   }
 
   const frameHeaders = { 'seams-publishable-key': PUBLISHABLE_KEY, 'seams-parent-origin': SHOP_ORIGIN };
+  const withLogin = (loginToken?: string) =>
+    loginToken ? { ...frameHeaders, 'seams-login-token': loginToken } : frameHeaders;
 
   return {
     db,
@@ -158,10 +163,15 @@ export async function openCheckout(options: CheckoutOptions = {}) {
       call<CreatedOrder>('POST', '/checkout/orders', { bearer: SECRET_KEY, body: { ...ORDER, ...input } }),
     getOrder: async (orderId: string) =>
       (await call<CheckoutOrder>('GET', `/checkout/orders/${orderId}`, { bearer: SECRET_KEY })).body,
-    session: (clientToken: string) =>
-      call<CheckoutSession>('GET', '/checkout/session', { bearer: clientToken, headers: frameHeaders }),
-    start: <T = CheckoutSession['attempt']>(clientToken: string, body: unknown = { method: 'card' }) =>
-      call<T>('POST', '/checkout/attempts', { bearer: clientToken, headers: frameHeaders, body }),
+    session: (clientToken: string, loginToken?: string) =>
+      call<CheckoutSession>('GET', '/checkout/session', { bearer: clientToken, headers: withLogin(loginToken) }),
+    start: <T = CheckoutSession['attempt']>(
+      clientToken: string,
+      body: unknown = { method: 'card' },
+      loginToken?: string,
+    ) => call<T>('POST', '/checkout/attempts', { bearer: clientToken, headers: withLogin(loginToken), body }),
+    oneTap: (clientToken: string, loginToken?: string) =>
+      call<{ challenge: string }>('POST', '/checkout/one-tap', { bearer: clientToken, headers: withLogin(loginToken), body: {} }),
     /** Sends the provider's webhook for a payment of the fake rail. */
     async webhook(ref: string, rail = 'fake', railProvider = provider, funds?: number) {
       const { body, signature } =

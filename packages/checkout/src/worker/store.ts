@@ -35,6 +35,7 @@ export type OrderRow = {
   readonly expires_at_ms: number;
   readonly cancelled_at_ms: number | null;
   readonly created_at_ms: number;
+  readonly customer_subject?: string | null;
 };
 
 export type AttemptRow = {
@@ -410,17 +411,24 @@ export async function markDisputed(db: D1, orderId: string, event: NewEvent): Pr
   ]);
 }
 
-type OrderFilter = { readonly needsReview: boolean; readonly beforeMs: number; readonly limit: number };
+type OrderFilter = {
+  readonly needsReview: boolean;
+  /** Only the orders of this customer. */
+  readonly customer?: string;
+  readonly beforeMs: number;
+  readonly limit: number;
+};
 
-/** The newest orders of a project, before a time, for the operator's list. */
+/** The newest orders of a project, before a time: the operator's list, or a customer's history. */
 export async function listProjectOrderIds(db: D1, projectId: string, filter: OrderFilter): Promise<string[]> {
   const rows = await db
     .prepare(
       `SELECT order_id FROM checkout_orders
        WHERE project_id = ?1 AND created_at_ms < ?2 AND (?3 = 0 OR needs_review = 1)
+         AND (?5 IS NULL OR customer_subject = ?5)
        ORDER BY created_at_ms DESC, rowid DESC LIMIT ?4`,
     )
-    .bind(projectId, filter.beforeMs, filter.needsReview ? 1 : 0, filter.limit)
+    .bind(projectId, filter.beforeMs, filter.needsReview ? 1 : 0, filter.limit, filter.customer ?? null)
     .all<{ order_id: string }>();
   return rows.results.map((row) => row.order_id);
 }
@@ -495,4 +503,75 @@ export async function recordEventDelivery(
     )
     .bind(nextAttemptAtMs, nowMs, eventId)
     .run();
+}
+
+/**
+ * Names the customer of an order at its first attempt by a signed-in customer. Returns false
+ * when another customer has the order.
+ */
+export async function bindOrderCustomer(db: D1, orderId: string, subject: string): Promise<boolean> {
+  await db
+    .prepare('UPDATE checkout_orders SET customer_subject = ? WHERE order_id = ? AND customer_subject IS NULL')
+    .bind(subject, orderId)
+    .run();
+  const row = await db
+    .prepare('SELECT customer_subject FROM checkout_orders WHERE order_id = ?')
+    .bind(orderId)
+    .first<{ customer_subject: string | null }>();
+  return row?.customer_subject === subject;
+}
+
+export async function listCustomerRefs(
+  db: D1,
+  projectId: string,
+  subject: string,
+): Promise<{ rail_id: string; rail_customer_ref: string }[]> {
+  const rows = await db
+    .prepare('SELECT rail_id, rail_customer_ref FROM checkout_customers WHERE project_id = ? AND subject = ?')
+    .bind(projectId, subject)
+    .all<{ rail_id: string; rail_customer_ref: string }>();
+  return rows.results;
+}
+
+/** Keeps the first provider customer of a subject. A second one of a race is not stored. */
+export async function putCustomerRef(
+  db: D1,
+  customer: { projectId: string; subject: string; railId: string; ref: string },
+  nowMs: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO checkout_customers
+         (project_id, subject, rail_id, rail_customer_ref, created_at_ms)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .bind(customer.projectId, customer.subject, customer.railId, customer.ref, nowMs)
+    .run();
+}
+
+export async function insertChallenge(
+  db: D1,
+  challenge: { challenge: string; orderId: string; subject: string; expiresAtMs: number },
+): Promise<void> {
+  await db
+    .prepare('INSERT INTO checkout_challenges (challenge, order_id, subject, expires_at_ms) VALUES (?, ?, ?, ?)')
+    .bind(challenge.challenge, challenge.orderId, challenge.subject, challenge.expiresAtMs)
+    .run();
+}
+
+/** Uses a challenge of this order and customer once. Returns false for each other case. */
+export async function useChallenge(
+  db: D1,
+  challenge: { challenge: string; orderId: string; subject: string },
+  nowMs: number,
+): Promise<boolean> {
+  const run = await db
+    .prepare(
+      `UPDATE checkout_challenges SET used_at_ms = ?1
+       WHERE challenge = ?2 AND order_id = ?3 AND subject = ?4 AND used_at_ms IS NULL
+         AND expires_at_ms > ?1`,
+    )
+    .bind(nowMs, challenge.challenge, challenge.orderId, challenge.subject)
+    .run();
+  return changedRows(run) === 1;
 }

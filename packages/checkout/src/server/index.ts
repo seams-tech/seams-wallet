@@ -48,6 +48,8 @@ export type CheckoutServer = {
    * of a store payment can stay `pending`. `order.refunded` comes when the money is back.
    */
   refundOrder(orderId: string, refund?: { readonly amount?: number; readonly refundId?: string }): Promise<CheckoutOrder>;
+  /** The orders of one signed-in customer, newest first: the subject of the login token. */
+  listCustomerOrders(subject: string): Promise<{ readonly orders: readonly CheckoutOrder[] }>;
 };
 
 /** The client of the checkout for a merchant's backend. */
@@ -81,6 +83,8 @@ export function createCheckoutServer(options: CheckoutServerOptions): CheckoutSe
     getOrder: (orderId) => call('GET', orderPath(orderId)),
     cancelOrder: (orderId) => call('POST', `${orderPath(orderId)}/cancel`),
     refundOrder: (orderId, refund = {}) => call('POST', `${orderPath(orderId)}/refunds`, refund),
+    listCustomerOrders: (subject) =>
+      call('GET', `${CHECKOUT_ROUTES.orders}?customer=${encodeURIComponent(subject)}`),
   };
 }
 

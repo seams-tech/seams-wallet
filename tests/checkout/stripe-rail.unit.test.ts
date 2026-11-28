@@ -392,3 +392,53 @@ test.describe('the Stripe rail: Apple Pay and Google Pay', () => {
     expect(sent[0]?.text).toBe('domain_name=checkout.example.com');
   });
 });
+
+test.describe('the Stripe rail: returning customers', () => {
+  const customer = { subject: 'alice', ref: null, save: true, savedCard: null };
+  const body = (sent: { text: string }) => Object.fromEntries(new URLSearchParams(sent.text));
+
+  test('a signed-in customer gets a Stripe customer, and the card is kept only with consent', async () => {
+    const { rail, sent } = fakeStripe([{ body: { id: 'cus_1' } }, { body: intent() }]);
+    const started = await rail.start({ ...ATTEMPT, customer });
+    expect(started.customerRef).toBe('cus_1');
+    expect(sent[0]?.url).toBe('https://api.stripe.com/v1/customers');
+    expect(body(sent[0]!)).toEqual({ 'metadata[seams_subject]': 'alice' });
+    expect(body(sent[1]!)).toMatchObject({ customer: 'cus_1', setup_future_usage: 'on_session' });
+
+    const known = fakeStripe([{ body: intent() }]);
+    await known.rail.start({ ...ATTEMPT, customer: { ...customer, ref: 'cus_1', save: false } });
+    expect(known.sent).toHaveLength(1);
+    expect(body(known.sent[0]!).customer).toBe('cus_1');
+    expect(body(known.sent[0]!).setup_future_usage).toBeUndefined();
+  });
+
+  test('a saved card is charged only when it belongs to the customer', async () => {
+    const owned = fakeStripe([
+      { body: { id: 'pm_1', customer: 'cus_1' } },
+      { body: intent({ status: 'requires_action', next_action: { type: 'use_stripe_sdk' } }) },
+    ]);
+    const started = await owned.rail.start({ ...ATTEMPT, customer: { ...customer, ref: 'cus_1', savedCard: 'pm_1' } });
+    expect(started.start).toEqual({ kind: 'card_action', publishableKey: 'pk_test_123', clientSecret: 'pi_1_secret_abc' });
+    expect(started.payment.state).toBe('requires_action');
+    expect(owned.sent[0]?.url).toBe('https://api.stripe.com/v1/payment_methods/pm_1');
+    expect(body(owned.sent[1]!)).toMatchObject({
+      customer: 'cus_1',
+      payment_method: 'pm_1',
+      confirm: 'true',
+      return_url: 'https://checkout.example.test/return',
+    });
+
+    const other = fakeStripe([{ body: { id: 'pm_2', customer: 'cus_bob' } }]);
+    const refused = await other.rail.start({ ...ATTEMPT, customer: { ...customer, ref: 'cus_1', savedCard: 'pm_2' } }).catch((error: unknown) => error);
+    expect(refused).toMatchObject({ kind: 'refused', code: 'saved_card_not_found' });
+    expect(other.sent).toHaveLength(1);
+  });
+
+  test("the saved cards are the customer's card payment methods", async () => {
+    const { rail, sent } = fakeStripe([
+      { body: { data: [{ id: 'pm_1', card: { brand: 'jcb', last4: '0000', exp_month: 3, exp_year: 2031 } }] } },
+    ]);
+    expect(await rail.savedCards?.('cus_1')).toEqual([{ id: 'pm_1', brand: 'JCB', last4: '0000', expMonth: 3, expYear: 2031 }]);
+    expect(sent[0]?.url).toBe('https://api.stripe.com/v1/customers/cus_1/payment_methods?type=card&limit=10');
+  });
+});

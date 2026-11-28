@@ -1,5 +1,5 @@
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import { isPlainObject } from '@shared/utils/validation';
+import { isNonEmptyString, isPlainObject } from '@shared/utils/validation';
 import {
   CHECKOUT_ROUTES,
   type CheckoutErrorBody,
@@ -19,7 +19,9 @@ import {
 } from './context';
 import type { D1 } from './d1';
 import { deliverDueEvents } from './events';
-import { operatorAct, operatorRead } from './operator';
+import { customerOf, issueOneTapChallenge, projectIdentity } from './customers';
+import { createJwksCache, type CheckoutProofCheck, type Customer } from './identity';
+import { customerOrders, operatorAct, operatorRead } from './operator';
 import { cancelOrder, createOrder } from './orders';
 import {
   applyRailPayment,
@@ -40,6 +42,7 @@ import {
   listDueOrderIds,
   putProject,
   putRailAccount,
+  type OrderRow,
 } from './store';
 import { readClientToken, seal } from './vault';
 
@@ -66,6 +69,11 @@ export type CheckoutWorkerOptions = {
   readonly checkoutOrigin: string;
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
+  /**
+   * The check of a one-tap proof, from the host. The proof is a statement of Seams Auth. Without
+   * it, a signed-in customer pays with a new card each time.
+   */
+  readonly proofs?: CheckoutProofCheck;
 };
 
 export type CheckoutWorker = {
@@ -89,6 +97,8 @@ const STATUS: Readonly<Record<CheckoutErrorCode, number>> = {
 };
 
 const SETTLE_BATCH = 50;
+/** The frame sends the customer's login token in this header, when the customer signed in. */
+const LOGIN_TOKEN_HEADER = 'seams-login-token';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -133,7 +143,24 @@ function parseStartAttempt(input: unknown): StartAttemptInput {
   const texts = Object.entries(details ?? {}).filter(
     (entry): entry is [string, string] => typeof entry[1] === 'string',
   );
-  return { method: input.method, details: Object.fromEntries(texts), locale };
+  const { saveMethod, oneTap } = input;
+  if (saveMethod !== undefined && typeof saveMethod !== 'boolean') {
+    throw new CheckoutError('invalid_request', 'saveMethod is true or false');
+  }
+  const oneTapInput =
+    oneTap === undefined
+      ? undefined
+      : isPlainObject(oneTap) && isNonEmptyString(oneTap.savedCard) && isNonEmptyString(oneTap.proof)
+        ? { savedCard: oneTap.savedCard, proof: oneTap.proof }
+        : null;
+  if (oneTapInput === null) throw new CheckoutError('invalid_request', 'oneTap has a savedCard and a proof');
+  return {
+    method: input.method,
+    details: Object.fromEntries(texts),
+    locale,
+    ...(saveMethod === undefined ? {} : { saveMethod }),
+    ...(oneTapInput ? { oneTap: oneTapInput } : {}),
+  };
 }
 
 export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWorker {
@@ -145,6 +172,8 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     fetch: options.fetch ?? fetch.bind(globalThis),
     now: options.now ?? Date.now,
     checkoutOrigin: options.checkoutOrigin,
+    jwks: createJwksCache(options.fetch ?? fetch.bind(globalThis), options.now ?? Date.now),
+    proofs: options.proofs ?? null,
   };
 
   /** The order of the merchant's own project, for a request with a secret key. */
@@ -156,6 +185,14 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       throw new CheckoutError('not_found', 'No such order');
     }
     return orderId;
+  }
+
+  /** The order of a client token, and its customer when the frame sends a valid login token. */
+  async function browserOrder(request: Request): Promise<{ order: OrderRow; customer: Customer | null }> {
+    const order = await getOrder(context.db, await browserOrderId(request));
+    if (!order) throw unauthorized();
+    const identity = await projectIdentity(context, order.project_id);
+    return { order, customer: await customerOf(context, identity, request.headers.get(LOGIN_TOKEN_HEADER)) };
   }
 
   /** The order of a client token. The frame also names the page that embeds it. */
@@ -285,6 +322,14 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
         if (!principal) throw unauthorized();
         return json(await createOrder(context, principal.projectId, await readJson(request)), 201);
       }
+      if (method === 'GET' && !first) {
+        // A customer's order history, for the merchant's server.
+        const principal = await credentials.secretKey(bearer(request));
+        if (!principal) throw unauthorized();
+        const subject = url.searchParams.get('customer');
+        if (!subject) throw new CheckoutError('invalid_request', 'The list needs a customer');
+        return json(await customerOrders(context, principal.projectId, subject, url.searchParams));
+      }
       if (method === 'GET' && first && !second) {
         return json(orderView(await settleOrder(context, await merchantOrderId(request, first))));
       }
@@ -297,11 +342,17 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       }
     }
     if (path === CHECKOUT_ROUTES.session && method === 'GET') {
-      return json(await readSession(context, await browserOrderId(request)));
+      const { order, customer } = await browserOrder(request);
+      return json(await readSession(context, order.order_id, customer));
     }
     if (path === CHECKOUT_ROUTES.attempts && method === 'POST') {
-      const orderId = await browserOrderId(request);
-      return json(await startAttempt(context, orderId, parseStartAttempt(await readJson(request))), 201);
+      const { order, customer } = await browserOrder(request);
+      const input = parseStartAttempt(await readJson(request));
+      return json(await startAttempt(context, order.order_id, input, customer), 201);
+    }
+    if (path === CHECKOUT_ROUTES.oneTap && method === 'POST') {
+      const { order, customer } = await browserOrder(request);
+      return json(await issueOneTapChallenge(context, order, customer), 201);
     }
     if (path === CHECKOUT_ROUTES.webhooks && method === 'POST' && first && second) {
       return webhook(request, first, second);

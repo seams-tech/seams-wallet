@@ -99,6 +99,10 @@ window.Stripe = (publishableKey, options) => {
         },
       };
     },
+    async handleNextAction({ clientSecret }) {
+      window.fakeStripe.nextAction = clientSecret;
+      return {};
+    },
     async confirmPayment({ elements, confirmParams }) {
       window.fakeStripe.confirm = confirmParams;
       const response = await fetch('https://api.stripe.com/fake/confirm', {
@@ -242,7 +246,13 @@ type OpenInput = {
 export async function openCheckoutInPage(page: Page, input: OpenInput): Promise<void> {
   await page.evaluate(
     ({ checkoutOrigin, publishableKey, clientToken, options, inline }) => {
-      const checkout = globalThis.checkoutClient.createCheckout({ checkoutOrigin, publishableKey });
+      // A page with a login: `globalThis.testIdentity`, which the test makes.
+      const identity = (globalThis as { testIdentity?: unknown }).testIdentity;
+      const checkout = globalThis.checkoutClient.createCheckout({
+        checkoutOrigin,
+        publishableKey,
+        ...(identity ? { identity: identity as never } : {}),
+      });
       const all = { clientToken, ...options };
       globalThis.checkoutResult = inline
         ? checkout.mount(document.getElementById('inline')!, all).result

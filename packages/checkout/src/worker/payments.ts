@@ -16,6 +16,8 @@ import {
   type OrderState,
 } from '../shared/orderState';
 import { connectRail, projectConfig, railModule, type CheckoutContext } from './context';
+import { customerView, keepCustomerRef, railCustomer } from './customers';
+import type { Customer } from './identity';
 import { isUniqueConflict } from './d1';
 import { RailError, type PaymentRail, type RailAttempt, type RailPaymentState } from './rails/rail';
 import {
@@ -313,6 +315,7 @@ export async function startAttempt(
   context: CheckoutContext,
   orderId: string,
   input: StartAttemptInput,
+  customer: Customer | null,
 ): Promise<StartedAttempt> {
   const { order, attempts } = await settleOrder(context, orderId);
   const nowMs = context.now();
@@ -327,7 +330,14 @@ export async function startAttempt(
   }
   const rail = await requireRail(context, order.project_id, railId);
   const details = requiredDetails(context, order, railId, input);
-  const inputJson = JSON.stringify({ details, locale: input.locale ?? 'en' });
+  const railCustomerOf = await railCustomer(context, order, railId, customer, input);
+  // A one-tap payment is a new attempt each time, because its proof is used once.
+  const inputJson = JSON.stringify({
+    details,
+    locale: input.locale ?? 'en',
+    ...(railCustomerOf ? { customer: railCustomerOf.subject, save: railCustomerOf.save } : {}),
+    ...(railCustomerOf?.savedCard ? { oneTap: secureRandomId('tap', 8) } : {}),
+  });
 
   const active = attempts.find((attempt) => isActiveAttempt(attempt.state));
   if (active) {
@@ -370,13 +380,17 @@ export async function startAttempt(
     details,
     locale: input.locale ?? 'en',
     returnUrl: `${context.checkoutOrigin}/return`,
+    customer: railCustomerOf,
     offlineDays: config?.voucherDays ?? DEFAULT_VOUCHER_DAYS,
     createdAtMs: nowMs,
   };
   try {
     const started = await rail.start(railAttempt);
+    // A payment that the rail call itself completed, such as a saved card, goes through the one
+    // function that applies a paid payment. It checks the amount.
+    const paidAtStart = started.payment.state === 'succeeded';
     const change = {
-      state: started.payment.state,
+      state: paidAtStart ? 'created' : started.payment.state,
       railRef: started.ref,
       startJson: JSON.stringify(started.start),
       // A voucher stays payable for some time after its deadline, at the store's register.
@@ -386,6 +400,11 @@ export async function startAttempt(
       // The attempt ended while the rail call ran. Its provider payment must not stay open.
       await rail.cancel(started.ref);
       throw new CheckoutError('order_not_open', 'The payment was cancelled while it started');
+    }
+    await keepCustomerRef(context, order, railId, railCustomerOf, started.customerRef);
+    if (paidAtStart) {
+      const stored = { ...attempt, rail_ref: started.ref, start_json: change.startJson };
+      await applyRailPayment(context, stored, started.ref, started.payment);
     }
     if (started.payment.state === 'pending_offline') {
       await addPendingEvent(context, order.order_id, attempt.attempt_id);
@@ -403,7 +422,11 @@ export async function startAttempt(
 }
 
 /** What the checkout frame reads: the order, the methods that can pay it, the active attempt. */
-export async function readSession(context: CheckoutContext, orderId: string): Promise<CheckoutSession> {
+export async function readSession(
+  context: CheckoutContext,
+  orderId: string,
+  customer: Customer | null,
+): Promise<CheckoutSession> {
   const loaded = await settleOrder(context, orderId);
   const { order, attempts } = loaded;
   const view = orderView(loaded);
@@ -411,7 +434,8 @@ export async function readSession(context: CheckoutContext, orderId: string): Pr
   const project = open ? await getProject(context.db, order.project_id) : null;
   const accounts = open ? await listRailAccounts(context.db, order.project_id) : [];
   const connected = new Set(accounts.map((account) => account.rail_id));
-  const routing = project ? projectConfig(project).routing : {};
+  const config = project ? projectConfig(project) : null;
+  const routing = config?.routing ?? {};
   const methods = Object.entries(routing)
     .map(([method, railId]) => ({ method: method as keyof typeof routing, railId }))
     .filter(
@@ -432,5 +456,8 @@ export async function readSession(context: CheckoutContext, orderId: string): Pr
     },
     methods,
     attempt: active ? startedView(active) : null,
+    customer: open
+      ? await customerView(context, order, config?.identity ?? null, customer, routing.card)
+      : { kind: 'none' },
   };
 }

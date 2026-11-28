@@ -99,6 +99,11 @@ a.co-pay { display: grid; place-items: center; text-decoration: none; }
 .co-facts > div + div { border-top: 1px solid var(--co-soft); }
 .co-facts dt { color: var(--co-muted); }
 .co-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.co-account { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--co-muted); font-size: 14px; }
+.co-saved { display: grid; gap: 8px; }
+.co-saved > .co-pay { background: var(--co-surface); color: var(--co-text); border: 1px solid var(--co-line); }
+.co-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--co-accent); }
 @keyframes co-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .co-spinner { animation-duration: 2.4s; } }
 `;

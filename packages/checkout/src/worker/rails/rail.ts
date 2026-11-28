@@ -4,6 +4,7 @@ import type {
   CustomerDetails,
   CustomerField,
   RailStart,
+  SavedCard,
 } from '../../shared/methods';
 import type { Currency, MinorUnits } from '../../shared/money';
 import type { AttemptState } from '../../shared/orderState';
@@ -20,9 +21,22 @@ export type RailAttempt = {
   readonly locale: CheckoutLocale;
   /** The page of the checkout origin that the provider sends the customer back to. */
   readonly returnUrl: string;
+  /** A signed-in customer: the provider's customer, and the saved card of a one-tap payment. */
+  readonly customer: RailCustomer | null;
   /** How many days a voucher or bank details stay payable. */
   readonly offlineDays: number;
   readonly createdAtMs: number;
+};
+
+export type RailCustomer = {
+  /** The subject of the customer's login token. */
+  readonly subject: string;
+  /** The provider's customer, when the rail made one before. */
+  readonly ref: string | null;
+  /** Keep the card for the next order. */
+  readonly save: boolean;
+  /** Charge this saved card. The rail checks that it belongs to `ref`. */
+  readonly savedCard: string | null;
 };
 
 /** The provider's name for the payment of one attempt. */
@@ -45,6 +59,8 @@ export type RailStarted = {
   readonly start: RailStart;
   /** When the provider stops taking the money of a voucher or bank details. */
   readonly deadlineMs?: number;
+  /** The provider's customer that the rail made for the attempt's customer. */
+  readonly customerRef?: string;
 };
 
 export type RailCancel =
@@ -62,7 +78,11 @@ export type RailRefund =
 
 /** What a verified webhook says. The Worker then reads the payment before it changes a state. */
 export type RailEvent =
-  | { readonly kind: 'payment'; readonly attemptId: string | null; readonly ref: RailPaymentRef | null }
+  | {
+      readonly kind: 'payment';
+      readonly attemptId: string | null;
+      readonly ref: RailPaymentRef | null;
+    }
   /** Money at the provider that paid no payment, such as a bank transfer after a cancel. */
   | {
       readonly kind: 'unmatched_funds';
@@ -103,6 +123,8 @@ export type PaymentRail = {
   cancel(ref: RailPaymentRef): Promise<RailCancel>;
   /** Sends `amount` of a paid payment back. `refundId` makes a repeat of the call safe. */
   refund(ref: RailPaymentRef, amount: MinorUnits, refundId: string): Promise<RailRefund>;
+  /** The cards that a customer saved at this provider. A rail with none omits it. */
+  savedCards?(customerRef: string): Promise<readonly Omit<SavedCard, 'rail'>[]>;
   /** Registers a domain for the device wallets, when the provider needs that. */
   registerWalletDomain?(domain: string): Promise<void>;
 };
