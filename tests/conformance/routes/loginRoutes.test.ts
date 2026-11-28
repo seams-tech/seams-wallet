@@ -59,7 +59,7 @@ test('POST /wallet/unlock/challenge asks for a challenge of the audience wallet 
     status: 200,
     body: { ...PASSKEY_OPTIONS, challenge: 'wallet-nonce-0123456789', unlockBackend: 'passkey' },
   });
-  // The WebAuthn challenge is auth's challenge for this audience (Refactor 251, Section 4).
+  // The WebAuthn challenge is auth's challenge for this audience, so the passkey signs its name.
   expect(fake.createOptions.calls).toEqual([
     expect.objectContaining({ audience: 'wallet', userId: WALLET_ID, rpId: 'wallet.example.test' }),
   ]);
