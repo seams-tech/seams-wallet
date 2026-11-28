@@ -72,19 +72,23 @@ Each one has a recommendation. The slices follow the recommendation until the ow
 
 ## Slices
 
-- **Slice 1a: the wallet's surfaces on the stage dialog.** The frame kit gets what the overlay
-  does and the stage dialog does not (Facts), each with its own browser check. The router gets
-  an overlay on a `StageHost`, and the old overlay goes. Checks: `tests/frame-kit`,
-  `tests/wallet-ui` (with `confirmation-overlay` and `export-parent`), `tests/wallet-iframe`
-  (with `overlay-elevation`), and the 12 journeys on the old driver. Rows: 7.12, 7.13.
-- **Slice 1b: the plugin and its workers.** `/sdk/mpc-wallet/host.js` (the host half) starts
-  today's wallet host runtime in the account frame and connects it to the plugin channel. Wallet
-  screens use `host.openSurface`. `createMpcWallet({ auth })` (the page half) is today's client
-  router over `auth.channel('mpc-wallet')`. A new driver (`journeys/mpcWalletDriver.ts`) and a
-  test app with `createSeamsAuth` and `createMpcWallet` run against the local Wallet system and a
-  local Auth Worker. Journeys: all 12, on the old account layer. Rows that Slice 8 can close:
-  6.25 (the wallet half of the iframe protocol), 6.19 and 7.1 (the old hosted auth menu
-  entry).
+- **Slice 1: one document for auth and the wallet.** The wallet service document of the
+  Wallet origin also runs the auth core of the account frame, so that one frame on one origin
+  holds both (D6). The wallet host registers in that document as the `mpc-wallet` plugin of the
+  auth core and gets its `PluginHost` (with `prove` and the secret sink), which Slices 2 to 6
+  call. On the page, `createMpcWallet({ auth, ...config })` makes today's client router, and
+  gives auth a `StageHost` over the router's overlay, so auth's account frame is the wallet's
+  frame: one frame, one dialog. The wallet frame is made by the frame kit's `createFrame`, so
+  auth's `connectFrame` can reach it. The old overlay stays until Slice 8 moves it to the stage
+  dialog (rows 7.12 and 7.13); the page half keeps its own port to the frame until then (row
+  6.25). A new driver (`journeys/mpcWalletDriver.ts`) runs the intended test app built with
+  `createSeamsAuth` and `createMpcWallet`, against the local Wallet system and a local Auth
+  Worker. Journeys: all 12, on the old account layer.
+
+  Why not the frame kit's dialog first: the overlay does more than the stage dialog does
+  (Facts), and moving each of those behaviours is rows 7.12 and 7.13, about 3,600 lines of old
+  code. The account layer of Slices 2 to 6 does not need it; it needs the auth core in the
+  wallet's document.
 - **Slice 2: unlock.** New code: the plugin asks the Gateway for a challenge for the audience
   `wallet`, calls `host.prove` with a secret sink to the custody worker, and new Gateway routes
   check the proof with `verifyWalletFactorProof` and issue the Wallet Session with today's
