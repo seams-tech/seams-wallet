@@ -1445,7 +1445,8 @@ Each slice ships alone and keeps the invariants of Section 9.
   on Ethereum and USDC on Ethereum and NEAR (Fact F7), with the relayer of D14. Build it
   against the API of Refactor 251 Release B, so that it needs no second change.
   The external wallet flow also has the pay page and the QR code of D16, and no relayer. Only
-  that QR code waits for T20.
+  that QR code waits for T20. The owner chose on 2026-11-29 to wait for Release B with both flows,
+  although `@seams/wallet-connect` uses no auth code. So the slice is not split.
 - **Slice 7: the other KOMOJU methods.** Rakuten Pay, Merpay, au PAY, d払い, Paidy and Pay-easy
   as redirect methods (Unknown U2).
 
