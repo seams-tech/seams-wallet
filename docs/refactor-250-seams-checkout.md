@@ -1,11 +1,11 @@
 # Refactor 250: Seams Checkout, with stablecoin payments as a plugin
 
-Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens and the
-deploy, are built on `dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini,
-bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's server client, the
-page SDK, the React path, the checkout frame and an example shop. Four independent reviews and a
-simulator found 77 more faults on the same day. Section 8 says how each was fixed. Section 8 has
-the result of each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
+Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the deploy, are built on
+`dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini, bank transfer, PayPay
+and KOMOJU's other Japanese methods), the merchant's server client, the page SDK, the React
+path, the checkout frame, an example shop and the Console screens. Four independent reviews and
+a simulator found 77 more faults on the same day, and a fresh review of the Console screens 8
+more. Section 8 says how each was fixed. Section 8 has the result of each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
 of the architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18).
 With them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish
 Slice 0. This plan builds on [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), which
@@ -1563,7 +1563,8 @@ Each slice ships alone and keeps the invariants of Section 9.
   Connect the provider accounts, set the receiving addresses, edit the routing table and the
   theme, set the merchant webhook URL, view orders, review unexpected payments and refund.
 
-  The Worker's side is built on 2026-11-28 on `dev`. The Console's side is not built:
+  The Worker's side is built on 2026-11-28 on `dev`, and the Console's side on 2026-11-29 in
+  `seams-console`:
   - **Built: the operator routes** that the Console screens call, in `src/worker/operator.ts`.
     Each needs the operator's credential.
 
@@ -1571,9 +1572,10 @@ Each slice ships alone and keeps the invariants of Section 9.
     | --- | --- |
     | `PUT /checkout/projects/{project}` | Sets the routing table, the event URL and `voucherDays`. The first call returns the event secret, once |
     | `PUT /checkout/projects/{project}/rails/{rail}` | Connects a provider account. The rail checks the keys |
-    | `GET /checkout/projects/{project}` | The configuration, the loaded rails with their methods, and each connected account with its public key and its webhook URL. No provider key |
-    | `GET /checkout/projects/{project}/orders` | The newest 50 orders; `before` pages, `needsReview=1` filters |
-    | `GET /checkout/projects/{project}/orders/{order}` | One order with its unexpected payments and the version of its review |
+    | `GET /checkout/projects/{project}` | The configuration (null before the first `PUT`), the loaded rails with their methods and webhook URLs, and the public key of each connected account. No provider key |
+    | `POST /checkout/projects/{project}/event-secret` | A new event secret, shown once. It replaces the one before at once, also for the events that wait |
+    | `GET /checkout/projects/{project}/orders` | The newest 50 orders; `before` is the ID of the last order of the page before, `needsReview=1` filters |
+    | `GET /checkout/projects/{project}/orders/{order}` | One order with its unexpected payments, the version of its review and the refunds that only the operator can end |
     | `POST /checkout/projects/{project}/orders/{order}/refunds` | A refund through the rail |
     | `POST /checkout/projects/{project}/orders/{order}/review` | Ends the review that the operator read (`reviewVersion` of the order). The records stay |
     | `POST /checkout/projects/{project}/orders/{order}/refund-result` | Decides a refund that waits for an answer, and that the rail cannot find at the provider |
@@ -1607,11 +1609,63 @@ Each slice ships alone and keeps the invariants of Section 9.
     without the keys. A lane with no `CHECKOUT_SERVICE_ORIGIN` and `CHECKOUT_OPERATOR_TOKEN` has
     no checkout. The owner sets both at the deploy. The roles are a proposal: the owner can
     change one line for each route.
-  - **Not built: the Console screens in `seams-console`.** They wait for the owner's look at a
-    design. Nothing technical blocks them.
-  - **Not built: the receiving addresses** (Slice 6), **the theme editor** (the page gives the
-    theme in `checkout.open` today; a project default needs one more configuration field),
-    **the rotation of the event secret**, and **domain registration for Apple Pay** (Slice 8).
+  - **Built on 2026-11-29: the Console screens**, in `seams-console` on its `dev` (`8ef3a0dc`,
+    and `d12289cb` after the review; not pushed), from the mock that the owner accepted: the orders, one order with its payments, review and
+    refunds, and the settings with the provider accounts, the methods, the event URL and the
+    voucher days. The text is English and Japanese. A deployment shows them with
+    `VITE_DASHBOARD_CHECKOUT_ENABLED=true`.
+    - **Beyond the mock**, because a screen had a dead end without it: the event secret is shown
+      once and can be replaced, the merchant sets the result of a refund that the provider cannot
+      find, a pending refund is read again, the webhook URL stands in the dialog that connects an
+      account, and the domain for Apple Pay and Google Pay is registered.
+    - **A refund that gets no answer** keeps its name and amount in the form, and the fields do not
+      change until an answer comes. So the merchant can only send the same refund again, and it is
+      made once. A name that the order has is not sent as new.
+    - **Each request names the environment of its page.** The Console stores the selected
+      environment for all tabs, so another tab can change it. The checkout screens do not read it.
+    - **A settings save** keeps the settings that its draft came from. It stops when the checkout
+      has other settings, also when they changed while the member used the passkey. A new read
+      replaces only a draft that the member did not change.
+    - **The passkey code** of the Console moved from the threshold key pages to one file
+      (`consoleStepUp.ts`), which both use.
+    - **Tests:** `tests/e2e/console/checkout-screens.e2e.test.ts` (6 cases) runs the page, the
+      Console's routes, its database and a passkey device in a browser against a stand-in of the
+      service. After the fixes below, each screen also ran against the real checkout Worker with
+      fake providers: 7 cases of `look/real.spec.ts` and `look/empty.spec.ts` in the handoff tools.
+    - **Strictness check (2026-11-29):** 36 faults, each put alone into a copy of `seams-console`
+      (`mutui.py` in the handoff tools). Each fault fails a case, and the code with no fault passes.
+      Two faults passed the first tests: keys pasted with spaces, and a read of an order that
+      answers after a newer read. The test now has a case for each.
+    - **Fresh review (2026-11-29)** by a reviewer who got the code and the properties to check,
+      not the conclusions. It found seven faults. Each fix has a case that fails without it:
+      1. A request named the environment that another tab selected last. A secret or the keys of
+         a provider could go to another environment.
+      2. A save after a new read of the page, for example after a connected account, could undo
+         the change of another member.
+      3. When the read before a save got no answer, the text said that the change can be made.
+      4. After a refund with no answer, a new name in the fields made a second refund.
+      5. A reload or a closed tab lost a new event secret with no question.
+      6. After a lost answer of a new secret or of the first save, the text said to look on the
+         page. No page shows the secret. The text now says to make a new secret.
+      7. The audit entry of "Check again" said "Refunded the order". It now says "Asked for a
+         refund of the order". The entries of one refund have the same reference.
+
+      The same reviewer then read the fixes. It found one more fault: after a refund with no
+      answer, a cancelled passkey or an answer that the page cannot read opened the fields again.
+      Now only an answer of the Console or the checkout opens them.
+
+      Not changed, by decision:
+      - An audit write that fails after a change gives an error, as in each Console route: a
+        change with no audit entry is worse. The member sends the same refund again, or makes a
+        new secret.
+      - Two members, or two tabs, can make two refunds of one return under two names. The name is
+        the merchant's key for one refund, and the checkout keeps the total within the paid amount.
+      - The browser's Back button loses a new secret that shows. The dialog covers the page, so
+        no other control can. The member then makes a new secret.
+      - Between the read before a save and the save, one round trip of the Console stays open,
+        because the checkout's `PUT` has no precondition. Two saves in that time can undo one.
+  - **Not built: the receiving addresses** (Slice 6) and **the theme editor** (the page gives the
+    theme in `checkout.open` today; a project default needs one more configuration field).
   - **Waits for Refactor 251:** the publish of `@seams/host` with the checkout service
     (Release B), and a checkout scope in the key store.
   - **Waits for the owner:** the decision D1, the review T4 before a live merchant, a release
@@ -1761,11 +1815,14 @@ session that ended, and each provider call in a test account (T1).
 
 ### What the open work waits for (2026-11-29)
 
-Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens
-and the deploy. Tests: `pnpm -C tests test:checkout`, 452 cases, green on 2026-11-29: 352 in
-Chromium, and the 100 browser cases again in WebKit (one is for Chromium only). Firefox has not
-run: it is not installed here, and the new CI step of Validate Wallet has not run because nothing
-is pushed.
+Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the deploy. Tests on
+2026-11-29, after the last change of `refunds.ts`: `checkout/`, `frame-kit/` and `auth/` of
+`tests/playwright.wallet-browser.config.ts` in Chromium and WebKit, 586 cases, 584 passed in 15
+minutes. In Chromium: 354 checkout, 20 frame-kit and 92 auth cases. In WebKit: the 100 browser
+cases of the checkout and 20 frame-kit cases. The 2 skipped cases are the journey with the real
+Auth Worker, which runs only in Chromium. Firefox has not run: it is not installed here, and the
+new CI step of Validate Wallet has not run because nothing is pushed. The Console screens:
+`checkout-screens.e2e` 6 passed and `shared-account-checkout.e2e` 3 passed in `seams-console`.
 
 | Open item | Waits for |
 | --- | --- |
@@ -1780,8 +1837,8 @@ is pushed.
 | Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), a paid NEAR indexer plan or another source (T13, T19), and T20 for the QR code |
 | Slice 10, the publish | Refactor 251 Release B: `@seams/host` is published from `packages/host` with the checkout service |
 | Slice 10, a checkout scope | The Console: a scope for the checkout routes in the key store, and a call that lists a key's allowed origins for `frame-ancestors` |
-| Slice 10, the Console | The owner's look at a design of the screens, and the roles of each route. The deploy is the owner's |
-| Section 10, intended behaviours | The journeys run here against fakes, and one runs with the real auth client, account frame and Auth Worker (`tests/checkout/real-auth.browser.test.ts`). A journey file in [Intended Behaviours](intended-behaviours.md) needs the checkout service in the local Wallet system. Since 2026-11-29 that system runs the Auth Worker with `SEAMS_CONFORMANCE_DRIVER=auth`. The session of Refactor 251 and 262 changes those scripts now, so the checkout service joins them after it |
+| Slice 10, the Console | The owner: the deploy, with `CHECKOUT_SERVICE_ORIGIN`, `CHECKOUT_OPERATOR_TOKEN` and `VITE_DASHBOARD_CHECKOUT_ENABLED`. The role of each route is a proposal, one line for each |
+| Section 10, intended behaviours | The journeys run here against fakes, and one runs with the real auth client, account frame and Auth Worker (`tests/checkout/real-auth.browser.test.ts`). A journey file in [Intended Behaviours](intended-behaviours.md) needs the checkout service in the local Wallet system. That system always runs a real Auth Worker. The session of Refactor 251 and 262 changes those scripts now, so the checkout service joins them after it |
 
 ## 9. Invariants
 

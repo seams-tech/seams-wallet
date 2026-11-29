@@ -194,7 +194,9 @@ async function sendRefund(
       throw notPossible('The provider did not make this refund. Use a new reference');
     }
     if (state === 'unknown') {
-      throw notPossible('The provider has refunds that can be this one. The operator decides');
+      throw notPossible(
+        'The provider has refunds that can be this one. Look there, and set the result in the Console',
+      );
     }
     return;
   }
