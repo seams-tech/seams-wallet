@@ -121,6 +121,7 @@ Rules that the code keeps:
   no answer is read and cancelled as each other payment.
 - Only the customer who started a card payment gets its next step in the session.
 - A refund goes through the rail of its payment, and its row is stored before the rail call.
+- An event is sent again until the merchant's server answers 2xx, for 30 days.
 - An event is claimed before it is sent. The events of one merchant do not hold back the others.
 - Money that an order did not wait for becomes an unexpected payment. It marks the order for
   review and never changes the order state alone.

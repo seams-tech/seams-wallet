@@ -765,15 +765,13 @@ export async function listDueOrderIds(db: D1, nowMs: number, limit: number): Pro
 }
 
 /**
- * The events that are due, at most `projectLimit` of each project, with the new ones first. So
- * the events of a merchant whose server fails do not hold back the events of the others. A
- * project with no event URL gets none.
+ * The due events that are newer than `afterMs`, at most `projectLimit` of each project, with
+ * the new ones first. So the events of a merchant whose server fails do not hold back the events
+ * of the others. A project with no event URL gets none.
  */
 export async function listDueEvents(
   db: D1,
-  nowMs: number,
-  projectLimit: number,
-  limit: number,
+  due: { nowMs: number; afterMs: number; projectLimit: number; limit: number },
 ): Promise<EventRow[]> {
   const rows = await db
     .prepare(
@@ -784,11 +782,12 @@ export async function listDueEvents(
          ) AS place
          FROM checkout_events AS event JOIN checkout_projects USING (project_id)
          WHERE event.delivered_at_ms IS NULL AND event.next_attempt_at_ms <= ?1
+           AND event.created_at_ms > ?4
            AND json_extract(config_json, '$.eventUrl') IS NOT NULL
        )
        WHERE place <= ?2 ORDER BY place, delivery_attempts, next_attempt_at_ms LIMIT ?3`,
     )
-    .bind(nowMs, projectLimit, limit)
+    .bind(due.nowMs, due.projectLimit, due.limit, due.afterMs)
     .all<EventRow>();
   return rows.results;
 }

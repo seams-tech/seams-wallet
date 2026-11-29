@@ -1301,7 +1301,7 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **The merchant events:** `order.paid`, `order.expired`, `order.cancelled` and
     `order.unexpected_payment`, signed as `t=<seconds>,v1=<hex>` in the `seams-signature`
     header. Each has one cause, so a repeat adds no second event. Delivery repeats until a 2xx
-    answer, with a wait that doubles from 30 seconds to one hour. `order.pending` comes with
+    answer, for 30 days, with a wait that doubles from 30 seconds to one hour. `order.pending` comes with
     the vouchers in Slice 4, and `order.refunded` and `order.disputed` in Slice 9.
   - **Tests:** `pnpm -C tests test:checkout`, 62 cases in `tests/checkout`. They run the Worker
     over a local D1 database with a fake rail, and each real rail against a fake provider API.
@@ -1640,8 +1640,7 @@ Known limits, not fixed:
 
 Two reviewers who did not write the code read it, one the Worker and one the browser side. They
 proved most of their 50 findings with scripts and browser probes; a few are from code reading,
-and the report says which. Each finding is fixed, except the two points at the end of this
-section. 58 of the Worker's tests and 41 of the 42 new browser cases fail on the code before the
+and the report says which. Each finding is fixed. 58 of the Worker's tests and 41 of the 42 new browser cases fail on the code before the
 fixes.
 
 Before the reviews, two more faults came out:
@@ -1671,7 +1670,7 @@ The Worker (`f4ee332c7`). The most important faults:
 | A refund that the bank gave back was ignored | `order.refund_failed` and `needs_review` |
 | Any holder of the client token could bind the order to an own login | The customer who pays gets the order |
 
-The frame and the page SDK (the commit after this one). The most important faults:
+The frame and the page SDK (`630e81f6c`). The most important faults:
 
 | Fault | Fix |
 | --- | --- |
@@ -1689,9 +1688,9 @@ The frame and the page SDK (the commit after this one). The most important fault
 Also found: **the Console's client could not work in the Workers runtime**, which has no redirect
 mode `error`. The first test ran in Node only. The fix has a test in workerd.
 
-Not fixed: the delivery of an event has no last try, so an event of a merchant whose server is
-gone stays due each hour. In the frame kit, a `load` event that comes after the connection closes
-it. That cannot happen while the frame's document has one script and no other file.
+Two points were open after these commits, and are fixed now. The Worker sends an event for 30 days
+at most. In the frame kit, the frame answers after the load of its document, so a late `load` event
+no longer closes a connection.
 
 Not proven: what KOMOJU calls the customer fee in a real payment (T1), and each provider call in a
 test account.

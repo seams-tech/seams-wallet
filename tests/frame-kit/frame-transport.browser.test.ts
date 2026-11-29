@@ -152,6 +152,31 @@ test.describe('frame transport', () => {
     expect(closed).toBe(true);
   });
 
+  test('the load event of the connected document closes nothing, however late it is', async ({
+    page,
+  }) => {
+    // The image holds the load event back after the frame's script ran.
+    const echo = echoFrame().replace('<body>', '<body><img src="/slow.png" alt="" />');
+    await openFrameKitApp(page, { echo });
+    await page.route(`${FRAME_ORIGIN}/slow.png`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fulfill({ status: 404, body: '' });
+    });
+    const result = await page.evaluate(async (url) => {
+      const { createFrame, connectFrame } = globalThis.frameKit;
+      const frame = createFrame(document.body, { url, title: 'Test frame', permissions: [] });
+      let loaded = false;
+      frame.addEventListener('load', () => (loaded = true));
+      const protocol = { name: 'frame-kit-test', version: '1' };
+      const connection = await connectFrame(frame, { protocol });
+      let closed = false;
+      connection.onClosed(() => (closed = true));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return { loaded, closed };
+    }, `${FRAME_ORIGIN}/echo`);
+    expect(result).toEqual({ loaded: true, closed: false });
+  });
+
   test('an abort ends the attempt', async ({ page }) => {
     await openFrameKitApp(page, { echo: echoFrame({ allowed: [] }) });
     const result = await page.evaluate(connect, { url: `${FRAME_ORIGIN}/echo`, abortAfterMs: 300 });

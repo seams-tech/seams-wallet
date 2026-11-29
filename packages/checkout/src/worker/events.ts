@@ -7,6 +7,8 @@ import { unseal } from './vault';
 const DELIVERY_TIMEOUT_MS = 10_000;
 const FIRST_RETRY_MS = 30_000;
 const LONGEST_RETRY_MS = 60 * 60_000;
+/** An event that no server took in this time is sent no more. */
+const LIFETIME_MS = 30 * 24 * 60 * 60_000;
 /** How many events one tick sends, in all and for each project, and how many at one time. */
 const BATCH = 50;
 const PROJECT_BATCH = 5;
@@ -57,11 +59,17 @@ async function deliverOnce(context: CheckoutContext, event: EventRow): Promise<v
 
 /**
  * Sends the due events to their merchants, signed. An event stays due until the merchant's
- * server answers 2xx, and the wait between two tries grows up to one hour. A merchant whose
- * server fails or is slow does not hold back the events of the others.
+ * server answers 2xx or 30 days passed, and the wait between two tries grows up to one hour. A
+ * merchant whose server fails or is slow does not hold back the events of the others.
  */
 export async function deliverDueEvents(context: CheckoutContext): Promise<void> {
-  const due = await listDueEvents(context.db, context.now(), PROJECT_BATCH, BATCH);
+  const nowMs = context.now();
+  const due = await listDueEvents(context.db, {
+    nowMs,
+    afterMs: nowMs - LIFETIME_MS,
+    projectLimit: PROJECT_BATCH,
+    limit: BATCH,
+  });
   const next = due.values();
   const sendAll = async (): Promise<void> => {
     for (const event of next) await deliverOnce(context, event);

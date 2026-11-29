@@ -136,3 +136,13 @@ test('two first configurations at the same time give one event secret', async ()
   const answers = await Promise.all([put(), put(), put()]);
   expect(answers.filter((answer) => answer.body.eventSecret !== null)).toHaveLength(1);
 });
+
+test('an event is sent again for 30 days, and then no more', async () => {
+  await otherEvents(1, OTHER_URL);
+  checkout.clock.nowMs += 30 * 24 * 60 * MINUTE - 2 * MINUTE;
+  await checkout.tick();
+  expect(other.received).toHaveLength(1);
+  checkout.clock.nowMs += 2 * MINUTE;
+  await checkout.tick();
+  expect(other.received).toHaveLength(1);
+});

@@ -91,7 +91,8 @@ function retryDelayMs(attempt: number): number {
 
 function openConnection(frame: HTMLIFrameElement, port: MessagePort, origin: string): FrameConnection {
   const loads = (): number => frameState(frame)?.loads ?? 0;
-  const loadsAtConnect = loads();
+  // The frame answers after its document loaded, but the answer can arrive before the event.
+  const loadsAtConnect = Math.max(loads(), 1);
   const listeners = new Set<() => void>();
   let closed = false;
   const close = (): void => {
