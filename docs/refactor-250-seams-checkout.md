@@ -150,8 +150,8 @@ funds the relayer of D14, with a gas cap of 1% of the order and at most ¥20 (T3
     `ft_transfer` memo carries the quote ID.
   - A customer who pays from a connected wallet pays the gas there. A connected wallet can sign
     the same authorization as EIP-712 typed data, so the relayer can serve it later. JPYC takes
-    no ERC-1271 signature, so a smart contract wallet always sends a plain transfer. Since D16, the relayer serves
-    only the MPC wallet, so this later step needs a new decision.
+    no ERC-1271 signature, so a smart contract wallet always sends a plain transfer. Since D16,
+    the relayer serves only the MPC wallet, so this later step needs a new decision.
   - A transfer costs ¥3 or less on each chain today (U9). The relayer refuses a payment when the
     gas is above a cap against the order amount. Then the customer pays from a connected
     wallet.
@@ -1247,8 +1247,9 @@ modal. The repo rules allow one copy of that code.
 Each slice ships alone and keeps the invariants of Section 9.
 
 - **Slice 0: checks and accounts.** U1 to U13 have answers from public documentation
-  (2026-11-18), and U14 in part (2026-11-29). Tasks T1 to T20 remain: the test accounts, the owner's decisions, the legal
-  review, the tests and the questions to the providers (Remaining Slice 0 tasks). No code.
+  (2026-11-18), and U14 in part (2026-11-29). Tasks T1 to T20 remain: the test accounts, the
+  owner's decisions, the legal review, the tests and the questions to the providers (Remaining
+  Slice 0 tasks). No code.
 - **Slice 1: the stage dialog.** Built as Refactor 251 Slice 3 (Section 6) on 2026-11-27, in
   `packages/frame-kit`. The checkout can start now. The frame transport gives `payment` to the
   checkout frame's origin when its spec asks for it.
