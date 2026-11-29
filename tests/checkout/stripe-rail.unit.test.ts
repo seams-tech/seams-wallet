@@ -495,6 +495,8 @@ test.describe('the Stripe rail: refunds and disputes', () => {
       expect(await rail.readRefund('pi_1', 600, 'ref-1')).toBe(state);
       expect(sent[0]?.url).toBe('https://api.stripe.com/v1/refunds?payment_intent=pi_1&limit=100');
     }
+    const noList = fakeStripe([{ body: {} }]);
+    expect(await noList.rail.readRefund('pi_1', 600, 'ref-1')).toBe('unknown');
     for (const [more, state] of [
       [false, 'none'],
       [true, 'unknown'],

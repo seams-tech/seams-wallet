@@ -39,7 +39,7 @@ const READS: Readonly<Record<SessionRead, string>> = {
   full: '',
 };
 /** After this time the customer gets an answer of the frame. A start calls the provider. */
-const READ_WAIT_MS = 20_000;
+const READ_WAIT_MS = 30_000;
 const START_WAIT_MS = 45_000;
 
 export type FrameApi = {

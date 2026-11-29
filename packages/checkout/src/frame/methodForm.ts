@@ -144,6 +144,8 @@ export function showMethodForm(
   /** The payment that the part belongs to, and its last refusal that the customer saw. */
   let attemptId = active?.id ?? null;
   let known = refusalOf(active);
+  /** The time of the request that `known` comes from. */
+  let knownAt = performance.now();
   /** The provider refused, and the frame could not read which refusal that was. */
   let unsure = false;
   /** A payment is at the provider. */
@@ -230,24 +232,28 @@ export function showMethodForm(
    * not be taken for the answer to the customer's next card.
    */
   async function readRefusal(): Promise<CheckoutSession | null> {
+    const askedAt = performance.now();
     const now = await api.session('refresh').catch(() => null);
-    unsure = now === null;
-    if (now) known = refusalOf(now.attempt);
+    unsure = now?.providerAnswered !== true;
+    if (now) {
+      known = refusalOf(now.attempt);
+      knownAt = askedAt;
+    }
     return now;
   }
 
   /** What the customer sees of a payment that the provider refused. */
   async function afterRefusal(message: string | null): Promise<void> {
     const own = turn;
-    report(idle);
-    error.textContent = message ?? texts.errorDeclined;
     const now = await readRefusal();
     if (!isCurrent(own)) return;
     lock(false);
+    // The browser lost the answer of a charge that was made.
+    if (now?.attempt?.received) return context.route(now);
+    report(idle);
+    error.textContent = message ?? texts.errorDeclined;
     if (step === 'fields') button.disabled = false;
     if (!now) return;
-    // The browser lost the answer of a charge that was made.
-    if (now.attempt?.received) return context.route(now);
     // The order or its payment ended meanwhile, so the fields on the screen can pay no more.
     if (now.order.state !== 'open') context.route(now);
     else if (now.attempt?.id !== attemptId)
@@ -377,6 +383,7 @@ export function showMethodForm(
       if (!attempt || !isCurrent(own)) return;
       attemptId = attempt.id;
       known = refusalOf({ ...attempt, savesCard: false, received: false });
+      knownAt = performance.now();
       idle = 'open';
       report(idle);
       if (!attempt.start) throw new Error('The attempt has no next step');
@@ -468,6 +475,13 @@ export function showMethodForm(
     report('submitting');
     if (unsure) await readRefusal();
     if (!isCurrent(own)) return;
+    if (unsure) {
+      // The answer to this card could not be told from the refusal before it.
+      lock(false);
+      button.disabled = false;
+      error.textContent = texts.errorGeneric;
+      return report(idle);
+    }
     keepRefusal(known);
     const result = await submit().catch((): CardSubmit => ({ kind: 'refused', message: null }));
     if (!isCurrent(own)) return;
@@ -497,11 +511,11 @@ export function showMethodForm(
     };
   }
 
-  const polling = poll(api, LIST_POLL_MS, (now) => {
+  const polling = poll(api, LIST_POLL_MS, (now, _round, askedAt) => {
     if (busy) return false;
     if (now.order.state === 'open') {
-      // The webhook of a refusal that the customer saw before.
-      if (now.attempt?.id === attemptId) known = refusalOf(now.attempt);
+      // A refusal of another tab, or the webhook of one that the customer saw before.
+      if (now.attempt?.id === attemptId && askedAt > knownAt) known = refusalOf(now.attempt);
       return false;
     }
     context.route(now);

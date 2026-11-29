@@ -455,7 +455,8 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
       const list = await http.get(
         `/v1/refunds?payment_intent=${encodeURIComponent(ref)}&limit=100`,
       );
-      const refund = (isArray(list.data) ? list.data : [])
+      if (!isArray(list.data)) return 'unknown';
+      const refund = list.data
         .map(asRecord)
         .find((item) => asRecord(item?.metadata)?.[REFUND_METADATA] === refundId);
       if (refund) return refundState(refund);

@@ -3,8 +3,8 @@
 Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens and the
 deploy, are built on `dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini,
 bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's server client, the
-page SDK, the React path, the checkout frame and an example shop. Three independent reviews and a
-simulator found 66 more faults on the same day. Section 8 says how each was fixed. Section 8 has
+page SDK, the React path, the checkout frame and an example shop. Four independent reviews and a
+simulator found 77 more faults on the same day. Section 8 says how each was fixed. Section 8 has
 the result of each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
 of the architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18).
 With them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish
@@ -1707,9 +1707,10 @@ no longer closes a connection.
 ### A third review, and a simulator (2026-11-29)
 
 A reviewer who did not write the code read the fixes above and found 12 more faults. A simulator and
-a second reading found four more: `tests/checkout/interleavings.ts` runs the requests, webhooks and schedule ticks of
-one order in random orders over the real Worker, loses answers of the provider, and checks the
-rules of the money at the end. It also runs in the tests, with 1600 seeds. For a check of the
+a second reading found four more. The simulator, `tests/checkout/interleavings.ts`, runs the
+requests, webhooks and schedule ticks of one order in random orders over the real Worker. It loses
+answers of the provider, and it checks the rules of the money at the end. It also runs in the tests,
+with 1600 seeds. For a check of the
 simulator, 11 guards were removed from the code, one at a time. It found 9 of them in 6,400 seeds,
 and `races.unit.test.ts` and `money-safety.unit.test.ts` found the other two. No order was paid
 twice in 35,000 runs of the reviewer's own simulator and in the runs here.
@@ -1734,10 +1735,25 @@ twice in 35,000 runs of the reviewer's own simulator and in the runs here.
 | A part of a transfer was recorded beside the balance that already had it (the simulator) | A report of a part counts only when no newer report of the balance exists |
 | Two requests of one refund: the first was refused and ended it, and the second sent it all the same (the simulator) | The call is counted only while the refund waits |
 
+A last reviewer read these fixes (`477a8385f`) and found 11 more points, all fixed. No browser probe
+of that reviewer ran, so the points about the frame came from reading. The important ones:
+
+| Fault | Fix |
+| --- | --- |
+| A payment that came while the account gave no answer was never recorded, and the merchant got `order.expired` | A cancel that is too late reads the payment and records it |
+| A complete payment after a recorded part was not recorded. The fake gave a part another name than Stripe, so no test could show it | The complete payment replaces the part, and the fake names a part as Stripe does |
+| A refund could go out twice at the end of the 23 hours, while a call was on its way | The age counts from the last call too |
+| A provider that hangs held the customer for 20 s, and the frame gave up at 20 s | The customer's read waits 5 s for the provider |
+| A refund stayed locked when the account could not be read, when its event was lost, or when the rail cannot make it | The operator decides it, a repeat reads it, and it ends |
+| A payment that stayed in its last step held the order for ever | It ends after a week, when the provider does not have the money |
+| The frame could still show "declined" for a charged card when the provider answered no read | `received` stays true, and no card is submitted while the last refusal is not known |
+| Headless: fields of a payment that ended stayed, and one network fault at the start was the end | New fields, and the read is tried again |
+
 Smaller points, also fixed: an unmount during a payment gives `pending`, an inline frame that
 answers too late is removed, the review of a refund that came back cannot be ended by an older look,
 another login with the same customer name gets no card next step, and a signed-in customer pays the
-order of another customer as a guest. Each of the new tests fails on the code before.
+order of another customer as a guest. Each of the new tests fails on the code before, except one that
+only guards against a wrong fix.
 
 Not proven: what KOMOJU calls the customer fee in a real payment, that KOMOJU keeps the description
 of a refund (without it the operator decides a lost refund), what KOMOJU answers to the cancel of a
@@ -1746,8 +1762,8 @@ session that ended, and each provider call in a test account (T1).
 ### What the open work waits for (2026-11-29)
 
 Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens
-and the deploy. Tests: `pnpm -C tests test:checkout`, 430 cases, green on 2026-11-29: 335 in
-Chromium, and the 95 browser cases again in WebKit (one is for Chromium only). Firefox has not
+and the deploy. Tests: `pnpm -C tests test:checkout`, 452 cases, green on 2026-11-29: 352 in
+Chromium, and the 100 browser cases again in WebKit (one is for Chromium only). Firefox has not
 run: it is not installed here, and the new CI step of Validate Wallet has not run because nothing
 is pushed.
 

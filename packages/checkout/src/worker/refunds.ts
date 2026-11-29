@@ -28,6 +28,8 @@ import {
 } from './store';
 
 const RETRY_WINDOW_MS = 23 * 60 * 60_000;
+/** A call that went out can still reach the provider for this time. */
+const CALL_LIFE_MS = 10 * 60_000;
 /** How often a writer reads a refund again when another writer was first. */
 const ROUNDS = 5;
 const MAX_REFERENCE = 200;
@@ -134,6 +136,7 @@ async function refundOf(
     state: 'pending',
     accepted: 0,
     calls: 0,
+    called_at_ms: null,
     created_at_ms: context.now(),
   };
   // The refund is stored before the rail call, so a retry uses the same ID at the provider.
@@ -158,7 +161,11 @@ export async function refundOrder(
   const loaded = await settleOrder(context, orderId);
   const refund = await refundOf(context, loaded, input);
   if (refund.state === 'failed') throw notPossible('This refund failed. Use a new reference');
-  if (refund.state === 'pending' && !refund.accepted) await sendRefund(context, loaded, refund);
+  if (refund.state === 'pending') {
+    // A refund that the provider has is not sent again. Its event can be lost, so it is read.
+    if (refund.accepted) await syncRefund(context, refund.refund_id);
+    else await sendRefund(context, loaded, refund);
+  }
   return (await loadOrder(context, orderId)) ?? loaded;
 }
 
@@ -175,11 +182,14 @@ async function sendRefund(
   const { refund_id: id } = refund;
   const attempt = attempts.find((candidate) => candidate.attempt_id === refund.attempt_id);
   if (!attempt?.rail_ref) throw notPossible('The payment has no provider reference');
-  // A provider keeps an idempotency key for 24 hours. A later call could refund twice, and no
-  // call of before can run any more. So the provider's own list decides.
+  // A provider keeps an idempotency key for 24 hours. A later call could refund twice. So the
+  // provider's own list decides, when no call of before can run any more.
   if (context.now() - refund.created_at_ms > RETRY_WINDOW_MS) {
     const state = await syncRefund(context, id);
-    if (state === 'none') await endAs(context, refund, 'failed');
+    if (state === 'none' && canStillRun(context, refund)) {
+      throw new CheckoutError('rail_unavailable', 'A call for this refund can still run');
+    }
+    if (state === 'none') await endAs(context, refund, 'failed', refund.calls);
     if (state === 'none' || state === 'failed') {
       throw notPossible('The provider did not make this refund. Use a new reference');
     }
@@ -189,7 +199,7 @@ async function sendRefund(
     return;
   }
   const rail = await requireRail(context, order.project_id, attempt.rail_id);
-  const calls = await countRefundCall(context.db, id);
+  const calls = await countRefundCall(context.db, id, context.now());
   if (calls === null) {
     // Another request with this reference ended the refund meanwhile.
     if ((await getRefund(context.db, id))?.state === 'succeeded') return;
@@ -198,7 +208,8 @@ async function sendRefund(
   try {
     const result = await rail.refund(attempt.rail_ref, refund.amount, id);
     if (result.kind === 'not_supported') {
-      await endAs(context, refund, 'failed', 1);
+      // The same for each call, so also for the ones before.
+      await endAs(context, refund, 'failed');
       throw notPossible('The provider cannot refund this payment. Refund it at the provider');
     }
     if (result.state === 'pending') await acceptRefund(context.db, id);
@@ -215,9 +226,14 @@ async function sendRefund(
   }
 }
 
+/** True while a call for the refund can still reach the provider. */
+function canStillRun(context: CheckoutContext, refund: RefundRow): boolean {
+  return context.now() - (refund.called_at_ms ?? refund.created_at_ms) < CALL_LIFE_MS;
+}
+
 /**
- * The operator looked at the provider and decides a refund that the rail cannot find there. Only
- * a refund that waits for an answer, and whose calls are over, can be decided.
+ * The operator looked at the provider and decides a refund that the rail cannot find there, or
+ * whose account gives no answer any more. Only a refund whose calls are over can be decided.
  */
 export async function decideRefund(
   context: CheckoutContext,
@@ -233,12 +249,16 @@ export async function decideRefund(
   const refund = loaded.refunds.find((candidate) => candidate.reference === reference);
   if (!refund) throw new CheckoutError('not_found', 'No such refund');
   const old = context.now() - refund.created_at_ms > RETRY_WINDOW_MS;
-  if (refund.state !== 'pending' || refund.accepted || !old) {
+  if (refund.state !== 'pending' || !old || canStillRun(context, refund)) {
     throw notPossible('The provider decides this refund');
   }
-  const made = await syncRefund(context, refund.refund_id);
-  if (made === 'unknown') await endAs(context, refund, state);
-  if (made === 'none') await endAs(context, refund, 'failed');
+  const made = await syncRefund(context, refund.refund_id).catch((error: unknown) => {
+    if (!(error instanceof RailError || error instanceof CheckoutError)) throw error;
+    return 'unknown' as const;
+  });
+  if (made === 'pending') throw notPossible('The provider decides this refund');
+  if (made === 'unknown') await endAs(context, refund, state, refund.calls);
+  if (made === 'none') await endAs(context, refund, 'failed', refund.calls);
   return (await loadOrder(context, orderId)) ?? loaded;
 }
 

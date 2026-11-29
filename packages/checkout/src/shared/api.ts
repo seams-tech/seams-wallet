@@ -125,6 +125,8 @@ export type CheckoutSession = {
   readonly attempt:
     | (StartedAttempt & { readonly savesCard: boolean; readonly received: boolean })
     | null;
+  /** False: this read asked the provider of the payment, and it gave no answer. */
+  readonly providerAnswered: boolean;
   /**
    * `guest`: the project has a login, and the customer is not signed in. `signed_in`: the login
    * token is valid. `none`: the project has no login.

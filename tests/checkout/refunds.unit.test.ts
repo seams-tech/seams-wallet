@@ -292,6 +292,59 @@ test.describe('a refund whose result is not sure', () => {
     expect((await decide('failed')).status).toBe(409);
   });
 
+  test('a call of the last minutes keeps the refund, also at the end of the day', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'no_answer';
+    await refund(request);
+    checkout.clock.nowMs += 23 * 60 * 60_000 - 1000;
+    // This call is still on its way to the provider.
+    await refund(request);
+    checkout.clock.nowMs += 2000;
+    expect((await refund(request)).status).toBe(503);
+    expect(await refundOf()).toMatchObject({ state: 'pending' });
+    expect((await refund({ reference: 'return-2' })).body.refunds ?? []).not.toContainEqual(
+      expect.objectContaining({ amount: 4600 }),
+    );
+    checkout.clock.nowMs += 10 * 60_000;
+    await refund(request);
+    expect(await refundOf()).toMatchObject({ state: 'failed' });
+  });
+
+  test('the operator decides a refund whose account gives no answer any more', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'no_answer';
+    await refund(request);
+    checkout.clock.nowMs += 60 * DAY;
+    await checkout.db
+      .prepare(`UPDATE checkout_rail_accounts SET secrets_sealed = ?`)
+      .bind(`v1.${'A'.repeat(16)}.${'A'.repeat(32)}`)
+      .run();
+    expect((await refund(request)).status).toBe(503);
+    const path = `/checkout/projects/project-1/orders/${orderId}/refund-result`;
+    const body = { reference: request.reference, state: 'failed' };
+    expect((await checkout.operator('POST', path, body)).status).toBe(200);
+    expect(await refundOf()).toMatchObject({ state: 'failed' });
+  });
+
+  test('a repeat of a refund that the provider has reads its result, when the event was lost', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'pending';
+    const { id } = (await refund(request)).body.refunds[0]!;
+    checkout.provider.endRefund(id, 'failed');
+    checkout.clock.nowMs += 60 * DAY;
+    await refund(request);
+    expect(await refundOf()).toMatchObject({ state: 'failed' });
+  });
+
+  test('a rail that cannot refund this payment ends the refund, also after a lost answer', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'no_answer';
+    await refund(request);
+    checkout.provider.refundAnswer = 'not_supported';
+    expect(errorCode((await refund(request)).body)).toBe('refund_not_possible');
+    expect(await refundOf()).toMatchObject({ state: 'failed' });
+  });
+
   test('a refund that the provider made after its refusal is complete, and needs a look', async () => {
     await pay();
     checkout.provider.refundAnswer = 'refused';

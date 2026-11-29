@@ -502,6 +502,8 @@ test.describe('the KOMOJU rail: refunds and disputes', () => {
       [[item('Full refund', 100)], 'none'],
       // That KOMOJU keeps the description is not proven, so this one can be the refund.
       [[item(null)], 'unknown'],
+      // An answer with no list says nothing.
+      [undefined, 'unknown'],
     ] as const) {
       const card = { ...payment('captured'), refunds };
       const { rail } = fakeKomoju([{ body: session({ status: 'completed', payment: card }) }]);

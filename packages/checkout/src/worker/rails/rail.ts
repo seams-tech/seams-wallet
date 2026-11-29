@@ -226,3 +226,20 @@ export class RailError extends Error {
     this.code = code;
   }
 }
+
+/** How long a customer's read waits for the provider. The frame waits longer than this. */
+const READ_WAIT_MS = 5000;
+
+/** The value of a rail call, when it comes in a short time. A customer waits for it. */
+export async function soon<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    const error = new RailError('unavailable', 'no_answer', 'The provider is slow');
+    timer = setTimeout(() => reject(error), READ_WAIT_MS);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

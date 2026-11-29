@@ -55,6 +55,8 @@ export class FakeProvider {
     | 'lost'
     | 'broken'
     | 'refused' = 'succeeded';
+  /** The reads of this provider never answer. */
+  hangs = false;
   /** The refunds that this provider made, by the ID of the checkout. */
   readonly refunds = new Map<string, { amount: number; state: RailRefundState }>();
   readonly walletDomains: string[] = [];
@@ -214,7 +216,8 @@ export class FakeProvider {
     const funds = {
       attempt: attempt.id,
       place,
-      ref: `${place}_of_${ref}`,
+      // As Stripe: a part has the name of its payment.
+      ref: place === 'payment' ? ref : `balance_of_${ref}`,
       balanceRef: `balance_of_${ref}`,
       amount,
       currency: attempt.currency,
@@ -340,7 +343,8 @@ export function fakeRail(
           },
         };
       },
-      read: async (ref) => provider.read(ref),
+      read: async (ref) =>
+        provider.hangs ? await new Promise<never>(() => {}) : provider.read(ref),
       async cancel(ref) {
         const answer = provider.cancel(ref);
         await provider.interrupt('cancel');

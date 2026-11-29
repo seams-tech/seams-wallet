@@ -278,3 +278,35 @@ test('an unmount while the provider takes the payment is pending', async ({ page
   await page.evaluate(() => globalThis.headless.unmount());
   await expect.poll(() => result(page)).toBe('pending');
 });
+
+test('fields of a payment that ended give way to new ones', async ({ page }) => {
+  const shop = await cardShop(page);
+  ({ checkout } = shop);
+  await lateWebhooks(page, shop.provider);
+  await openHeadless(page, shop.order.clientToken, { select: 'card' });
+  await cardInput(page).fill(DECLINED_CARD);
+  // The payment ended at the provider, so its refusal is final.
+  shop.provider.set('fp_1', 'cancelled');
+  await pay(page);
+  await expect.poll(() => events(page)).toContainEqual(declined);
+  await expect.poll(() => shop.provider.payments.size).toBe(2);
+  await cardInput(page).fill(GOOD_CARD);
+  await pay(page);
+  await shop.checkout.webhook('fp_2', 'fake', shop.provider);
+  await expect.poll(() => shop.provider.payments.get('fp_2')?.state).toBe('succeeded');
+  await shop.checkout.webhook('fp_2', 'fake', shop.provider);
+  await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+});
+
+test('an order that cannot be read at first is read again', async ({ page }) => {
+  const shop = await cardShop(page);
+  ({ checkout } = shop);
+  let faults = 1;
+  await page.route(`${CHECKOUT_ORIGIN}/checkout/session**`, (route) =>
+    faults-- > 0 ? route.abort() : route.fallback(),
+  );
+  await openHeadless(page, shop.order.clientToken, { select: 'card' });
+  await cardInput(page).fill(GOOD_CARD, { timeout: 15_000 });
+  await pay(page);
+  await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+});

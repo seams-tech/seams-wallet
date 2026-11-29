@@ -369,7 +369,8 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
     async readRefund(ref, amount, refundId) {
       const body = await http.get(refPath(ref));
       const payment = ref.startsWith(PAYMENT_REF) ? body : asRecord(body.payment);
-      const refunds = (isArray(payment?.refunds) ? payment.refunds : []).map(asRecord);
+      if (!isArray(payment?.refunds)) return 'unknown';
+      const refunds = payment.refunds.map(asRecord);
       if (refunds.some((refund) => refund?.description === refundId)) return 'succeeded';
       // A refund of the same amount with another description can be this one: that KOMOJU keeps
       // the description is not proven. A refund of the dashboard has none of ours.

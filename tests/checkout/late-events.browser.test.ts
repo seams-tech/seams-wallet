@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DECLINED_CARD, GOOD_CARD, checkoutResult, openCheckoutInPage } from './browser';
 import { CHECKOUT_ORIGIN, type TestCheckout } from './harness';
+import { RailError } from '../../packages/checkout/src/worker/rails/rail';
 import { cardShop, lateWebhooks, loginShop, mixedShop, shortLimits } from './shops';
 
 // A provider answers the browser at once, and its webhook reaches the Worker later or never.
@@ -68,6 +69,65 @@ test.describe('a refusal whose webhook is late', () => {
     });
   }
 
+  test('a poll that was asked before the refusal does not hide it', async ({ page }) => {
+    const shop = await cardShop(page);
+    ({ checkout } = shop);
+    await lateWebhooks(page, shop.provider);
+    // The list asks before the customer pays, and the answer comes after the refusal.
+    await page.route(
+      `${CHECKOUT_ORIGIN}/checkout/session?cards=0`,
+      async (route) => {
+        const fulfill = route.fulfill.bind(route);
+        route.fulfill = async (answer) => {
+          await new Promise((resolve) => setTimeout(resolve, 4000));
+          return fulfill(answer);
+        };
+        await route.fallback();
+      },
+      { times: 1 },
+    );
+    await open(page, shop.order);
+    await cardInput(page).waitFor();
+    await page.waitForRequest(/session\?cards=0$/, { timeout: 15_000 });
+    await page.waitForTimeout(500);
+    await payWith(page, DECLINED_CARD);
+    await expect(alertOf(page)).toHaveText(/declined/);
+    await page.waitForTimeout(4500);
+    // The provider takes the next card, and answers no read.
+    shop.provider.read = () => {
+      throw new RailError('unavailable', 'no_answer', 'No answer');
+    };
+    await payWith(page, GOOD_CARD);
+    await expect(confirming(page)).toBeVisible();
+    await page.waitForTimeout(4000);
+    expect(await confirming(page).isVisible()).toBe(true);
+  });
+
+  test('a refusal that the frame could not read is read before the next card', async ({ page }) => {
+    const shop = await cardShop(page);
+    ({ checkout } = shop);
+    await lateWebhooks(page, shop.provider);
+    await open(page, shop.order);
+    await cardInput(page).waitFor();
+    const read = shop.provider.read.bind(shop.provider);
+    const down = () => {
+      throw new RailError('unavailable', 'no_answer', 'No answer');
+    };
+    shop.provider.read = down;
+    await payWith(page, DECLINED_CARD);
+    await expect(alertOf(page)).toHaveText(/declined/);
+    // No card is sent while its answer could not be told from the refusal.
+    await payWith(page, GOOD_CARD);
+    await expect(alertOf(page)).toHaveText('The payment did not start. Try again.');
+    expect(shop.provider.payments.get('fp_1')?.state).toBe('created');
+    shop.provider.read = read;
+    await shop.checkout.webhook('fp_1', 'fake', shop.provider);
+    await payWith(page, GOOD_CARD);
+    await expect(confirming(page)).toBeVisible();
+    await page.waitForTimeout(4000);
+    expect(await confirming(page).isVisible()).toBe(true);
+  });
+
   test('a wallet button: the approval after it is charged', async ({ page }) => {
     const shop = await cardShop(page, { methods: ['apple_pay'] });
     ({ checkout } = shop);
@@ -133,6 +193,25 @@ test.describe('money that the provider has, and whose webhook is late', () => {
     await expect(confirming(page)).toBeVisible();
     await shop.checkout.webhook('fp_1', 'fake', shop.provider);
     await expect(receipt(page)).toBeVisible();
+  });
+
+  test('Escape while the frame reads what became of the charge is pending', async ({ page }) => {
+    const shop = await cardShop(page);
+    ({ checkout } = shop);
+    await page.route('https://api.stripe.com/fake/confirm', (route) => {
+      shop.provider.pay('fp_1');
+      return route.abort();
+    });
+    await page.route(`${CHECKOUT_ORIGIN}/checkout/session?cards=0&refresh=1`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      await route.fallback();
+    });
+    await open(page, shop.order);
+    await payWith(page, GOOD_CARD);
+    await page.waitForTimeout(1000);
+    await expect(frameOf(page).locator('.co-error')).toHaveText('');
+    await button(page, 'Close').click();
+    expect(await checkoutResult(page)).toBe('pending');
   });
 
   test('one tap: a charge whose answer was lost does not start a loop', async ({ page }) => {

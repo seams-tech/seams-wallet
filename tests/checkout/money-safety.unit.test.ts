@@ -306,7 +306,7 @@ test('a project cannot hide an unexpected payment of another project', async () 
   await checkout.start(order.clientToken);
   const { ref } = provider.last;
   // The other merchant signs an event of its own with the name of this payment.
-  await second.report(`payment_of_${ref}`, 1);
+  await second.report(ref, 1);
   await checkout.webhook(ref, 'fake', provider, 3000, 'payment');
   expect(await unexpected(order.id)).toMatchObject([{ amount: 3000 }]);
   expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
@@ -445,6 +445,81 @@ test('an attempt of an account that never answers ends after a week', async () =
   checkout.clock.nowMs += 11 * 60_000;
   await checkout.tick();
   expect(provider.payments.get(ref)!.state).toBe('cancelled');
+});
+
+test('a payment that came while the account gave no answer is recorded when it answers again', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  // The key of the account does not work, so the webhook of the payment cannot be applied.
+  const read = provider.read.bind(provider);
+  provider.read = () => {
+    throw new RailError('refused', 'unauthorized', 'The key is not valid');
+  };
+  provider.cancelAnswer = 'no_answer';
+  provider.pay(ref);
+  expect((await webhook(ref)).status).toBe(402);
+  checkout.clock.nowMs += 60 * 60_000;
+  await checkout.tick();
+  checkout.clock.nowMs += 7 * 24 * 60 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('expired');
+  provider.read = read;
+  provider.cancelAnswer = 'cancelled';
+  checkout.clock.nowMs += 11 * 60_000;
+  await checkout.tick();
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 4600 }]);
+  expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
+});
+
+test('the rest of a transfer, after the order ended, is recorded with the whole amount', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  await checkout.webhook(ref, 'fake', provider, 1000, 'payment');
+  provider.cancelAnswer = 'no_answer';
+  checkout.clock.nowMs += 8 * 24 * 60 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('expired');
+  // A later part, and then the rest. The provider did not cancel the payment.
+  await checkout.webhook(ref, 'fake', provider, 2000, 'payment');
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 2000 }]);
+  provider.pay(ref);
+  await webhook(ref);
+  await webhook(ref);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 4600 }]);
+  expect(checkout.eventTypes().filter((type) => type === 'order.unexpected_payment')).toHaveLength(
+    3,
+  );
+});
+
+test('a payment that stays in its last step does not hold the order for ever', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  provider.set(ref, 'requires_action');
+  provider.cancelAnswer = 'too_late';
+  checkout.clock.nowMs += 60 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('open');
+  checkout.clock.nowMs += 7 * 24 * 60 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('expired');
+  // Money that still comes is recorded.
+  provider.pay(ref);
+  await webhook(ref);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 4600 }]);
+});
+
+test('a paid order whose webhook is missing does not expire', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken);
+  provider.pay(provider.last.ref);
+  checkout.clock.nowMs += 30 * 24 * 60 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('open');
+  await webhook(provider.last.ref);
+  expect(await stateOf(order.id)).toBe('paid');
 });
 
 test('many orders of a merchant whose provider is silent do not hold back the others', async () => {

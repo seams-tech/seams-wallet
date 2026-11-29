@@ -428,6 +428,17 @@ test.describe('what the provider says of the payment now', () => {
     expect((await checkout.getOrder(order.id)).state).toBe('paid');
   });
 
+  test('a provider that hangs does not hold back the customer', async () => {
+    const { body: order } = await checkout.createOrder();
+    await checkout.start(order.clientToken, CARD);
+    provider.hangs = true;
+    const started = Date.now();
+    const { status, body } = await checkout.session(order.clientToken);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ providerAnswered: false, attempt: { state: 'created' } });
+  });
+
   test('with no answer of the provider, the customer sees what the Worker knows', async () => {
     const { body: order } = await checkout.createOrder();
     await checkout.start(order.clientToken, CARD);
@@ -436,6 +447,7 @@ test.describe('what the provider says of the payment now', () => {
     };
     const { status, body } = await checkout.session(order.clientToken, undefined, 'refresh');
     expect(status).toBe(200);
+    expect(body.providerAnswered).toBe(false);
     expect(body.attempt).toMatchObject({ state: 'created', received: false });
   });
 });

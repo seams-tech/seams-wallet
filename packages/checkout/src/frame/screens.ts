@@ -155,7 +155,9 @@ export function showConfirming(
       received = true;
       other.hidden = true;
     }
-    const outcome = outcomeOf(session, known);
+    // Only a read that asked the provider knows that it has the money, and that stays true.
+    const outcome =
+      received && session.order.state === 'open' ? 'waiting' : outcomeOf(session, known);
     if (outcome === 'ended') {
       context.route(session);
       return true;
@@ -192,7 +194,9 @@ export function showPending(context: FrameContext, known: string | null, receive
     received ? null : otherMethodButton(context),
   );
   const onSession = (session: CheckoutSession): boolean => {
-    const outcome = outcomeOf(session, known);
+    if (session.attempt?.received) received = true;
+    const outcome =
+      received && session.order.state === 'open' ? 'waiting' : outcomeOf(session, known);
     if (outcome === 'waiting') return false;
     if (outcome === 'ended') context.route(session);
     else void context.chooseAgain({ error: texts.errorDeclined });

@@ -14,6 +14,7 @@ CREATE TABLE checkout_refunds (
   accepted INTEGER NOT NULL DEFAULT 0 CHECK (accepted IN (0, 1)),
   -- How many times the rail was asked. Only the answer to the one call can say that it failed.
   calls INTEGER NOT NULL DEFAULT 0,
+  called_at_ms INTEGER,
   created_at_ms INTEGER NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   UNIQUE (order_id, reference)

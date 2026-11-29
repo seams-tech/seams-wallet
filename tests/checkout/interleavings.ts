@@ -492,15 +492,16 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
     );
   for (const { ref } of payments(['succeeded'])) {
     const own = paid.some(({ rail_ref: of }) => of === ref);
-    const recorded = unexpected.some(({ rail_ref: of }) => of === ref);
+    const recorded = unexpected.some(({ rail_ref: of, place }) => of === ref && place === null);
     rule(
       own !== recorded,
       `the money of ${ref} pays the order (${own}) or is recorded (${recorded})`,
     );
   }
   for (const [ref, { part, balance }] of money) {
-    const own = unexpected.filter(({ rail_ref: of }) =>
-      [`payment_of_${ref}`, `balance_of_${ref}`].includes(String(of)),
+    const own = unexpected.filter(
+      ({ rail_ref: of, place }) =>
+        (of === ref && place === 'payment') || of === `balance_of_${ref}`,
     );
     const recorded = own.reduce((sum, row) => sum + Number(row.amount), 0);
     rule(

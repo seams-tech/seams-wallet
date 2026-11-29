@@ -50,6 +50,8 @@ export type AttemptRow = {
   readonly deadline_ms: number;
   /** Past the deadline, and the provider did not end it: when to try again. */
   readonly retry_at_ms: number | null;
+  /** Ended, and the provider payment can still be open: when to cancel it again. */
+  readonly cancel_due_ms: number | null;
   readonly created_at_ms: number;
 };
 
@@ -62,8 +64,9 @@ export type RefundRow = {
   readonly state: 'pending' | 'succeeded' | 'failed';
   /** 1: the rail answered that it has the refund. */
   readonly accepted: number;
-  /** How many times the rail was asked to make it. */
+  /** How many times the rail was asked to make it, and when the last time was. */
   readonly calls: number;
+  readonly called_at_ms: number | null;
   readonly created_at_ms: number;
 };
 
@@ -603,10 +606,15 @@ export async function recordUnexpectedPayment(
          ))
          ON CONFLICT (order_id, rail_id, rail_ref) DO UPDATE SET
            payment_id = excluded.payment_id, amount = excluded.amount, reason = excluded.reason,
-           report = excluded.report, reported_at_ms = excluded.reported_at_ms,
-           created_at_ms = excluded.created_at_ms
-         WHERE excluded.reported_at_ms >= reported_at_ms AND CASE ?13
-           WHEN 'balance' THEN excluded.report <> report ELSE excluded.amount > amount END`,
+           place = excluded.place, report = excluded.report,
+           reported_at_ms = excluded.reported_at_ms, created_at_ms = excluded.created_at_ms
+         WHERE CASE ?13
+           -- The complete payment has the name of the payment that kept a part of it.
+           WHEN 'none' THEN place IS NOT NULL
+           WHEN 'balance' THEN excluded.report <> report
+             AND excluded.reported_at_ms >= reported_at_ms
+           ELSE excluded.amount > amount AND excluded.reported_at_ms >= reported_at_ms
+         END`,
       )
       .bind(
         payment.paymentId,
@@ -689,13 +697,17 @@ export async function insertRefund(db: D1, refund: RefundRow): Promise<boolean> 
  * Counts one more call to the rail for a refund that waits. Returns how many there were, with this
  * one, or null when the refund ended: then the rail must not be asked.
  */
-export async function countRefundCall(db: D1, refundId: string): Promise<number | null> {
+export async function countRefundCall(
+  db: D1,
+  refundId: string,
+  nowMs: number,
+): Promise<number | null> {
   const row = await db
     .prepare(
-      `UPDATE checkout_refunds SET calls = calls + 1
+      `UPDATE checkout_refunds SET calls = calls + 1, called_at_ms = ?
        WHERE refund_id = ? AND state = 'pending' RETURNING calls`,
     )
-    .bind(refundId)
+    .bind(nowMs, refundId)
     .first<{ calls: number }>();
   return row?.calls ?? null;
 }

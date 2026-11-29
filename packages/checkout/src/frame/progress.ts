@@ -60,12 +60,13 @@ export function outcomeOf(
 /**
  * Reads the session again and again until `stop` or until `onSession` answers true. A read that
  * fails is tried again. A page in the background does not read. The first read, and then each
- * `refreshEvery`, also asks the provider.
+ * `refreshEvery`, also asks the provider. `askedAt` is the time of the request, so that an answer
+ * can be older than another one that came before it.
  */
 export function poll(
   api: Pick<FrameApi, 'session'>,
   everyMs: number,
-  onSession: (session: CheckoutSession, round: number) => boolean,
+  onSession: (session: CheckoutSession, round: number, askedAt: number) => boolean,
   refreshEvery = Infinity,
 ): { stop(): void } {
   let stopped = false;
@@ -75,13 +76,14 @@ export function poll(
     timer = setTimeout(() => void read(), everyMs);
   };
   const read = async (): Promise<void> => {
+    const askedAt = performance.now();
     const asks = refreshEvery !== Infinity && round % refreshEvery === 0;
     const session = document.hidden
       ? null
       : await api.session(asks ? 'refresh' : 'poll').catch(() => null);
     if (stopped) return;
     if (!document.hidden) round += 1;
-    if (session && onSession(session, round)) stopped = true;
+    if (session && onSession(session, round, askedAt)) stopped = true;
     if (!stopped) next();
   };
   next();

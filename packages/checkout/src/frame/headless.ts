@@ -32,6 +32,8 @@ const SLOW_POLL_MS = 10_000;
 const FAST_POLLS = 240;
 /** A provider that sent the customer back with no payment: the page can try again. */
 const RETURN_POLLS = 8;
+/** After this time, the frame reads an order again that it could not read. */
+const RETRY_MS = 3000;
 /** How often the frame asks the provider while it waits for a payment, in reads. */
 const REFRESH_EVERY = 4;
 /** The methods whose provider part opens when the page selects them. */
@@ -73,6 +75,8 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   let waits = false;
   let ended = false;
   let turn = 0;
+  /** The payment that the part belongs to, and its last refusal. */
+  let attemptId: string | null = null;
   let known: string | null = null;
   /** The provider refused, and the frame could not read which refusal that was. */
   let unsure = false;
@@ -105,7 +109,8 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     const onSession = (session: CheckoutSession, round: number): boolean => {
       if (own !== turn || reportEnd(session)) return true;
       if (session.attempt?.received) received = true;
-      const outcome = outcomeOf(session, known);
+      // Only a read that asked the provider knows that it has the money, and that stays true.
+      const outcome = received ? 'waiting' : outcomeOf(session, known);
       const noPayment =
         returned && !received && session.attempt?.state === 'created' && round >= RETURN_POLLS;
       if (outcome === 'refused' || noPayment) {
@@ -129,7 +134,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
    */
   async function readRefusal(): Promise<CheckoutSession | null> {
     const session = await api.session('refresh').catch(() => null);
-    unsure = session === null;
+    unsure = session?.providerAnswered !== true;
     if (session) known = refusalOf(session.attempt);
     return session;
   }
@@ -139,6 +144,13 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     busy = true;
     report('submitting');
     if (unsure) await readRefusal();
+    if (unsure || own !== turn) {
+      busy = false;
+      if (own !== turn) return;
+      // The answer to this card could not be told from the refusal before it.
+      report('open');
+      return fail('unavailable');
+    }
     keepRefusal(known);
     const result = await work().catch((): CardSubmit => ({ kind: 'refused', message: null }));
     const refused = result.kind === 'refused' ? await readRefusal() : null;
@@ -147,7 +159,13 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     // The browser can lose the answer of a charge that was made.
     if (result.kind === 'submitted' || refused?.attempt?.received) return waitForRail('confirming');
     report('open');
-    if (result.kind === 'refused') fail('declined', result.message);
+    if (result.kind !== 'refused') return;
+    fail('declined', result.message);
+    // The payment ended, so its fields can pay no more.
+    if (refused && refused.attempt?.id !== attemptId && selected) {
+      clear();
+      loading = start(selected);
+    }
   }
 
   async function showStart(method: CheckoutMethod, start: RailStart, own: number): Promise<void> {
@@ -195,6 +213,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
       // The payment that waited is cancelled, and the new one needs the customer.
       if (waits) report('open');
       waits = false;
+      attemptId = attempt.id;
       known = refusalOf({ ...attempt, savesCard: false, received: false });
       await showStart(method, attempt.start, own);
     } catch (error) {
@@ -241,13 +260,22 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     else command(message);
   };
 
-  async function boot(): Promise<void> {
-    let session: CheckoutSession;
-    try {
-      session = await api.session('full');
-    } catch {
-      return report('failed');
+  /** Reads the order. Only an answer of the Worker says that it cannot be paid: null. */
+  async function firstSession(): Promise<CheckoutSession | null> {
+    for (;;) {
+      try {
+        return await api.session('full');
+      } catch (error) {
+        const code = errorCodeOf(error);
+        if (code === 'unauthorized' || code === 'not_found') return null;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      }
     }
+  }
+
+  async function boot(): Promise<void> {
+    const session = await firstSession();
+    if (!session) return report('failed');
     if (reportEnd(session)) return;
     // The login is of no use for this order, for example because another customer has it.
     if (session.customer.kind === 'guest') api.setLoginToken(null);

@@ -6,7 +6,7 @@ import type { SavedCard } from '../shared/methods';
 import { connectRail, projectConfig, type CheckoutContext, type ProjectConfig } from './context';
 import { verifyIdentityToken, type Customer } from './identity';
 import { CheckoutError } from './payments';
-import { RailError, type RailCustomer } from './rails/rail';
+import { RailError, soon, type RailCustomer } from './rails/rail';
 import {
   getProject,
   insertChallenge,
@@ -51,17 +51,19 @@ async function savedCards(
 ): Promise<SavedCard[]> {
   const { projectId, railId: rail } = customer;
   const connected = await connectRail(context, projectId, rail).catch(() => null);
-  if (!connected?.savedCards) return [];
-  const cards: SavedCard[] = [];
-  for (const ref of await listCustomerRefs(context.db, customer, MAX_SAVED_CARDS)) {
+  const list = connected?.savedCards?.bind(connected);
+  if (!list) return [];
+  const refs = await listCustomerRefs(context.db, customer, MAX_SAVED_CARDS);
+  const read = async (ref: string): Promise<SavedCard[]> => {
     try {
-      cards.push(...(await connected.savedCards(ref)).map((card) => ({ ...card, rail })));
+      return (await soon(list(ref))).map((card) => ({ ...card, rail }));
     } catch (error) {
       // A provider with no answer shows no saved card. The customer can enter a card.
       if (!(error instanceof RailError)) throw error;
+      return [];
     }
-  }
-  return cards;
+  };
+  return (await Promise.all(refs.map(read))).flat();
 }
 
 /** What the frame shows of the customer: a sign-in offer, or the saved cards. */

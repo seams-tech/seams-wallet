@@ -22,6 +22,7 @@ import type { Customer } from './identity';
 import { isUniqueConflict, type D1Statement } from './d1';
 import {
   RailError,
+  soon,
   type PaymentRail,
   type RailAttempt,
   type RailEvent,
@@ -226,15 +227,23 @@ async function cancelEnded(
   attempt: Pick<AttemptRow, 'attempt_id' | 'rail_id' | 'created_at_ms'>,
   ref: string,
 ): Promise<void> {
+  let done = false;
   try {
-    await (await requireRail(context, projectId, attempt.rail_id)).cancel(ref);
-    await setCancelDue(context.db, attempt.attempt_id, null);
+    const rail = await requireRail(context, projectId, attempt.rail_id);
+    const { kind } = await rail.cancel(ref);
+    // Its webhook can have come while the account gave no answer, and then nobody recorded it.
+    const payment = kind === 'too_late' ? await rail.read(ref) : null;
+    const ended = payment?.paid ? await getAttempt(context.db, attempt.attempt_id) : null;
+    if (payment && ended && !isActiveAttempt(ended.state))
+      await applyRailPayment(context, ended, ref, payment);
+    // A payment in its last step brings its money, or it can be cancelled later.
+    done = !payment || !isActiveAttempt(payment.state);
   } catch (error) {
     if (!isNoAnswer(error)) throw error;
-    const nowMs = context.now();
-    const again = nowMs - attempt.created_at_ms < CANCEL_FOR_MS ? nowMs + CANCEL_RETRY_MS : null;
-    await setCancelDue(context.db, attempt.attempt_id, again);
   }
+  const nowMs = context.now();
+  const again = !done && nowMs - attempt.created_at_ms < CANCEL_FOR_MS;
+  await setCancelDue(context.db, attempt.attempt_id, again ? nowMs + CANCEL_RETRY_MS : null);
 }
 
 /** The work of the schedule: cancels again what a provider did not answer. */
@@ -265,9 +274,9 @@ export async function settleOrder(context: CheckoutContext, orderId: string): Pr
 
 /**
  * Ends an attempt that is past its deadline. When the payment is in its last step, or the provider
- * gives no answer, a later settle tries again. A provider that gives none for days, for example
- * because its account is gone, holds the order no longer: the attempt ends, and money that still
- * arrives is an unexpected payment.
+ * gives no answer, a later settle tries again. A payment that stays in its last step for days, or a
+ * provider that gives no answer for days, for example because its account is gone, holds the order
+ * no longer: the attempt ends, and money that still arrives is an unexpected payment.
  */
 async function endOverdue(
   context: CheckoutContext,
@@ -275,14 +284,18 @@ async function endOverdue(
   attempt: AttemptRow,
 ): Promise<void> {
   const nowMs = context.now();
+  let brings = false;
   try {
     if (await endAttempt(context, order, attempt, 'expired')) return;
+    // In its last step, or paid, and then the webhook is missing.
+    const rail = await requireRail(context, order.project_id, attempt.rail_id);
+    brings = attempt.rail_ref !== null && (await rail.read(attempt.rail_ref)).paid !== null;
   } catch (error) {
     if (!isNoAnswer(error)) throw error;
-    if (nowMs - attempt.deadline_ms >= SILENT_FOR_MS) {
-      const change = { state: 'expired', cancelDueMs: nowMs + CANCEL_RETRY_MS } as const;
-      if (await changeAttempt(context.db, attempt, change, nowMs)) return;
-    }
+  }
+  if (!brings && nowMs - attempt.deadline_ms >= SILENT_FOR_MS) {
+    const change = { state: 'expired', cancelDueMs: nowMs + CANCEL_RETRY_MS } as const;
+    if (await changeAttempt(context.db, attempt, change, nowMs)) return;
   }
   await setAttemptRetry(context.db, attempt.attempt_id, nowMs + CANCEL_RETRY_MS);
 }
@@ -349,7 +362,8 @@ export async function recordUnmatchedFunds(
     // The payment of this report is complete, so the part of it waits no more.
     if (!loaded || (funds.place === 'payment' && state === 'succeeded')) return;
     const active = isActiveAttempt(state);
-    const moved = funds.place === 'payment' && !active;
+    // A payment that the provider did not cancel yet still keeps the part.
+    const moved = funds.place === 'payment' && !active && attempt.cancel_due_ms === null;
     const ref = moved ? funds.balanceRef : funds.ref;
     const reason = state === 'succeeded' || active ? 'wrong_amount' : 'attempt_not_active';
     const kind = moved ? 'moved' : funds.place;
@@ -636,6 +650,7 @@ export async function startAttempt(
     customer_ref: null,
     deadline_ms: order.expires_at_ms + IN_FLIGHT_GRACE_MS,
     retry_at_ms: null,
+    cancel_due_ms: null,
     created_at_ms: nowMs,
   };
   // The attempt is stored before the rail call, so a retry finds it.
@@ -791,21 +806,25 @@ async function chargeSavedCard(
 /**
  * Reads the payment of the active attempt at the provider, for a customer who waits for it. A
  * refusal, or the end of the payment, then shows before its webhook. Money that arrived is only
- * reported: the webhook moves the attempt. Returns true when the provider has the money.
+ * reported: the webhook moves the attempt. With no answer of the provider, the customer sees what
+ * the Worker knows.
  */
-async function readProvider(context: CheckoutContext, loaded: LoadedOrder): Promise<boolean> {
+async function readProvider(
+  context: CheckoutContext,
+  loaded: LoadedOrder,
+): Promise<'received' | 'waits' | 'no_answer'> {
   const attempt = loaded.attempts.find(({ state }) => isActiveAttempt(state));
-  if (!attempt?.rail_ref) return false;
+  if (!attempt?.rail_ref) return 'waits';
   try {
     const rail = await requireRail(context, loaded.order.project_id, attempt.rail_id);
-    const payment = await rail.read(attempt.rail_ref);
-    if (payment.state === 'succeeded') return true;
+    const payment = await soon(rail.read(attempt.rail_ref));
+    if (payment.state === 'succeeded') return 'received';
     await applyRailPayment(context, attempt, attempt.rail_ref, payment);
+    return 'waits';
   } catch (error) {
-    // With no answer of the provider, the customer sees what the Worker knows.
     if (!isNoAnswer(error)) throw error;
+    return 'no_answer';
   }
-  return false;
 }
 
 /**
@@ -820,7 +839,7 @@ export async function readSession(
   reads: { readonly cards: boolean; readonly provider: boolean },
 ): Promise<CheckoutSession> {
   let loaded = await settleOrder(context, orderId);
-  const received = reads.provider && (await readProvider(context, loaded));
+  const provider = reads.provider ? await readProvider(context, loaded) : 'waits';
   if (reads.provider) loaded = await settleOrder(context, orderId);
   const { order, attempts } = loaded;
   const view = orderView(loaded);
@@ -850,7 +869,8 @@ export async function readSession(
       customerEmail: view.customerEmail,
     },
     methods,
-    attempt: active ? sessionAttempt(active, customer, received) : null,
+    attempt: active ? sessionAttempt(active, customer, provider === 'received') : null,
+    providerAnswered: provider !== 'no_answer',
     customer: open
       ? await customerView(context, order, config?.identity ?? null, customer, {
           rail: routing.card,
