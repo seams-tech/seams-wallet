@@ -1,3 +1,4 @@
+import { resolveSourceIpFromFetchHeaders } from '@shared/utils/requestHeaders';
 import { isPlainObject } from '@shared/utils/validation';
 import { parseAuthJwks, verifyProofStatement } from '../../auth/src/proofs/tokens';
 import {
@@ -104,14 +105,17 @@ function checkoutCredentials(env: CheckoutServiceEnv): CheckoutCredentials {
   if (operatorToken.length < MIN_SECRET_LENGTH)
     throw new Error('CHECKOUT_OPERATOR_TOKEN is too short');
   return {
-    async secretKey(key) {
+    async secretKey(key, request) {
       if (!key) return null;
+      const sourceIp = resolveSourceIpFromFetchHeaders(request.headers);
       // A secret key of the project gives the checkout routes. The key store has no checkout
       // scope yet, so the check asks for no scope.
       const result = await keyStore.apiKeyAuth.authenticate({
         secret: key,
         endpoint: 'checkout',
         requiredScopes: [],
+        // A key with an address list is refused from each other address, and without one.
+        ...(sourceIp ? { sourceIp } : {}),
       });
       return result.ok ? { projectId: result.principal.environmentId } : null;
     },

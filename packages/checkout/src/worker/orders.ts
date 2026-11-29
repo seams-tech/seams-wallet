@@ -19,6 +19,7 @@ const DEFAULT_EXPIRY_MINUTES = 60;
 const LONGEST_EXPIRY_MINUTES = 60 * 24 * 30;
 const MAX_LINES = 100;
 const MAX_TEXT = 200;
+const CANCEL_ROUNDS = 3;
 
 function invalid(message: string): CheckoutError {
   return new CheckoutError('invalid_request', message);
@@ -67,6 +68,8 @@ function parseOrder(context: CheckoutContext, projectId: string, input: unknown)
   if (email !== null && (!/^[^@\s]+@[^@\s]+$/.test(email) || email.length > MAX_TEXT)) {
     throw invalid('customerEmail is not an email address');
   }
+  const customer = toOptionalTrimmedNonEmptyString(input.customer) ?? null;
+  if (customer !== null && customer.length > MAX_TEXT) throw invalid('customer is too long');
   const nowMs = context.now();
   return {
     order_id: secureRandomId('ord', 16),
@@ -83,16 +86,19 @@ function parseOrder(context: CheckoutContext, projectId: string, input: unknown)
     expires_at_ms: nowMs + minutes * 60_000,
     cancelled_at_ms: null,
     created_at_ms: nowMs,
+    customer_subject: customer,
   };
 }
 
-function sameOrder(left: OrderRow, right: OrderRow): boolean {
+function sameOrder(stored: OrderRow, repeat: OrderRow): boolean {
   return (
-    left.currency === right.currency &&
-    left.amount === right.amount &&
-    left.lines_json === right.lines_json &&
-    left.shipping_amount === right.shipping_amount &&
-    left.customer_email === right.customer_email
+    // The customer who paid can have become the customer of the stored order.
+    (repeat.customer_subject === null || stored.customer_subject === repeat.customer_subject) &&
+    stored.currency === repeat.currency &&
+    stored.amount === repeat.amount &&
+    stored.lines_json === repeat.lines_json &&
+    stored.shipping_amount === repeat.shipping_amount &&
+    stored.customer_email === repeat.customer_email
   );
 }
 
@@ -125,14 +131,16 @@ export async function createOrder(
 
 /** Cancels an open order for the merchant. The provider payment of its attempt is cancelled first. */
 export async function cancelOrder(context: CheckoutContext, orderId: string): Promise<LoadedOrder> {
-  const { order, attempts } = await settleOrder(context, orderId);
-  if (order.state !== 'open') {
-    throw new CheckoutError('order_not_open', `The order is ${order.state}`);
+  // A payment can start between the end of the active one and the cancel. Then this ends it too.
+  for (let round = 0; round < CANCEL_ROUNDS; round++) {
+    const { order, attempts } = await settleOrder(context, orderId);
+    if (order.state !== 'open') {
+      throw new CheckoutError('order_not_open', `The order is ${order.state}`);
+    }
+    const active = attempts.find((attempt) => isActiveAttempt(attempt.state));
+    if (active && !(await endAttempt(context, order, active, 'cancelled'))) break;
+    if (await cancelOrderRow(context.db, orderId, context.now()))
+      return settleOrder(context, orderId);
   }
-  const active = attempts.find((attempt) => isActiveAttempt(attempt.state));
-  if (active && !(await endAttempt(context, order, active, 'cancelled'))) {
-    throw new CheckoutError('order_not_open', 'A payment of this order is in its last step');
-  }
-  await cancelOrderRow(context.db, orderId, context.now());
-  return settleOrder(context, orderId);
+  throw new CheckoutError('order_not_open', 'A payment of this order is in its last step');
 }

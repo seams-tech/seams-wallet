@@ -68,17 +68,17 @@ test.describe('the attempt states', () => {
     }
   });
 
-  test('each active state can reach succeeded, and none goes back to created', () => {
+  test('each active state can reach succeeded, and only a refused challenge goes back to created', () => {
     for (const from of ATTEMPT_STATES.filter((state) => !FINAL.includes(state))) {
       expect(isActiveAttempt(from)).toBe(true);
       expect(canMoveAttempt(from, 'succeeded')).toBe(true);
-      expect(canMoveAttempt(from, 'created')).toBe(false);
+      expect(canMoveAttempt(from, 'created')).toBe(from === 'requires_action');
     }
   });
 
-  test('a voucher or a quote does not fail: it is paid, cancelled or expired', () => {
-    expect(canMoveAttempt('pending_offline', 'failed')).toBe(false);
+  test('a quote does not fail: it is paid, cancelled or expired', () => {
     expect(canMoveAttempt('awaiting_chain', 'failed')).toBe(false);
+    expect(canMoveAttempt('pending_offline', 'failed')).toBe(true);
     expect(canMoveAttempt('pending_offline', 'expired')).toBe(true);
   });
 });

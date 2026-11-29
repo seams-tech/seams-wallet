@@ -55,6 +55,7 @@ export type ProjectConfig = {
 export function parseProjectConfig(
   input: unknown,
   rails: ReadonlyMap<string, RailModule>,
+  checkoutOrigin: string,
 ): ProjectConfig {
   if (!isPlainObject(input) || !isPlainObject(input.routing)) {
     throw new Error('A project configuration has a routing table and an eventUrl');
@@ -81,6 +82,9 @@ export function parseProjectConfig(
   const { eventUrl } = input;
   if (eventUrl !== null && !isHttpsUrl(eventUrl)) {
     throw new Error('The eventUrl is an https URL, or null');
+  }
+  if (eventUrl !== null && new URL(eventUrl).origin === checkoutOrigin) {
+    throw new Error("The eventUrl is a URL of the merchant's server");
   }
   return {
     routing,

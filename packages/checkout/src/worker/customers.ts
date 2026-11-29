@@ -8,17 +8,17 @@ import { verifyIdentityToken, type Customer } from './identity';
 import { CheckoutError } from './payments';
 import { RailError, type RailCustomer } from './rails/rail';
 import {
-  bindOrderCustomer,
   getProject,
   insertChallenge,
   listCustomerRefs,
-  putCustomerRef,
   useChallenge,
   type OrderRow,
 } from './store';
 
 /** A one-tap challenge is valid this long. */
 const CHALLENGE_TTL_MS = 5 * 60_000;
+/** The frame shows the newest saved cards. Each one is a call to the provider. */
+const MAX_SAVED_CARDS = 5;
 
 /** The project's login, or null when the project has none. */
 export async function projectIdentity(context: CheckoutContext, projectId: string) {
@@ -44,20 +44,16 @@ export async function customerOf(
   }
 }
 
-/** The cards that a customer saved, at each connected rail that keeps cards. */
+/** The cards that a customer saved at a rail. */
 async function savedCards(
   context: CheckoutContext,
-  projectId: string,
-  subject: string,
+  customer: { projectId: string; issuer: string; subject: string; railId: string },
 ): Promise<SavedCard[]> {
+  const { projectId, railId: rail } = customer;
+  const connected = await connectRail(context, projectId, rail).catch(() => null);
+  if (!connected?.savedCards) return [];
   const cards: SavedCard[] = [];
-  for (const { rail_id: rail, rail_customer_ref: ref } of await listCustomerRefs(
-    context.db,
-    projectId,
-    subject,
-  )) {
-    const connected = await connectRail(context, projectId, rail).catch(() => null);
-    if (!connected?.savedCards) continue;
+  for (const ref of await listCustomerRefs(context.db, customer, MAX_SAVED_CARDS)) {
     try {
       cards.push(...(await connected.savedCards(ref)).map((card) => ({ ...card, rail })));
     } catch (error) {
@@ -74,8 +70,11 @@ export async function customerView(
   order: OrderRow,
   identity: ProjectConfig['identity'] | null,
   customer: Customer | null,
-  /** The rail of the card method. A card saved at another provider cannot pay here. */
-  cardRail: string | undefined,
+  /**
+   * The rail of the card method: a card saved at another provider cannot pay here. Without
+   * `withCards`, the saved cards are not read.
+   */
+  card: { readonly rail: string | undefined; readonly withCards: boolean },
 ): Promise<CheckoutSession['customer']> {
   if (!identity) return { kind: 'none' };
   // An order of another customer shows nothing of this one.
@@ -85,9 +84,15 @@ export async function customerView(
   return {
     kind: 'signed_in',
     email: customer.email,
-    savedCards: (await savedCards(context, order.project_id, customer.subject)).filter(
-      (card) => card.rail === cardRail,
-    ),
+    savedCards:
+      card.rail && card.withCards
+        ? await savedCards(context, {
+            projectId: order.project_id,
+            issuer: identity.issuer,
+            subject: customer.subject,
+            railId: card.rail,
+          })
+        : [],
     oneTap: context.proofs !== null,
   };
 }
@@ -124,9 +129,9 @@ function challengeOf(statement: string): string | null {
 }
 
 /**
- * The customer of a rail call. A signed-in customer names the order once. A one-tap payment
- * also needs a statement that the customer proved a login method for this order's challenge:
- * a stolen login token alone cannot charge a saved card.
+ * The customer of a rail call. An order that names its customer, or that has one, takes no other
+ * signed-in customer. A one-tap payment also needs a statement that the customer proved a login
+ * method for this order's challenge: a stolen login token alone cannot charge a saved card.
  */
 export async function railCustomer(
   context: CheckoutContext,
@@ -140,18 +145,22 @@ export async function railCustomer(
       throw new CheckoutError('unauthorized', 'The customer is not signed in');
     return null;
   }
-  if (!(await bindOrderCustomer(context.db, order.order_id, customer.subject))) {
+  if (order.customer_subject && order.customer_subject !== customer.subject) {
     throw new CheckoutError('unauthorized', 'Another customer has this order');
   }
-  const refs = await listCustomerRefs(context.db, order.project_id, customer.subject);
-  const own = refs
-    .filter((candidate) => candidate.rail_id === railId)
-    .map((candidate) => candidate.rail_customer_ref);
+  const identity = await projectIdentity(context, order.project_id);
+  if (!identity) throw new CheckoutError('unauthorized', 'The project has no login');
+  const { issuer } = identity;
+  const { subject } = customer;
+  const own = await listCustomerRefs(
+    context.db,
+    { projectId: order.project_id, issuer, subject, railId },
+    MAX_SAVED_CARDS,
+  );
   let savedCard: string | null = null;
   if (input.oneTap) {
-    const identity = await projectIdentity(context, order.project_id);
     const challenge = challengeOf(input.oneTap.proof);
-    if (!identity || !context.proofs || own.length === 0 || !challenge) {
+    if (!context.proofs || own.length === 0 || !challenge) {
       throw new CheckoutError('unauthorized', 'The one-tap proof is not valid');
     }
     const proved = await context.proofs(input.oneTap.proof, {
@@ -169,21 +178,5 @@ export async function railCustomer(
     if (!used) throw new CheckoutError('unauthorized', 'The one-tap proof is not valid');
     savedCard = input.oneTap.savedCard;
   }
-  return { subject: customer.subject, refs: own, save: input.saveMethod === true, savedCard };
-}
-
-/** Keeps the provider customer that a rail made for a signed-in customer. */
-export async function keepCustomerRef(
-  context: CheckoutContext,
-  order: OrderRow,
-  railId: string,
-  customer: RailCustomer | null,
-  ref: string | undefined,
-): Promise<void> {
-  if (!customer || !ref || customer.refs.includes(ref)) return;
-  await putCustomerRef(
-    context.db,
-    { projectId: order.project_id, subject: customer.subject, railId, ref },
-    context.now(),
-  );
+  return { issuer, subject, refs: own, save: input.saveMethod === true, savedCard };
 }

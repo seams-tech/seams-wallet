@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { CheckoutErrorBody, CheckoutOrder } from '../../packages/checkout/src/shared/api';
 import { SECRET_KEY, openCheckout, type TestCheckout } from './harness';
+import { failNext } from './races';
 
 let checkout: TestCheckout;
 let orderId: string;
@@ -23,10 +24,12 @@ async function pay(): Promise<void> {
   await checkout.webhook(ref);
 }
 
-const refund = (body: unknown = {}) =>
+let references = 0;
+/** A refund with a reference of its own, unless the test gives one. */
+const refund = (body: Record<string, unknown> = {}) =>
   checkout.call<CheckoutOrder>('POST', `/checkout/orders/${orderId}/refunds`, {
     bearer: SECRET_KEY,
-    body,
+    body: { reference: `refund-${++references}`, ...body },
   });
 const errorCode = (body: unknown): string => (body as CheckoutErrorBody).error.code;
 
@@ -94,7 +97,7 @@ test.describe('refunds', () => {
     expect(checkout.eventTypes()).toEqual(['order.paid', 'order.refunded']);
   });
 
-  test('a refund that fails at the provider frees its amount, with no event', async () => {
+  test('a refund that fails at the provider frees its amount, and the merchant learns it', async () => {
     await pay();
     checkout.provider.refundAnswer = 'pending';
     const refundId = (await refund()).body.refunds[0]!.id;
@@ -105,24 +108,92 @@ test.describe('refunds', () => {
     });
     checkout.provider.refundAnswer = 'succeeded';
     expect((await refund()).body.state).toBe('refunded');
-    expect(checkout.eventTypes()).toEqual(['order.paid', 'order.refunded']);
+    expect(checkout.eventTypes()).toEqual(['order.paid', 'order.refund_failed', 'order.refunded']);
+    expect(checkout.merchant.events[1]?.event).toMatchObject({
+      refund: { amount: 4600, state: 'failed' },
+      order: { state: 'paid', needsReview: false },
+    });
   });
 
-  test('no answer: the refund stays pending, and a retry with its ID uses the same ID at the provider', async () => {
+  test('a repeat with the same reference is the same refund, also after no answer', async () => {
     await pay();
+    const request = { reference: 'return-7', amount: 1000 };
     checkout.provider.refundAnswer = 'no_answer';
-    expect((await refund({ amount: 1000 })).status).toBe(503);
+    expect((await refund(request)).status).toBe(503);
     const [pending] = (await checkout.getOrder(orderId)).refunds;
-    expect(pending).toMatchObject({ amount: 1000, state: 'pending' });
+    expect(pending).toMatchObject({ reference: 'return-7', amount: 1000, state: 'pending' });
     checkout.provider.refundAnswer = 'succeeded';
-    const again = await refund({ refundId: pending!.id });
-    expect(again.body).toMatchObject({ state: 'partially_refunded', refundedAmount: 1000 });
+    const refunded = { state: 'partially_refunded', refundedAmount: 1000 };
+    expect((await refund(request)).body).toMatchObject(refunded);
+    // The merchant did not get that answer, and sends the request a third time.
+    expect((await refund(request)).body).toMatchObject(refunded);
     const calls = checkout.provider.calls.filter((call) => call.startsWith('refund:'));
     expect(calls).toEqual([
       `refund:${ref}:1000:${pending!.id}`,
       `refund:${ref}:1000:${pending!.id}`,
     ]);
-    expect((await refund({ refundId: pending!.id })).status).toBe(409);
+    const other = await refund({ ...request, amount: 999 });
+    expect(errorCode(other.body)).toBe('reference_reused');
+    expect((await refund({ reference: ' ' })).status).toBe(400);
+  });
+
+  test('a refund that the provider has is not sent again, however old it is', async () => {
+    await pay();
+    const request = { reference: 'konbini-return', amount: 1000 };
+    checkout.provider.refundAnswer = 'pending';
+    await refund(request);
+    checkout.clock.nowMs += 48 * 60 * 60_000;
+    const again = await refund(request);
+    expect(again.body.refunds).toMatchObject([{ state: 'pending' }]);
+    expect(checkout.provider.calls.filter((call) => call.startsWith('refund:'))).toHaveLength(1);
+  });
+
+  test('a bank gives back the money of a complete refund: the order needs a look', async () => {
+    await pay();
+    const refundId = (await refund()).body.refunds[0]!.id;
+    const failed = { refund: { refundId, state: 'failed' } };
+    await checkout.providerEvent(failed);
+    await checkout.providerEvent(failed);
+    expect(await checkout.getOrder(orderId)).toMatchObject({
+      state: 'paid',
+      needsReview: true,
+      refundedAmount: 0,
+      refunds: [{ state: 'failed' }],
+    });
+    expect(checkout.eventTypes()).toEqual(['order.paid', 'order.refunded', 'order.refund_failed']);
+    expect(checkout.merchant.events[2]?.event).toMatchObject({ order: { needsReview: true } });
+    // The customer does not have the money, so the merchant can refund again.
+    expect((await refund()).body.state).toBe('refunded');
+    // A late report of the first result changes nothing.
+    await checkout.providerEvent({ refund: { refundId, state: 'succeeded' } });
+    expect((await checkout.getOrder(orderId)).refundedAmount).toBe(4600);
+  });
+
+  test('a refund event of another project changes nothing', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'pending';
+    const refundId = (await refund()).body.refunds[0]!.id;
+    await checkout.operator('PUT', '/checkout/projects/project-2', { routing: {}, eventUrl: null });
+    await checkout.operator('PUT', '/checkout/projects/project-2/rails/fake', {});
+    for (const state of ['succeeded', 'failed']) {
+      const event = await checkout.provider.sign({ refund: { refundId, state } });
+      await checkout.call('POST', '/checkout/webhooks/fake/project-2', {
+        raw: event.body,
+        headers: { 'fake-signature': event.signature },
+      });
+    }
+    expect((await checkout.getOrder(orderId)).refunds).toMatchObject([{ state: 'pending' }]);
+  });
+
+  test('the refund and its event are one write, so a failed write does not lose the event', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'pending';
+    const refundId = (await refund()).body.refunds[0]!.id;
+    const event = { refund: { refundId, state: 'succeeded' } };
+    failNext(checkout, 'INTO checkout_events');
+    await expect(checkout.providerEvent(event)).rejects.toThrow();
+    await checkout.providerEvent(event);
+    expect(checkout.eventTypes()).toEqual(['order.paid', 'order.refunded']);
   });
 
   test('a rail that cannot refund, or that refuses, says so, and the order stays paid', async () => {
@@ -135,7 +206,8 @@ test.describe('refunds', () => {
       );
     }
     expect(await checkout.getOrder(orderId)).toMatchObject({ state: 'paid', refundedAmount: 0 });
-    expect(checkout.eventTypes()).toEqual(['order.paid']);
+    const failed = 'order.refund_failed';
+    expect(checkout.eventTypes()).toEqual(['order.paid', failed, failed]);
   });
 });
 

@@ -6,6 +6,7 @@ import type {
   CheckoutOrder,
   CheckoutSession,
   StartAttemptInput,
+  StartedAttempt,
 } from '../shared/api';
 import type { OrderEvent } from '../shared/events';
 import type { CustomerDetails, RailStart } from '../shared/methods';
@@ -16,9 +17,9 @@ import {
   type OrderState,
 } from '../shared/orderState';
 import { connectRail, projectConfig, railModule, type CheckoutContext } from './context';
-import { customerView, keepCustomerRef, railCustomer } from './customers';
+import { customerView, railCustomer } from './customers';
 import type { Customer } from './identity';
-import { isUniqueConflict } from './d1';
+import { isUniqueConflict, type D1Statement } from './d1';
 import {
   RailError,
   type PaymentRail,
@@ -27,17 +28,23 @@ import {
   type RailStarted,
 } from './rails/rail';
 import {
+  attemptHasState,
   changeAttempt,
   changeOrderState,
+  completeStart,
   getAttempt,
   insertEventStatement,
   getOrder,
   getProject,
   insertAttempt,
+  keepForCancel,
   listAttempts,
+  listDueCancels,
   listRailAccounts,
   listRefunds,
+  paidStatements,
   recordUnexpectedPayment,
+  setCancelDue,
   type AttemptRow,
   type OrderRow,
   type RefundRow,
@@ -48,6 +55,10 @@ const IN_FLIGHT_GRACE_MS = 15 * 60_000;
 /** A store can take a voucher for a short time after its deadline. */
 const OFFLINE_GRACE_MS = 2 * 60 * 60_000;
 const DEFAULT_VOUCHER_DAYS = 3;
+/** How often a writer reads a row again when another writer was first. */
+const ROUNDS = 5;
+const CANCEL_RETRY_MS = 10 * 60_000;
+const CANCEL_BATCH = 20;
 
 /** A request that the checkout refuses, with the code that the caller gets. */
 export class CheckoutError extends Error {
@@ -108,6 +119,7 @@ export function orderView({ order, attempts, refunds }: LoadedOrder): CheckoutOr
     refundedAmount: refundTotal(refunds, ['succeeded']),
     refunds: refunds.map((refund) => ({
       id: refund.refund_id,
+      reference: refund.reference,
       amount: refund.amount,
       state: refund.state,
     })),
@@ -117,6 +129,19 @@ export function orderView({ order, attempts, refunds }: LoadedOrder): CheckoutOr
     createdAtMs: order.created_at_ms,
     attempts: attempts.map(attemptView),
   };
+}
+
+export function orderStateOf({ order, attempts, refunds }: LoadedOrder, nowMs: number): OrderState {
+  return computeOrderState(
+    {
+      amount: order.amount,
+      expiresAtMs: order.expires_at_ms,
+      cancelledAtMs: order.cancelled_at_ms,
+      attemptStates: attempts.map((attempt) => attempt.state),
+      refundedAmount: refundTotal(refunds, ['succeeded']),
+    },
+    nowMs,
+  );
 }
 
 export function eventOf(
@@ -158,7 +183,9 @@ export async function requireRail(
 /**
  * Ends an active attempt: cancels the provider payment, then stores the final state. Returns
  * false when the provider says that the cancel is too late, because the payment is paid or in
- * its last step. The attempt then stays active, and the rail's event decides it.
+ * its last step. The attempt then stays active, and the rail's event decides it. When another
+ * writer changed the attempt, for example a start that stored its provider payment, this reads
+ * it and decides again, so that no provider payment stays open.
  */
 export async function endAttempt(
   context: CheckoutContext,
@@ -166,14 +193,44 @@ export async function endAttempt(
   attempt: AttemptRow,
   state: 'cancelled' | 'expired',
 ): Promise<boolean> {
-  if (attempt.rail_ref) {
-    const rail = await requireRail(context, order.project_id, attempt.rail_id);
-    // `not_supported`: the attempt ends here, and money that still arrives is recorded as an
-    // unexpected payment.
-    if ((await rail.cancel(attempt.rail_ref)).kind === 'too_late') return false;
+  let current: AttemptRow | null = attempt;
+  for (let round = 0; current && round < ROUNDS; round++) {
+    if (!isActiveAttempt(current.state)) return current.state !== 'succeeded';
+    if (current.rail_ref) {
+      const rail = await requireRail(context, order.project_id, current.rail_id);
+      // `not_supported`: the attempt ends here, and money that still arrives is recorded as an
+      // unexpected payment.
+      if ((await rail.cancel(current.rail_ref)).kind === 'too_late') return false;
+    }
+    if (await changeAttempt(context.db, current, { state }, context.now())) return true;
+    current = await getAttempt(context.db, attempt.attempt_id);
   }
-  await changeAttempt(context.db, attempt.attempt_id, attempt.state, { state }, context.now());
-  return true;
+  return false;
+}
+
+/** Cancels the provider payment of an ended attempt, or sets when to try again. */
+async function cancelEnded(
+  context: CheckoutContext,
+  projectId: string,
+  attempt: Pick<AttemptRow, 'attempt_id' | 'rail_id'>,
+  ref: string,
+): Promise<void> {
+  try {
+    await (await requireRail(context, projectId, attempt.rail_id)).cancel(ref);
+    await setCancelDue(context.db, attempt.attempt_id, null);
+  } catch (error) {
+    if (!(error instanceof RailError || error instanceof CheckoutError)) throw error;
+    await setCancelDue(context.db, attempt.attempt_id, context.now() + CANCEL_RETRY_MS);
+  }
+}
+
+/** The work of the schedule: cancels again what a provider did not answer. */
+export async function cancelDuePayments(context: CheckoutContext): Promise<void> {
+  for (const attempt of await listDueCancels(context.db, context.now(), CANCEL_BATCH)) {
+    const order = await getOrder(context.db, attempt.order_id);
+    if (order && attempt.rail_ref)
+      await cancelEnded(context, order.project_id, attempt, attempt.rail_ref);
+  }
 }
 
 /**
@@ -181,6 +238,15 @@ export async function endAttempt(
  * state and stores it with its event when it changed. Each reader and writer calls this first.
  */
 export async function settleOrder(context: CheckoutContext, orderId: string): Promise<LoadedOrder> {
+  for (let round = 0; round < ROUNDS; round++) {
+    const settled = await settleOnce(context, orderId);
+    if (settled) return settled;
+  }
+  throw new Error('The order changed too often');
+}
+
+/** Null when another writer changed the order between the read and the write. */
+async function settleOnce(context: CheckoutContext, orderId: string): Promise<LoadedOrder | null> {
   let loaded = await loadOrder(context, orderId);
   if (!loaded) throw new CheckoutError('not_found', 'No such order');
   const nowMs = context.now();
@@ -198,26 +264,12 @@ export async function settleOrder(context: CheckoutContext, orderId: string): Pr
   if (overdue.length > 0) loaded = (await loadOrder(context, orderId)) ?? loaded;
 
   const { order, attempts, refunds } = loaded;
-  const state = computeOrderState(
-    {
-      amount: order.amount,
-      expiresAtMs: order.expires_at_ms,
-      cancelledAtMs: order.cancelled_at_ms,
-      attemptStates: attempts.map((attempt) => attempt.state),
-      refundedAmount: refundTotal(refunds, ['succeeded']),
-    },
-    nowMs,
-  );
+  const state = orderStateOf(loaded, nowMs);
   if (state === order.state) return loaded;
   const settled = { order: { ...order, state }, attempts, refunds };
   const type = STATE_EVENTS[state];
-  await changeOrderState(
-    context.db,
-    order,
-    state,
-    type ? eventOf(context, settled, type, state) : null,
-  );
-  return settled;
+  const event = type ? eventOf(context, settled, type, state) : null;
+  return (await changeOrderState(context.db, order, state, event)) ? settled : null;
 }
 
 type Money = { readonly amount: number; readonly currency: string };
@@ -228,57 +280,90 @@ async function recordUnexpected(
   loaded: LoadedOrder,
   attempt: AttemptRow,
   railRef: string,
-  money: Money,
+  { amount, currency }: Money,
   reason: 'attempt_not_active' | 'wrong_amount',
+  place: 'payment' | 'balance' | null = null,
 ): Promise<void> {
   const marked = { ...loaded, order: { ...loaded.order, needs_review: 1 } };
-  const payment = { rail: attempt.rail_id, ...money, reason };
+  const paymentId = secureRandomId('pay', 16);
+  const payment = { id: paymentId, rail: attempt.rail_id, amount, currency, reason };
   await recordUnexpectedPayment(
     context.db,
-    { paymentId: secureRandomId('pay', 16), attempt, railRef, ...money, reason },
-    eventOf(
-      context,
-      marked,
-      'order.unexpected_payment',
-      `unexpected:${attempt.rail_id}:${railRef}`,
-      { payment },
-    ),
+    { paymentId, attempt, railRef, amount, currency, reason, place },
+    eventOf(context, marked, 'order.unexpected_payment', `unexpected:${paymentId}`, { payment }),
   );
 }
 
 /**
- * Records money at the provider that paid no payment, for example a bank transfer that came
- * after its attempt was cancelled, or the rest of a transfer that was too large.
+ * Records money that waits at the provider and paid no payment, for example a bank transfer that
+ * came after its attempt was cancelled, or the rest of a transfer that was too large.
  */
 export async function recordUnmatchedFunds(
   context: CheckoutContext,
   attempt: AttemptRow,
-  railRef: string,
-  money: Money,
+  funds: Money & { readonly ref: string; readonly place: 'payment' | 'balance' },
 ): Promise<void> {
   const loaded = await loadOrder(context, attempt.order_id);
-  if (!loaded) return;
+  // The payment of this report is complete, so the part of it waits no more.
+  if (!loaded || (funds.place === 'payment' && attempt.state === 'succeeded')) return;
   const reason =
     attempt.state === 'succeeded' || isActiveAttempt(attempt.state)
       ? 'wrong_amount'
       : 'attempt_not_active';
-  await recordUnexpected(context, loaded, attempt, railRef, money, reason);
+  await recordUnexpected(context, loaded, attempt, funds.ref, funds, reason, funds.place);
 }
 
-/** Tells the merchant that the order waits for a store payment or a bank transfer. */
-async function addPendingEvent(
+/** Records the money of a second provider payment that names an attempt with a payment. */
+export async function recordOtherPayment(
   context: CheckoutContext,
-  orderId: string,
-  attemptId: string,
+  attempt: AttemptRow,
+  railRef: string,
+  payment: RailPaymentState,
 ): Promise<void> {
-  const loaded = await loadOrder(context, orderId);
-  if (!loaded) return;
-  await context.db.batch([
-    insertEventStatement(
-      context.db,
-      eventOf(context, loaded, 'order.pending', `pending:${attemptId}`),
-    ),
-  ]);
+  const loaded = await loadOrder(context, attempt.order_id);
+  if (!loaded || !payment.paid) return;
+  await recordUnexpected(context, loaded, attempt, railRef, payment.paid, 'attempt_not_active');
+}
+
+/** The loaded order with another state of one attempt, as it is after the write. */
+function withAttempt(
+  loaded: LoadedOrder,
+  attemptId: string,
+  state: AttemptRow['state'],
+): LoadedOrder {
+  const attempts = loaded.attempts.map((attempt) =>
+    attempt.attempt_id === attemptId ? { ...attempt, state } : attempt,
+  );
+  return { ...loaded, attempts };
+}
+
+/** What else changes in the transaction that moves an attempt to `state`. */
+function followUps(
+  context: CheckoutContext,
+  loaded: LoadedOrder,
+  attempt: AttemptRow,
+  state: AttemptRow['state'],
+): D1Statement[] {
+  const { attempt_id: attemptId } = attempt;
+  if (state === 'pending_offline') {
+    // Tells the merchant that the order waits for a store payment or a bank transfer.
+    const next = withAttempt(loaded, attemptId, state);
+    const event = eventOf(context, next, 'order.pending', `pending:${attemptId}`);
+    return [insertEventStatement(context.db, event, attemptHasState(attemptId, state))];
+  }
+  if (state !== 'succeeded') return [];
+  const { customer } = storedInput(attempt).rail;
+  return paidStatements(
+    context.db,
+    attempt,
+    customer && {
+      projectId: loaded.order.project_id,
+      issuer: customer.issuer,
+      subject: customer.subject,
+      saves: customer.save,
+    },
+    context.now(),
+  );
 }
 
 /** Applies a reported state to the attempt as it was read. False: another writer was first. */
@@ -295,10 +380,10 @@ async function applyOnce(
   const move = (state: AttemptRow['state'], failure = failureJson) =>
     changeAttempt(
       context.db,
-      attempt.attempt_id,
-      attempt.state,
+      attempt,
       { state, failureJson: failure, railRef: attempt.rail_ref ?? railRef },
       context.now(),
+      followUps(context, loaded, attempt, state),
     );
 
   if (payment.state === 'succeeded' && payment.paid) {
@@ -325,10 +410,7 @@ async function applyOnce(
     }
   }
   if (canMoveAttempt(attempt.state, payment.state)) {
-    if (!(await move(payment.state))) return false;
-    if (payment.state === 'pending_offline')
-      await addPendingEvent(context, order.order_id, attempt.attempt_id);
-    return true;
+    return await move(payment.state);
   }
   if (attempt.state === payment.state && failureJson !== attempt.failure_json)
     return await move(attempt.state);
@@ -348,7 +430,7 @@ export async function applyRailPayment(
   let current: AttemptRow | null = attempt;
   // Another writer can change the attempt between the read and the write. Then this reads it
   // again, so that money is never dropped because the attempt changed.
-  for (let round = 0; current && round < 5; round++) {
+  for (let round = 0; current && round < ROUNDS; round++) {
     if (await applyOnce(context, current, railRef, payment)) {
       await settleOrder(context, attempt.order_id);
       return;
@@ -377,13 +459,27 @@ function requiredDetails(
   return details;
 }
 
-type StartedAttempt = AttemptView & { readonly start: RailStart | null };
-
 function startedView(attempt: AttemptRow): StartedAttempt {
   return {
     ...attemptView(attempt),
     start: attempt.start_json ? (JSON.parse(attempt.start_json) as RailStart) : null,
   };
+}
+
+/**
+ * The active attempt as a browser with the client token sees it. A payment that saves a card, or
+ * that pays with a saved card, belongs to the customer who started it: another person who pays it
+ * would save a card for that customer. So only that customer gets its next step.
+ */
+function sessionAttempt(
+  attempt: AttemptRow,
+  customer: Customer | null,
+): NonNullable<CheckoutSession['attempt']> {
+  const owner = storedInput(attempt).rail.customer;
+  const owned = owner !== null && (owner.save || owner.savedCard !== null);
+  const own = !owned || owner.subject === customer?.subject;
+  const view = startedView(attempt);
+  return { ...view, start: own ? view.start : null, savesCard: own && owner?.save === true };
 }
 
 /**
@@ -410,11 +506,6 @@ export async function startAttempt(
   }
   const details = requiredDetails(context, order, railId, input);
   const active = attempts.find((attempt) => isActiveAttempt(attempt.state));
-  // A saved card is charged in the rail call itself. While the answer of that call is missing,
-  // each new start finishes the same call: its idempotency key prevents a second charge.
-  if (active && !active.rail_ref && storedInput(active).rail.customer?.savedCard) {
-    return await runStart(context, order, active);
-  }
   const railCustomerOf = await railCustomer(context, order, railId, customer, input);
   const request = JSON.stringify({
     details,
@@ -464,15 +555,17 @@ export async function startAttempt(
     rail_ref: null,
     start_json: null,
     failure_json: null,
+    customer_ref: null,
     deadline_ms: order.expires_at_ms + IN_FLIGHT_GRACE_MS,
     created_at_ms: nowMs,
   };
-  try {
-    // The attempt is stored before the rail call, so a retry finds it.
-    await insertAttempt(context.db, attempt);
-  } catch (error) {
+  // The attempt is stored before the rail call, so a retry finds it.
+  const stored = await insertAttempt(context.db, attempt).catch((error: unknown) => {
     if (!isUniqueConflict(error)) throw error;
-    throw new CheckoutError('order_not_open', 'Another payment of this order started first');
+    return false;
+  });
+  if (!stored) {
+    throw new CheckoutError('order_not_open', 'The order changed while the payment started');
   }
   return await runStart(context, order, attempt);
 }
@@ -483,63 +576,130 @@ function storedInput(attempt: AttemptRow): StoredInput {
   return JSON.parse(attempt.input_json) as StoredInput;
 }
 
+/** Ends an attempt that the rail refused. Returns the error for the caller. */
+async function refuseStart(
+  context: CheckoutContext,
+  attempt: AttemptRow,
+  error: RailError,
+): Promise<CheckoutError> {
+  const failureJson = JSON.stringify({ code: error.code, message: error.message });
+  await changeAttempt(context.db, attempt, { state: 'failed', failureJson }, context.now());
+  const code = error.kind === 'refused' ? 'rail_refused' : 'rail_unavailable';
+  return new CheckoutError(code, error.message);
+}
+
+/** The state that the answer of a rail call gives. Only a rail event gives `succeeded`. */
+function answeredState(payment: RailPaymentState): AttemptRow['state'] {
+  return payment.state === 'succeeded' ? 'requires_action' : payment.state;
+}
+
 /** Makes the rail call of a stored attempt. A second call with the same attempt is safe. */
 async function runStart(
   context: CheckoutContext,
   order: OrderRow,
   attempt: AttemptRow,
 ): Promise<StartedAttempt> {
-  const { attempt_id: attemptId, rail_id: railId } = attempt;
-  const rail = await requireRail(context, order.project_id, railId);
+  const rail = await requireRail(context, order.project_id, attempt.rail_id);
   const { rail: input } = storedInput(attempt);
   let started: RailStarted;
   try {
     started = await rail.start(input);
   } catch (error) {
     if (!(error instanceof RailError)) throw error;
-    // No answer: the provider can have the payment, so the attempt stays and a repeat of the
-    // request makes the same call. A refusal ends the attempt.
+    // No answer: the attempt stays, and a repeat of the request makes the same call. A refusal
+    // ends the attempt, and so does a fault, because the provider can repeat that answer for the
+    // same key. Nobody can pay such a payment: what a customer needs for it was in the answer.
     if (error.kind === 'unavailable') throw new CheckoutError('rail_unavailable', error.message);
-    const failureJson = JSON.stringify({ code: error.code, message: error.message });
-    await changeAttempt(
-      context.db,
-      attemptId,
-      'created',
-      { state: 'failed', failureJson },
-      context.now(),
-    );
-    throw new CheckoutError('rail_refused', error.message);
+    throw await refuseStart(context, attempt, error);
   }
-  await keepCustomerRef(context, order, railId, input.customer, started.customerRef);
-  // Only a rail event moves an attempt to `succeeded`. A payment that the call itself
-  // completed, such as a saved card, waits for its webhook.
-  const state = started.payment.state === 'succeeded' ? 'requires_action' : started.payment.state;
+  const view = await storeStart(context, order, attempt, started, answeredState(started.payment));
+  if (started.start || !rail.charge) return view;
+  return await chargeSavedCard(context, order, rail, attempt.attempt_id, started.ref, input);
+}
+
+/** Stores the answer of a rail call, with the next step of the customer. */
+async function storeStart(
+  context: CheckoutContext,
+  order: OrderRow,
+  attempt: AttemptRow,
+  started: Pick<RailStarted, 'ref' | 'start' | 'customerRef' | 'deadlineMs'>,
+  state: AttemptRow['state'],
+): Promise<StartedAttempt> {
+  const { attempt_id: attemptId } = attempt;
+  const loaded = await loadOrder(context, order.order_id);
   const change = {
-    state,
     railRef: started.ref,
-    startJson: JSON.stringify(started.start),
+    ...(started.start ? { startJson: JSON.stringify(started.start) } : {}),
+    ...(started.customerRef ? { customerRef: started.customerRef } : {}),
     // A voucher stays payable for some time after its deadline, at the store's register.
     ...(started.deadlineMs ? { deadlineMs: started.deadlineMs + OFFLINE_GRACE_MS } : {}),
   };
-  if (!(await changeAttempt(context.db, attemptId, 'created', change, context.now()))) {
-    const now = await getAttempt(context.db, attemptId);
-    // The webhook, or the same request, was first.
-    if (now && (now.rail_ref === started.ref || now.state === 'succeeded')) {
-      return { ...startedView(now), start: started.start };
-    }
-    // The attempt ended while the rail call ran. Its provider payment must not stay open.
-    await rail.cancel(started.ref);
-    throw new CheckoutError('order_not_open', 'The payment was cancelled while it started');
+  const fits = attempt.rail_ref === null || attempt.rail_ref === started.ref;
+  const follow = loaded ? followUps(context, loaded, attempt, state) : [];
+  if (
+    fits &&
+    canStoreStart(attempt.state, state) &&
+    (await changeAttempt(context.db, attempt, { state, ...change }, context.now(), follow))
+  ) {
+    return { ...attemptView({ ...attempt, state }), start: started.start };
   }
-  if (state === 'pending_offline') await addPendingEvent(context, order.order_id, attemptId);
-  return { ...attemptView({ ...attempt, state }), start: started.start };
+  const current = await getAttempt(context.db, attemptId);
+  if (
+    current?.rail_ref === started.ref &&
+    (isActiveAttempt(current.state) || current.state === 'succeeded')
+  ) {
+    // The webhook, or the same request, was first. It did not know the next step.
+    await completeStart(context.db, attemptId, started.ref, change);
+    return { ...attemptView(current), start: started.start };
+  }
+  // The attempt ended while the rail call ran. Its provider payment must not stay open.
+  await keepForCancel(context.db, attemptId, started.ref, context.now());
+  await cancelEnded(context, order.project_id, attempt, started.ref);
+  throw new CheckoutError('order_not_open', 'The payment was cancelled while it started');
 }
 
-/** What the checkout frame reads: the order, the methods that can pay it, the active attempt. */
+/** An answer can repeat what the attempt has, or move it. It never moves it back. */
+function canStoreStart(from: AttemptRow['state'], to: AttemptRow['state']): boolean {
+  return from === to || (from === 'created' && canMoveAttempt(from, to));
+}
+
+/**
+ * Charges the saved card of a one-tap payment. The attempt has the provider payment before this
+ * call, so a change of method cancels it, or learns that the charge was first.
+ */
+async function chargeSavedCard(
+  context: CheckoutContext,
+  order: OrderRow,
+  rail: PaymentRail,
+  attemptId: string,
+  ref: string,
+  input: RailAttempt,
+): Promise<StartedAttempt> {
+  const attempt = await getAttempt(context.db, attemptId);
+  if (!attempt || !rail.charge || !isActiveAttempt(attempt.state)) {
+    throw new CheckoutError('order_not_open', 'The payment was cancelled while it started');
+  }
+  try {
+    const { payment, start } = await rail.charge(ref, input);
+    return await storeStart(context, order, attempt, { ref, start }, answeredState(payment));
+  } catch (error) {
+    if (!(error instanceof RailError)) throw error;
+    if (error.kind !== 'refused') throw new CheckoutError('rail_unavailable', error.message);
+    const refused = await refuseStart(context, attempt, error);
+    await cancelEnded(context, order.project_id, attempt, ref);
+    throw refused;
+  }
+}
+
+/**
+ * What the checkout frame reads: the order, the methods that can pay it, the active attempt.
+ * `withCards`: also the saved cards, which the provider has.
+ */
 export async function readSession(
   context: CheckoutContext,
   orderId: string,
   customer: Customer | null,
+  withCards: boolean,
 ): Promise<CheckoutSession> {
   const loaded = await settleOrder(context, orderId);
   const { order, attempts } = loaded;
@@ -570,9 +730,12 @@ export async function readSession(
       customerEmail: view.customerEmail,
     },
     methods,
-    attempt: active ? startedView(active) : null,
+    attempt: active ? sessionAttempt(active, customer) : null,
     customer: open
-      ? await customerView(context, order, config?.identity ?? null, customer, routing.card)
+      ? await customerView(context, order, config?.identity ?? null, customer, {
+          rail: routing.card,
+          withCards,
+        })
       : { kind: 'none' },
   };
 }

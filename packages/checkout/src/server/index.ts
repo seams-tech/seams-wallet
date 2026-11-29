@@ -5,11 +5,18 @@ import {
   type CheckoutOrder,
   type CreateOrderInput,
   type CreatedOrder,
+  type RefundInput,
 } from '../shared/api';
 import { SIGNATURE_HEADER, type OrderEvent } from '../shared/events';
 import { verifyTimestamped } from '../shared/signature';
 
-export type { CheckoutOrder, CreateOrderInput, CreatedOrder, OrderLine } from '../shared/api';
+export type {
+  CheckoutOrder,
+  CreateOrderInput,
+  CreatedOrder,
+  OrderLine,
+  RefundInput,
+} from '../shared/api';
 export type { OrderEvent } from '../shared/events';
 export { SIGNATURE_HEADER };
 
@@ -45,12 +52,11 @@ export type CheckoutServer = {
   cancelOrder(orderId: string): Promise<CheckoutOrder>;
   /**
    * Refunds a paid order through the provider of its payment: all of it, or `amount`. A refund
-   * of a store payment can stay `pending`. `order.refunded` comes when the money is back.
+   * of a store payment can stay `pending`. `order.refunded` comes when the money is back. A
+   * repeat with the same reference is the same refund, so a request with no answer can be sent
+   * again.
    */
-  refundOrder(
-    orderId: string,
-    refund?: { readonly amount?: number; readonly refundId?: string },
-  ): Promise<CheckoutOrder>;
+  refundOrder(orderId: string, refund: RefundInput): Promise<CheckoutOrder>;
   /** The orders of one signed-in customer, newest first: the subject of the login token. */
   listCustomerOrders(subject: string): Promise<{ readonly orders: readonly CheckoutOrder[] }>;
 };
@@ -85,7 +91,7 @@ export function createCheckoutServer(options: CheckoutServerOptions): CheckoutSe
     createOrder: (input) => call('POST', CHECKOUT_ROUTES.orders, input),
     getOrder: (orderId) => call('GET', orderPath(orderId)),
     cancelOrder: (orderId) => call('POST', `${orderPath(orderId)}/cancel`),
-    refundOrder: (orderId, refund = {}) => call('POST', `${orderPath(orderId)}/refunds`, refund),
+    refundOrder: (orderId, refund) => call('POST', `${orderPath(orderId)}/refunds`, refund),
     listCustomerOrders: (subject) =>
       call('GET', `${CHECKOUT_ROUTES.orders}?customer=${encodeURIComponent(subject)}`),
   };

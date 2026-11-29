@@ -144,6 +144,38 @@ test.describe('the KOMOJU rail', () => {
     ]);
     expect(await late.rail.cancel('ses_1')).toEqual({ kind: 'too_late' });
   });
+
+  test('a payment that already ended, or that this account does not have, is cancelled', async () => {
+    const refusal = { status: 422, body: { error: { code: 'unprocessable_entity' } } };
+    for (const status of ['expired', 'failed', 'cancelled']) {
+      const ended = fakeKomoju([refusal, { body: payment(status) }]);
+      expect(await ended.rail.cancel('payment:pay_1'), status).toEqual({ kind: 'cancelled' });
+    }
+    const expired = fakeKomoju([refusal, { body: session({ expired: true }) }]);
+    expect(await expired.rail.cancel('ses_1')).toEqual({ kind: 'cancelled' });
+    const gone = fakeKomoju([{ status: 404, body: { error: { code: 'not_found' } } }]);
+    expect(await gone.rail.cancel('ses_1')).toEqual({ kind: 'cancelled' });
+  });
+
+  test('a failed payment with no session is final', async () => {
+    const { rail } = fakeKomoju([{ body: payment('failed') }]);
+    expect((await rail.read('payment:pay_1')).state).toBe('failed');
+  });
+
+  test('the fee that the customer pays to KOMOJU is not money of the order', async () => {
+    const { rail } = fakeKomoju([
+      { body: { ...payment('captured'), payment_method_fee: 190, total: 4790 } },
+    ]);
+    expect((await rail.read('payment:pay_1')).paid).toEqual({ amount: 4600, currency: 'JPY' });
+  });
+
+  test('the text of a refusal does not go to the browser', async () => {
+    const { rail } = fakeKomoju([
+      { status: 401, body: { error: { code: 'unauthorized', message: 'Key sk_test_def is bad' } } },
+    ]);
+    const error = await rail.start(ATTEMPT).catch((failure: unknown) => failure);
+    expect(error).toMatchObject({ code: 'unauthorized', message: 'KOMOJU refused the request' });
+  });
 });
 
 test.describe('the KOMOJU webhook', () => {
@@ -164,12 +196,25 @@ test.describe('the KOMOJU webhook', () => {
       kind: 'payment',
       attemptId: 'att-1',
       ref: 'ses_1',
+      aliases: ['payment:pay_1'],
     });
     const direct = event('payment.captured', { ...payment('captured'), session: null });
     expect(await verify(direct, await hmacSha256Hex(KEYS.webhookSecret, direct))).toEqual({
       kind: 'payment',
       attemptId: 'att-1',
       ref: 'payment:pay_1',
+      aliases: [],
+    });
+    // A payment that the server made can have a session too. The attempt has the payment's name.
+    const konbini = event('payment.captured', {
+      ...payment('captured'),
+      payment_details: { type: 'konbini' },
+    });
+    expect(await verify(konbini, await hmacSha256Hex(KEYS.webhookSecret, konbini))).toEqual({
+      kind: 'payment',
+      attemptId: 'att-1',
+      ref: 'payment:pay_1',
+      aliases: ['ses_1'],
     });
   });
 

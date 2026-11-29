@@ -3,6 +3,9 @@ import { RailError, type RailFailure } from './rail';
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
+/** The code of a refusal because the provider's account has no such object. */
+export const NOT_FOUND = 'not_found';
+
 type FormValue =
   | string
   | number
@@ -25,7 +28,10 @@ type RailHttpOptions = {
   readonly idempotencyHeader: string;
   readonly encoding: 'form' | 'json';
   readonly headers?: Readonly<Record<string, string>>;
-  /** Reads the provider's error from the body of a refused request. */
+  /**
+   * Reads the provider's error from the body of a refused request. The message goes to the
+   * browser, so it is the provider's text only when that text is for the customer.
+   */
   readonly readError: (body: Record<string, unknown>) => RailFailure;
 };
 
@@ -101,8 +107,10 @@ export function createRailHttp(options: RailHttpOptions): RailHttp {
     }
     if (response.ok) return parsed;
     const failure = options.readError(parsed);
-    // 409: the first request with this idempotency key still runs. 429 and 5xx can pass later.
-    const retryable = response.status === 409 || response.status === 429 || response.status >= 500;
+    if (response.status >= 500) throw new RailError('broken', failure.code, failure.message);
+    if (response.status === 404) throw new RailError('refused', NOT_FOUND, failure.message);
+    // 409: the first request with this idempotency key still runs. 429 can pass later.
+    const retryable = response.status === 409 || response.status === 429;
     throw new RailError(retryable ? 'unavailable' : 'refused', failure.code, failure.message);
   }
 

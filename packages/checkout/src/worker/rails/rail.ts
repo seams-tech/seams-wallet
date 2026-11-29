@@ -29,7 +29,8 @@ export type RailAttempt = {
 };
 
 export type RailCustomer = {
-  /** The subject of the customer's login token. */
+  /** The issuer and the subject of the customer's login token. */
+  readonly issuer: string;
   readonly subject: string;
   /** The provider's customers that hold this customer's saved cards. */
   readonly refs: readonly string[];
@@ -56,7 +57,8 @@ export type RailPaymentState = {
 export type RailStarted = {
   readonly ref: RailPaymentRef;
   readonly payment: RailPaymentState;
-  readonly start: RailStart;
+  /** The next step of the customer. Null for a saved card: `charge` gives it. */
+  readonly start: RailStart | null;
   /** When the provider stops taking the money of a voucher or bank details. */
   readonly deadlineMs?: number;
   /** The provider's customer that the rail made for the attempt's customer. */
@@ -82,12 +84,19 @@ export type RailEvent =
       readonly kind: 'payment';
       readonly attemptId: string | null;
       readonly ref: RailPaymentRef | null;
+      /** Other names of the same payment, when the provider has more than one. */
+      readonly aliases?: readonly RailPaymentRef[];
     }
-  /** Money at the provider that paid no payment, such as a bank transfer after a cancel. */
+  /**
+   * Money that waits at the provider and paid no payment. `payment`: a part of a transfer, which
+   * waits in its payment for the rest. `balance`: money in the customer's balance, such as a
+   * transfer after a cancel. `amount` is all that waits there, so a new report replaces the old.
+   */
   | {
       readonly kind: 'unmatched_funds';
       readonly attemptId: string;
-      /** The provider's name for this money. One name is recorded once. */
+      readonly place: 'payment' | 'balance';
+      /** The provider's name for the place. */
       readonly ref: string;
       readonly amount: MinorUnits;
       readonly currency: string;
@@ -119,6 +128,14 @@ export type RailEvents = {
 export type PaymentRail = {
   readonly events: RailEvents;
   start(attempt: RailAttempt): Promise<RailStarted>;
+  /**
+   * Charges the saved card of a started payment. The Worker stores the payment before this call,
+   * so a payment with no answer can be read and cancelled as each other one.
+   */
+  charge?(
+    ref: RailPaymentRef,
+    attempt: RailAttempt,
+  ): Promise<{ readonly payment: RailPaymentState; readonly start: RailStart }>;
   read(ref: RailPaymentRef): Promise<RailPaymentState>;
   cancel(ref: RailPaymentRef): Promise<RailCancel>;
   /** Sends `amount` of a paid payment back. `refundId` makes a repeat of the call safe. */
@@ -174,11 +191,12 @@ export function acceptsOrder(
   return currency === 'JPY' && amount >= limits[0] && amount <= limits[1];
 }
 
-type RailErrorKind = 'refused' | 'unavailable';
+type RailErrorKind = 'refused' | 'unavailable' | 'broken';
 
 /**
  * A rail call that failed. `refused`: the provider answered and said no. `unavailable`: no
- * answer, or an answer that a retry can change.
+ * answer, or an answer that a retry can change. `broken`: the provider answered with a fault of
+ * its own, and it can keep that answer for the idempotency key of the call.
  */
 export class RailError extends Error {
   readonly kind: RailErrorKind;

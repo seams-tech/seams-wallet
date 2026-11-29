@@ -32,6 +32,11 @@ export type CreateOrderInput = {
   readonly shipping?: { readonly amount: MinorUnits };
   /** A guest's address, or the address of the signed-in account. */
   readonly customerEmail?: string;
+  /**
+   * The signed-in customer of the order: the subject of the login token. Then another signed-in
+   * customer cannot pay it. Without it, the customer who pays becomes the customer of the order.
+   */
+  readonly customer?: string;
   /** How long the customer can start a payment. The default is 60 minutes. */
   readonly expiresInMinutes?: number;
 };
@@ -47,8 +52,19 @@ export type AttemptView = {
   readonly failure: AttemptFailure | null;
 };
 
+export type RefundInput = {
+  /**
+   * The merchant's own name for the refund. A repeat with the same reference is the same refund,
+   * so the merchant can send a request with no answer again.
+   */
+  readonly reference: string;
+  /** The default is all that is left. */
+  readonly amount?: MinorUnits;
+};
+
 export type RefundView = {
   readonly id: string;
+  readonly reference: string;
   readonly amount: MinorUnits;
   /** `pending`: the provider has the refund, and the money is not back yet. */
   readonly state: 'pending' | 'succeeded' | 'failed';
@@ -67,7 +83,10 @@ export type CheckoutOrder = {
   /** The sum of the refunds that are complete. */
   readonly refundedAmount: MinorUnits;
   readonly refunds: readonly RefundView[];
-  /** Money arrived that the order did not wait for. The merchant refunds or accepts it. */
+  /**
+   * Money arrived that the order did not wait for, or a bank gave back the money of a refund. The
+   * merchant has to look at the order.
+   */
   readonly needsReview: boolean;
   readonly disputed: boolean;
   readonly expiresAtMs: number;
@@ -84,6 +103,8 @@ export type MethodOption = {
   readonly fields: readonly CustomerField[];
 };
 
+export type StartedAttempt = AttemptView & { readonly start: RailStart | null };
+
 /** What the checkout frame reads with a client token: one order and how it can be paid. */
 export type CheckoutSession = {
   readonly order: Pick<
@@ -91,8 +112,11 @@ export type CheckoutSession = {
     'id' | 'state' | 'currency' | 'amount' | 'lines' | 'shippingAmount' | 'customerEmail'
   >;
   readonly methods: readonly MethodOption[];
-  /** The active attempt with its next step, when the order has one. */
-  readonly attempt: (AttemptView & { readonly start: RailStart | null }) | null;
+  /**
+   * The active attempt, when the order has one. It has a next step only for the customer who can
+   * continue it. `savesCard`: the customer chose to keep the card of this payment.
+   */
+  readonly attempt: (StartedAttempt & { readonly savesCard: boolean }) | null;
   /**
    * `guest`: the project has a login, and the customer is not signed in. `signed_in`: the login
    * token is valid. `none`: the project has no login.
@@ -127,6 +151,7 @@ export const CHECKOUT_ERROR_CODES = [
   'reference_reused',
   'order_not_open',
   'refund_not_possible',
+  'review_outdated',
   'method_not_available',
   'details_required',
   'rail_refused',

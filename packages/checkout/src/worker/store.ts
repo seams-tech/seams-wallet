@@ -31,7 +31,7 @@ export type OrderRow = {
   readonly expires_at_ms: number;
   readonly cancelled_at_ms: number | null;
   readonly created_at_ms: number;
-  readonly customer_subject?: string | null;
+  readonly customer_subject: string | null;
 };
 
 export type AttemptRow = {
@@ -44,6 +44,7 @@ export type AttemptRow = {
   readonly rail_ref: string | null;
   readonly start_json: string | null;
   readonly failure_json: string | null;
+  readonly customer_ref: string | null;
   readonly deadline_ms: number;
   readonly created_at_ms: number;
 };
@@ -52,8 +53,11 @@ export type RefundRow = {
   readonly refund_id: string;
   readonly order_id: string;
   readonly attempt_id: string;
+  readonly reference: string;
   readonly amount: number;
   readonly state: 'pending' | 'succeeded' | 'failed';
+  /** 1: the rail answered that it has the refund. */
+  readonly accepted: number;
   readonly created_at_ms: number;
 };
 
@@ -62,6 +66,7 @@ export type EventRow = {
   readonly project_id: string;
   readonly payload_json: string;
   readonly delivery_attempts: number;
+  readonly next_attempt_at_ms: number;
 };
 
 type NewEvent = {
@@ -75,6 +80,11 @@ type NewEvent = {
 };
 
 const ACTIVE_STATES_SQL = ACTIVE_ATTEMPT_STATES.map((state) => `'${state}'`).join(', ');
+/** True when the order ?1 has an attempt that is active or paid. */
+const HAS_LIVE_ATTEMPT_SQL = `EXISTS (
+  SELECT 1 FROM checkout_attempts
+  WHERE order_id = ?1 AND state IN (${ACTIVE_STATES_SQL}, 'succeeded')
+)`;
 
 export function getProject(db: D1, projectId: string): Promise<ProjectRow | null> {
   return db
@@ -83,16 +93,28 @@ export function getProject(db: D1, projectId: string): Promise<ProjectRow | null
     .first<ProjectRow>();
 }
 
-/** Makes the project, or replaces its configuration. The event secret of a project stays. */
-export async function putProject(db: D1, project: ProjectRow, nowMs: number): Promise<void> {
-  await db
+/** Makes a project. Returns false when it exists: its event secret stays. */
+export async function insertProject(db: D1, project: ProjectRow, nowMs: number): Promise<boolean> {
+  const run = await db
     .prepare(
-      `INSERT INTO checkout_projects (project_id, config_json, event_secret_sealed, updated_at_ms)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT (project_id) DO UPDATE SET
-         config_json = excluded.config_json, updated_at_ms = excluded.updated_at_ms`,
+      `INSERT OR IGNORE INTO checkout_projects
+         (project_id, config_json, event_secret_sealed, updated_at_ms)
+       VALUES (?, ?, ?, ?)`,
     )
     .bind(project.project_id, project.config_json, project.event_secret_sealed, nowMs)
+    .run();
+  return changedRows(run) === 1;
+}
+
+export async function updateProjectConfig(
+  db: D1,
+  projectId: string,
+  configJson: string,
+  nowMs: number,
+): Promise<void> {
+  await db
+    .prepare('UPDATE checkout_projects SET config_json = ?, updated_at_ms = ? WHERE project_id = ?')
+    .bind(configJson, nowMs, projectId)
     .run();
 }
 
@@ -139,8 +161,8 @@ export async function insertOrder(db: D1, order: OrderRow): Promise<void> {
     .prepare(
       `INSERT INTO checkout_orders
          (order_id, project_id, reference, currency, amount, lines_json, shipping_amount,
-          customer_email, state, expires_at_ms, created_at_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          customer_email, customer_subject, state, expires_at_ms, created_at_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       order.order_id,
@@ -151,6 +173,7 @@ export async function insertOrder(db: D1, order: OrderRow): Promise<void> {
       order.lines_json,
       order.shipping_amount,
       order.customer_email,
+      order.customer_subject,
       order.state,
       order.expires_at_ms,
       order.created_at_ms,
@@ -198,14 +221,19 @@ export function findAttemptByRef(db: D1, railId: string, ref: string): Promise<A
     .first<AttemptRow>();
 }
 
-/** Stores a new attempt before the rail call. Fails when the order has an active attempt. */
-export async function insertAttempt(db: D1, attempt: AttemptRow): Promise<void> {
-  await db
+/**
+ * Stores a new attempt before the rail call, only while the order can take a payment. One
+ * statement checks the order and writes, so a cancel or an expiry cannot come between. Returns
+ * false for an order that cannot, and fails when the order has an active or paid attempt.
+ */
+export async function insertAttempt(db: D1, attempt: AttemptRow): Promise<boolean> {
+  const run = await db
     .prepare(
       `INSERT INTO checkout_attempts
          (attempt_id, order_id, method, rail_id, state, input_json, deadline_ms,
           created_at_ms, updated_at_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8 FROM checkout_orders
+       WHERE order_id = ?2 AND state = 'open' AND cancelled_at_ms IS NULL AND expires_at_ms > ?8`,
     )
     .bind(
       attempt.attempt_id,
@@ -216,9 +244,9 @@ export async function insertAttempt(db: D1, attempt: AttemptRow): Promise<void> 
       attempt.input_json,
       attempt.deadline_ms,
       attempt.created_at_ms,
-      attempt.created_at_ms,
     )
     .run();
+  return changedRows(run) === 1;
 }
 
 type AttemptChange = {
@@ -226,30 +254,36 @@ type AttemptChange = {
   readonly railRef?: string;
   readonly startJson?: string;
   readonly failureJson?: string | null;
+  readonly customerRef?: string;
   readonly deadlineMs?: number;
+  readonly cancelDueMs?: number;
 };
 
 /**
- * Changes an attempt only if it still has the state `from`. Two writers that read the same
- * state cannot both change it. Returns false when another writer was first.
+ * Changes an attempt only if it still has the state and the provider payment that the caller
+ * read. Two writers that read the same row cannot both change it. `then` runs in the same
+ * transaction, also when this writer was not first, so each of its statements checks the row.
+ * Returns false when another writer was first.
  */
 export async function changeAttempt(
   db: D1,
-  attemptId: string,
-  from: AttemptState,
+  from: Pick<AttemptRow, 'attempt_id' | 'state' | 'rail_ref'>,
   change: AttemptChange,
   nowMs: number,
+  then: readonly D1Statement[] = [],
 ): Promise<boolean> {
-  const run = await db
+  const update = db
     .prepare(
       `UPDATE checkout_attempts SET
          state = ?,
          rail_ref = coalesce(?, rail_ref),
          start_json = coalesce(?, start_json),
          failure_json = CASE WHEN ? THEN ? ELSE failure_json END,
+         customer_ref = coalesce(?, customer_ref),
          deadline_ms = coalesce(?, deadline_ms),
+         cancel_due_ms = coalesce(?, cancel_due_ms),
          updated_at_ms = ?
-       WHERE attempt_id = ? AND state = ?`,
+       WHERE attempt_id = ? AND state = ? AND rail_ref IS ?`,
     )
     .bind(
       change.state,
@@ -257,22 +291,163 @@ export async function changeAttempt(
       change.startJson ?? null,
       change.failureJson === undefined ? 0 : 1,
       change.failureJson ?? null,
+      change.customerRef ?? null,
       change.deadlineMs ?? null,
+      change.cancelDueMs ?? null,
       nowMs,
-      attemptId,
-      from,
-    )
-    .run();
+      from.attempt_id,
+      from.state,
+      from.rail_ref,
+    );
+  const [run] = await db.batch([update, ...then]);
   return changedRows(run) === 1;
 }
 
-export function insertEventStatement(db: D1, event: NewEvent): D1Statement {
+/**
+ * Adds what the answer of the rail call says of a payment that its webhook already moved: the
+ * next step of the customer, the deadline and the provider's customer.
+ */
+export async function completeStart(
+  db: D1,
+  attemptId: string,
+  ref: string,
+  start: Pick<AttemptChange, 'startJson' | 'customerRef' | 'deadlineMs'>,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE checkout_attempts SET
+         start_json = coalesce(start_json, ?),
+         customer_ref = coalesce(customer_ref, ?),
+         deadline_ms = coalesce(?, deadline_ms)
+       WHERE attempt_id = ? AND rail_ref = ?`,
+    )
+    .bind(
+      start.startJson ?? null,
+      start.customerRef ?? null,
+      start.deadlineMs ?? null,
+      attemptId,
+      ref,
+    )
+    .run();
+}
+
+/** Keeps the provider payment of an attempt that ended during its rail call, to cancel it. */
+export async function keepForCancel(
+  db: D1,
+  attemptId: string,
+  ref: string,
+  nowMs: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE checkout_attempts SET rail_ref = ?, cancel_due_ms = ?
+       WHERE attempt_id = ? AND rail_ref IS NULL AND state NOT IN (${ACTIVE_STATES_SQL}, 'succeeded')`,
+    )
+    .bind(ref, nowMs, attemptId)
+    .run();
+}
+
+/** Sets when the provider payment of an ended attempt is cancelled again. Null: it is done. */
+export async function setCancelDue(
+  db: D1,
+  attemptId: string,
+  cancelDueMs: number | null,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE checkout_attempts SET cancel_due_ms = ?
+       WHERE attempt_id = ? AND state NOT IN (${ACTIVE_STATES_SQL}, 'succeeded')`,
+    )
+    .bind(cancelDueMs, attemptId)
+    .run();
+}
+
+/** The ended attempts whose provider payment is cancelled again now. */
+export async function listDueCancels(db: D1, nowMs: number, limit: number): Promise<AttemptRow[]> {
+  const rows = await db
+    .prepare(
+      'SELECT * FROM checkout_attempts WHERE cancel_due_ms <= ? ORDER BY cancel_due_ms LIMIT ?',
+    )
+    .bind(nowMs, limit)
+    .all<AttemptRow>();
+  return rows.results;
+}
+
+/**
+ * What follows when the payment of an attempt is complete, in the transaction that stores it:
+ * the order gets its customer, the customer keeps the card that this payment saved, and a part
+ * of a transfer that waited in this payment is not unexpected any more.
+ */
+export function paidStatements(
+  db: D1,
+  attempt: Pick<AttemptRow, 'attempt_id' | 'order_id' | 'rail_id'>,
+  customer: {
+    readonly projectId: string;
+    readonly issuer: string;
+    readonly subject: string;
+    readonly saves: boolean;
+  } | null,
+  nowMs: number,
+): D1Statement[] {
+  const paid = `EXISTS (
+    SELECT 1 FROM checkout_attempts WHERE attempt_id = ?2 AND state = 'succeeded'
+  )`;
+  const { attempt_id: attemptId, order_id: orderId } = attempt;
+  const unexpected = [
+    db
+      .prepare(
+        `DELETE FROM checkout_unexpected_payments
+         WHERE order_id = ?1 AND attempt_id = ?2 AND place = 'payment' AND ${paid}`,
+      )
+      .bind(orderId, attemptId),
+    db
+      .prepare(
+        `UPDATE checkout_orders SET needs_review = 0
+         WHERE order_id = ?1 AND ${paid} AND NOT EXISTS (
+           SELECT 1 FROM checkout_unexpected_payments WHERE order_id = ?1
+         )`,
+      )
+      .bind(orderId, attemptId),
+  ];
+  if (!customer) return unexpected;
+  const { projectId, issuer, subject, saves } = customer;
+  return [
+    ...unexpected,
+    db
+      .prepare(
+        `UPDATE checkout_orders SET customer_subject = coalesce(customer_subject, ?3)
+         WHERE order_id = ?1 AND ${paid}`,
+      )
+      .bind(orderId, attemptId, subject),
+    ...(saves
+      ? [
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO checkout_customers
+                 (project_id, issuer, subject, rail_id, rail_customer_ref, created_at_ms)
+               SELECT ?1, ?3, ?4, rail_id, customer_ref, ?5 FROM checkout_attempts
+               WHERE attempt_id = ?2 AND state = 'succeeded' AND customer_ref IS NOT NULL`,
+            )
+            .bind(projectId, attemptId, issuer, subject, nowMs),
+        ]
+      : []),
+  ];
+}
+
+/** What must be true when an event is stored, in the transaction that makes it true. */
+type EventGuard = { readonly sql: string; readonly values: readonly string[] };
+
+/**
+ * Adds an event. With a guard, the event is stored only if the guard is true, so a writer that
+ * was not first adds no event.
+ */
+export function insertEventStatement(db: D1, event: NewEvent, guard?: EventGuard): D1Statement {
   return db
     .prepare(
       `INSERT OR IGNORE INTO checkout_events
          (event_id, project_id, order_id, type, cause, payload_json, created_at_ms,
           next_attempt_at_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?${guard ? ` WHERE ${guard.sql}` : ''}`,
     )
     .bind(
       event.eventId,
@@ -283,32 +458,58 @@ export function insertEventStatement(db: D1, event: NewEvent): D1Statement {
       event.payloadJson,
       event.nowMs,
       event.nowMs,
+      ...(guard?.values ?? []),
     );
 }
 
-/** Writes a new order state, only over the state that the caller read, with its event. */
+export function attemptHasState(attemptId: string, state: AttemptState): EventGuard {
+  return {
+    sql: 'EXISTS (SELECT 1 FROM checkout_attempts WHERE attempt_id = ? AND state = ?)',
+    values: [attemptId, state],
+  };
+}
+
+/**
+ * Writes a new order state, only over the state that the caller read, with its event. An order
+ * with an active or paid attempt cannot expire or be cancelled. Returns false when the order
+ * changed since the caller read it.
+ */
 export async function changeOrderState(
   db: D1,
   order: OrderRow,
   state: OrderState,
   event: NewEvent | null,
-): Promise<void> {
-  await db.batch([
+): Promise<boolean> {
+  const ends = state === 'expired' || state === 'cancelled';
+  const [run] = await db.batch([
     db
-      .prepare('UPDATE checkout_orders SET state = ? WHERE order_id = ? AND state = ?')
-      .bind(state, order.order_id, order.state),
-    ...(event ? [insertEventStatement(db, event)] : []),
+      .prepare(
+        `UPDATE checkout_orders SET state = ?2
+         WHERE order_id = ?1 AND state = ?3 ${ends ? `AND NOT ${HAS_LIVE_ATTEMPT_SQL}` : ''}`,
+      )
+      .bind(order.order_id, state, order.state),
+    ...(event
+      ? [
+          insertEventStatement(db, event, {
+            sql: 'EXISTS (SELECT 1 FROM checkout_orders WHERE order_id = ? AND state = ?)',
+            values: [order.order_id, state],
+          }),
+        ]
+      : []),
   ]);
+  return changedRows(run) === 1;
 }
 
-export async function cancelOrderRow(db: D1, orderId: string, nowMs: number): Promise<void> {
-  await db
+/** Cancels an order that has no active or paid attempt. Returns false when it has one. */
+export async function cancelOrderRow(db: D1, orderId: string, nowMs: number): Promise<boolean> {
+  const run = await db
     .prepare(
-      `UPDATE checkout_orders SET cancelled_at_ms = ?
-       WHERE order_id = ? AND cancelled_at_ms IS NULL`,
+      `UPDATE checkout_orders SET cancelled_at_ms = ?2
+       WHERE order_id = ?1 AND cancelled_at_ms IS NULL AND NOT ${HAS_LIVE_ATTEMPT_SQL}`,
     )
-    .bind(nowMs, orderId)
+    .bind(orderId, nowMs)
     .run();
+  return changedRows(run) === 1;
 }
 
 type UnexpectedPayment = {
@@ -318,11 +519,14 @@ type UnexpectedPayment = {
   readonly amount: number;
   readonly currency: string;
   readonly reason: 'attempt_not_active' | 'wrong_amount';
+  /** Where money waits that can still change. Null for one payment. */
+  readonly place: 'payment' | 'balance' | null;
 };
 
 /**
  * Records money that the order did not wait for, marks the order for review and adds the event.
- * A second record of the same provider payment changes nothing.
+ * A second record of the same provider payment changes nothing. Money that waits has one record
+ * for each place: a new amount replaces it, and money in the balance left its payment.
  */
 export async function recordUnexpectedPayment(
   db: D1,
@@ -330,13 +534,27 @@ export async function recordUnexpectedPayment(
   event: NewEvent,
 ): Promise<void> {
   const { attempt } = payment;
+  const recorded = 'EXISTS (SELECT 1 FROM checkout_unexpected_payments WHERE payment_id = ?)';
   await db.batch([
+    ...(payment.place === 'balance'
+      ? [
+          db
+            .prepare(
+              `DELETE FROM checkout_unexpected_payments WHERE attempt_id = ? AND place = 'payment'`,
+            )
+            .bind(attempt.attempt_id),
+        ]
+      : []),
     db
       .prepare(
-        `INSERT OR IGNORE INTO checkout_unexpected_payments
-           (payment_id, order_id, attempt_id, rail_id, rail_ref, amount, currency, reason,
+        `INSERT INTO checkout_unexpected_payments
+           (payment_id, order_id, attempt_id, rail_id, rail_ref, amount, currency, reason, place,
             created_at_ms)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (order_id, rail_id, rail_ref) DO UPDATE SET
+           payment_id = excluded.payment_id, amount = excluded.amount, reason = excluded.reason,
+           created_at_ms = excluded.created_at_ms
+         WHERE excluded.place IS NOT NULL AND excluded.amount <> amount`,
       )
       .bind(
         payment.paymentId,
@@ -347,16 +565,16 @@ export async function recordUnexpectedPayment(
         payment.amount,
         payment.currency,
         payment.reason,
+        payment.place,
         event.nowMs,
       ),
     db
       .prepare(
         // Only a new record opens a review: a repeated webhook finds the first record.
-        `UPDATE checkout_orders SET needs_review = 1 WHERE order_id = ?
-           AND EXISTS (SELECT 1 FROM checkout_unexpected_payments WHERE payment_id = ?)`,
+        `UPDATE checkout_orders SET needs_review = 1 WHERE order_id = ? AND ${recorded}`,
       )
       .bind(attempt.order_id, payment.paymentId),
-    insertEventStatement(db, event),
+    insertEventStatement(db, event, { sql: recorded, values: [payment.paymentId] }),
   ]);
 }
 
@@ -383,8 +601,8 @@ export async function insertRefund(db: D1, refund: RefundRow): Promise<boolean> 
   const run = await db
     .prepare(
       `INSERT INTO checkout_refunds
-         (refund_id, order_id, attempt_id, amount, state, created_at_ms, updated_at_ms)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6 FROM checkout_orders
+         (refund_id, order_id, attempt_id, amount, state, created_at_ms, updated_at_ms, reference)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7 FROM checkout_orders
        WHERE order_id = ?2 AND amount >= ?4 + (
          SELECT coalesce(sum(amount), 0) FROM checkout_refunds
          WHERE order_id = ?2 AND state IN ('pending', 'succeeded')
@@ -397,26 +615,47 @@ export async function insertRefund(db: D1, refund: RefundRow): Promise<boolean> 
       refund.amount,
       refund.state,
       refund.created_at_ms,
+      refund.reference,
     )
     .run();
   return changedRows(run) === 1;
 }
 
-/** Ends a pending refund. Returns false when it was not pending. */
+/** Stores that the rail has a pending refund, so it is not sent again. */
+export async function acceptRefund(db: D1, refundId: string): Promise<void> {
+  await db
+    .prepare('UPDATE checkout_refunds SET accepted = 1 WHERE refund_id = ?')
+    .bind(refundId)
+    .run();
+}
+
+/**
+ * Ends a refund, with its event. A bank can also give back the money of a complete refund: then
+ * the refund failed after all, and the merchant has to look at the order.
+ */
 export async function endRefund(
   db: D1,
-  refundId: string,
+  refund: RefundRow,
   state: 'succeeded' | 'failed',
-  nowMs: number,
-): Promise<boolean> {
-  const run = await db
-    .prepare(
-      `UPDATE checkout_refunds SET state = ?, updated_at_ms = ?
-       WHERE refund_id = ? AND state = 'pending'`,
-    )
-    .bind(state, nowMs, refundId)
-    .run();
-  return changedRows(run) === 1;
+  event: NewEvent,
+): Promise<void> {
+  const ended = 'EXISTS (SELECT 1 FROM checkout_refunds WHERE refund_id = ? AND state = ?)';
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE checkout_refunds SET state = ?, updated_at_ms = ?, accepted = 1
+         WHERE refund_id = ? AND state = ?`,
+      )
+      .bind(state, event.nowMs, refund.refund_id, refund.state),
+    ...(refund.state === 'succeeded'
+      ? [
+          db
+            .prepare(`UPDATE checkout_orders SET needs_review = 1 WHERE order_id = ? AND ${ended}`)
+            .bind(refund.order_id, refund.refund_id, state),
+        ]
+      : []),
+    insertEventStatement(db, event, { sql: ended, values: [refund.refund_id, state] }),
+  ]);
 }
 
 /** Marks an order as disputed and adds the event. A repeat of the same dispute adds nothing. */
@@ -483,12 +722,25 @@ export async function listUnexpectedPayments(
   return rows.results;
 }
 
-/** Ends the review of an order. Its unexpected payments stay in the database. */
-export async function clearReview(db: D1, orderId: string): Promise<void> {
-  await db
-    .prepare('UPDATE checkout_orders SET needs_review = 0 WHERE order_id = ?')
-    .bind(orderId)
+/**
+ * Ends the review of an order when the operator saw each of its unexpected payments. They stay in
+ * the database. Returns false when the order has a payment that is not in `paymentIds`.
+ */
+export async function clearReview(
+  db: D1,
+  orderId: string,
+  paymentIds: readonly string[],
+): Promise<boolean> {
+  const run = await db
+    .prepare(
+      `UPDATE checkout_orders SET needs_review = 0 WHERE order_id = ?1 AND NOT EXISTS (
+         SELECT 1 FROM checkout_unexpected_payments
+         WHERE order_id = ?1 AND payment_id NOT IN (SELECT value FROM json_each(?2))
+       )`,
+    )
+    .bind(orderId, JSON.stringify(paymentIds))
     .run();
+  return changedRows(run) === 1;
 }
 
 /** The open orders that are past their expiry, or that have an attempt past its deadline. */
@@ -497,7 +749,11 @@ export async function listDueOrderIds(db: D1, nowMs: number, limit: number): Pro
     .prepare(
       // In random order: orders that cannot settle now must not hold back the others.
       `SELECT order_id FROM (
-         SELECT order_id FROM checkout_orders WHERE state = 'open' AND expires_at_ms <= ?1
+         SELECT order_id FROM checkout_orders AS due
+         WHERE state = 'open' AND expires_at_ms <= ?1 AND NOT EXISTS (
+           SELECT 1 FROM checkout_attempts
+           WHERE order_id = due.order_id AND state IN (${ACTIVE_STATES_SQL})
+         )
          UNION
          SELECT order_id FROM checkout_attempts
          WHERE state IN (${ACTIVE_STATES_SQL}) AND deadline_ms <= ?1
@@ -508,16 +764,45 @@ export async function listDueOrderIds(db: D1, nowMs: number, limit: number): Pro
   return rows.results.map((row) => row.order_id);
 }
 
-export async function listDueEvents(db: D1, nowMs: number, limit: number): Promise<EventRow[]> {
+/**
+ * The events that are due, at most `projectLimit` of each project, with the new ones first. So
+ * the events of a merchant whose server fails do not hold back the events of the others. A
+ * project with no event URL gets none.
+ */
+export async function listDueEvents(
+  db: D1,
+  nowMs: number,
+  projectLimit: number,
+  limit: number,
+): Promise<EventRow[]> {
   const rows = await db
     .prepare(
-      `SELECT event_id, project_id, payload_json, delivery_attempts FROM checkout_events
-       WHERE delivered_at_ms IS NULL AND next_attempt_at_ms <= ?
-       ORDER BY next_attempt_at_ms LIMIT ?`,
+      `SELECT event_id, project_id, payload_json, delivery_attempts, next_attempt_at_ms FROM (
+         SELECT event.*, row_number() OVER (
+           PARTITION BY event.project_id
+           ORDER BY event.delivery_attempts, event.next_attempt_at_ms
+         ) AS place
+         FROM checkout_events AS event JOIN checkout_projects USING (project_id)
+         WHERE event.delivered_at_ms IS NULL AND event.next_attempt_at_ms <= ?1
+           AND json_extract(config_json, '$.eventUrl') IS NOT NULL
+       )
+       WHERE place <= ?2 ORDER BY place, delivery_attempts, next_attempt_at_ms LIMIT ?3`,
     )
-    .bind(nowMs, limit)
+    .bind(nowMs, projectLimit, limit)
     .all<EventRow>();
   return rows.results;
+}
+
+/** Takes a due event for one delivery. Returns false when another request or tick took it. */
+export async function claimEvent(db: D1, event: EventRow, untilMs: number): Promise<boolean> {
+  const run = await db
+    .prepare(
+      `UPDATE checkout_events SET next_attempt_at_ms = ?
+       WHERE event_id = ? AND next_attempt_at_ms = ? AND delivered_at_ms IS NULL`,
+    )
+    .bind(untilMs, event.event_id, event.next_attempt_at_ms)
+    .run();
+  return changedRows(run) === 1;
 }
 
 /** Records the result of one delivery: `nextAttemptAtMs` is null after a 2xx answer. */
@@ -539,56 +824,21 @@ export async function recordEventDelivery(
     .run();
 }
 
-/**
- * Names the customer of an order at its first attempt by a signed-in customer. Returns false
- * when another customer has the order.
- */
-export async function bindOrderCustomer(
-  db: D1,
-  orderId: string,
-  subject: string,
-): Promise<boolean> {
-  await db
-    .prepare(
-      'UPDATE checkout_orders SET customer_subject = ? WHERE order_id = ? AND customer_subject IS NULL',
-    )
-    .bind(subject, orderId)
-    .run();
-  const row = await db
-    .prepare('SELECT customer_subject FROM checkout_orders WHERE order_id = ?')
-    .bind(orderId)
-    .first<{ customer_subject: string | null }>();
-  return row?.customer_subject === subject;
-}
-
+/** The newest provider customers of a subject at one rail. Each one holds one saved card. */
 export async function listCustomerRefs(
   db: D1,
-  projectId: string,
-  subject: string,
-): Promise<{ rail_id: string; rail_customer_ref: string }[]> {
+  customer: { projectId: string; issuer: string; subject: string; railId: string },
+  limit: number,
+): Promise<string[]> {
   const rows = await db
     .prepare(
-      'SELECT rail_id, rail_customer_ref FROM checkout_customers WHERE project_id = ? AND subject = ?',
+      `SELECT rail_customer_ref FROM checkout_customers
+       WHERE project_id = ? AND issuer = ? AND subject = ? AND rail_id = ?
+       ORDER BY created_at_ms DESC, rowid DESC LIMIT ?`,
     )
-    .bind(projectId, subject)
-    .all<{ rail_id: string; rail_customer_ref: string }>();
-  return rows.results;
-}
-
-/** Keeps a provider customer of a subject. Each saved card has its own provider customer. */
-export async function putCustomerRef(
-  db: D1,
-  customer: { projectId: string; subject: string; railId: string; ref: string },
-  nowMs: number,
-): Promise<void> {
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO checkout_customers
-         (project_id, subject, rail_id, rail_customer_ref, created_at_ms)
-       VALUES (?, ?, ?, ?, ?)`,
-    )
-    .bind(customer.projectId, customer.subject, customer.railId, customer.ref, nowMs)
-    .run();
+    .bind(customer.projectId, customer.issuer, customer.subject, customer.railId, limit)
+    .all<{ rail_customer_ref: string }>();
+  return rows.results.map((row) => row.rail_customer_ref);
 }
 
 export async function insertChallenge(

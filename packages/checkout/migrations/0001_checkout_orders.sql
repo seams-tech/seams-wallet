@@ -63,20 +63,27 @@ CREATE TABLE checkout_attempts (
   rail_ref TEXT,
   start_json TEXT,
   failure_json TEXT,
+  -- The provider's customer that the rail made for this attempt.
+  customer_ref TEXT,
   deadline_ms INTEGER NOT NULL,
+  -- An ended attempt whose provider payment can still be open: when to cancel it again.
+  cancel_due_ms INTEGER,
   created_at_ms INTEGER NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   UNIQUE (rail_id, rail_ref)
 ) STRICT;
 
--- One active attempt for each order.
+-- One attempt for each order that is active or paid.
 CREATE UNIQUE INDEX checkout_attempts_one_active ON checkout_attempts (order_id)
-WHERE state IN ('created', 'requires_action', 'pending_offline', 'awaiting_chain');
+WHERE state IN ('created', 'requires_action', 'pending_offline', 'awaiting_chain', 'succeeded');
 
 CREATE INDEX checkout_attempts_order ON checkout_attempts (order_id);
 
 CREATE INDEX checkout_attempts_active_deadline ON checkout_attempts (deadline_ms)
 WHERE state IN ('created', 'requires_action', 'pending_offline', 'awaiting_chain');
+
+CREATE INDEX checkout_attempts_cancel_due ON checkout_attempts (cancel_due_ms)
+WHERE cancel_due_ms IS NOT NULL;
 
 -- Money that arrived when its order did not wait for it. Each one is recorded once.
 CREATE TABLE checkout_unexpected_payments (
@@ -88,8 +95,11 @@ CREATE TABLE checkout_unexpected_payments (
   amount INTEGER NOT NULL,
   currency TEXT NOT NULL,
   reason TEXT NOT NULL CHECK (reason IN ('attempt_not_active', 'wrong_amount')),
+  -- Null: one payment. 'payment': a part of a transfer that waits for the rest. 'balance': money
+  -- in the balance of the provider's customer. A new report of the same place replaces the row.
+  place TEXT CHECK (place IN ('payment', 'balance')),
   created_at_ms INTEGER NOT NULL,
-  UNIQUE (rail_id, rail_ref)
+  UNIQUE (order_id, rail_id, rail_ref)
 ) STRICT;
 
 -- The events for the merchants. A row stays until the merchant's server answers 2xx.

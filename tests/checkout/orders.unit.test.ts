@@ -246,7 +246,10 @@ test.describe('a card payment', () => {
     expect(again.body?.id).toBe(first.body?.id);
     expect(checkout.provider.calls).toEqual(['start:card']);
     // The frame gets the same next step after a reload.
-    expect((await checkout.session(body.clientToken)).body.attempt).toEqual(first.body);
+    expect((await checkout.session(body.clientToken)).body.attempt).toEqual({
+      ...first.body,
+      savesCard: false,
+    });
   });
 
   test('a start with other details cancels the old attempt first: one active attempt', async () => {

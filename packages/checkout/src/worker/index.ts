@@ -25,9 +25,11 @@ import { customerOrders, operatorAct, operatorRead } from './operator';
 import { cancelOrder, createOrder } from './orders';
 import {
   applyRailPayment,
+  cancelDuePayments,
   CheckoutError,
   orderView,
   readSession,
+  recordOtherPayment,
   recordUnmatchedFunds,
   settleOrder,
   startAttempt,
@@ -39,9 +41,12 @@ import {
   getAttempt,
   getOrder,
   getProject,
+  getRefund,
+  insertProject,
   listDueOrderIds,
-  putProject,
   putRailAccount,
+  updateProjectConfig,
+  type AttemptRow,
   type OrderRow,
 } from './store';
 import { readClientToken, seal } from './vault';
@@ -51,8 +56,8 @@ import { readClientToken, seal } from './vault';
  * owns the keys, the allowed origins and the operator's own credential.
  */
 export type CheckoutCredentials = {
-  /** The project of a secret key, for the merchant's server. */
-  secretKey(key: string): Promise<{ readonly projectId: string } | null>;
+  /** The project of a secret key, for the merchant's server. A key can allow some addresses only. */
+  secretKey(key: string, request: Request): Promise<{ readonly projectId: string } | null>;
   /**
    * The project of a publishable key, when `origin` is one of its allowed origins.
    * `environmentId` is the environment that the page names, when its key store needs one.
@@ -96,6 +101,7 @@ const STATUS: Readonly<Record<CheckoutErrorCode, number>> = {
   reference_reused: 409,
   order_not_open: 409,
   refund_not_possible: 409,
+  review_outdated: 409,
   method_not_available: 409,
   details_required: 422,
   rail_refused: 402,
@@ -103,6 +109,12 @@ const STATUS: Readonly<Record<CheckoutErrorCode, number>> = {
   invalid_signature: 400,
 };
 
+/** The answers to a request with no valid credential, route or body. */
+const REFUSED_AT_DOOR: readonly number[] = [
+  STATUS.unauthorized,
+  STATUS.not_found,
+  STATUS.invalid_request,
+];
 const SETTLE_BATCH = 50;
 /** The frame sends the customer's login token in this header, when the customer signed in. */
 const LOGIN_TOKEN_HEADER = 'seams-login-token';
@@ -205,7 +217,7 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
 
   /** The order of the merchant's own project, for a request with a secret key. */
   async function merchantOrderId(request: Request, orderId: string): Promise<string> {
-    const principal = await credentials.secretKey(bearer(request));
+    const principal = await credentials.secretKey(bearer(request), request);
     if (!principal) throw unauthorized();
     const order = await getOrder(context.db, orderId);
     if (order?.project_id !== principal.projectId) {
@@ -242,19 +254,50 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
   }
 
   async function putProjectConfig(projectId: string, input: unknown): Promise<Response> {
-    const config = parseProjectConfig(input, context.rails);
-    const existing = await getProject(context.db, projectId);
-    // The merchant sees the event secret once, when the project is made.
-    const eventSecret = existing ? null : `ces_${secureRandomBase64Url(32)}`;
-    const sealed =
-      existing?.event_secret_sealed ??
-      (await seal(context.keys.events, eventSecretSlot(projectId), eventSecret ?? ''));
-    await putProject(
-      context.db,
-      { project_id: projectId, config_json: JSON.stringify(config), event_secret_sealed: sealed },
-      context.now(),
-    );
-    return json({ projectId, config, eventSecret });
+    const config = parseProjectConfig(input, context.rails, context.checkoutOrigin);
+    const configJson = JSON.stringify(config);
+    if (!(await getProject(context.db, projectId))) {
+      // The merchant sees the event secret once, when the project is made.
+      const eventSecret = `ces_${secureRandomBase64Url(32)}`;
+      const made = await insertProject(
+        context.db,
+        {
+          project_id: projectId,
+          config_json: configJson,
+          event_secret_sealed: await seal(
+            context.keys.events,
+            eventSecretSlot(projectId),
+            eventSecret,
+          ),
+        },
+        context.now(),
+      );
+      if (made) return json({ projectId, config, eventSecret });
+    }
+    await updateProjectConfig(context.db, projectId, configJson, context.now());
+    return json({ projectId, config, eventSecret: null });
+  }
+
+  /** True for an attempt of this rail in an order of this project. */
+  async function ownsAttempt(
+    projectId: string,
+    railId: string,
+    attempt: AttemptRow,
+  ): Promise<boolean> {
+    if (attempt.rail_id !== railId) return false;
+    return (await getOrder(context.db, attempt.order_id))?.project_id === projectId;
+  }
+
+  /** The attempt that an event of a rail names, when it is the project's own. */
+  async function eventAttempt(
+    projectId: string,
+    railId: string,
+    event: { readonly attemptId: string | null; readonly ref: string | null },
+  ): Promise<AttemptRow | null> {
+    const attempt =
+      (event.attemptId ? await getAttempt(context.db, event.attemptId) : null) ??
+      (event.ref ? await findAttemptByRef(context.db, railId, event.ref) : null);
+    return attempt && (await ownsAttempt(projectId, railId, attempt)) ? attempt : null;
   }
 
   async function putAccount(projectId: string, railId: string, input: unknown): Promise<Response> {
@@ -295,33 +338,29 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       nowMs: context.now(),
     });
     if (!event) return errorResponse('invalid_signature', 'The signature is not valid');
-    if (event.kind === 'refund') await completeRefund(context, event.refundId, event.state);
+    // An event names its own project in the URL, so it acts only on that project's orders.
+    if (event.kind === 'refund') {
+      const refund = await getRefund(context.db, event.refundId);
+      const attempt = refund ? await getAttempt(context.db, refund.attempt_id) : null;
+      if (attempt && (await ownsAttempt(projectId, railId, attempt)))
+        await completeRefund(context, event.refundId, event.state);
+    }
     if (event.kind === 'dispute') {
-      const attempt =
-        (event.attemptId ? await getAttempt(context.db, event.attemptId) : null) ??
-        (event.ref ? await findAttemptByRef(context.db, railId, event.ref) : null);
-      const order = attempt ? await getOrder(context.db, attempt.order_id) : null;
-      if (attempt && attempt.rail_id === railId && order?.project_id === projectId) {
-        await recordDispute(context, attempt, event.disputeRef);
-      }
+      const attempt = await eventAttempt(projectId, railId, event);
+      if (attempt) await recordDispute(context, attempt, event.disputeRef);
     }
     if (event.kind === 'unmatched_funds') {
-      const attempt = await getAttempt(context.db, event.attemptId);
-      const order = attempt ? await getOrder(context.db, attempt.order_id) : null;
-      if (attempt && attempt.rail_id === railId && order?.project_id === projectId) {
-        await recordUnmatchedFunds(context, attempt, event.ref, event);
-      }
+      const attempt = await eventAttempt(projectId, railId, { ...event, ref: null });
+      if (attempt) await recordUnmatchedFunds(context, attempt, event);
     }
     if (event.kind === 'payment') {
-      const attempt =
-        (event.attemptId ? await getAttempt(context.db, event.attemptId) : null) ??
-        (event.ref ? await findAttemptByRef(context.db, railId, event.ref) : null);
-      const order = attempt ? await getOrder(context.db, attempt.order_id) : null;
+      const attempt = await eventAttempt(projectId, railId, event);
       // A start with no answer stored no reference. The event then names the payment.
       const ref = attempt?.rail_ref ?? event.ref;
-      // An event names its own project in the URL, so it cannot act on another project's order.
-      if (attempt && ref && attempt.rail_id === railId && order?.project_id === projectId) {
+      if (attempt && ref) {
         await applyRailPayment(context, attempt, ref, await rail.read(ref));
+        if (event.ref && event.ref !== ref && !event.aliases?.includes(ref))
+          await recordOtherPayment(context, attempt, event.ref, await rail.read(event.ref));
       }
     }
     return json({ received: true });
@@ -359,13 +398,13 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     }
     if (path === CHECKOUT_ROUTES.orders) {
       if (method === 'POST' && !first) {
-        const principal = await credentials.secretKey(bearer(request));
+        const principal = await credentials.secretKey(bearer(request), request);
         if (!principal) throw unauthorized();
         return json(await createOrder(context, principal.projectId, await readJson(request)), 201);
       }
       if (method === 'GET' && !first) {
         // A customer's order history, for the merchant's server.
-        const principal = await credentials.secretKey(bearer(request));
+        const principal = await credentials.secretKey(bearer(request), request);
         if (!principal) throw unauthorized();
         const subject = url.searchParams.get('customer');
         if (!subject) throw new CheckoutError('invalid_request', 'The list needs a customer');
@@ -384,7 +423,8 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     }
     if (path === CHECKOUT_ROUTES.session && method === 'GET') {
       const { order, customer } = await browserOrder(request);
-      return json(await readSession(context, order.order_id, customer));
+      const withCards = url.searchParams.get('cards') !== '0';
+      return json(await readSession(context, order.order_id, customer, withCards));
     }
     if (path === CHECKOUT_ROUTES.attempts && method === 'POST') {
       const { order, customer } = await browserOrder(request);
@@ -401,23 +441,27 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     return errorResponse('not_found', 'No such route');
   }
 
+  async function answer(request: Request): Promise<Response> {
+    try {
+      return await route(request);
+    } catch (error) {
+      if (error instanceof CheckoutError) return errorResponse(error.code, error.message);
+      if (error instanceof RailError) {
+        const code = error.kind === 'refused' ? 'rail_refused' : 'rail_unavailable';
+        return errorResponse(code, error.message);
+      }
+      throw error;
+    }
+  }
+
   return {
     async fetch(request, waitUntil) {
-      try {
-        const response = await route(request);
-        // A request can add an event. The merchant gets it at once, not at the next tick.
+      const response = await answer(request);
+      // A change can add an event. The merchant gets it at once, not at the next tick. A request
+      // that the Worker refused at its door changed nothing.
+      if (request.method !== 'GET' && !REFUSED_AT_DOOR.includes(response.status))
         waitUntil?.(deliverDueEvents(context));
-        return response;
-      } catch (error) {
-        if (error instanceof CheckoutError) return errorResponse(error.code, error.message);
-        if (error instanceof RailError) {
-          return errorResponse(
-            error.kind === 'refused' ? 'rail_refused' : 'rail_unavailable',
-            error.message,
-          );
-        }
-        throw error;
-      }
+      return response;
     },
     async scheduled() {
       for (const orderId of await listDueOrderIds(context.db, context.now(), SETTLE_BATCH)) {
@@ -428,6 +472,7 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
           console.error('checkout: an order did not settle', orderId, errorName(error));
         }
       }
+      await cancelDuePayments(context);
       await deliverDueEvents(context);
     },
   };

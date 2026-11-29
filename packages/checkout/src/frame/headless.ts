@@ -62,7 +62,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   function waitForRail(): void {
     report('confirming');
     const tick = async (left: number): Promise<void> => {
-      const session = await api.session().catch(() => null);
+      const session = await api.session('poll').catch(() => null);
       const state = session?.order.state;
       if (state && state !== 'open')
         return report(state === 'expired' || state === 'cancelled' ? 'failed' : 'paid');

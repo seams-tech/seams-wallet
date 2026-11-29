@@ -40,11 +40,21 @@ function startState(method: CheckoutMethod): AttemptState {
 export class FakeProvider {
   readonly payments = new Map<string, FakePayment>();
   readonly calls: string[] = [];
-  startAnswer: 'ok' | 'refused' | 'no_answer' = 'ok';
+  startAnswer: 'ok' | 'refused' | 'no_answer' | 'broken' = 'ok';
   cancelAnswer: RailCancel['kind'] | 'no_answer' = 'cancelled';
+  /** `lost`: the provider charges the card, and its answer is lost on the way back. */
+  chargeAnswer: 'ok' | 'no_answer' | 'lost' | 'refused' = 'ok';
   refundAnswer: 'succeeded' | 'pending' | 'not_supported' | 'no_answer' | 'refused' = 'succeeded';
   readonly walletDomains: string[] = [];
   private nextRef = 1;
+  /** Work of a test that runs once while a call of the rail is in flight, before its answer. */
+  readonly during: Partial<Record<'start' | 'cancel', () => Promise<unknown>>> = {};
+
+  async interrupt(call: 'start' | 'cancel'): Promise<void> {
+    const work = this.during[call];
+    delete this.during[call];
+    await work?.();
+  }
 
   /** The payment of the newest attempt. */
   get last(): FakePayment {
@@ -58,6 +68,7 @@ export class FakeProvider {
     if (this.startAnswer === 'no_answer')
       throw new RailError('unavailable', 'no_answer', 'No answer');
     if (this.startAnswer === 'refused') throw new RailError('refused', 'bad_request', 'Refused');
+    if (this.startAnswer === 'broken') throw new RailError('broken', 'api_error', 'A fault');
     // An idempotent provider gives the same payment to a repeat of the same attempt.
     const existing = [...this.payments.values()].find(
       (payment) => payment.attempt.id === attempt.id,
@@ -76,12 +87,21 @@ export class FakeProvider {
       failure: null,
       customerRef: owner ?? (customer?.save ? `cus_${this.nextRef}` : null),
     };
-    // A saved card is charged at once, as a card that needs no 3-D Secure.
-    if (customer?.savedCard) {
-      payment.state = 'succeeded';
-      payment.paidAmount = attempt.amount;
-    }
     this.payments.set(payment.ref, payment);
+    return payment;
+  }
+
+  /** Charges a saved card, as a card that needs no 3-D Secure. */
+  charge(ref: string): FakePayment {
+    this.calls.push(`charge:${ref}`);
+    const payment = this.payments.get(ref)!;
+    if (this.chargeAnswer === 'no_answer')
+      throw new RailError('unavailable', 'no_answer', 'No answer');
+    if (this.chargeAnswer === 'refused' || payment.state === 'cancelled')
+      throw new RailError('refused', 'card_declined', 'Your card was declined.');
+    payment.state = 'succeeded';
+    payment.paidAmount = payment.attempt.amount;
+    if (this.chargeAnswer === 'lost') throw new RailError('unavailable', 'no_answer', 'No answer');
     return payment;
   }
 
@@ -112,6 +132,7 @@ export class FakeProvider {
     if (this.cancelAnswer === 'no_answer')
       throw new RailError('unavailable', 'no_answer', 'No answer');
     const payment = this.payments.get(ref);
+    if (payment?.state === 'succeeded') return { kind: 'too_late' };
     if (this.cancelAnswer === 'cancelled' && payment) payment.state = 'cancelled';
     return { kind: this.cancelAnswer };
   }
@@ -149,12 +170,20 @@ export class FakeProvider {
     this.payments.get(ref)!.state = state;
   }
 
-  /** The signed webhook for money that paid no payment, such as a transfer after a cancel. */
-  async fundsWebhook(ref: string, amount: number): Promise<{ body: string; signature: string }> {
+  /**
+   * The signed webhook for money that waits at the provider: in the customer's balance, or in its
+   * payment, where it waits for the rest. `amount` is all that waits there.
+   */
+  async fundsWebhook(
+    ref: string,
+    amount: number,
+    place: 'payment' | 'balance' = 'balance',
+  ): Promise<{ body: string; signature: string }> {
     const attempt = this.payments.get(ref)!.attempt;
     const funds = {
       attempt: attempt.id,
-      ref: `funds_${ref}_${amount}`,
+      place,
+      ref: `${place}_of_${ref}`,
       amount,
       currency: attempt.currency,
     };
@@ -201,14 +230,15 @@ export function fakeRail(
           if (event.refund) return { kind: 'refund', ...event.refund };
           if (event.dispute) return { kind: 'dispute', attemptId: null, ...event.dispute };
           if (event.funds) {
-            const { attempt, ref, amount, currency } = event.funds;
-            return { kind: 'unmatched_funds', attemptId: attempt, ref, amount, currency };
+            const { attempt, ...funds } = event.funds;
+            return { kind: 'unmatched_funds', attemptId: attempt, ...funds };
           }
           return { kind: 'payment', attemptId: event.attempt, ref: event.ref };
         },
       },
       async start(attempt): Promise<RailStarted> {
         const payment = provider.start(attempt);
+        await provider.interrupt('start');
         const publishableKey = account.public.publishableKey ?? '';
         const deadlineMs = attempt.createdAtMs + attempt.offlineDays * DAY_MS;
         const redirect: RailStart = {
@@ -221,18 +251,11 @@ export function fakeRail(
           publishableKey,
           clientSecret: `${payment.ref}_secret`,
         });
-        const cardAction: RailStart = {
-          kind: 'card_action',
-          publishableKey,
-          clientSecret: `${payment.ref}_secret`,
-          actionNeeded: false,
-        };
         const starts: Partial<Record<CheckoutMethod, RailStart>> = {
           apple_pay: wallet('apple_pay'),
           google_pay: wallet('google_pay'),
-          card: attempt.customer?.savedCard
-            ? cardAction
-            : cardFields === 'stripe'
+          card:
+            cardFields === 'stripe'
               ? {
                   kind: 'card_form',
                   fields: 'stripe',
@@ -267,13 +290,29 @@ export function fakeRail(
         return {
           ref: payment.ref,
           payment: provider.read(payment.ref),
-          start: starts[attempt.method] ?? redirect,
+          start: attempt.customer?.savedCard ? null : (starts[attempt.method] ?? redirect),
           ...(offline ? { deadlineMs } : {}),
           ...(payment.customerRef ? { customerRef: payment.customerRef } : {}),
         };
       },
+      async charge(ref) {
+        provider.charge(ref);
+        return {
+          payment: provider.read(ref),
+          start: {
+            kind: 'card_action',
+            publishableKey: account.public.publishableKey ?? '',
+            clientSecret: `${ref}_secret`,
+            actionNeeded: false,
+          },
+        };
+      },
       read: async (ref) => provider.read(ref),
-      cancel: async (ref) => provider.cancel(ref),
+      async cancel(ref) {
+        const answer = provider.cancel(ref);
+        await provider.interrupt('cancel');
+        return answer;
+      },
       refund: async (ref, amount, refundId) => provider.refund(ref, amount, refundId),
       savedCards: async (customerRef) => provider.savedCards(customerRef),
       async registerWalletDomain(domain) {

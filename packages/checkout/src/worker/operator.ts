@@ -1,5 +1,5 @@
 import { CHECKOUT_ROUTES, type CheckoutOrder } from '../shared/api';
-import { isPlainObject, isString } from '@shared/utils/validation';
+import { isArray, isPlainObject, isString } from '@shared/utils/validation';
 import { connectRail, projectConfig, type CheckoutContext } from './context';
 import { CheckoutError, loadOrder, orderView, settleOrder } from './payments';
 import { refundOrder } from './refunds';
@@ -119,8 +119,14 @@ export async function operatorAct(
   const order = await projectOrder(context, projectId, orderId);
   if (action === 'refunds') return orderView(await refundOrder(context, order, body));
   if (action === 'review') {
-    // The merchant refunded or accepted the unexpected payments. The records stay.
-    await clearReview(context.db, order);
+    // The merchant refunded or accepted the unexpected payments. The records stay. A payment that
+    // came after the operator read the order keeps the review open.
+    const paymentIds =
+      isPlainObject(body) && isArray(body.paymentIds) ? body.paymentIds.filter(isString) : null;
+    if (!paymentIds) throw new CheckoutError('invalid_request', 'The review needs paymentIds');
+    if (!(await clearReview(context.db, order, paymentIds))) {
+      throw new CheckoutError('review_outdated', 'The order has a newer unexpected payment');
+    }
     const loaded = await loadOrder(context, order);
     if (loaded) return orderView(loaded);
   }

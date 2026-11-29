@@ -174,12 +174,13 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     report('confirming');
     showScreen(spinner(), texts.confirming, null);
     const poll = async (left: number): Promise<void> => {
-      const session = await api.session().catch(() => null);
+      const session = await api.session('poll').catch(() => null);
       // The attempt ended and the order is open: the payment was refused.
-      if (session?.order.state === 'open' && !session.attempt) return showMethods(session, true);
+      const refused =
+        session?.order.state === 'open' &&
+        (!session.attempt || (session.attempt.state === 'created' && session.attempt.failure));
       if (session && session.order.state !== 'open') return route(session, true);
-      if (session?.attempt?.state === 'created' && session.attempt.failure)
-        return route(session, true);
+      if (refused) return chooseAgain(true);
       if (left <= 0) {
         report('pending');
         return showScreen(spinner(), texts.pendingTitle, texts.pendingBody, doneButton());
@@ -221,9 +222,9 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
         });
 
   /** Shows the method list again. A start of another method cancels the payment on screen. */
-  async function chooseAgain(): Promise<void> {
+  async function chooseAgain(refused = false): Promise<void> {
     try {
-      showMethods(await api.session(), false);
+      showMethods(await api.session(), refused);
     } catch {
       showClosed('unavailable');
     }
@@ -396,9 +397,10 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       const label = signedIn.email ? texts.signedInAs(signedIn.email) : texts.signedIn;
       form.before(el('p', { className: 'co-account', textContent: label }));
     }
+    const active = session.attempt;
     /** A signed-in customer keeps the card at the provider. A change starts a new attempt. */
-    let saveCard = false;
-    const saveBox = el('input', { type: 'checkbox', name: 'save_card' });
+    let saveCard = active?.savesCard === true;
+    const saveBox = el('input', { type: 'checkbox', name: 'save_card', checked: saveCard });
     saveBox.onchange = () => {
       saveCard = saveBox.checked;
       if (selected === 'card') void startMethod('card');
@@ -618,7 +620,6 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       );
     };
 
-    const active = session.attempt;
     // Card fields of an open attempt come back after a reload. A voucher does not: the customer
     // came here to choose again.
     const resumable =

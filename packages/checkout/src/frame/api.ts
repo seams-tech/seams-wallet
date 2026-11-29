@@ -4,6 +4,7 @@ import {
   type CheckoutErrorCode,
   type CheckoutSession,
   type StartAttemptInput,
+  type StartedAttempt,
 } from '../shared/api';
 
 /** A request that the checkout Worker refused. */
@@ -26,8 +27,9 @@ type FrameCredentials = {
 };
 
 export type FrameApi = {
-  session(): Promise<CheckoutSession>;
-  start(input: StartAttemptInput): Promise<NonNullable<CheckoutSession['attempt']>>;
+  /** The order and its payment. `poll`: without the saved cards, which the provider has. */
+  session(poll?: 'poll'): Promise<CheckoutSession>;
+  start(input: StartAttemptInput): Promise<StartedAttempt>;
   /** The challenge of a one-tap payment, for a signed-in customer. */
   oneTap(): Promise<{ readonly challenge: string }>;
   /** The customer signed in: each later call names the customer. */
@@ -58,7 +60,7 @@ export function createFrameApi(
     throw new FrameApiError(isString(code) ? (code as CheckoutErrorCode) : 'bad_answer');
   }
   return {
-    session: () => call('GET', CHECKOUT_ROUTES.session),
+    session: (poll) => call('GET', `${CHECKOUT_ROUTES.session}${poll ? '?cards=0' : ''}`),
     start: (input) => call('POST', CHECKOUT_ROUTES.attempts, input),
     oneTap: () => call('POST', CHECKOUT_ROUTES.oneTap, {}),
     setLoginToken(token) {

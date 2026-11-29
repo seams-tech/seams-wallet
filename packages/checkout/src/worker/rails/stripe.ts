@@ -3,7 +3,7 @@ import { asRecord, isArray, isString, requireNonEmptyString } from '@shared/util
 import type { CheckoutMethod, CustomerField, KonbiniStore } from '../../shared/methods';
 import { verifyTimestamped } from '../../shared/signature';
 import type { AttemptState } from '../../shared/orderState';
-import { createRailHttp, optionalText, type RailBody, type RailHttp } from './http';
+import { NOT_FOUND, createRailHttp, optionalText, type RailBody, type RailHttp } from './http';
 import {
   RailError,
   acceptsOrder,
@@ -46,6 +46,7 @@ const YEN_LIMITS = {
   bank_transfer: [1, Number.MAX_SAFE_INTEGER],
   paypay: [50, 1_000_000],
 } as const;
+const DAY_MS = 24 * 60 * 60_000;
 const EXPIRED_CODE = 'payment_intent_payment_attempt_expired';
 /** The names of card brands for a person. */
 const CARD_BRANDS: Readonly<Record<string, string>> = {
@@ -69,12 +70,17 @@ const FIELDS: Readonly<Partial<Record<CheckoutMethod, readonly CustomerField[]>>
   paypay: [],
 };
 
-function readFailure(body: Record<string, unknown>): RailFailure {
-  const error = asRecord(body.error) ?? asRecord(body.last_payment_error) ?? {};
+function failureOf(error: Record<string, unknown>, message: string | null): RailFailure {
   return {
     code: optionalText(error.decline_code ?? error.code) ?? 'stripe_error',
-    message: optionalText(error.message) ?? 'Stripe refused the request',
+    message: message ?? 'Stripe refused the request',
   };
+}
+
+/** Only the text of a card error is for the customer. Another text can name a key. */
+function readFailure(body: Record<string, unknown>): RailFailure {
+  const error = asRecord(body.error) ?? {};
+  return failureOf(error, error.type === 'card_error' ? optionalText(error.message) : null);
 }
 
 function intentState(intent: Record<string, unknown>): AttemptState {
@@ -115,15 +121,24 @@ function paymentState(intent: Record<string, unknown>): RailPaymentState {
     state === 'succeeded'
       ? { amount: Number(intent.amount_received), currency: String(intent.currency).toUpperCase() }
       : null;
-  return { state, paid, failure: intent.last_payment_error ? readFailure(intent) : null };
+  const error = asRecord(intent.last_payment_error);
+  return { state, paid, failure: error ? failureOf(error, optionalText(error.message)) : null };
 }
 
 function intentPath(ref: string): string {
   return `/v1/payment_intents/${encodeURIComponent(ref)}`;
 }
 
+/** Stripe's bank details have no end. The checkout cancels the payment after the voucher days. */
+function bankDeadline(attempt: RailAttempt): number {
+  return attempt.createdAtMs + attempt.offlineDays * DAY_MS;
+}
+
 /** The next step of a PaymentIntent that the server confirmed, as the browser gets it. */
-function nextStep(intent: Record<string, unknown>): Pick<RailStarted, 'start' | 'deadlineMs'> {
+function nextStep(
+  intent: Record<string, unknown>,
+  bankDeadlineMs: number,
+): Pick<RailStarted, 'start' | 'deadlineMs'> {
   const next = asRecord(intent.next_action) ?? {};
   const konbini = asRecord(next.konbini_display_details);
   if (konbini) {
@@ -148,7 +163,7 @@ function nextStep(intent: Record<string, unknown>): Pick<RailStarted, 'start' | 
     return {
       start: {
         kind: 'bank_details',
-        deadlineMs: null,
+        deadlineMs: bankDeadlineMs,
         instructionsUrl: optionalText(bank.hosted_instructions_url),
         bankName: optionalText(zengin.bank_name) ?? '',
         branchName: optionalText(zengin.branch_name) ?? '',
@@ -156,6 +171,7 @@ function nextStep(intent: Record<string, unknown>): Pick<RailStarted, 'start' | 
         accountNumber: optionalText(zengin.account_number) ?? '',
         accountHolder: optionalText(zengin.account_holder_name) ?? '',
       },
+      deadlineMs: bankDeadlineMs,
     };
   }
   const redirect = asRecord(next.redirect_to_url);
@@ -233,7 +249,7 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
 
   /**
    * The Stripe customer of a signed-in customer, and what the card PaymentIntent needs of it:
-   * the customer, the consent to save the card, or the saved card to charge now.
+   * the customer, the consent to save the card, or the saved card that `charge` then confirms.
    */
   async function customerBody(
     attempt: RailAttempt,
@@ -252,8 +268,6 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         body: {
           customer: ref,
           payment_method: customer.savedCard,
-          confirm: true,
-          return_url: attempt.returnUrl,
         },
       };
     }
@@ -289,7 +303,8 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
       return {
         kind: 'unmatched_funds',
         attemptId,
-        ref: `${object.customer}:${String(event.id)}`,
+        place: 'balance',
+        ref: object.customer,
         amount: Number(amount),
         currency: currency.toUpperCase(),
       };
@@ -303,7 +318,8 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
       return {
         kind: 'unmatched_funds',
         attemptId: underpaid,
-        ref: `${String(object.id)}:${amount}`,
+        place: 'payment',
+        ref: String(object.id),
         amount,
         currency: String(object.currency).toUpperCase(),
       };
@@ -356,7 +372,12 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
       );
       const ref = requireNonEmptyString(intent.id, 'PaymentIntent id');
       const payment = paymentState(intent);
-      if (method !== 'card' && !wallet) return { ref, payment, ...nextStep(intent) };
+      if (method !== 'card' && !wallet) {
+        return { ref, payment, ...nextStep(intent, bankDeadline(attempt)) };
+      }
+      if (customer && attempt.customer?.savedCard) {
+        return { ref, payment, customerRef: customer.ref, start: null };
+      }
       const publishableKey = account.public.publishableKey ?? '';
       const clientSecret = requireNonEmptyString(
         intent.client_secret,
@@ -366,16 +387,25 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         ref,
         payment,
         ...(customer ? { customerRef: customer.ref } : {}),
-        start: attempt.customer?.savedCard
-          ? {
-              kind: 'card_action',
-              publishableKey,
-              clientSecret,
-              actionNeeded: intent.status === 'requires_action',
-            }
-          : wallet
-            ? { kind: 'wallet_button', wallet: method, publishableKey, clientSecret }
-            : { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret },
+        start: wallet
+          ? { kind: 'wallet_button', wallet: method, publishableKey, clientSecret }
+          : { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret },
+      };
+    },
+    async charge(ref, attempt) {
+      const intent = await http.post(
+        `${intentPath(ref)}/confirm`,
+        { return_url: attempt.returnUrl },
+        `${attempt.id}-confirm`,
+      );
+      return {
+        payment: paymentState(intent),
+        start: {
+          kind: 'card_action',
+          publishableKey: account.public.publishableKey ?? '',
+          clientSecret: requireNonEmptyString(intent.client_secret, 'PaymentIntent client secret'),
+          actionNeeded: intent.status === 'requires_action',
+        },
       };
     },
     async savedCards(customerRef) {
@@ -416,6 +446,8 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         await http.post(`${intentPath(ref)}/cancel`, {});
         return { kind: 'cancelled' };
       } catch (error) {
+        // This account has no such payment, for example after a change of the account.
+        if (error instanceof RailError && error.code === NOT_FOUND) return { kind: 'cancelled' };
         // Stripe refuses a cancel of a PaymentIntent that is paid or already cancelled.
         if (error instanceof RailError && error.code === 'payment_intent_unexpected_state') {
           return { kind: (await read(ref)).state === 'cancelled' ? 'cancelled' : 'too_late' };

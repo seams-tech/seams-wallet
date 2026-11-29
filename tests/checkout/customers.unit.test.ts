@@ -101,15 +101,40 @@ test.describe('returning customers', () => {
     expect(await kind()).toBe('guest');
   });
 
-  test('a signed-in customer names the order once, and another customer cannot pay it', async () => {
-    const { body } = await checkout.createOrder();
-    await checkout.start(body.clientToken, { method: 'card' }, await token('alice'));
+  test('an order that names its customer takes no other signed-in customer', async () => {
+    const { body } = await checkout.createOrder({ customer: 'alice' });
     const bob = await checkout.start(body.clientToken, { method: 'card' }, await token('bob'));
     expect(bob.status).toBe(401);
     expect(errorCode(bob.body)).toBe('unauthorized');
     expect((await checkout.session(body.clientToken, await token('bob'))).body.customer).toEqual({
       kind: 'guest',
     });
+    expect(
+      (await checkout.start(body.clientToken, { method: 'card' }, await token('alice'))).status,
+    ).toBe(201);
+    // A repeat of the merchant's request is the same order. Another customer is another order.
+    expect((await checkout.createOrder({ customer: 'alice' })).body.id).toBe(body.id);
+    expect(errorCode((await checkout.createOrder({ customer: 'bob' })).body)).toBe(
+      'reference_reused',
+    );
+  });
+
+  test('the customer who pays becomes the customer of the order', async () => {
+    const { body } = await checkout.createOrder();
+    await checkout.start(body.clientToken, { method: 'card' }, await token('bob'));
+    await checkout.start(body.clientToken, { method: 'card' }, await token('alice'));
+    provider.pay(provider.last.ref);
+    await checkout.webhook(provider.last.ref, 'fake', provider);
+    expect((await checkout.session(body.clientToken, await token('bob'))).body.order.state).toBe(
+      'paid',
+    );
+    const list = await checkout.call<{ orders: CheckoutOrder[] }>(
+      'GET',
+      '/checkout/orders?customer=alice',
+      { bearer: SECRET_KEY },
+    );
+    expect(list.body.orders.map((order) => order.id)).toEqual([body.id]);
+    expect((await checkout.createOrder()).body.id).toBe(body.id);
   });
 
   test("the merchant's server lists one customer's orders", async () => {
@@ -117,8 +142,11 @@ test.describe('returning customers', () => {
     checkout.clock.nowMs += 1000;
     const second = (await checkout.createOrder({ reference: 'b' })).body;
     await checkout.createOrder({ reference: 'c' });
-    await checkout.start(first.clientToken, { method: 'card' }, await token('alice'));
-    await checkout.start(second.clientToken, { method: 'card' }, await token('alice'));
+    for (const order of [first, second]) {
+      await checkout.start(order.clientToken, { method: 'card' }, await token('alice'));
+      provider.pay(provider.last.ref);
+      await checkout.webhook(provider.last.ref, 'fake', provider);
+    }
     const list = await checkout.call<{ orders: CheckoutOrder[] }>(
       'GET',
       '/checkout/orders?customer=alice',

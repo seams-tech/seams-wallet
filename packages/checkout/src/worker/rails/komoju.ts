@@ -3,7 +3,7 @@ import { asRecord, isArray, isString, requireNonEmptyString } from '@shared/util
 import type { CheckoutMethod, CustomerField, KonbiniStore } from '../../shared/methods';
 import type { AttemptState } from '../../shared/orderState';
 import { hmacSha256Hex, timingSafeEqual } from '../../shared/signature';
-import { createRailHttp, optionalText, type RailBody, type RailHttp } from './http';
+import { NOT_FOUND, createRailHttp, optionalText, type RailBody, type RailHttp } from './http';
 import {
   RailError,
   acceptsOrder,
@@ -98,29 +98,45 @@ const PAYMENT_STATES: Readonly<Record<string, AttemptState>> = {
   refunded: 'succeeded',
   cancelled: 'cancelled',
   expired: 'expired',
-  // KOMOJU says that a failed payment can be tried again in the same session.
+  // A session takes another card after a failed payment.
   failed: 'created',
 };
+/** The payments that bring no money any more. KOMOJU refuses a cancel of them. */
+const ENDED_STATES: readonly AttemptState[] = ['cancelled', 'expired', 'failed'];
 
 function readFailure(body: Record<string, unknown>): RailFailure {
   const error = asRecord(body.error) ?? {};
   return {
     code: optionalText(error.code) ?? 'komoju_error',
-    message: optionalText(error.message) ?? 'KOMOJU refused the request',
+    message: 'KOMOJU refused the request',
   };
 }
 
-function paymentState(payment: Record<string, unknown>): RailPaymentState {
+/**
+ * The money of a payment for the order. A customer pays KOMOJU's fee of a store or a bank on top
+ * of it, and `total` has that fee.
+ */
+function paidAmount(payment: Record<string, unknown>): number {
+  return Number(payment.total) - Number(payment.payment_method_fee ?? 0);
+}
+
+/** `direct`: the server made the payment with no session, so a failed one is final. */
+function paymentState(payment: Record<string, unknown>, direct: boolean): RailPaymentState {
   const status = String(payment.status);
   const offline = OFFLINE_TYPES.includes(asRecord(payment.payment_details)?.type);
-  const state = status === 'authorized' && offline ? 'pending_offline' : PAYMENT_STATES[status];
+  const state =
+    status === 'authorized' && offline
+      ? 'pending_offline'
+      : status === 'failed' && direct
+        ? 'failed'
+        : PAYMENT_STATES[status];
   if (!state)
     throw new RailError('unavailable', 'unknown_status', `Unknown payment status ${status}`);
   return {
     state,
     paid:
       state === 'succeeded'
-        ? { amount: Number(payment.total), currency: String(payment.currency) }
+        ? { amount: paidAmount(payment), currency: String(payment.currency) }
         : null,
     failure: status === 'failed' ? { code: 'payment_failed', message: 'The payment failed' } : null,
   };
@@ -128,7 +144,7 @@ function paymentState(payment: Record<string, unknown>): RailPaymentState {
 
 function sessionState(session: Record<string, unknown>): RailPaymentState {
   const payment = asRecord(session.payment);
-  if (payment) return paymentState(payment);
+  if (payment) return paymentState(payment, false);
   const state =
     session.status === 'cancelled' ? 'cancelled' : session.expired === true ? 'expired' : 'created';
   return { state, paid: null, failure: null };
@@ -142,7 +158,7 @@ function refPath(ref: string): string {
 }
 
 function readRef(ref: string, body: Record<string, unknown>): RailPaymentState {
-  return ref.startsWith(PAYMENT_REF) ? paymentState(body) : sessionState(body);
+  return ref.startsWith(PAYMENT_REF) ? paymentState(body, true) : sessionState(body);
 }
 
 /** The details that KOMOJU needs to make a payment of one method on the server. */
@@ -264,7 +280,7 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
         attempt.id,
       ));
     const ref = `${PAYMENT_REF}${requireNonEmptyString(payment.id, 'payment id')}`;
-    return { ref, payment: paymentState(payment), ...nextStep(payment) };
+    return { ref, payment: paymentState(payment, true), ...nextStep(payment) };
   }
 
   async function verify(webhook: RailWebhook): Promise<RailEvent | null> {
@@ -285,11 +301,14 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
     const attemptId = data.external_order_num;
     if (!String(event.type).startsWith('payment.') || !isString(attemptId))
       return { kind: 'ignored' };
-    // A card has a session. The other methods have a payment that the server made.
-    const ref = isString(data.session)
-      ? data.session
-      : `${PAYMENT_REF}${requireNonEmptyString(data.id, 'payment id')}`;
-    return { kind: 'payment', attemptId, ref };
+    // An attempt of a card has the name of its session, and each other attempt the name of the
+    // payment that the server made. The event can have both names.
+    const session = isString(data.session) ? data.session : null;
+    const direct = `${PAYMENT_REF}${requireNonEmptyString(data.id, 'payment id')}`;
+    const type = asRecord(data.payment_details)?.type ?? 'credit_card';
+    const ref = (type === 'credit_card' ? session : null) ?? direct;
+    const aliases = [session, direct].filter(isString).filter((name) => name !== ref);
+    return { kind: 'payment', attemptId, ref, aliases };
   }
 
   return {
@@ -338,9 +357,11 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
         await http.post(`${refPath(ref)}/cancel`, {});
         return { kind: 'cancelled' };
       } catch (error) {
-        // KOMOJU refuses the cancel of a session that is completed.
+        // KOMOJU refuses the cancel of a payment that is complete or that already ended.
         if (!(error instanceof RailError) || error.kind !== 'refused') throw error;
-        return { kind: (await read(ref)).state === 'cancelled' ? 'cancelled' : 'too_late' };
+        // This account has no such payment, for example after a change of the account.
+        if (error.code === NOT_FOUND) return { kind: 'cancelled' };
+        return { kind: ENDED_STATES.includes((await read(ref)).state) ? 'cancelled' : 'too_late' };
       }
     },
   };

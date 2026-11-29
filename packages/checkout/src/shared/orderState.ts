@@ -31,8 +31,9 @@ const ATTEMPT_MOVES: Readonly<Record<AttemptState, readonly AttemptState[]>> = {
     'cancelled',
     'expired',
   ],
-  requires_action: ['succeeded', 'failed', 'cancelled', 'expired'],
-  pending_offline: ['succeeded', 'cancelled', 'expired'],
+  // Back to `created`: a 3-D Secure check failed, and the payment takes another card.
+  requires_action: ['created', 'succeeded', 'failed', 'cancelled', 'expired'],
+  pending_offline: ['succeeded', 'failed', 'cancelled', 'expired'],
   awaiting_chain: ['succeeded', 'cancelled', 'expired'],
   succeeded: [],
   failed: [],

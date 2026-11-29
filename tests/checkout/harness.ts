@@ -167,6 +167,14 @@ export async function openCheckout(options: CheckoutOptions = {}) {
   const withLogin = (loginToken?: string) =>
     loginToken ? { ...frameHeaders, 'seams-login-token': loginToken } : frameHeaders;
 
+  async function providerEventOf(railProvider: FakeProvider, event: Record<string, unknown>) {
+    const { body, signature } = await railProvider.sign(event);
+    return call('POST', `/checkout/webhooks/fake/${PROJECT}`, {
+      raw: body,
+      headers: { 'fake-signature': signature },
+    });
+  }
+
   return {
     db,
     worker,
@@ -218,8 +226,8 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     getOrder: async (orderId: string) =>
       (await call<CheckoutOrder>('GET', `/checkout/orders/${orderId}`, { bearer: SECRET_KEY }))
         .body,
-    session: (clientToken: string, loginToken?: string) =>
-      call<CheckoutSession>('GET', '/checkout/session', {
+    session: (clientToken: string, loginToken?: string, poll?: 'poll') =>
+      call<CheckoutSession>('GET', `/checkout/session${poll ? '?cards=0' : ''}`, {
         bearer: clientToken,
         headers: withLogin(loginToken),
       }),
@@ -240,24 +248,25 @@ export async function openCheckout(options: CheckoutOptions = {}) {
         body: {},
       }),
     /** Sends the provider's webhook for a payment of the fake rail. */
-    async webhook(ref: string, rail = 'fake', railProvider = provider, funds?: number) {
+    async webhook(
+      ref: string,
+      rail = 'fake',
+      railProvider = provider,
+      funds?: number,
+      place: 'payment' | 'balance' = 'balance',
+    ) {
       const { body, signature } =
         funds === undefined
           ? await railProvider.webhook(ref)
-          : await railProvider.fundsWebhook(ref, funds);
+          : await railProvider.fundsWebhook(ref, funds, place);
       return call('POST', `/checkout/webhooks/${rail}/${PROJECT}`, {
         raw: body,
         headers: { 'fake-signature': signature },
       });
     },
     /** Sends any signed event of the fake provider, such as a refund result or a dispute. */
-    async providerEvent(event: Record<string, unknown>) {
-      const { body, signature } = await provider.sign(event);
-      return call('POST', `/checkout/webhooks/fake/${PROJECT}`, {
-        raw: body,
-        headers: { 'fake-signature': signature },
-      });
-    },
+    providerEvent: (event: Record<string, unknown>) => providerEventOf(provider, event),
+    providerEventOf,
     /** One tick of the schedule. */
     async tick() {
       await worker.scheduled();

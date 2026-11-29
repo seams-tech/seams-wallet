@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { CheckoutOrder } from '../../packages/checkout/src/shared/api';
+import type { CheckoutErrorBody, CheckoutOrder } from '../../packages/checkout/src/shared/api';
 import { PROJECT, SECRET_KEY, openCheckout, type TestCheckout } from './harness';
 
 let checkout: TestCheckout;
@@ -93,19 +93,22 @@ test.describe('the operator routes', () => {
       `${base}/orders?needsReview=1`,
     );
     expect(review.body.orders.map((listed) => listed.id)).toEqual([order.id]);
-    const detail = await checkout.operator<{ order: CheckoutOrder; unexpectedPayments: unknown[] }>(
-      'GET',
-      `${base}/orders/${order.id}`,
-    );
+    const detail = await checkout.operator<{
+      order: CheckoutOrder;
+      unexpectedPayments: { payment_id: string }[];
+    }>('GET', `${base}/orders/${order.id}`);
     expect(detail.body.unexpectedPayments).toMatchObject([
       { rail_id: 'fake', rail_ref: ref, amount: 5000, currency: 'JPY', reason: 'wrong_amount' },
     ]);
 
-    const reviewed = await checkout.operator<CheckoutOrder>(
-      'POST',
-      `${base}/orders/${order.id}/review`,
-      {},
-    );
+    const path = `${base}/orders/${order.id}/review`;
+    expect((await checkout.operator('POST', path, {})).status).toBe(400);
+    const unseen = await checkout.operator<CheckoutErrorBody>('POST', path, { paymentIds: [] });
+    expect(unseen.body.error.code).toBe('review_outdated');
+    expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
+
+    const seen = detail.body.unexpectedPayments.map((payment) => payment.payment_id);
+    const reviewed = await checkout.operator<CheckoutOrder>('POST', path, { paymentIds: seen });
     expect(reviewed.body.needsReview).toBe(false);
     // The record of the payment stays.
     const after = await checkout.operator<{ unexpectedPayments: unknown[] }>(
@@ -134,7 +137,7 @@ test.describe('the operator routes', () => {
     const refunded = await checkout.operator<CheckoutOrder>(
       'POST',
       `${base}/orders/${order.id}/refunds`,
-      { amount: 600 },
+      { reference: 'return-1', amount: 600 },
     );
     expect(refunded.body).toMatchObject({ state: 'partially_refunded', refundedAmount: 600 });
   });

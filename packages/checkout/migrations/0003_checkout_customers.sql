@@ -10,11 +10,13 @@ WHERE customer_subject IS NOT NULL;
 -- holds a saved card, and a browser cannot confirm that payment with the card.
 CREATE TABLE checkout_customers (
   project_id TEXT NOT NULL REFERENCES checkout_projects (project_id),
+  -- A subject is the name of one person only together with its issuer.
+  issuer TEXT NOT NULL CHECK (length(issuer) > 0),
   subject TEXT NOT NULL CHECK (length(subject) > 0),
   rail_id TEXT NOT NULL,
   rail_customer_ref TEXT NOT NULL,
   created_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (project_id, subject, rail_id, rail_customer_ref)
+  PRIMARY KEY (project_id, issuer, subject, rail_id, rail_customer_ref)
 ) STRICT;
 
 -- The challenges of one-tap payments. Each one is for one order and one customer, and it is
