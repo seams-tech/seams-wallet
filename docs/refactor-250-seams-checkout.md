@@ -1507,9 +1507,11 @@ Each slice ships alone and keeps the invariants of Section 9.
 
 ### Review of the built slices (2026-11-29)
 
-The session that built the slices reviewed its own code. Each fault below was first shown by a
-failing test in `tests/checkout/money-safety.unit.test.ts` or `worker-runtime.unit.test.ts`, and
-then fixed. None of it was released or deployed.
+The session that built the slices reviewed its own code. None of it was released or deployed.
+The tests are in `tests/checkout/money-safety.unit.test.ts` and `worker-runtime.unit.test.ts`.
+Nine of the eleven faults below were shown by a test that failed before the fix. The first test
+of the webhook race did not inject its race, so a mutation of the fix proved the corrected test.
+The test of the underpaid transfer was written after its fix.
 
 | Fault | Fix |
 | --- | --- |
