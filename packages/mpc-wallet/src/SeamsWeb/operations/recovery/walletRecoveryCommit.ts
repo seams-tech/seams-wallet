@@ -1,4 +1,4 @@
-import { walletMethodMade } from '@/account/walletMethodMade';
+import { walletMethodChanged } from '@/account/walletMethodChanged';
 import {
   finalizeWalletRecovery,
   replayWalletRecovery,
@@ -572,7 +572,7 @@ export async function restoreAndPublishWalletRecoveryCommit(input: {
       ed25519PublicCapabilityReference(input.payload, keySet),
     ),
   });
-  walletMethodMade(projection.authMethod);
+  walletMethodChanged(projection.authMethod);
 }
 
 export type WalletRecoveryResumeResult =

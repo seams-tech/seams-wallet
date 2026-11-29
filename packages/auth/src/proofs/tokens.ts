@@ -380,6 +380,8 @@ export type RemovalNotice = {
   readonly accountId: string;
   readonly methodId: string;
   readonly method: AuthMethodKind;
+  /** The other method of the account that proved itself for this removal. */
+  readonly provenMethodId: string;
   /** One ID for each removal, so that a subscriber answers a repeated notice the same way. */
   readonly removalId: string;
 };
@@ -394,6 +396,7 @@ export async function issueRemovalNotice(
     aud: input.subscriberUrl,
     method_id: input.methodId,
     method: input.method,
+    proven_method_id: input.provenMethodId,
     jti: input.removalId,
   });
 }
@@ -409,11 +412,12 @@ export async function verifyRemovalNotice(
   const accountId = text(claims.sub);
   const methodId = text(claims.method_id);
   const method = parseAuthMethodKind(claims.method);
+  const provenMethodId = text(claims.proven_method_id);
   const removalId = text(claims.jti);
-  if (!accountId || !methodId || !method || !removalId) {
+  if (!accountId || !methodId || !method || !provenMethodId || !removalId) {
     return refused('The removal notice names no method');
   }
-  return { ok: true, accountId, methodId, method, removalId };
+  return { ok: true, accountId, methodId, method, provenMethodId, removalId };
 }
 
 /** The question of the Auth Worker to a wallet server: which method has this ID? */

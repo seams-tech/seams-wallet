@@ -2,12 +2,14 @@ import { expect, test } from '@playwright/test';
 import { requireParsed } from '../../packages/shared-ts/src/passkey-custody/primitives';
 import { parseAccountMethodId, parseWalletId } from '../../packages/shared-ts/src/utils/domainIds';
 import type { RegistrationIntentV1 } from '../../packages/shared-ts/src/utils/registrationIntent';
+import type { SignedIn } from '../../packages/auth/src/worker/core';
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
 import {
   parseAccountProof,
   verifyAccountEmail,
   verifyAccountPasskey,
   verifyAccountRegistration,
+  verifyAccountWalletOwner,
 } from '../../packages/mpc-wallet-server/src/accountLayer/accountRegistrationProof';
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';
 import { CloudflareD1WalletAuthMethodService } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthMethodService';
@@ -16,6 +18,7 @@ import {
   ACCOUNT_ORIGIN,
   ENVIRONMENT_ID,
   ISSUER,
+  PROJECT_ID,
   RP_ID,
   openAuthWorker,
   type AuthWorkerHarness,
@@ -306,6 +309,54 @@ test('a statement of another environment of the same Auth Worker pins nothing', 
   expect(await verifyIn('project-1:staging')).toMatchObject({ ok: false, code: 'unauthorized' });
 });
 
+test('only the signed-in account reserves the wallet ID that is its account ID', async () => {
+  const { session } = await worker.signUpWithPasskey();
+  const other = worker.requireOk<SignedIn>(
+    await worker.signInWithEmail(`reserve-${crypto.randomUUID()}@example.test`),
+  );
+  const input = {
+    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks), ENVIRONMENT_ID),
+    wallet: {
+      kind: 'provided',
+      walletId: requireParsed(parseWalletId(session.accountId), 'test'),
+    },
+    projectId: PROJECT_ID,
+    accountToken: session.loginToken as unknown,
+    nowMs: worker.clock.nowMs,
+  } as const;
+  expect(await verifyAccountWalletOwner(input)).toBeNull();
+  const statement = await (await emailAccount()).prove();
+  const keys = JSON.stringify(worker.jwks);
+  for (const overrides of [
+    { accountToken: undefined },
+    { accountToken: other.loginToken },
+    { accountToken: statement },
+    { projectId: 'project-2' },
+    { authWorker: parseAuthWorkerTrust(ISSUER, keys, 'project-1:staging') },
+    { nowMs: worker.clock.nowMs + 11 * 60_000 },
+  ]) {
+    expect(await verifyAccountWalletOwner({ ...input, ...overrides })).toMatchObject({
+      code: 'unauthorized',
+    });
+  }
+  expect(await verifyAccountWalletOwner({ ...input, authWorker: null })).toMatchObject({
+    code: 'not_configured',
+  });
+  // A wallet with no account needs no login.
+  for (const wallet of [
+    undefined,
+    { kind: 'server_allocated' } as const,
+    {
+      kind: 'provided',
+      walletId: requireParsed(parseWalletId('brave-fox-abc123'), 'test'),
+    } as const,
+  ]) {
+    expect(
+      await verifyAccountWalletOwner({ ...input, wallet, accountToken: undefined }),
+    ).toBeNull();
+  }
+});
+
 test('only an ID that auth makes is the ID of an account method', () => {
   const id = `passkey_${'A'.repeat(22)}`;
   expect(parseAccountMethodId(id)).toMatchObject({ ok: true });
@@ -319,17 +370,19 @@ test('a wallet with the ID of an account is created only with the proof of the a
   const service = Object.create(
     CloudflareD1WalletAuthMethodService.prototype,
   ) as CloudflareD1WalletAuthMethodService;
-  const { accountId } = await signUp();
+  const { accountId, methodId } = await signUp();
   for (const authority of [
     { kind: 'passkey', webauthnRegistration: {} },
     { kind: 'email_otp', emailOtpRegistrationProof: {} },
   ]) {
-    expect(
-      await service.verifyRegistrationAuthorityForIntent({
-        authority,
-        intent: { walletId: accountId },
-      } as never),
-    ).toMatchObject({ ok: false, code: 'unauthorized' });
+    for (const intent of [
+      { walletId: accountId, foundingWalletAuthMethodId: 'wallet-auth-method:abc' },
+      { walletId: 'brave-fox-abc123', foundingWalletAuthMethodId: methodId },
+    ]) {
+      expect(
+        await service.verifyRegistrationAuthorityForIntent({ authority, intent } as never),
+      ).toMatchObject({ ok: false, code: 'unauthorized' });
+    }
   }
 });
 

@@ -1613,6 +1613,7 @@ function createD1WalletRegistrationRouteService(
         assembly.emailOtpRecoveryService,
       ),
     setupWalletRegistration: dispatchWalletRegistrationSetup.bind(undefined, {
+      authWorker: assembly.options.authWorker ?? null,
       dispatcher: assembly.options.registrationSetupDispatcher ?? null,
       local: assembly.walletRegistrations,
     }),

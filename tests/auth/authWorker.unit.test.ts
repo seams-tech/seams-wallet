@@ -505,6 +505,7 @@ test('a method is removed after another method proves itself and the subscriber 
     accountId: session.accountId,
     methodId: device.method.id,
     method: 'voiceid',
+    provenMethodId: session.methods[0]?.id,
   });
   // The removed device key no longer signs in.
   const start = worker.requireOk<{ challengeId: string; challenge: string }>(

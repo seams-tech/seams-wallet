@@ -2133,6 +2133,7 @@ export async function handleRouterApiWalletRegistrationSetup(
   return input.services.walletRegistration.setupWalletRegistration({
     request: request.value,
     orgId: principal.orgId,
+    accountToken: input.body.accountToken,
     expectedOrigin: origin,
     signer: session,
     runtimePolicyScope,

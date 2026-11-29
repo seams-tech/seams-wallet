@@ -141,6 +141,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
               add_to_wallet: text('add a way into your wallet', 'ウォレットへの追加'),
               create_wallet: text('create your wallet', 'ウォレットの作成'),
               wallet_unlock: text('unlock your wallet', 'ウォレットのロック解除'),
+              export_key: text('export a wallet key', 'ウォレットの鍵のエクスポート'),
             },
           },
         },
@@ -186,6 +187,8 @@ export async function prepareIntendedAuthWorker(authUrl) {
             accountId: String(accountId),
             methodId,
             method: kind,
+            // Another method of the account proves a removal.
+            provenMethodId: results.find((row) => row.method_id !== methodId)?.method_id ?? '',
             removalId: `removal:${methodId}`,
           });
           const answer = await fetch(subscriberUrl, {

@@ -54,6 +54,8 @@ export async function verifyWalletFactorProof(input: {
   readonly challenge: string;
   readonly proof: WalletFactorProof;
   readonly deviceKeyMessage?: Uint8Array<ArrayBuffer>;
+  /** What the email said that the code is for. A code for one operation serves no other. */
+  readonly emailPurpose?: string;
   readonly context: WalletProofContext;
 }): Promise<WalletFactorProofResult> {
   const { method, proof, context } = input;
@@ -104,10 +106,12 @@ export async function verifyWalletFactorProof(input: {
       // The statement must name this method and the address that the wallet pinned.
       if (
         statement.factor !== 'email_code' ||
+        !input.emailPurpose ||
+        statement.purpose !== input.emailPurpose ||
         statement.methodId !== method.walletAuthMethodId ||
         statement.emailHashHex !== method.emailHashHex
       ) {
-        return refused('proof_rejected', 'The statement names another method or address');
+        return refused('proof_rejected', 'The statement names another method, address or purpose');
       }
       return { ok: true, newCounter: null };
     }
@@ -120,7 +124,13 @@ export type MethodRemovalAnswer =
       readonly body: { readonly ok: true };
       readonly revoke: WalletAuthMethodRecordV2 | null;
     }
-  | { readonly status: 409; readonly body: { readonly ok: false; readonly code: 'last_envelope' } }
+  | {
+      readonly status: 409;
+      readonly body: {
+        readonly ok: false;
+        readonly code: 'last_envelope' | 'prover_not_in_wallet';
+      };
+    }
   | {
       readonly status: 401;
       readonly body: { readonly ok: false; readonly code: 'invalid_notice' };
@@ -129,8 +139,10 @@ export type MethodRemovalAnswer =
 /**
  * The wallet's answer to a removal notice of the Auth Worker (Section 6). It refuses the removal
  * of the last active method of a wallet, so a wallet never loses its last envelope by a removal
- * in auth. It agrees to the removal of a method that it does not have. `revoke` is the method
- * whose envelope the wallet revokes before it answers.
+ * in auth. It refuses a removal that a method outside the wallet proved: a method that the owner
+ * removed from the wallet can still sign in, and it must not remove the methods that stay. It
+ * agrees to the removal of a method that it does not have. `revoke` is the method whose envelope
+ * the wallet revokes before it answers.
  */
 export async function answerMethodRemoval(input: {
   readonly notice: unknown;
@@ -154,6 +166,9 @@ export async function answerMethodRemoval(input: {
   const active = await input.activeMethodsOfWallet(method.walletId);
   if (active.every((other) => other.walletAuthMethodId === method.walletAuthMethodId)) {
     return { status: 409, body: { ok: false, code: 'last_envelope' } };
+  }
+  if (!active.some((other) => other.walletAuthMethodId === notice.provenMethodId)) {
+    return { status: 409, body: { ok: false, code: 'prover_not_in_wallet' } };
   }
   return { status: 200, body: { ok: true }, revoke: method };
 }

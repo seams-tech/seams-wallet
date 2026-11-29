@@ -9,11 +9,19 @@ import {
 } from '@shared/utils/domainIds';
 import { failure } from '@shared/utils/failure';
 import { isPlainObject } from '@shared/utils/validation';
-import type { RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
+import type {
+  RegisterWalletInput,
+  RegistrationAuthority,
+} from '@shared/utils/registrationAuthMethodInput';
+import { isAccountWalletId } from '@shared/utils/registrationIds';
 import type { RegistrationIntentV1 } from '@shared/utils/registrationIntent';
 import { deriveWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
 import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
-import { verifyProofStatement, type ProofStatement } from '../../../auth/src/proofs/tokens';
+import {
+  verifyLoginTokenWithJwks,
+  verifyProofStatement,
+  type ProofStatement,
+} from '../../../auth/src/proofs/tokens';
 import { verifyPasskeyAssertion } from '../../../auth/src/proofs/webauthn';
 import type { AuthWorkerTrust } from './authWorkerTrust';
 import { WALLET_AUDIENCE } from './walletFactorProof';
@@ -64,6 +72,31 @@ async function verifyStatement(
   return statement.accountId === input.walletId && statement.methodId === input.methodId
     ? statement
     : failure('unauthorized', 'The statement names another account or another method');
+}
+
+/**
+ * Only the signed-in account can reserve the wallet ID that is its account ID. The proof of the
+ * method comes later and founds the wallet. This check keeps another party from the ID.
+ */
+export async function verifyAccountWalletOwner(input: {
+  readonly authWorker: AuthWorkerTrust | null;
+  readonly wallet: RegisterWalletInput | undefined;
+  readonly projectId: string;
+  readonly accountToken: unknown;
+  readonly nowMs: number;
+}): Promise<Refusal | null> {
+  const { authWorker, wallet } = input;
+  if (wallet?.kind !== 'provided' || !isAccountWalletId(wallet.walletId)) return null;
+  if (!authWorker) return failure('not_configured', 'This deployment has no Auth Worker');
+  const login = await verifyLoginTokenWithJwks(input.accountToken, {
+    ...authWorker,
+    audience: input.projectId,
+    nowMs: input.nowMs,
+  });
+  if (!login.ok) return failure('unauthorized', login.reason);
+  return login.accountId === wallet.walletId
+    ? null
+    : failure('unauthorized', 'The login token names another account');
 }
 
 /**

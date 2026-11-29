@@ -124,6 +124,7 @@ export function createEmailStatementService(ports: EmailStatementPorts): EmailSt
         method,
         challenge: input.challenge,
         proof: { factor: 'email_code', statement: input.statement },
+        emailPurpose: input.operation,
         context: {
           passkeyOrigins: [],
           authWorker: ports.authWorker,

@@ -11,9 +11,10 @@ import { json, readJson } from '../router/framework/http';
 import type { FetchRouterApiContext } from '../router/transport/fetch/createFetchRouter';
 import type { AuthWorkerTrust } from './authWorkerTrust';
 
-// The answer of the wallet server about a method that it made itself: the new passkey or email
-// code of a recovery or of a linked device. Auth has no login session there, so it cannot check
-// a new method itself. It asks here with a signed request, and adds the method of the answer.
+// The answer of the wallet server about a method of a wallet. Two cases ask. The wallet made the
+// method itself, in a recovery or on a linked device: auth has no login session there, so it
+// adds the method of this answer. Or the owner removed the method from the wallet: auth then
+// stops the sign-ins with it.
 
 const METHOD_SOURCE_PATH = '/wallet/method-source';
 
@@ -42,7 +43,11 @@ export async function answerMethodRequest(
   const method = id.ok ? await ports.readMethod(id.value) : null;
   const notFound = { status: 404, body: { ok: false, code: 'not_found' } };
   // The account ID of a wallet's account is the wallet ID.
-  if (method?.status !== 'active' || method.walletId !== request.accountId) return notFound;
+  if (!method || method.walletId !== request.accountId) return notFound;
+  if (method.status === 'revoked') {
+    return { status: 404, body: { ok: false, code: 'method_revoked' } };
+  }
+  if (method.status !== 'active') return notFound;
   switch (method.kind) {
     case 'passkey': {
       const { rpId, credentialIdB64u, counter } = method;

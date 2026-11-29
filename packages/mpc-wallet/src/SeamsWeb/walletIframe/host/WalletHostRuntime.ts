@@ -1,4 +1,4 @@
-import { reportWalletMethods } from '@/account/walletMethodMade';
+import { reportWalletMethods } from '@/account/walletMethodChanged';
 import { unlockAccountWallet } from './accountUnlock';
 import { runOwnerNearOperation } from './ownerNearOperation';
 import type { OwnerNearCommand, OwnerNearOutcome } from '../shared/ownerNearOperation';

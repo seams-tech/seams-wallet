@@ -1135,12 +1135,25 @@ Rules for the cleanup:
   - **The variables of the Auth Worker for the wallet** (`authWorkerEnv.ts`, the same wait):
     `walletMethodSource` (Refactor 262, Q9) has no variable yet. `AUTH_AUDIENCES_JSON` needs, for
     the audience `wallet`, the `statementFactors` `webauthn` and `email_code`, and the purposes
-    `wallet_unlock`, `create_wallet` and `add_to_wallet`.
+    `wallet_unlock`, `export_key`, `create_wallet` and `add_to_wallet`. The claim `env_id` of each
+    message is the environment ID, so the Gateway's value (`SEAMS_STAGING_ENV_ID`) must be that
+    ID too; check it before `AUTH_ISSUER` is set. Do not set `AUTH_ISSUER` in a deployment with
+    linked devices before the method source has its variable: an email method that auth does
+    not have could not unlock.
+  - **Pin the Gateway URL in the wallet document** before a deployment sets the method source
+    (Refactor 262, Q9). Today the page that embeds the document names the URL.
   - **The Console commit of Release B** (in `seams-console`): the new paths
     `/wallet/email-otp/statement`, `/wallet/method-removal` and `/wallet/method-source` in
     `authenticationDispatch.ts`, the renamed exports of Slice 4,
     the Auth Worker beside each regional Gateway with its own D1 database, its email sender
-    and its home-region lookup (U3), and the removal subscriber route of the Gateway.
+    and its home-region lookup (U3), and the removal subscriber route of the Gateway. Also, from
+    the review of 2026-11-29:
+    - The Console accepts only `wallet-auth-method:*` as a method ID (`walletPlacement/home.ts`,
+      and a CHECK of the migrations `0051` and `0072`). It must also accept the method IDs of an
+      account (`passkey_`, `email_` and `voiceid_` with 22 characters), or no account gets a wallet.
+    - `wallet_homes` keeps an expired or cancelled reservation of a wallet ID forever. A
+      server-made ID needs no second try, but the wallet of an account has one ID. A reservation
+      that expired or was cancelled before a proof must be replaceable for the same wallet ID.
   - **Questions for the owner, with a recommendation:**
     - D6, D8, D9, D10, D20 and D25 are still open. Slices 5 and 6 follow each recommendation.
     - The home region of an account (U3): the Console's placement lookup keys by the account

@@ -57,6 +57,12 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   one. Recommended: turn it on, because the same operator runs both servers. The other answer for
   device linking is a ticket that the owner's signed-in device asks auth for, bound to a key in
   the QR code of the new device. It needs no trust in the wallet server, and it is more work.
+  **A second cost, from the review of 2026-11-29:** the wallet document takes the Gateway URL from
+  the page that embeds it. A malicious page with an allowed key can name its own server, and that
+  server relays the owner's proof to the real one. This weakness is older than this plan. With this
+  setting on, the key that such a server adds in a recovery or a link also becomes a login
+  method. So a deployment must pin the Gateway URL in the wallet document before it turns the setting on
+  (Refactor 251, Slice 9).
 - **Q10. One address on several devices.** Each device has its own email method in the wallet, and
   auth has one for each too, with the same address. A removal of one of them in auth removes only
   that device's method. Recommended: keep it, and let the account menu show the device name beside
@@ -296,7 +302,7 @@ Each one has a recommendation. The slices follow the recommendation until the ow
     only the trusted Auth Worker, only for an active method of that wallet, and for an email method
     only with the address whose digest it pinned.
   - **The browser** reports a method after a recovery, after a link and after an addition that does
-    not come from auth (`account/walletMethodMade.ts`). Nothing depends on the report. A failed
+    not come from auth (`account/walletMethodChanged.ts`). Nothing depends on the report. A failed
     report is a console warning.
   - **The wallet of an account needs its proof.** Without this rule the new route would be a hole:
     a caller of the old registration could take the ID of an account that has no wallet, and then
@@ -305,9 +311,41 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   - **The auth driver copies nothing any more.** Each method reaches auth by itself: at sign-up,
     through the auth menu, or by the report. After a recovery the driver signs in with the new
     passkey in the real auth menu.
-  - Checks: `tests/auth/methodSource.unit.test.ts` (6), and all 12 journeys with the auth driver.
+  - Checks: `tests/auth/methodSource.unit.test.ts` (7), and all 12 journeys with the auth driver.
   - **To do in `packages/host`, after the Refactor 250 session reports:** the variable of the
     method source in `authWorkerEnv.ts`. Until then no deployment can turn it on; the test system
     builds its Auth Worker from `authWorker.ts`.
+
+- **The security review of 2026-11-29.** A second reviewer read Slices 2 to 6 with no knowledge of
+  the design arguments. These claims held: the wallet ID rule on each path, the server's random challenges,
+  the kinds and audiences of the tokens, the sessions, and the passkey checks. Each fault
+  below that this repository can fix is fixed, with a check.
+  - **One Auth Worker serves several environments, and a message did not name one.** Each message
+    to another server has the claim `env_id`, and the wallet server compares it (`efa74a78a`).
+    The Auth Worker and the Gateway must use the same value, the environment ID.
+  - **A method that the owner removed from the wallet could still sign in, and could then remove the
+    methods that stayed.** A removal notice names the method that proved the removal
+    (`proven_method_id`), and the wallet refuses a prover that is not one of its active methods
+    (`prover_not_in_wallet`). After a removal in the wallet the browser also tells auth. Auth asks
+    the wallet server, and a method that the wallet revoked signs in no more. Auth keeps the last
+    method of an account.
+  - **Any page with a publishable key could reserve the ID of an account's wallet.** Setup of an
+    `acct_` ID needs the login token of that account (`verifyAccountWalletOwner`), before any
+    reservation and any dispatch to another region. The token is not in the request digest.
+  - **A code for one operation could serve another.** An email statement must name the operation
+    of the wallet's challenge as its purpose. An audience with purposes takes no code without one.
+    So the audience `wallet` also needs `export_key`, and `transaction_sign` when step-up moves.
+  - **A method could take the ID form of an account method with no proof of the account.** The
+    Gateway refuses it in a registration and in an addition. The browser also compares the method
+    of the intent with the method that it asked for.
+  - **A lost report made the next email unlock fail.** On `not_found` the email worker asks auth to
+    follow the wallet, and sends the code request once more.
+  - **An expired setup stayed in the browser's journal,** so each later setup got the same refusal.
+    The browser drops an operation that expired.
+  - **One account with one address on two devices had to choose between two equal accounts.** The
+    sign-in now counts accounts, not methods.
+  - **What stays:** the Gateway URL of the page (Q9), the Console's part (Refactor 251, Slice 9),
+    and a lost answer of `/v1/proofs` for a passkey with a counter: auth then has the new
+    counter and the wallet does not. The next proof has a higher counter, so it passes in both.
 
 When Slice 6 passes, the whole suite runs on the new driver, and Refactor 251 Slice 8 starts.

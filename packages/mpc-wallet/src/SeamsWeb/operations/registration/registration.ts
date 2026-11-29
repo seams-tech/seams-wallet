@@ -1153,6 +1153,7 @@ export async function prepareHostedPasskeyRegistration(
         wallet: args.wallet,
         signerSelection: args.signerSelection,
         recorder,
+        account: null,
       }),
       cancellation: args.cancellation,
     });
@@ -1764,6 +1765,7 @@ async function setupThreeRouteRegistration(args: {
   wallet: RegisterWalletInput;
   signerSelection: RegistrationSignerSetSelection;
   recorder: RegistrationTimingRecorder;
+  account: AccountMethod | null;
 }): Promise<{
   relayerUrl: string;
   setup: WalletRegistrationSetupSuccessV2;
@@ -1791,6 +1793,7 @@ async function setupThreeRouteRegistration(args: {
     args.completion === 'wallet_session'
       ? resolveConfiguredWalletSessionBudget(args.context.configs)
       : null;
+  const accountToken = args.account && (await args.account.loginToken());
   const setup = await args.recorder.measure('registrationIntentMs', () =>
     setupWalletRegistration({
       relayerUrl,
@@ -1802,6 +1805,7 @@ async function setupThreeRouteRegistration(args: {
         ...(walletSessionBudget ? { walletSessionBudget } : {}),
       },
       auth: { publishableKey, environmentId },
+      accountToken,
     }),
   );
   if (!setup.ok) {
@@ -1826,6 +1830,7 @@ async function setupRegistrationForPasskeyExecution(args: {
       wallet: args.wallet,
       signerSelection: args.signerSelection,
       recorder: args.recorder,
+      account: args.passkeyExecution.account,
     });
   }
   if (args.authMethod.kind !== 'passkey') {
@@ -4496,6 +4501,7 @@ async function registerEmailOtpEd25519YaoWalletOnly(
       wallet: args.wallet,
       signerSelection: args.signerSelection,
       recorder: registrationTiming,
+      account: args.passkeyExecution.account,
     });
     observeRegistrationWarmup({
       recorder: registrationTiming,

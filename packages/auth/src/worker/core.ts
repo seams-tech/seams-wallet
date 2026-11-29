@@ -311,6 +311,7 @@ export class AuthCore {
   ): Promise<{ token: string; expiresAtMs: number }> {
     const nowMs = this.ports.now();
     return await issueLoginToken(this.config.signer, {
+      environmentId: this.context.environmentId,
       issuer: this.config.issuer,
       nowMs,
       ttlMs: Math.min(LOGIN_TOKEN_TTL_MS, session.expiresAtMs - nowMs),

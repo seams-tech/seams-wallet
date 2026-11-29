@@ -36,12 +36,20 @@ export async function sendAuthWorkerCode(args: {
     baseUrl: requireTrimmedString(issued.authUrl, 'proofChallenge.authUrl'),
     ...args.client,
   });
-  const sent = await api.post<{ codeId: string; expiresAtMs: number }>('/v1/email-codes', {
-    audience: WALLET_AUDIENCE,
-    challenge: challengeId,
-    purpose: args.scope.operation,
-    methodId: args.scope.walletAuthMethodId,
-  });
+  const { walletId, walletAuthMethodId: methodId, operation: purpose } = args.scope;
+  const send = () =>
+    api.post<{ codeId: string; expiresAtMs: number }>('/v1/email-codes', {
+      audience: WALLET_AUDIENCE,
+      challenge: challengeId,
+      purpose,
+      methodId,
+    });
+  let sent = await send();
+  if (!sent.ok && sent.code === 'not_found') {
+    // The report of a recovery or of a linked device was lost, so auth does not have the method.
+    const followed = await api.post('/v1/methods/wallet', { accountId: walletId, methodId });
+    if (followed.ok) sent = await send();
+  }
   if (!sent.ok) throw new Error(sent.message);
   sentCodes.set(challengeId, { api, codeId: sent.codeId, scope: args.scope });
   return {

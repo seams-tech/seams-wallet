@@ -56,7 +56,7 @@ async function walletOf(accountId: string, fields: Method, verifiedEmail: string
     ...fields,
   } as unknown as WalletAuthMethodRecordV2;
   const ports: MethodSourcePorts = {
-    readMethod: async (value) => (value === id ? method : null),
+    readMethod: async (value) => (value === method.walletAuthMethodId ? method : null),
     readVerifiedEmail: async () => verifiedEmail,
     now: () => worker.clock.nowMs,
   };
@@ -66,7 +66,8 @@ async function walletOf(accountId: string, fields: Method, verifiedEmail: string
     const reply = await answerMethodRequest(trust, ports, { request, sourceUrl: SOURCE_URL });
     return { status: reply.status, body: reply.body };
   };
-  return { id, ports, trust };
+  const change = (next: Method) => void Object.assign(method, next);
+  return { id, ports, trust, change };
 }
 
 async function passkeyMethod(accountId: string, overrides: Method = {}) {
@@ -97,6 +98,26 @@ test('a passkey of a recovered wallet signs in to the account', async () => {
   expect(signedIn.accountId).toBe(session.accountId);
   // The same request again changes nothing.
   expect(await add(session.accountId, wallet.id)).toMatchObject({ status: 200 });
+});
+
+test('a method that the owner removed from the wallet signs in no more', async () => {
+  const { passkey, session } = await worker.signUpWithPasskey();
+  const wallet = await passkeyMethod(session.accountId);
+  worker.requireOk(await add(session.accountId, wallet.id));
+  // A method that the wallet still has stays, whoever asks.
+  worker.requireOk(await add(session.accountId, wallet.id));
+  worker.requireOk(await worker.signInWithPasskey(wallet.passkey));
+
+  wallet.change({ status: 'revoked', revokedAtMs: 2 });
+  expect(await add(session.accountId, wallet.id)).toMatchObject({ status: 404 });
+  expect(await worker.signInWithPasskey(wallet.passkey)).not.toMatchObject({ status: 200 });
+  worker.requireOk(await worker.signInWithPasskey(passkey));
+
+  // The last method of the account stays, and so does one that the wallet does not know.
+  const first = session.methods[0]?.id ?? '';
+  wallet.change({ walletAuthMethodId: first });
+  expect(await add(session.accountId, first)).toMatchObject({ status: 404 });
+  worker.requireOk(await worker.signInWithPasskey(passkey));
 });
 
 test('an email method of a linked device gets its own codes', async () => {

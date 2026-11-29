@@ -77,7 +77,11 @@ async function removal(options: { methods: string[]; commit?: string }) {
     emailOtp: { prepareRevokedMethodStatements: () => ['factor'] },
     prepareOwnerWalletSessionRevocation: () => ['sessions'],
   } as unknown as MethodRevocationPorts;
-  const notice = (methodId: string, accountId: string = WALLET_ID) =>
+  const notice = (
+    methodId: string,
+    accountId: string = WALLET_ID,
+    provenMethodId: string = 'email-2',
+  ) =>
     issueRemovalNotice(signer, {
       issuer: ISSUER,
       environmentId: ENVIRONMENT_ID,
@@ -87,6 +91,7 @@ async function removal(options: { methods: string[]; commit?: string }) {
       accountId,
       methodId,
       method: 'email_otp',
+      provenMethodId,
       removalId: `removal:${methodId}`,
     });
   const answer = async (value: unknown, subscriberUrl = SUBSCRIBER_URL) =>
@@ -121,6 +126,15 @@ test('the wallet refuses its last method, and agrees about a method that it does
     await wallet.notice('email-1', 'another-account'),
   ]) {
     expect((await wallet.answer(notice)).status).toBe(200);
+  }
+  expect(wallet.batches).toEqual([]);
+});
+
+test('a method that the wallet does not have removes no method of the wallet', async () => {
+  const wallet = await removal({ methods: ['email-1', 'email-2'] });
+  for (const prover of ['removed-from-the-wallet', '']) {
+    const answer = await wallet.answer(await wallet.notice('email-1', WALLET_ID, prover));
+    expect(answer.status).not.toBe(200);
   }
   expect(wallet.batches).toEqual([]);
 });

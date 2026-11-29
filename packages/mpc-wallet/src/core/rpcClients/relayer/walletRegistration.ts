@@ -2504,6 +2504,10 @@ async function assertWalletRegistrationSetupRequestBindings(args: {
     if (requestedWalletId !== args.response.walletId) {
       throw new Error('Wallet registration setup response walletId does not match request');
     }
+    const { accountMethodId } = args.requestedWallet;
+    if (accountMethodId && accountMethodId !== args.response.intent.foundingWalletAuthMethodId) {
+      throw new Error('Wallet registration setup response names another method of the account');
+    }
   }
   const actualDigest = await computeRegistrationIntentDigestB64u(args.response.intent);
   if (actualDigest !== args.response.registrationIntentDigestB64u) {
@@ -3055,6 +3059,8 @@ export async function setupWalletRegistration(args: {
     walletSessionBudget?: WalletSessionBudget;
   };
   auth: { publishableKey: string; environmentId: string };
+  /** The login token of the account that the wallet is for. Null: the wallet has no account. */
+  accountToken?: string | null;
   headers?: Record<string, string>;
   onServerTiming?: (header: string | null) => void;
 }): Promise<WalletRegistrationSetupResponseV2> {
@@ -3089,8 +3095,14 @@ export async function setupWalletRegistration(args: {
       signerSelection: request.signerSelection,
       authMethod: request.authMethod,
       ...(request.walletSessionBudget ? { walletSessionBudget: request.walletSessionBudget } : {}),
+      ...(args.accountToken ? { accountToken: args.accountToken } : {}),
     },
     ...(args.onServerTiming ? { onServerTiming: args.onServerTiming } : {}),
+  }).catch(async (error: unknown) => {
+    // The next setup starts again. With the same operation the server answers this again.
+    const expired = readParsedJsonField(error, 'code') === 'registration_expired';
+    if (expired) await registrationSetupRepository.drop(attempt);
+    throw error;
   });
   const parsed = parseWalletRegistrationSetupResponseV2(response);
   if (!parsed.ok) return parsed;
@@ -3290,7 +3302,12 @@ export async function createWalletAddAuthMethodIntent(args: {
       ...callerBody,
     },
   });
-  return parseCreateAddAuthMethodIntentResponse(response);
+  const created = parseCreateAddAuthMethodIntentResponse(response);
+  const { accountMethodId } = args.request;
+  if (accountMethodId && created.intent.targetWalletAuthMethodId !== accountMethodId) {
+    throw new Error('Wallet add-auth-method intent names another method of the account');
+  }
+  return created;
 }
 
 /**

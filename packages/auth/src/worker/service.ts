@@ -122,15 +122,14 @@ export class AuthService extends AuthMethodChanges {
     if (!checked.ok) return checked;
     const { record } = checked;
     const methods = await this.store.activeMethodsByIdentifier('email_otp', record.emailHashHex);
+    // One account can have the address on several devices.
+    const accounts = [...new Set(methods.map((candidate) => candidate.accountId))];
     let method: AuthMethodRecord | undefined;
     if (accountId) {
       method = methods.find((candidate) => candidate.accountId === accountId);
       if (!method) return authFailure('forbidden');
-    } else if (methods.length > 1) {
-      return {
-        ...authFailure('account_choice_required'),
-        accounts: methods.map((candidate) => candidate.accountId),
-      };
+    } else if (accounts.length > 1) {
+      return { ...authFailure('account_choice_required'), accounts };
     } else {
       method = methods[0];
     }
@@ -183,7 +182,9 @@ export class AuthService extends AuthMethodChanges {
           return authFailure('audience_not_allowed');
         }
         purpose = audience.purposes[input.purpose ?? ''];
-        if (input.purpose && !purpose) return authFailure('invalid_body');
+        // The email says what the code is for, so an audience with purposes needs one of them.
+        const needsPurpose = input.purpose || Object.keys(audience.purposes).length > 0;
+        if (needsPurpose && !purpose) return authFailure('invalid_body');
       }
       email = method.email;
       methodId = method.methodId;

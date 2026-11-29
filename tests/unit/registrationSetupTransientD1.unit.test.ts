@@ -74,6 +74,7 @@ function setupInput(operation: string): WalletRegistrationSetupInput {
       authMethod: { kind: 'passkey', rpId: rpId() },
     },
     orgId: SCOPE.orgId,
+    accountToken: undefined,
     expectedOrigin: 'https://app.example',
     signer: { signJwt: async (subject) => `signed:${subject}` },
     runtimePolicyScope: {
@@ -122,6 +123,7 @@ async function setupHarness(faultForCall: (call: number) => BatchFault) {
     setup: (input: WalletRegistrationSetupInput) =>
       dispatchWalletRegistrationSetup(
         {
+          authWorker: null,
           dispatcher: null,
           local: {
             setupWalletRegistration: (request) =>

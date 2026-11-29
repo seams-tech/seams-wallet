@@ -30,6 +30,8 @@ export type AccountMethod = {
   readonly credentialIdB64u: string | null;
   /** Null: the method is not an email address. */
   readonly email: string | null;
+  /** A login token of the account. The Gateway reserves the wallet ID for its account only. */
+  loginToken(): Promise<string>;
   sendEmailCode(challenge: string, purpose: AccountEmailPurpose): Promise<AccountEmailCode>;
   /** The Auth Worker's statement for a passkey assertion that answers the challenge. */
   statePasskeyProof(challenge: string, assertion: unknown): Promise<string>;
@@ -79,6 +81,11 @@ export async function readAccountMethod(
     methodId: parsedId.value,
     credentialIdB64u: method.credentialIdB64u,
     email: method.email,
+    async loginToken() {
+      const token = await api.post<{ loginToken: string }>('/v1/session/token', {}, sessionToken);
+      if (!token.ok) throw new Error(token.message);
+      return token.loginToken;
+    },
     statePasskeyProof: (challenge, assertion) =>
       prove(challenge, { factor: 'webauthn', assertion }),
     async sendEmailCode(challenge, purpose) {

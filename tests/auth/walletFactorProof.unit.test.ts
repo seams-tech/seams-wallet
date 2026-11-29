@@ -192,11 +192,16 @@ test('an email statement passes when it names the pinned method and address', as
       registrationAuthorityId: 'registration-1',
     }) as WalletAuthMethodRecordV2;
   const pinned = await sha256HexUtf8(email);
-  const check = (record: WalletAuthMethodRecordV2, challenge = WALLET_CHALLENGE) =>
+  const check = (
+    record: WalletAuthMethodRecordV2,
+    challenge = WALLET_CHALLENGE,
+    emailPurpose: string | undefined = 'wallet_unlock',
+  ) =>
     verifyWalletFactorProof({
       method: record,
       challenge,
       proof: { factor: 'email_code', statement },
+      emailPurpose,
       context: context(),
     });
   expect(await check(emailRecord(pinned))).toMatchObject({ ok: true });
@@ -207,12 +212,19 @@ test('an email statement passes when it names the pinned method and address', as
   expect(await check(emailRecord(pinned), 'another-challenge-0123456789')).toMatchObject({
     ok: false,
   });
+  // A code for an unlock exports no key, whatever the wallet server asks for.
+  for (const purpose of ['export_key', '']) {
+    expect(await check(emailRecord(pinned), WALLET_CHALLENGE, purpose)).toMatchObject({
+      ok: false,
+    });
+  }
   // A login token is not a statement.
   expect(
     await verifyWalletFactorProof({
       method: emailRecord(pinned),
       challenge: WALLET_CHALLENGE,
       proof: { factor: 'email_code', statement: session.loginToken },
+      emailPurpose: 'wallet_unlock',
       context: context(),
     }),
   ).toMatchObject({ ok: false, code: 'proof_rejected' });
@@ -266,7 +278,7 @@ test('the wallet answers a removal notice: it refuses its last method and agrees
     await worker.call('/v1/passkeys/options', {}, { session: session.sessionToken }),
   );
   const { registrationResponse } = await import('../conformance/ceremonies/passkeyCredentials');
-  worker.requireOk(
+  const proven = worker.requireOk<{ method: PublicAuthMethod }>(
     await worker.call(
       '/v1/passkeys',
       {
@@ -301,8 +313,14 @@ test('the wallet answers a removal notice: it refuses its last method and agrees
   // The wallet's last envelope belongs to the first passkey, so the wallet refuses.
   const notice = worker.notices[0]?.notice ?? '';
   expect(await answer(notice)).toEqual({ status: 409, body: { ok: false, code: 'last_envelope' } });
-  // With an envelope for a second method, the wallet agrees and names the envelope to revoke.
+  // The passkey that proved the removal has no envelope in the wallet, so the wallet refuses.
   wallet.push({ ...passkeyRecord(session.accountId, 'other-method', second) });
+  expect(await answer(notice)).toEqual({
+    status: 409,
+    body: { ok: false, code: 'prover_not_in_wallet' },
+  });
+  // With an envelope for that passkey, the wallet agrees and names the envelope to revoke.
+  wallet.push({ ...passkeyRecord(session.accountId, proven.method.id, second) });
   expect(await answer(notice)).toMatchObject({ status: 200, body: { ok: true }, revoke: first });
   // A notice for another subscriber, or a changed notice, is refused.
   expect(

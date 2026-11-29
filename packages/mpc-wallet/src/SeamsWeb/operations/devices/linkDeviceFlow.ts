@@ -51,7 +51,7 @@ import {
   type DeviceLinkingEd25519ExportRootRecipientHandleV1,
 } from './deviceLinkingEd25519ExportRoot';
 import type { DeviceLinkingOrdinarySignerMaterialRecipientPreparationV1 } from './deviceLinkingOrdinaryMaterialWorker';
-import { walletMethodMade } from '@/account/walletMethodMade';
+import { walletMethodChanged } from '@/account/walletMethodChanged';
 import { activateLinkedAuthorityV1 } from './deviceLinkingAuthorityInstallation';
 import {
   buildEmailOtpEnvelopeFactor,
@@ -1401,7 +1401,7 @@ export class LinkDeviceFlow {
     const completion = { walletSession, deviceId: state.deviceId, runEpoch };
     this.pendingActivationCompletion = completion;
     await this.sendActivationAcknowledgementV1(acknowledgement);
-    walletMethodMade(registration);
+    walletMethodChanged(registration);
     await this.completeAcknowledgedActivationV1(completion);
   }
 

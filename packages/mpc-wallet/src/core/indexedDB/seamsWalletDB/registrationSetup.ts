@@ -155,6 +155,15 @@ export class RegistrationSetupRepository {
     await transaction.done;
   }
 
+  /** Forgets an operation that can no longer complete. */
+  async drop(attempt: SetupAttempt): Promise<void> {
+    const database = await this.manager.getDB();
+    await database.delete(
+      SEAMS_WALLET_STORES.appState,
+      storageKey(attempt.scopeDigest, attempt.requestDigest),
+    );
+  }
+
   async complete(input: {
     readonly walletId: WalletId;
     readonly registrationCeremonyId: string;

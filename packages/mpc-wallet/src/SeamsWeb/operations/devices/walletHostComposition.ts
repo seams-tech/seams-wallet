@@ -1,3 +1,4 @@
+import { walletMethodChanged } from '@/account/walletMethodChanged';
 import type { authorizeWalletAuthMethodRemoval } from '../authMethods/revokeAuthMethod';
 import type { WalletCustodyCeremonyTransportPort } from '@/core/signingEngine/walletCustody/ceremonyStepRunner';
 import type { AuthenticatorPort } from '@/core/platform';
@@ -142,7 +143,9 @@ function createWalletHostLinkedDeviceManagementPortV1(args: {
         if (error.code !== 'network_error') throw error;
         response = await send();
       }
-      return parseManagementRevokeResult(response);
+      const result = parseManagementRevokeResult(response);
+      walletMethodChanged({ walletId, walletAuthMethodId });
+      return result;
     },
   };
 }

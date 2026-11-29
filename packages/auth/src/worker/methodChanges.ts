@@ -208,11 +208,12 @@ export class AuthMethodChanges extends AuthCore {
   }
 
   /**
-   * Adds a method that the wallet of the account has and the account does not: the passkey or the
-   * email code of a recovery or of a linked device. The wallet server answers for the method. The
-   * caller proves nothing: it can only ask for a method that the wallet already accepts.
+   * Makes a method of the account follow the wallet of the account. A method that the wallet has
+   * and the account does not (the passkey or the email code of a recovery or of a linked device)
+   * is added. A method that the owner removed from the wallet signs in no more. The wallet server
+   * answers for the method. The caller proves nothing, and names only the method to ask for.
    */
-  async addMethodOfWallet(input: {
+  async followWalletMethod(input: {
     readonly accountId: string;
     readonly methodId: string;
   }): Promise<Result<{ methodId: string }>> {
@@ -220,10 +221,8 @@ export class AuthMethodChanges extends AuthCore {
     const sourceUrl = this.config.walletMethodSource;
     if (!sourceUrl) return authFailure('not_found');
     const known = await this.store.methodById(methodId);
-    if (known) {
-      return known.accountId === accountId && known.status === 'active'
-        ? { ok: true, methodId }
-        : authFailure('not_found');
+    if (known && (known.accountId !== accountId || known.status !== 'active')) {
+      return authFailure('not_found');
     }
     const nowMs = this.ports.now();
     const request = await issueMethodRequest(this.config.signer, {
@@ -238,6 +237,14 @@ export class AuthMethodChanges extends AuthCore {
     const answer = await this.askServer(sourceUrl, { accountId, request });
     if (!answer) return authFailure('internal');
     const method = await this.methodOfAnswer(answer.body);
+    if (known) {
+      if (method) return { ok: true, methodId };
+      const revoked = isPlainObject(answer.body) && answer.body.code === 'method_revoked';
+      const methods = revoked ? await this.store.activeMethodsOfAccount(accountId) : [];
+      // An account keeps its last method, or nothing could sign in to it.
+      if (methods.length > 1) await this.store.revokeMethod(methodId, this.ports.now());
+      return authFailure('not_found');
+    }
     // Auth removes no last method, so an account always has one. This route makes no account.
     const others = method ? await this.store.activeMethodsOfAccount(accountId) : [];
     if (!method || others.length === 0) return authFailure('not_found');
@@ -294,7 +301,10 @@ export class AuthMethodChanges extends AuthCore {
   }
 
   /** Asks each removal subscriber. A subscriber that does not answer stops the removal. */
-  private async askRemovalSubscribers(method: AuthMethodRecord): Promise<AuthFailure | null> {
+  private async askRemovalSubscribers(
+    method: AuthMethodRecord,
+    provenMethodId: string,
+  ): Promise<AuthFailure | null> {
     for (const subscriberUrl of this.config.removalSubscribers) {
       const notice = await issueRemovalNotice(this.config.signer, {
         environmentId: this.context.environmentId,
@@ -305,6 +315,7 @@ export class AuthMethodChanges extends AuthCore {
         accountId: method.accountId,
         methodId: method.methodId,
         method: method.kind,
+        provenMethodId,
         removalId: `removal:${method.methodId}`,
       });
       const answer = await this.askServer(subscriberUrl, { accountId: method.accountId, notice });
@@ -350,7 +361,7 @@ export class AuthMethodChanges extends AuthCore {
     ) {
       return authFailure('forbidden');
     }
-    const refusal = await this.askRemovalSubscribers(target);
+    const refusal = await this.askRemovalSubscribers(target, proven.method.methodId);
     if (refusal) return refusal;
     await this.store.revokeMethod(target.methodId, this.ports.now());
     return {

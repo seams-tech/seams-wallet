@@ -18,6 +18,7 @@ import { alphabetizeStringify } from '@shared/utils/digests';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseWalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
 import {
+  isAccountMethodId,
   parseChallengeSubjectId,
   parseEmailOtpChallengeId,
   parseWalletAuthMethodId,
@@ -212,6 +213,13 @@ type WalletAuthMethodError = {
   readonly code: string;
   readonly message: string;
 };
+
+const ACCOUNT_PROOF_NEEDED: WalletAuthMethodError = {
+  ok: false,
+  code: 'unauthorized',
+  message: 'A wallet or a method with the ID of an account needs the proof of the account',
+};
+
 type WalletAuthMethodAuthorityResult =
   | {
       readonly ok: true;
@@ -1088,6 +1096,9 @@ export class CloudflareD1WalletAuthMethodService {
           message: 'Email OTP authority requires an Email OTP add-auth-method intent',
         };
       }
+      if (request.authority.kind !== 'account' && isAccountMethodId(targetWalletAuthMethodId)) {
+        return ACCOUNT_PROOF_NEEDED;
+      }
       const authority =
         request.authority.kind === 'account'
           ? await verifyAccountEmail({
@@ -1271,6 +1282,9 @@ export class CloudflareD1WalletAuthMethodService {
           };
         }
         const rpId = requireStoredRpId(ceremony.passkeyRegistration.rpId);
+        if (!request.accountProof && isAccountMethodId(ceremony.targetWalletAuthMethodId)) {
+          return ACCOUNT_PROOF_NEEDED;
+        }
         const verified = request.accountProof
           ? await verifyAccountPasskey({
               authWorker: this.authWorker,
@@ -1896,13 +1910,10 @@ export class CloudflareD1WalletAuthMethodService {
     readonly userAgent?: string;
   }): Promise<WalletAuthMethodAuthorityResult> {
     const authority = input.authority;
-    if (authority.kind !== 'account' && isAccountWalletId(input.intent.walletId)) {
-      return {
-        ok: false,
-        code: 'unauthorized',
-        message: 'The wallet of an account needs the proof of the account',
-      };
-    }
+    const ofAccount =
+      isAccountWalletId(input.intent.walletId) ||
+      isAccountMethodId(input.intent.foundingWalletAuthMethodId);
+    if (ofAccount && authority.kind !== 'account') return ACCOUNT_PROOF_NEEDED;
     switch (authority.kind) {
       case 'account': {
         const verified = await verifyAccountRegistration({

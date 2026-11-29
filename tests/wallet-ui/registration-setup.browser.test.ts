@@ -8,7 +8,7 @@ import { WALLET_MANAGEMENT_PROTOCOL_VERSION } from '../../packages/shared-ts/src
 
 class SetupServer {
   readonly requests: Array<{ operationId: string; environment: string }> = [];
-  mode: 'lost' | 'accepted' | 'changed' | 'changed_ceremony' = 'lost';
+  mode: 'lost' | 'accepted' | 'changed' | 'changed_ceremony' | 'expired' = 'lost';
 
   async handle(route: Route): Promise<void> {
     expect(route.request().headers()['x-seams-wallet-protocol']).toBe(WALLET_MANAGEMENT_PROTOCOL_VERSION);
@@ -17,6 +17,11 @@ class SetupServer {
     this.requests.push({ operationId: body.registrationOperationId, environment });
     if (this.mode === 'lost') {
       await route.abort('connectionreset');
+      return;
+    }
+    if (this.mode === 'expired') {
+      const refusal = { ok: false, code: 'registration_expired', message: 'expired' };
+      await route.fulfill({ status: 400, json: refusal });
       return;
     }
     const walletId = this.mode === 'changed' ? 'changed-wallet' : 'reserved-wallet';
@@ -179,6 +184,14 @@ test('setup delivery survives lost replies, concurrent tabs and reloads with sco
   expect(await page.evaluate(attemptSetup, 'development')).toBe('reserved-wallet');
   const nextOperationId = server.requests.at(-1)?.operationId;
   expect(nextOperationId).not.toBe(operationId);
+
+  // An expired operation answers the same each time, so the next setup is a new operation.
+  server.mode = 'expired';
+  expect(await page.evaluate(attemptSetup, 'development')).toContain('expired');
+  expect(server.requests.at(-1)?.operationId).toBe(nextOperationId);
+  server.mode = 'accepted';
+  expect(await page.evaluate(attemptSetup, 'development')).toBe('reserved-wallet');
+  expect(server.requests.at(-1)?.operationId).not.toBe(nextOperationId);
 
   await page.evaluate(corruptJournal);
   const requestsBeforeCorruption = server.requests.length;

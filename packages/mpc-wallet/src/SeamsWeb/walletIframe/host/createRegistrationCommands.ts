@@ -1,4 +1,4 @@
-import { walletMethodMade, type WalletMethod } from '@/account/walletMethodMade';
+import { walletMethodChanged, type WalletMethod } from '@/account/walletMethodChanged';
 import { readAccountMethod, type AccountMethod } from '@/account/walletAccount';
 import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
 import type {
@@ -139,7 +139,7 @@ async function addMethod<Added extends WalletMethod>(
     return await add(await readContextAccount(context, appOrigin, accountMethodId));
   }
   const added = await add(null);
-  walletMethodMade(added);
+  walletMethodChanged(added);
   return added;
 }
 
@@ -197,6 +197,7 @@ async function removeAuthMethod(
     walletId: args.walletId,
     walletAuthMethodId: args.walletAuthMethodId,
   });
+  walletMethodChanged(result);
   if (result.authMethod.kind === 'voiceid') {
     await removeVoiceEnrollments(result.walletId, result.walletAuthMethodId);
   }

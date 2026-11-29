@@ -4,14 +4,15 @@ import { ACCOUNT_FRAME_PATH } from '../../../auth/src/shared/protocol';
 
 // A recovery and a linked device make a method in the wallet, with no login session. The wallet
 // then tells the Auth Worker its ID, and the Auth Worker asks the wallet server about it. So the
-// method also signs in to the account. Nothing depends on it: the wallet opens without it.
+// method also signs in to the account, and a method that the owner removes signs in no more.
+// Nothing depends on the report: the wallet opens without it.
 
 export type WalletMethod = { readonly walletId: string; readonly walletAuthMethodId: string };
 
 let report: ((method: WalletMethod) => void) | null = null;
 
-/** Called where the wallet made a method of its own. */
-export function walletMethodMade(method: WalletMethod): void {
+/** Called where the wallet made a method of its own, or removed a method. */
+export function walletMethodChanged(method: WalletMethod): void {
   report?.(method);
 }
 
@@ -21,13 +22,13 @@ export function reportWalletMethods(app: {
   readonly appOrigin: string;
 }): void {
   report = (method) => {
-    void giveMethodToAccount(app, method).catch((error: unknown) => {
-      console.warn('[SeamsWallet] the account did not get the new method:', error);
+    void tellAccount(app, method).catch((error: unknown) => {
+      console.warn('[SeamsWallet] the account did not get the changed method:', error);
     });
   };
 }
 
-async function giveMethodToAccount(
+async function tellAccount(
   app: Parameters<typeof reportWalletMethods>[0],
   method: WalletMethod,
 ): Promise<void> {
