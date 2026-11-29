@@ -3,8 +3,8 @@
 Status: 2026-11-28. Slices 1 to 5 are built (Section 6). Of Slice 3, G1 passes on today's
 sentences by 16 readings, and G3 passes on staging with a hedged turbo call (Q16, Q17). Slice 4 is built on `dev` with design A (Section 6, "Slice 4
 result"), and Slice 5 wrote its docs ("Slice 5 result"). Slice 6 released them in 0.77.0 and
-deploys them to staging; the browser checks and the owner's voice check are open (Section 6,
-"Slice 6 result").
+deploys them to staging, where the browser checks and the time pass; the owner's voice check is
+open (Section 6, "Slice 6 result").
 Section 8 lists the questions for the owner and the answers; the owner answered Q16 and Q17 on
 2026-11-28. Section 9 holds the
 architecture review that the owner asked for before Slice 2, and Section 8 holds the owner's
@@ -789,8 +789,8 @@ For Slice 6:
 
 ### Slice 6 result (2026-11-28)
 
-Partly done. 0.77.0 is released, and its staging deploy runs. The browser checks, the Gateway
-timing and the owner's voice check are open. Each step below had the owner's yes.
+Partly done. 0.77.0 is released, its staging deploy runs, and the browser checks and the Gateway
+timing pass. The owner's voice check is open. Each step below had the owner's yes.
 
 - **The answers.** The owner answered Q16 and Q17, and released all of `dev` as 0.77.0
   (Section 8). So the release is also Refactor 251 Release A, the passkey user verification, the
@@ -832,20 +832,16 @@ timing and the owner's voice check are open. Each step below had the owner's yes
   with the bytes of npm 0.77.0.
 - **Also fixed:** three API comments of `seams.near.spoken` that described OutLayer
   (`b5cdef39a`).
+- **The browser checks and Q17.** On staging, with a synthetic voice and no payment: 4 of 4
+  enrollments after a passkey unlock, 61 of 64 spoken messages approved and signed, 3 refused for
+  misread words, and 3 of 3 of another speaker refused. G3 passes through the Gateway: p95 3.83 s
+  and a maximum of 4.15 s for 62 verifies. A local check with a stub SaySo Worker covers the
+  refusals of the Wallet and the co-signer. The
+  [staging evidence](evidence/refactor-254-slice-6-staging-20261129.md) has both. The runner is in
+  the Refactor 254 side notes folder (`slice-6-check/`).
 
 Open:
 
-- **The browser checks and the Gateway timing (Q17).** A runner is ready in the Refactor 254 side
-  notes folder (`slice-6-check/s2s-runner.mjs`): a CDP virtual passkey creates a staging wallet,
-  a `say` voice enrolls through `seams.near.spoken.enroll`, and NEP-413 messages with
-  `approval: { kind: 'spoken' }` time each verify through the Gateway. It sends no transaction.
-  It runs against a copy of speak-to-sign `demo/speak-to-pay` moved to the 0.77.0 names
-  (`slice-6-check/speak-to-pay-0.77-copy.tgz`, with `VITE_SEAMS_RELAYER_URL` set to
-  `https://staging.api.seams.sh`). It is blocked: staging refuses the demo's publishable key, whose
-  project is not in the staging Console any more. The
-  [staging evidence](evidence/refactor-254-slice-6-staging-20261129.md) has what is measured. A
-  local check of the 0.77.0 source with a stub SaySo Worker passes: the enrollment, the voice
-  approvals, and the refusals of the Wallet and the co-signer.
 - **The owner's voice check:** enroll, a transfer of 10 NEAR, and a transfer above 10 NEAR. The
   owner speaks and pays; the staging account needs testnet NEAR first.
 - **The owner's npm steps:** `@seams/cli` 0.29.0 is not on npm (the Console's recovery setup
@@ -886,7 +882,7 @@ Open:
 | Q14 | A Wallet setting that turns voice approval off and deletes the template (R4)               | The VoiceID switch is that setting. Slice 4 adds only the template delete   |
 | Q15 | G1 fails with SaySo's word check (4.2%). Who decides the words of a Wallet request?          | Answered: A                                                                 |
 | Q16 | G1 under A on today's sentences: turbo reads 88.9% (gate 88.4%), 0 false accepts; 77.0% with the 16-word limit | Answered: accept turbo for `staging-testnet`; keep the 95% target open; next, the "ad" alias for member sentences |
-| Q17 | G3: the turbo call sets the verify time; a hedged second call at 1.5 s gives warm p95 3.21 s | Answered: keep the hedge (SaySo `b4481dc`); measure again through the Gateway in Slice 6 |
+| Q17 | G3: the turbo call sets the verify time; a hedged second call at 1.5 s gives warm p95 3.21 s | Answered: keep the hedge (SaySo `b4481dc`); through the Gateway: p95 3.83 s (Slice 6) |
 
 ### Answers of the owner (2026-11-27)
 
