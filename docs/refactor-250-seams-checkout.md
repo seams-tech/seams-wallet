@@ -3,15 +3,15 @@
 Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens and the
 deploy, are built on `dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini,
 bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's server client, the
-page SDK, the checkout frame and an example shop. Section 8 has the result of each slice and
-what each open slice waits for. The plan was revised on 2026-11-18 after a review of the
-architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18). With
-them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish Slice
-0. This plan builds on
-[Refactor 251](refactor-251-auth-wallet-checkout-modules.md), which separates auth, the
-MPC wallet, the wallet connectors and the checkout, and renames `@seams/wallet` to
-`@seams/mpc-wallet`. The Seams names in this plan are final: the wallet keeps the Seams brand
-(Refactor 251, D22).
+page SDK, the React path, the checkout frame and an example shop. Two independent reviews found
+50 more faults on the same day. Section 8 says how each was fixed. Section 8 has the result of
+each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
+of the architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18).
+With them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish
+Slice 0. This plan builds on [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), which
+separates auth, the MPC wallet, the wallet connectors and the checkout, and renames
+`@seams/wallet` to `@seams/mpc-wallet`. The Seams names in this plan are final: the wallet keeps
+the Seams brand (Refactor 251, D22).
 
 The owner's requests (2026-11-17 and 2026-11-18):
 
@@ -1146,7 +1146,9 @@ stateDiagram-v2
     requires_action --> failed
     requires_action --> cancelled
     requires_action --> expired: deadline passed
+    requires_action --> created: 3-D Secure refused
     pending_offline --> succeeded: rail event
+    pending_offline --> failed
     pending_offline --> cancelled: customer changed the method
     pending_offline --> expired: deadline passed
     awaiting_chain --> succeeded: transfer confirmed
@@ -1156,7 +1158,9 @@ stateDiagram-v2
 
 Slice 2 added four moves to the first diagram: a `created` attempt and an `awaiting_chain`
 attempt can be `cancelled`, and a `created` or a `requires_action` attempt can be `expired`.
-Without them, a change of method or a deadline leaves an attempt active for ever.
+Without them, a change of method or a deadline leaves an attempt active for ever. The review of
+2026-11-29 added two more: a refused 3-D Secure check goes back to `created`, where the same
+payment takes another card, and a payment that the provider ends as failed is `failed`.
 
 - **A declined card does not end a Stripe or KOMOJU card attempt.** Both providers let the
   customer try again in the same PaymentIntent or session. The attempt stays `created` and
@@ -1188,7 +1192,11 @@ stateDiagram-v2
   (Unknown U4).
 - **Only a rail event moves an attempt to `succeeded`:** a verified webhook or a confirmed
   transfer. A browser result is a hint. A closed window proves nothing (Spec 7).
-- **A change of method cancels the old attempt.** The Worker calls the rail's `cancel`. A
+- **An attempt and its order change in one statement.** The database stores an attempt only for
+  an order that is open, not cancelled and not past its expiry, and an order expires or is
+  cancelled only while it has no active or paid attempt. One unique index covers both kinds.
+- **A change of method cancels the old attempt.** The Worker calls the rail's `cancel`. When the
+  provider gives no answer, the schedule cancels the payment again. A
   voucher that the rail cannot cancel stays payable. At Stripe, a bank transfer that arrives
   after the cancel goes to the customer's cash balance (U11). The Stripe rail reports it as an
   unexpected payment.
@@ -1201,12 +1209,18 @@ stateDiagram-v2
   The Worker records the payment, sets the order's `needs_review` mark and sends
   `order.unexpected_payment`. The merchant refunds it or accepts it. No such payment is lost,
   and none changes the order state alone.
+  Money that waits in a payment for the rest of a transfer, or in the balance of the provider's
+  customer, has one record for each place. A new amount replaces it. The operator ends a review
+  with the IDs of the payments, so a newer payment keeps it open.
+- **A refund that comes back.** A bank can give back the money of a complete refund. The refund
+  is then `failed`, the order has `needs_review`, and the merchant gets `order.refund_failed`.
 - **A dispute** from a rail sets the order's `disputed` mark and sends `order.disputed`.
 - A konbini or bank order keeps its stock reservation until `expired`. The merchant chooses the
   deadline within the provider's limits.
 - Each state change sends one signed event to the merchant: `order.paid`, `order.pending`,
-  `order.expired`, `order.cancelled`, `order.refunded`, `order.unexpected_payment`,
-  `order.disputed`. Delivery retries until the merchant answers 2xx.
+  `order.expired`, `order.cancelled`, `order.refunded`, `order.refund_failed`,
+  `order.unexpected_payment`, `order.disputed`. Delivery retries until the merchant answers 2xx.
+  A delivery claims the event first, so two requests do not send it twice at the same time.
 
 ## 6. Shared code: the stage dialog
 
@@ -1414,13 +1428,16 @@ Each slice ships alone and keeps the invariants of Section 9.
     the checkout stage again. The frame reads the session again with the new login token. A
     guest can always pay (D9).
   - **The JWKS check in the Worker.** The project's `identity` is `{ issuer, jwksUrl,
-    audience, tokenType? }`. The Worker checks the login token itself (ES256 or RS256, the
-    issuer, the audience, the expiry and the `typ` header), with a cached key set. So Seams
+    audience, tokenType?, environment? }`. The Worker checks the login token itself (ES256 or
+    RS256, the issuer, the audience, the expiry, the `typ` header and the `env` claim), with a
+    cached key set. Seams Auth has one audience for all environments of a project, so
+    `environment` keeps a test login out of production. So Seams
     Auth (`tokenType: 'seams-login+jwt'`, audience the project ID) and a shop's own login both
     work, and the checkout imports no auth code. A token that is not valid gives a guest.
-  - **Order history.** A signed-in customer names the order at the first attempt, and another
-    customer cannot pay it. `GET /checkout/orders?customer=<subject>` (secret key) and
-    `listCustomerOrders` give the merchant's server one customer's orders.
+  - **Order history.** The customer who pays becomes the customer of the order. The merchant can
+    name the customer in `createOrder`, and then no other signed-in customer can pay it. `GET
+    /checkout/orders?customer=<subject>` (secret key) and `listCustomerOrders` give the
+    merchant's server one customer's orders.
   - **Saved methods per provider.** `checkout_customers` keeps the provider customer of each
     subject and rail. The Stripe rail makes a Stripe customer, saves the card only when the
     customer selects "Save this card" (`setup_future_usage: on_session`), and lists the saved
@@ -1430,10 +1447,12 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **One-tap payment with `prove`.** `POST /checkout/one-tap` gives a challenge for the order
     and the customer. The page asks `identity.prove`, and the frame starts the attempt with the
     saved card and the statement. The Worker checks the statement through the port
-    `CheckoutProofCheck`, which the host gives from auth's `verifyProofStatement`, and uses
-    each challenge once for five minutes. The rail charges the card only when it belongs to the
-    customer. A 3-D Secure check runs in Stripe's frame (`card_action`). A saved card
-    that Stripe charges at once waits for its webhook: only a rail event pays an order.
+    `CheckoutProofCheck`, which the host gives from auth's `verifyProofStatement`, and uses each
+    challenge once for five minutes. The rail charges the card only when it belongs to the
+    customer. The rail makes the payment first and the Worker stores it. Then `charge` confirms
+    it, so a charge with no answer is read and cancelled as each other payment. A 3-D Secure
+    check runs in Stripe's frame (`card_action`). A saved card that Stripe charges at once waits
+    for its webhook: only a rail event pays an order.
   - **Tests:** 191 cases in Chromium and WebKit. New: the token checks, a guest, the order
     binding, the history, saved cards, one tap (success, a used or expired challenge, another
     customer's proof or card, no login, no proof check), the Stripe customer calls and a
@@ -1512,8 +1531,8 @@ Each slice ships alone and keeps the invariants of Section 9.
     `@seams/checkout/server`: all of a paid order, or `amount`. The refund goes through the
     rail of the payment (`refund` of the rail interface). A refund row is stored before the
     rail call. A pending refund keeps its amount, so two refunds cannot send back more than
-    was paid. When the provider gives no answer, the refund stays pending, and the merchant
-    sends its `refundId` again, which uses the same ID at the provider.
+    was paid. Each refund has the merchant's own `reference`. A repeat with the same reference
+    is the same refund and uses the same ID at the provider, also after no answer.
   - **Order states.** `computeOrderState` moves a paid order to `partially_refunded` and
     `refunded` from the complete refunds. Each complete refund sends `order.refunded` once.
   - **What a rail cannot do.** Stripe refunds each method; a konbini or bank transfer refund
@@ -1545,7 +1564,7 @@ Each slice ships alone and keeps the invariants of Section 9.
     | `GET /checkout/projects/{project}/orders` | The newest 50 orders; `before` pages, `needsReview=1` filters |
     | `GET /checkout/projects/{project}/orders/{order}` | One order with its unexpected payments |
     | `POST /checkout/projects/{project}/orders/{order}/refunds` | A refund through the rail |
-    | `POST /checkout/projects/{project}/orders/{order}/review` | Ends the review of the unexpected payments. The records stay |
+    | `POST /checkout/projects/{project}/orders/{order}/review` | Ends the review of the unexpected payments that the body names (`paymentIds`). The records stay |
 
   - **Built on 2026-11-29: the service in `packages/host`.** `src/checkoutService.ts` builds
     the checkout Worker and the checkout origin from `packages/checkout`, beside the Auth
@@ -1568,10 +1587,16 @@ Each slice ships alone and keeps the invariants of Section 9.
     - **The example shop** runs this service with a static key store.
     - **Tests:** `tests/checkout/host-service.unit.test.ts`, with the real key checks, a D1
       database and a real Seams Auth statement.
-  - **Not built: the Console screens in `seams-console`.** That repository installs the
-    published `@seams/host` 0.77.0, which has no checkout service. Code there that calls the
-    checkout cannot be built or run until a release has it. No commit was made in
-    `seams-console`.
+  - **Built on 2026-11-29: the Console's server part**, in `seams-console` on its `dev`
+    (`7e19f3f2`, `d53139d0`; not pushed). `/console/checkout…` calls the operator routes by HTTP,
+    so it needs no release of `@seams/host`. A member reads, an editor ends a review and refunds,
+    and an administrator of projects connects an account and sets the routing. A refund and each
+    change of an account or the routing need fresh step-up. Each change is in the audit log
+    without the keys. A lane with no `CHECKOUT_SERVICE_ORIGIN` and `CHECKOUT_OPERATOR_TOKEN` has
+    no checkout. The owner sets both at the deploy. The roles are a proposal: the owner can
+    change one line for each route.
+  - **Not built: the Console screens in `seams-console`.** They wait for the owner's look at a
+    design. Nothing technical blocks them.
   - **Not built: the receiving addresses** (Slice 6), **the theme editor** (the page gives the
     theme in `checkout.open` today; a project default needs one more configuration field),
     **the rotation of the event secret**, and **domain registration for Apple Pay** (Slice 8).
@@ -1607,16 +1632,77 @@ Known limits, not fixed:
 - A webhook that never arrives leaves its attempt active. The Worker does not read the payment
   alone, because Section 9 lets only a verified webhook or a confirmed transfer pay an order.
 - `cash_balance.funds_available` gives Stripe's balance, not one transfer. Two late transfers
-  for one attempt give two records, and the second has the sum.
+  for one attempt give one record with the sum, and one event each.
 - A refund that stays `pending` for more than 23 hours keeps its amount until the provider's
   event. KOMOJU sends none for it, so the merchant checks it at KOMOJU.
+
+### Two independent reviews (2026-11-29)
+
+Two reviewers who did not write the code read it, one the Worker and one the browser side. They
+proved most of their 50 findings with scripts and browser probes; a few are from code reading,
+and the report says which. Each finding is fixed, except the two points at the end of this
+section. 58 of the Worker's tests and 41 of the 42 new browser cases fail on the code before the
+fixes.
+
+Before the reviews, two more faults came out:
+
+- **The sign-in from the checkout never worked with two published packages.** Each package has
+  its own copy of the frame kit, and `connectFrame` refused a frame that the dialog of another
+  copy made. The earlier tests used one copy or a fake login. `tests/checkout/real-auth` now
+  runs the real auth client, account frame and Auth Worker with the checkout (`576fc240e`).
+- **The React path and the test of the packed package were missing**, although this plan and
+  Section 10 name them. `@seams/checkout/react` and `pnpm check:packed-checkout` exist now.
+
+The Worker (`f4ee332c7`). The most important faults:
+
+| Fault | Fix |
+| --- | --- |
+| A thief with the client token started a payment that saves a card. The buyer's frame resumed it, and the buyer's card was saved in the thief's account | Only the customer who started a card payment gets its next step |
+| Each KOMOJU konbini and Pay-easy order with a customer fee was refused as a wrong amount | The amount is `total - payment_method_fee` |
+| A race added a second payment to a paid order, with no record of the second money | The unique index covers `succeeded`, and one statement checks the order and stores the attempt |
+| A race made a cancelled or expired order `paid` | An order ends only while it has no active or paid attempt |
+| A voucher was cancelled after 75 minutes when its webhook came before the answer of the start | The answer adds the deadline and the next step to the attempt |
+| A guest who selected konbini charged the saved card of a lost one-tap payment, and after 24 hours a second charge was possible | The charge is a call of its own, after the payment is stored |
+| A change of method during a start left the first payment open at the provider | The write names the payment that the writer read, and decides again |
+| An order was blocked for ever when KOMOJU had ended the payment, or after a change of the account | A cancel of an ended or unknown payment counts as done |
+| A merchant that repeated a partial refund refunded twice | The merchant's reference names the refund |
+| One request without a credential multiplied the events to the merchants, and one failing merchant delayed all others | Claims, a limit for each project, and no delivery after a refused request |
+| A refund event of one project ended a refund of another, and one project could hide an unexpected payment of another | Each event acts on its own project only, and the key of a record has its order |
+| A refund that the bank gave back was ignored | `order.refund_failed` and `needs_review` |
+| Any holder of the client token could bind the order to an own login | The customer who pays gets the order |
+
+The frame and the page SDK (the commit after this one). The most important faults:
+
+| Fault | Fix |
+| --- | --- |
+| With the real KOMOJU script, a declined card showed nothing, and three clicks made three payments: the script takes over the form that it is in | The fields are in no form. The fake of the tests now behaves as the real script |
+| Starts of two methods reached the Worker in another order, two card forms showed, and a ticked box did not decide | One queue of starts, and one generation for each screen and selection |
+| A second card that succeeded was shown as the first refusal, and the screen never recovered | A refusal has the provider's ID, and the list follows the order |
+| An abandoned 3-D Secure check locked the order | "Use another payment method" on the waiting screens |
+| The result was `cancelled` for an order that was paid, pending or charged | The frame reports `submitting` before the provider call. Escape does not close then |
+| `open()` waited for ever for a login, for an origin that did not answer, or after a wrong option | Limits of time, and an error for the developer |
+| A refused saved card left a dead card form, and a login token that was too old stopped each one-tap payment | The card starts again, and the frame asks the page for a fresh token |
+| A customer could not correct a detail, and half an address started a card payment | Seams field errors, and the values stay |
+| One network fault ended the checkout as `failed` | "Try again" |
+| A screen reader heard nothing, Escape in a Japanese input method closed the checkout, tabs overflowed on a phone, and the theme's font did not reach the texts | Each is fixed |
+
+Also found: **the Console's client could not work in the Workers runtime**, which has no redirect
+mode `error`. The first test ran in Node only. The fix has a test in workerd.
+
+Not fixed: the delivery of an event has no last try, so an event of a merchant whose server is
+gone stays due each hour. In the frame kit, a `load` event that comes after the connection closes
+it. That cannot happen while the frame's document has one script and no other file.
+
+Not proven: what KOMOJU calls the customer fee in a real payment (T1), and each provider call in a
+test account.
 
 ### What the open work waits for (2026-11-29)
 
 Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens
-and the deploy. Tests: `pnpm -C tests test:checkout`, 207 cases, green in Chromium and WebKit on
-2026-11-29. Firefox has not run: it is not installed here, and the new CI step of Validate
-Wallet has not run because nothing is pushed.
+and the deploy. Tests: `pnpm -C tests test:checkout`, 353 cases, green on 2026-11-29: 280 in
+Chromium, and the 73 browser cases again in WebKit (one is for Chromium only). Firefox has not
+run: it is not installed here, and the new CI step of Validate Wallet has not run because nothing
+is pushed.
 
 | Open item | Waits for |
 | --- | --- |
@@ -1631,8 +1717,8 @@ Wallet has not run because nothing is pushed.
 | Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), a paid NEAR indexer plan or another source (T13, T19), and T20 for the QR code |
 | Slice 10, the publish | Refactor 251 Release B: `@seams/host` is published from `packages/host` with the checkout service |
 | Slice 10, a checkout scope | The Console: a scope for the checkout routes in the key store, and a call that lists a key's allowed origins for `frame-ancestors` |
-| Slice 10, the Console | A release of `@seams/host` with the checkout service, because `seams-console` installs the published package. Then the screens call the operator routes. The deploy is the owner's |
-| Section 10, intended behaviours | The journeys run here against fakes. A journey file in [Intended Behaviours](intended-behaviours.md) needs the checkout service in the local Wallet system. The services of the intended tests (`tests/scripts/start-wallet-intended-services.mjs`) do not run the Auth Worker or the checkout service yet |
+| Slice 10, the Console | The owner's look at a design of the screens, and the roles of each route. The deploy is the owner's |
+| Section 10, intended behaviours | The journeys run here against fakes, and one runs with the real auth client, account frame and Auth Worker (`tests/checkout/real-auth.browser.test.ts`). A journey file in [Intended Behaviours](intended-behaviours.md) needs the checkout service in the local Wallet system. Since 2026-11-29 that system runs the Auth Worker with `SEAMS_CONFORMANCE_DRIVER=auth`. The session of Refactor 251 and 262 changes those scripts now, so the checkout service joins them after it |
 
 ## 9. Invariants
 

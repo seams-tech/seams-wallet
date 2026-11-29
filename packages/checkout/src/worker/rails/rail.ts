@@ -43,7 +43,12 @@ export type RailCustomer = {
 /** The provider's name for the payment of one attempt. */
 export type RailPaymentRef = string;
 
-export type RailFailure = { readonly code: string; readonly message: string };
+/** `id`: the provider's name for this refusal, so that a second one is not taken for the first. */
+export type RailFailure = {
+  readonly code: string;
+  readonly message: string;
+  readonly id?: string;
+};
 
 /** The state of a provider payment, in the states of an attempt. */
 export type RailPaymentState = {

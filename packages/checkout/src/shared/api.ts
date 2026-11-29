@@ -41,7 +41,12 @@ export type CreateOrderInput = {
   readonly expiresInMinutes?: number;
 };
 
-export type AttemptFailure = { readonly code: string; readonly message: string };
+/** `id`: the provider's name for the refusal. A second refusal of a card has another one. */
+export type AttemptFailure = {
+  readonly code: string;
+  readonly message: string;
+  readonly id?: string;
+};
 
 export type AttemptView = {
   readonly id: string;

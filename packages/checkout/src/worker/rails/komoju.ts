@@ -138,7 +138,10 @@ function paymentState(payment: Record<string, unknown>, direct: boolean): RailPa
       state === 'succeeded'
         ? { amount: paidAmount(payment), currency: String(payment.currency) }
         : null,
-    failure: status === 'failed' ? { code: 'payment_failed', message: 'The payment failed' } : null,
+    failure:
+      status === 'failed'
+        ? { code: 'payment_failed', message: 'The payment failed', id: String(payment.id) }
+        : null,
   };
 }
 

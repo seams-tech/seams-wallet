@@ -174,6 +174,7 @@ test.describe('the checkout service of the host', () => {
         challenge,
         purpose: null,
         emailHashHex: null,
+        passkey: null,
       });
     const check = { jwks: { keys: [signer.publicJwk] }, issuer, challenge: 'chk-1' };
     expect(await checkoutProofCheck(await statement('checkout', 'chk-1'), check)).toEqual({

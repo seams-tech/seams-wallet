@@ -13,6 +13,7 @@ wallet file.
 | Folder | Runs in | Published as |
 | --- | --- | --- |
 | `src/client` | The merchant's page | `@seams/checkout/client` |
+| `src/react` | The merchant's page, with React 19 | `@seams/checkout/react` |
 | `src/frame` | The checkout origin, in a frame | Not a path. The services package builds it |
 | `src/server` | The merchant's backend | `@seams/checkout/server` |
 | `src/worker` | The checkout Worker, with its own D1 database | Not a path. The services package builds it |
@@ -33,6 +34,7 @@ const order = await checkout.createOrder({
   lines: [{ name: 'Plain baumkuchen', unitAmount: 1800, quantity: 1 }],
   shipping: { amount: 600 },
   customerEmail: 'buyer@example.com',
+  customer: loginSubject, // optional: no other signed-in customer can pay this order
 });
 // order.id and order.clientToken go to the browser.
 
@@ -44,6 +46,10 @@ if (event?.type === 'order.paid') {
 ```
 
 The browser result is a hint. Only a checked order event says that an order is paid.
+
+A refund has the merchant's own reference: `checkout.refundOrder(order.id, { reference: 'return-7',
+amount: 600 })`. A repeat with the same reference is the same refund, so a request with no answer
+can be sent again.
 
 ## The merchant's page
 
@@ -67,6 +73,15 @@ puts it into an element of the page. A guest pays with an email address only.
 shop's own login with `token()`, `signIn(stage)` and optionally `prove(...)`. With it, a guest
 sees a sign-in offer, and a signed-in customer can save a card and pay the next order in one tap.
 Without it, the checkout loads no login code.
+
+With React, `CheckoutHost` from `@seams/checkout/react` holds the inline checkout:
+
+```tsx
+<CheckoutHost checkout={checkout} clientToken={order.clientToken} onResult={(result) => {}} />
+```
+
+An option that the frame cannot use, such as an unknown layout, is an error. Two calls of `open`
+for one order give one checkout.
 
 `checkout.headless(element, options)` lets the page draw the list, the vouchers and the
 status. The element holds a small checkout frame with only the provider's card fields or
@@ -102,7 +117,11 @@ Rules that the code keeps:
   the client secret of a payment can charge each card of that payment's customer.
 - Only a verified rail webhook moves an attempt to `succeeded`. The Worker checks the signature
   on the raw body, then reads the payment from the provider and applies that state.
+- A saved card is charged in a second call, after the Worker stored the payment. So a charge with
+  no answer is read and cancelled as each other payment.
+- Only the customer who started a card payment gets its next step in the session.
 - A refund goes through the rail of its payment, and its row is stored before the rail call.
+- An event is claimed before it is sent. The events of one merchant do not hold back the others.
 - Money that an order did not wait for becomes an unexpected payment. It marks the order for
   review and never changes the order state alone.
 
@@ -110,6 +129,8 @@ Rules that the code keeps:
 
 ```bash
 pnpm -C tests test:checkout
+pnpm check:packed-checkout
 ```
 
 The tests run the Worker over a local D1 database with rail fakes. No test moves money.
+`check:packed-checkout` installs the packed package in an empty folder and imports each path.

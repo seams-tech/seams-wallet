@@ -16,6 +16,8 @@ declare global {
   var checkoutClient: CheckoutClient;
   var checkoutResult: Promise<{ kind: string }>;
   var checkoutDone: string | undefined;
+  // What the login of the page saw.
+  var loginSeen: { signIns: number; proofs: number; signedIn: boolean };
   // The headless checkout of a test, and what the page saw of it.
   var headless: import('../../packages/checkout/src/client/index').HeadlessCheckout;
   var headlessSeen: {
@@ -128,6 +130,15 @@ class FakeKomojuFields extends HTMLElement {
     this.input = document.createElement('input');
     this.input.setAttribute('aria-label', 'Card number');
     this.append(this.input);
+    // As the real fields: they take over the submit of a form that they are in.
+    let form = this.parentElement;
+    while (form && form.tagName !== 'FORM') form = form.parentElement;
+    form?.parentElement?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void this.submit();
+    }, true);
+    window.komojuReporting = window.komojuErrorReporting;
   }
   async submit() {
     if (this.input.value.length < 16) {

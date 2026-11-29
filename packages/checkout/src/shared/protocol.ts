@@ -16,7 +16,8 @@ export const CHECKOUT_PROTOCOL = { name: 'seams-checkout', version: '1' } as con
 /** The width that the checkout frame is designed for. A narrow page gives it less. */
 export const CHECKOUT_FRAME_WIDTH_CSS_PX = 440;
 
-export type CheckoutLayout = 'list' | 'accordion' | 'tabs';
+const LAYOUTS = ['list', 'accordion', 'tabs'] as const;
+export type CheckoutLayout = (typeof LAYOUTS)[number];
 
 /** One theme for the Seams screens and for the card fields of both providers. */
 export type CheckoutTheme = {
@@ -30,12 +31,15 @@ export type CheckoutTheme = {
   readonly fontFamily?: string;
 };
 
-/** Where the checkout stands, as the page needs it to make the result. */
+const STATUSES = ['open', 'submitting', 'confirming', 'pending', 'paid', 'failed'] as const;
+
 /**
- * `confirming`: the provider took the payment and the frame waits for the rail's event.
- * `pending`: the payment waits for longer, for example for a store payment.
+ * Where the checkout stands, as the page needs it to make the result. `submitting`: the provider
+ * takes the payment now, so the dialog stays open. `confirming`: the customer or the provider
+ * continues the payment, and the frame waits for the rail's event. `pending`: the payment waits
+ * for longer, for example for a store payment.
  */
-export type CheckoutStatus = 'open' | 'confirming' | 'pending' | 'paid' | 'failed';
+export type CheckoutStatus = (typeof STATUSES)[number];
 
 export type OpenMessage = {
   readonly type: 'open';
@@ -65,6 +69,8 @@ export type FrameMessage =
   | { readonly type: 'close' }
   /** The customer asks to sign in. The page answers with `login`. */
   | { readonly type: 'sign_in' }
+  /** The login token is too old. The page answers with `login`, and shows nothing. */
+  | { readonly type: 'token' }
   /** A one-tap payment needs a proof for this challenge. The page answers with `proof`. */
   | { readonly type: 'prove'; readonly challenge: string }
   /** Headless: the order and its methods, after the frame read them. */
@@ -90,12 +96,10 @@ export type PageCommand =
 /** A login token or a proof statement is a JWT: longer than the other fields. */
 const MAX_JWT = 8192;
 
-function isJwtOrNull(value: unknown): value is string | null {
+export function isJwtOrNull(value: unknown): value is string | null {
   return value === null || (isString(value) && value.length > 0 && value.length <= MAX_JWT);
 }
 
-const LAYOUTS: readonly string[] = ['list', 'accordion', 'tabs'];
-const STATUSES: readonly string[] = ['open', 'confirming', 'pending', 'paid', 'failed'];
 const MAX_TOKEN = 512;
 
 function isToken(value: unknown): value is string {
@@ -142,7 +146,7 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
   if (!isToken(publishableKey) || !isToken(clientToken) || !isToken(stage)) return null;
   if (presentation !== 'modal' && presentation !== 'inline' && presentation !== 'headless')
     return null;
-  if (!isString(layout) || !LAYOUTS.includes(layout)) return null;
+  if (!LAYOUTS.some((known) => known === layout)) return null;
   if (locale !== 'en' && locale !== 'ja') return null;
   if (methods !== null && !(isArray(methods) && methods.every(isCheckoutMethod))) return null;
   const { loginToken, signIn, environmentId } = value;
@@ -164,17 +168,24 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
   };
 }
 
+/** A page can put these links on itself, so each one is an https URL, or it is not there. */
+function hasSafeLinks({ url, instructionsUrl }: Record<string, unknown>): boolean {
+  return [url, instructionsUrl].every(
+    (link) =>
+      link === undefined || link === null || (isString(link) && link.startsWith('https://')),
+  );
+}
+
 /** A message of the frame, as the page accepts it. */
 export function parseFrameMessage(value: unknown): FrameMessage | null {
   if (!isPlainObject(value)) return null;
   if (hasExactKeys(value, ['type']) && value.type === 'close') return { type: 'close' };
   if (hasExactKeys(value, ['type', 'status']) && value.type === 'status') {
-    const { status } = value;
-    return isString(status) && STATUSES.includes(status)
-      ? { type: 'status', status: status as CheckoutStatus }
-      : null;
+    const status = STATUSES.find((known) => known === value.status);
+    return status ? { type: 'status', status } : null;
   }
   if (hasExactKeys(value, ['type']) && value.type === 'sign_in') return { type: 'sign_in' };
+  if (hasExactKeys(value, ['type']) && value.type === 'token') return { type: 'token' };
   if (hasExactKeys(value, ['type', 'challenge']) && value.type === 'prove') {
     return isToken(value.challenge) ? { type: 'prove', challenge: value.challenge } : null;
   }
@@ -191,7 +202,10 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
   if (hasExactKeys(value, ['type', 'method', 'step']) && value.type === 'next_step') {
     const { method, step } = value;
     const kinds: readonly unknown[] = ['voucher', 'bank_details', 'redirect'];
-    return isCheckoutMethod(method) && isPlainObject(step) && kinds.includes(step.kind)
+    return isCheckoutMethod(method) &&
+      isPlainObject(step) &&
+      kinds.includes(step.kind) &&
+      hasSafeLinks(step)
       ? { type: 'next_step', method, step: step as NextStep }
       : null;
   }

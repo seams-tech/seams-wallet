@@ -1,7 +1,8 @@
 import type { MethodOption } from '../shared/api';
 import type { FrameMessage, OpenMessage } from '../shared/protocol';
 
-type Child = Node | string | null;
+export type Child = Node | string | null;
+export type SendMessage = (message: FrameMessage) => void;
 
 /** Makes an element with its properties, its attributes and its children. */
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -22,13 +23,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(
  * Puts `root` into the document with the page's theme and language, and sends each new height
  * of `root` to the page.
  */
-export function showRoot(
-  root: HTMLElement,
-  open: OpenMessage,
-  send: (message: FrameMessage) => void,
-): void {
+export function showRoot(root: HTMLElement, open: OpenMessage, send: SendMessage): void {
   const { theme } = open;
-  if (theme.accent) root.style.setProperty('--co-accent', theme.accent);
+  if (theme.accent) {
+    root.style.setProperty('--co-accent', theme.accent);
+    root.style.setProperty('--co-on-accent', textOn(theme.accent));
+  }
   if (theme.radius !== undefined) root.style.setProperty('--co-radius', `${theme.radius}px`);
   if (theme.buttonHeight !== undefined)
     root.style.setProperty('--co-button-height', `${theme.buttonHeight}px`);
@@ -39,6 +39,19 @@ export function showRoot(
   new ResizeObserver(() => {
     send({ type: 'size', stage: open.stage, heightCssPx: root.getBoundingClientRect().height });
   }).observe(root);
+}
+
+/** Black or white: the text colour with the larger contrast on an accent colour (WCAG). */
+export function textOn(accent: string): '#000000' | '#ffffff' {
+  const hex = accent.slice(1);
+  const digits = hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g);
+  const [red, green, blue] = (digits ?? []).map((pair) => {
+    const value = Number.parseInt(pair, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0);
+  // The two contrasts are equal at this luminance.
+  return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 
 /** The project's methods, as a subset and in the order of the page when the page gives one. */

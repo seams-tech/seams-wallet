@@ -9,6 +9,7 @@ import {
   openShop,
 } from './browser';
 import { openCheckout, type TestCheckout } from './harness';
+import { cardShop, mixedShop } from './shops';
 
 let checkout: TestCheckout;
 
@@ -241,19 +242,12 @@ test.describe('the checkout frame, inline', () => {
 });
 
 test.describe('KOMOJU card fields', () => {
-  async function komojuShop(page: Page) {
-    const provider = new FakeProvider();
-    checkout = await openCheckout({ rails: [fakeRail(provider, 'fake', ['card'], [], 'komoju')] });
-    await checkout.setUp();
-    const shop = await openShop(page, { ...checkout, provider });
-    const { body } = await checkout.createOrder();
-    return { order: body, violations: shop, provider };
-  }
-
   test('the fields pay the session, the frame comes back at the return page and shows the receipt', async ({
     page,
   }) => {
-    const { order, violations } = await komojuShop(page);
+    const shop = await cardShop(page, { cardFields: 'komoju' });
+    const { order, violations } = shop;
+    checkout = shop.checkout;
     const theme = { accent: '#2b7a52', radius: 12 };
     await openCheckoutInPage(page, { clientToken: order.clientToken, options: { theme } });
     const frame = frameOf(page);
@@ -267,8 +261,15 @@ test.describe('KOMOJU card fields', () => {
     // KOMOJU's fields report no state, so the pay button is on from the start.
     const pay = frame.getByRole('button', { name: /^Pay/ });
     await expect(pay).toBeEnabled();
+    // The fields themselves show what is missing. The frame does not say that a card was declined.
     await pay.click();
-    await expect(frame.getByRole('alert')).toHaveText(/declined|Check the details/);
+    await expect(pay).toBeEnabled();
+    await expect(frame.locator('.co-error')).toHaveText('');
+
+    await frame.getByLabel('Card number').fill(DECLINED_CARD);
+    await pay.click();
+    await expect(frame.getByRole('alert')).toHaveText('KOMOJU declined the card.');
+    expect(await frame.locator('main').evaluate(() => (window as any).komojuReporting)).toBe(false);
 
     await frame.getByLabel('Card number').fill(GOOD_CARD);
     await pay.click();
@@ -327,38 +328,17 @@ test.describe('who can embed the frame', () => {
 });
 
 test.describe('konbini, bank transfer and PayPay in the frame', () => {
-  let japan: FakeProvider;
-
-  /** Cards on one rail and the Japanese methods on another: two providers in one page. */
-  async function mixedShop(page: Page) {
-    japan = new FakeProvider();
-    const cards = new FakeProvider();
-    checkout = await openCheckout({
-      rails: [
-        fakeRail(cards, 'fake', ['card']),
-        fakeRail(japan, 'fake2', ['konbini', 'bank_transfer', 'paypay']),
-      ],
-    });
-    await checkout.setUp({
-      card: 'fake',
-      konbini: 'fake2',
-      bank_transfer: 'fake2',
-      paypay: 'fake2',
-    });
-    await openShop(page, { ...checkout, provider: cards });
-    // The wallet's page opens in a tab of its own, so the route is of the browser context.
-    await page
-      .context()
-      .route('https://provider.example.test/**', (route) =>
-        route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Provider page</h1>' }),
-      );
-    return (await checkout.createOrder()).body;
+  /** The shared shop of two providers, in this file's `checkout`. */
+  async function mixed(page: Page) {
+    const shop = await mixedShop(page);
+    checkout = shop.checkout;
+    return shop;
   }
 
   test('konbini: the voucher is a Seams screen, the result is pending, and another method cancels it', async ({
     page,
   }) => {
-    const order = await mixedShop(page);
+    const { order, japan } = await mixed(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
     await expect(frame.getByRole('radio')).toHaveCount(4);
@@ -384,6 +364,9 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
     await expect(frame.getByText('123456')).toBeVisible();
     await frame.getByRole('button', { name: 'Use another payment method' }).click();
     await frame.getByRole('radio', { name: 'Card' }).check();
+    // A selection alone, such as with the arrow keys, does not cancel the voucher.
+    expect(japan.calls).toEqual(['start:konbini']);
+    await frame.getByRole('button', { name: 'Continue' }).click();
     await frame.getByLabel('Card number').fill(GOOD_CARD);
     expect(japan.calls).toEqual(['start:konbini', 'cancel:fp_1']);
     await frame.getByRole('button', { name: /^Pay/ }).click();
@@ -391,7 +374,7 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
   });
 
   test('bank transfer: the account details are a Seams screen', async ({ page }) => {
-    const order = await mixedShop(page);
+    const { order } = await mixed(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken, options: { locale: 'ja' } });
     const frame = frameOf(page, 'お支払い');
     await frame.getByRole('radio', { name: '銀行振込' }).check();
@@ -404,7 +387,7 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
   test('PayPay: the wallet opens in its own tab, and the frame shows the receipt after the approval', async ({
     page,
   }) => {
-    const order = await mixedShop(page);
+    const { order, japan } = await mixed(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
     await frame.getByRole('radio', { name: 'PayPay' }).check();
@@ -429,7 +412,7 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
   test('the return page in a tab of its own tells the customer to go back to the shop', async ({
     page,
   }) => {
-    await mixedShop(page);
+    await mixed(page);
     await page.goto('https://checkout.example.test/return?session_id=x');
     await expect(
       page.getByText('You can close this window and go back to the shop.'),

@@ -18,7 +18,9 @@ export type CardSubmit =
   /** The provider took the card. The rail's event decides the payment. */
   | { readonly kind: 'submitted' }
   /** The provider refused the input. `message` is the provider's text, or null for our own. */
-  | { readonly kind: 'refused'; readonly message: string | null };
+  | { readonly kind: 'refused'; readonly message: string | null }
+  /** The input is not complete. The provider's fields show what is missing. */
+  | { readonly kind: 'invalid' };
 
 /** The provider's card fields, mounted in the frame. They hold the card data: the frame's own code never reads it. */
 export type CardFields = {
@@ -34,11 +36,14 @@ type CardFieldsOptions = {
   readonly returnUrl: string;
   /** Says whether the fields can be submitted now. */
   readonly onReady: (ready: boolean) => void;
+  /** The provider's fields could not load. */
+  readonly onLoadError: () => void;
 };
 
 type StripeElement = {
   mount(element: HTMLElement): void;
   on(event: 'change', handler: (event: { complete: boolean }) => void): void;
+  on(event: 'loaderror', handler: () => void): void;
   destroy(): void;
 };
 type WalletConfirm = { paymentFailed(payload?: { reason?: string }): void };
@@ -49,13 +54,14 @@ type StripeWalletElement = {
     event: 'availablepaymentmethodschange',
     handler: (event: { paymentMethods?: unknown }) => void,
   ): void;
+  on(event: 'loaderror', handler: () => void): void;
   destroy(): void;
 };
 type StripeElements = {
   create(type: 'payment', options: object): StripeElement;
   create(type: 'expressCheckout', options: object): StripeWalletElement;
 };
-type StripeConfirm = { error?: { message?: string } };
+type StripeConfirm = { error?: { type?: string; message?: string } };
 type StripeClient = {
   elements(options: object): StripeElements;
   confirmPayment(options: object): Promise<StripeConfirm>;
@@ -66,6 +72,8 @@ type KomojuFields = HTMLElement & { submit(): Promise<unknown> };
 declare global {
   interface Window {
     Stripe?: (publishableKey: string, options?: object) => StripeClient;
+    /** KOMOJU's script loads an error reporter of another company unless this is false. */
+    komojuErrorReporting?: boolean;
   }
 }
 
@@ -118,6 +126,12 @@ export function komojuTheme(theme: CheckoutTheme): string {
   return `data:text/css,${encodeURIComponent(`:root,:host{${root.join(';')}}${radius}`)}`;
 }
 
+function confirmed(result: StripeConfirm): CardSubmit {
+  return result.error
+    ? { kind: 'refused', message: result.error.message ?? null }
+    : { kind: 'submitted' };
+}
+
 async function mountStripe(
   start: Variant<CardForm, 'fields', 'stripe'>,
   options: CardFieldsOptions,
@@ -136,6 +150,7 @@ async function mountStripe(
     wallets: { applePay: 'never', googlePay: 'never', link: 'never' },
   });
   element.on('change', (event) => options.onReady(event.complete));
+  element.on('loaderror', options.onLoadError);
   element.mount(options.container);
   options.onReady(false);
   return {
@@ -146,9 +161,9 @@ async function mountStripe(
         // 3-D Secure opens in Stripe's own frame, so the checkout frame keeps its document.
         redirect: 'if_required',
       });
-      return result.error
-        ? { kind: 'refused', message: result.error.message ?? null }
-        : { kind: 'submitted' };
+      // The fields already show what is missing.
+      if (result.error?.type === 'validation_error') return { kind: 'invalid' };
+      return confirmed(result);
     },
     destroy: () => element.destroy(),
   };
@@ -158,6 +173,7 @@ async function mountKomoju(
   start: Variant<CardForm, 'fields', 'komoju'>,
   options: CardFieldsOptions,
 ): Promise<CardFields> {
+  window.komojuErrorReporting = false;
   await loadScript(PROVIDER_SCRIPTS.komoju, true);
   await customElements.whenDefined('komoju-fields');
   const fields = document.createElement('komoju-fields') as KomojuFields;
@@ -166,29 +182,29 @@ async function mountKomoju(
   fields.setAttribute('payment-type', 'credit_card');
   fields.setAttribute('locale', options.locale);
   fields.setAttribute('theme', komojuTheme(options.theme));
-  let refusal: string | null = null;
-  let refused = false;
+  let answer: CardSubmit | null = null;
   const onRefused = (event: Event): void => {
-    refused = true;
     const error = (event as CustomEvent<{ error?: unknown }>).detail?.error;
     const message =
       typeof error === 'string' ? error : (error as { message?: unknown } | null)?.message;
-    refusal = typeof message === 'string' ? message : null;
+    answer = { kind: 'refused', message: typeof message === 'string' ? message : null };
     // The frame shows the refusal in its own error line.
     event.preventDefault();
   };
   fields.addEventListener('komoju-error', onRefused);
-  fields.addEventListener('komoju-invalid', onRefused);
+  // The fields themselves show what is missing.
+  fields.addEventListener('komoju-invalid', () => {
+    answer = { kind: 'invalid' };
+  });
   options.container.append(fields);
   // KOMOJU's fields report no state before submit, so the pay button is always on.
   options.onReady(true);
   return {
     async submit() {
-      refused = false;
-      refusal = null;
+      answer = null;
       await fields.submit();
       // After a success, the fields send the frame to the return page of the checkout origin.
-      return refused ? { kind: 'refused', message: refusal } : { kind: 'submitted' };
+      return answer ?? { kind: 'submitted' };
     },
     destroy: () => fields.remove(),
   };
@@ -200,6 +216,8 @@ type WalletButtonOptions = Pick<
 > & {
   /** The device has no such wallet, or the merchant's domain is not registered. */
   readonly onUnavailable: () => void;
+  /** The customer approved the payment, and the provider confirms it now. */
+  readonly onConfirm: () => void;
   /** The customer approved or refused the payment in the sheet of the device. */
   readonly onSubmit: (result: CardSubmit) => void;
 };
@@ -234,7 +252,9 @@ export async function mountWalletButton(
   element.on('availablepaymentmethodschange', (event) => {
     if (!event.paymentMethods) options.onUnavailable();
   });
+  element.on('loaderror', options.onUnavailable);
   element.on('confirm', (event) => {
+    options.onConfirm();
     void stripe
       .confirmPayment({
         elements,
@@ -242,10 +262,11 @@ export async function mountWalletButton(
         confirmParams: { return_url: options.returnUrl },
         redirect: 'if_required',
       })
+      // The sheet of the device waits for an answer, also when the call fails.
+      .catch((): StripeConfirm => ({ error: {} }))
       .then((result) => {
-        if (!result.error) return options.onSubmit({ kind: 'submitted' });
-        event.paymentFailed({ reason: 'fail' });
-        options.onSubmit({ kind: 'refused', message: result.error.message ?? null });
+        if (result.error) event.paymentFailed({ reason: 'fail' });
+        options.onSubmit(confirmed(result));
       });
   });
   element.mount(options.container);
@@ -265,9 +286,7 @@ export async function handleCardAction(
   const result = await window.Stripe(start.publishableKey, { locale }).handleNextAction({
     clientSecret: start.clientSecret,
   });
-  return result.error
-    ? { kind: 'refused', message: result.error.message ?? null }
-    : { kind: 'submitted' };
+  return confirmed(result);
 }
 
 export function mountCardFields(start: CardForm, options: CardFieldsOptions): Promise<CardFields> {

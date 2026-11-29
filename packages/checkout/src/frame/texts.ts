@@ -25,7 +25,15 @@ type Texts = {
   readonly noMethods: string;
   readonly errorGeneric: string;
   readonly errorDeclined: string;
+  /** The customer gave no value, or a value of another form, for a field. */
   readonly errorField: (field: string) => string;
+  /** The provider did not accept the details. */
+  readonly errorDetails: string;
+  /** Another payment of the order is at the provider, and it cannot be cancelled any more. */
+  readonly errorLastStep: string;
+  readonly offlineTitle: string;
+  readonly offlineBody: string;
+  readonly editDetails: string;
   readonly retry: string;
   readonly walletUnavailable: (method: string) => string;
   readonly stores: Readonly<Record<KonbiniStore, string>>;
@@ -39,6 +47,7 @@ type Texts = {
   readonly bank: Readonly<
     Record<'bankName' | 'branchName' | 'accountType' | 'accountNumber' | 'accountHolder', string>
   >;
+  readonly accountTypes: Readonly<Record<string, string>>;
   readonly redirectTitle: (method: string) => string;
   readonly redirectBody: string;
   readonly redirectOpen: (method: string) => string;
@@ -89,7 +98,7 @@ const en: Texts = {
   preparing: 'Preparing the payment',
   confirming: 'Confirming your payment',
   paidTitle: 'Payment complete',
-  paidBody: 'Thank you. We sent the details to your email address.',
+  paidBody: 'Thank you for your order.',
   pendingTitle: 'We are confirming your payment',
   pendingBody: 'This can take a few minutes. You can close this window.',
   done: 'Done',
@@ -101,7 +110,12 @@ const en: Texts = {
   noMethods: 'No payment method is available for this order.',
   errorGeneric: 'The payment did not start. Try again.',
   errorDeclined: 'The payment was declined. Check the details or use another method.',
-  errorField: (field) => `Enter: ${field}`,
+  errorField: (field) => `Enter a valid value: ${field}`,
+  errorDetails: 'The payment provider did not accept the details. Check them and try again.',
+  errorLastStep: 'Another payment of this order is in its last step. Wait a moment.',
+  offlineTitle: 'The checkout has no connection',
+  offlineBody: 'Check your internet connection, and try again.',
+  editDetails: 'Change your details',
   retry: 'Try again',
   walletUnavailable: (method) =>
     `${method} is not available in this browser. Use another payment method.`,
@@ -126,6 +140,13 @@ const en: Texts = {
     accountType: 'Account type',
     accountNumber: 'Account number',
     accountHolder: 'Account holder',
+  },
+  accountTypes: {
+    futsu: 'Ordinary',
+    normal: 'Ordinary',
+    toza: 'Current',
+    checking: 'Current',
+    savings: 'Savings',
   },
   redirectTitle: (method) => `Approve the payment with ${method}`,
   redirectBody: 'The page opens in a new tab. Come back here after you approve the payment.',
@@ -177,7 +198,7 @@ const ja: Texts = {
   preparing: 'お支払いを準備しています',
   confirming: 'お支払いを確認しています',
   paidTitle: 'お支払いが完了しました',
-  paidBody: 'ありがとうございます。詳細をメールでお送りしました。',
+  paidBody: 'ご注文ありがとうございます。',
   pendingTitle: 'お支払いを確認しています',
   pendingBody: '数分かかる場合があります。この画面は閉じても問題ありません。',
   done: '完了',
@@ -190,7 +211,12 @@ const ja: Texts = {
   errorGeneric: 'お支払いを開始できませんでした。もう一度お試しください。',
   errorDeclined:
     'お支払いが承認されませんでした。内容をご確認いただくか、別の方法をお試しください。',
-  errorField: (field) => `${field}を入力してください`,
+  errorField: (field) => `${field}を正しく入力してください`,
+  errorDetails: '入力内容が受け付けられませんでした。ご確認のうえ、もう一度お試しください。',
+  errorLastStep: 'このご注文の別のお支払いが処理中です。しばらくお待ちください。',
+  offlineTitle: '接続できませんでした',
+  offlineBody: 'インターネット接続をご確認のうえ、もう一度お試しください。',
+  editDetails: '入力内容を変更する',
   retry: 'もう一度試す',
   walletUnavailable: (method) =>
     `このブラウザでは${method}をご利用いただけません。別のお支払い方法をお選びください。`,
@@ -215,6 +241,13 @@ const ja: Texts = {
     accountType: '口座種別',
     accountNumber: '口座番号',
     accountHolder: '口座名義',
+  },
+  accountTypes: {
+    futsu: '普通',
+    normal: '普通',
+    toza: '当座',
+    checking: '当座',
+    savings: '貯蓄',
   },
   redirectTitle: (method) => `${method}でお支払いを承認してください`,
   redirectBody: '新しいタブで開きます。承認後、この画面に戻ってください。',

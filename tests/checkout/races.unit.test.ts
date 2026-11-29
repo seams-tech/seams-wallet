@@ -109,6 +109,42 @@ test.describe('two tabs', () => {
   });
 });
 
+test('a cancel that the provider never answers is not tried for ever', async () => {
+  const { body: order } = await checkout.createOrder();
+  provider.during.start = async () => {
+    await checkout.start(order.clientToken, CARD);
+    provider.cancelAnswer = 'no_answer';
+  };
+  await checkout.start(order.clientToken, KONBINI);
+  checkout.clock.nowMs += 61 * DAY;
+  await checkout.tick();
+  const calls = provider.calls.length;
+  checkout.clock.nowMs += DAY;
+  await checkout.tick();
+  // Only the card payment that is past its deadline is tried again.
+  expect(provider.calls.slice(calls)).toEqual(['cancel:fp_2']);
+});
+
+test('a start that is refused after its webhook moved it leaves no open payment', async () => {
+  const { body: order } = await checkout.createOrder();
+  const start = provider.start.bind(provider);
+  provider.start = (attempt) => {
+    provider.start = start;
+    start(attempt);
+    provider.startAnswer = 'no_answer';
+    try {
+      return start(attempt);
+    } finally {
+      provider.startAnswer = 'ok';
+    }
+  };
+  await checkout.start(order.clientToken, KONBINI);
+  await webhook(provider.last.ref);
+  provider.startAnswer = 'refused';
+  expect((await checkout.start(order.clientToken, KONBINI)).status).toBe(402);
+  expect(openPayments()).toEqual([]);
+});
+
 test.describe('the end of an order', () => {
   test('a cancel that comes before the attempt is stored: no payment starts', async () => {
     const { body: order } = await checkout.createOrder();

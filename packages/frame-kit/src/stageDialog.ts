@@ -104,6 +104,8 @@ class StageDialogHost implements StageDialog {
     frame.classList.add('seams-stage-layer');
     frame.dataset.stageLayer = secureRandomId('layer', 9);
     this.setLayerState(frame, 'idle');
+    // The owner of a frame removes it. The dialog then keeps it no more.
+    for (const old of this.frames) if (!old.isConnected) this.frames.delete(old);
     this.frames.add(frame);
     return frame;
   }

@@ -12,11 +12,18 @@ import {
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import type { Variant } from '@shared/utils/variant';
 import type { CheckoutLocale, CheckoutSession, MethodOption } from '../shared/api';
-import type { CheckoutMethod, CustomerDetails, NextStep } from '../shared/methods';
+import {
+  isCheckoutMethod,
+  type CheckoutMethod,
+  type CustomerDetails,
+  type NextStep,
+} from '../shared/methods';
 import {
   CHECKOUT_FRAME_WIDTH_CSS_PX,
   CHECKOUT_PROTOCOL,
+  isJwtOrNull,
   parseFrameMessage,
+  parseOpenMessage,
   parseTheme,
   type CheckoutLayout,
   type CheckoutStatus,
@@ -130,6 +137,7 @@ export type HeadlessEvent =
  * card fields or wallet button, so no provider script runs on the page.
  */
 export type HeadlessCheckout = {
+  /** Rejects when the order cannot be paid, or when the frame cannot load. */
   readonly ready: Promise<HeadlessReady>;
   /**
    * Selects a method with the customer details that it needs. Card fields and a wallet button
@@ -156,17 +164,36 @@ export type Checkout = {
 
 const RESULTS: Readonly<Record<CheckoutStatus, CheckoutResult['kind']>> = {
   open: 'cancelled',
+  submitting: 'pending',
   confirming: 'pending',
   pending: 'pending',
   paid: 'paid',
   failed: 'failed',
 };
 
+/** How long the checkout waits for the login of the shop. Then the customer is a guest. */
+const LOGIN_WAIT_MS = 5000;
+/** How long the checkout waits for the first answer of the frame. */
+const FRAME_WAIT_MS = 15_000;
+
+/** The value of `work`, or null when it fails or takes too long. */
+async function orNull<T>(work: () => Promise<T | null>, waitMs?: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    if (waitMs !== undefined) timer = setTimeout(() => resolve(null), waitMs);
+  });
+  try {
+    return await Promise.race([work(), late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 type Session = {
   readonly frame: HTMLIFrameElement;
-  readonly stage: string;
-  readonly presentation: OpenMessage['presentation'];
-  readonly options: CheckoutOptions;
+  readonly open: Omit<OpenMessage, 'loginToken'>;
   /** A size from the frame, with the stage that the frame names. */
   onSize(stage: string, heightCssPx: number): void;
   /** The messages of a headless frame. */
@@ -188,19 +215,50 @@ export function createCheckout(config: CheckoutConfig): Checkout {
   const stageHost = (): StageHost => config.stageHost ?? (ownDialog ??= createStageDialog());
   const identity = config.identity ?? null;
 
-  /** The customer's token now. A failure of the login gives a guest. */
+  /** The customer's token now. A login that fails, or that takes too long, gives a guest. */
   async function loginToken(): Promise<string | null> {
-    return identity ? await identity.token().catch(() => null) : null;
+    const token = identity ? await orNull(() => identity.token(), LOGIN_WAIT_MS) : null;
+    return isJwtOrNull(token) ? token : null;
   }
 
   async function signInIn(host: StageHost): Promise<string | null> {
-    return identity ? await identity.signIn(host).catch(() => null) : null;
+    const token = identity ? await orNull(() => identity.signIn(host)) : null;
+    return isJwtOrNull(token) ? token : null;
   }
 
   async function prove(challenge: string): Promise<string | null> {
-    if (!identity?.prove) return null;
-    const result = await identity.prove({ audience: 'checkout', challenge }).catch(() => null);
-    return result?.kind === 'proved' ? result.statement : null;
+    const request = { audience: 'checkout', challenge } as const;
+    const result = await orNull(async () => (await identity?.prove?.(request)) ?? null);
+    const statement = result?.kind === 'proved' ? result.statement : null;
+    return isJwtOrNull(statement) ? statement : null;
+  }
+
+  /** The message for the frame. A page that gives a wrong token learns it here. */
+  function openMessage(
+    presentation: OpenMessage['presentation'],
+    stage: string,
+    options: CheckoutOptions,
+  ): Omit<OpenMessage, 'loginToken'> {
+    const message = {
+      type: 'open',
+      publishableKey: config.publishableKey,
+      environmentId: config.environmentId ?? null,
+      clientToken: options.clientToken,
+      stage,
+      presentation,
+      layout: options.layout ?? 'list',
+      // A method that this version does not know is a method that the project does not have.
+      methods: options.methods ? options.methods.filter(isCheckoutMethod) : null,
+      theme: parseTheme(options.theme),
+      locale: options.locale ?? 'en',
+      signIn: identity !== null && options.signIn !== 'off',
+    } as const;
+    if (!parseOpenMessage({ ...message, loginToken: null })) {
+      throw new Error(
+        'The checkout needs a client token, a publishable key, and a known layout and locale',
+      );
+    }
+    return message;
   }
   const frameSpec = (locale: CheckoutLocale): FrameSpec => ({
     url: `${checkoutOrigin}/`,
@@ -219,25 +277,21 @@ export function createCheckout(config: CheckoutConfig): Checkout {
     let connection: FrameConnection | null = null;
     /** Commands that wait for the connection. */
     const waiting: PageCommand[] = [];
-    const { options } = session;
-    const base: Omit<OpenMessage, 'loginToken'> = {
-      type: 'open',
-      publishableKey: config.publishableKey,
-      environmentId: config.environmentId ?? null,
-      clientToken: options.clientToken,
-      stage: session.stage,
-      presentation: session.presentation,
-      layout: options.layout ?? 'list',
-      methods: options.methods ? [...options.methods] : null,
-      theme: parseTheme(options.theme),
-      locale: options.locale ?? 'en',
-      signIn: identity !== null && options.signIn !== 'off',
-    };
+    let ready = false;
     const post = (command: PageCommand): void => {
-      if (connection) connection.port.postMessage(command);
+      if (connection && ready) connection.port.postMessage(command);
       else waiting.push(command);
     };
+    const fail = (): void => {
+      if (abort.signal.aborted) return;
+      session.onStatus('failed');
+      session.onClose();
+    };
+    // The frame never answers when its origin cannot be reached, or when its policy does not name
+    // this page. Later the frame can be at a provider for a long time.
+    const firstAnswer = setTimeout(fail, FRAME_WAIT_MS);
     const connect = async (): Promise<void> => {
+      ready = false;
       while (!abort.signal.aborted) {
         try {
           connection = await connectFrame(session.frame, {
@@ -247,24 +301,21 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           break;
         } catch (error) {
           // After a timeout the page tries again. A frame of another version never answers.
-          if (error instanceof FrameConnectError && error.code !== 'timeout') {
-            if (error.code !== 'aborted') {
-              session.onStatus('failed');
-              session.onClose();
-            }
-            return;
-          }
+          if (!(error instanceof FrameConnectError && error.code === 'timeout')) return fail();
         }
       }
       if (!connection || abort.signal.aborted) return;
       connection.port.onmessage = (event: MessageEvent) => {
         const message = parseFrameMessage(event.data);
         if (!message) return;
+        clearTimeout(firstAnswer);
         if (message.type === 'close') session.onClose();
         else if (message.type === 'status') session.onStatus(message.status);
         else if (message.type === 'size') session.onSize(message.stage, message.heightCssPx);
         else if (message.type === 'sign_in')
           void session.signIn().then((token) => post({ type: 'login', token }));
+        else if (message.type === 'token')
+          void loginToken().then((token) => post({ type: 'login', token }));
         else if (message.type === 'prove')
           void prove(message.challenge)
             .finally(() => session.restore?.())
@@ -273,14 +324,16 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       };
       connection.onClosed(() => void connect());
       // A new document of the frame gets the token of now: the customer can have signed in.
-      const open: OpenMessage = { ...base, loginToken: await loginToken() };
+      const open: OpenMessage = { ...session.open, loginToken: await loginToken() };
       if (abort.signal.aborted) return;
       connection.port.postMessage(open);
+      ready = true;
       for (const command of waiting.splice(0)) connection.port.postMessage(command);
     };
     void connect();
     return {
       stop() {
+        clearTimeout(firstAnswer);
         abort.abort();
         connection?.close();
       },
@@ -288,65 +341,87 @@ export function createCheckout(config: CheckoutConfig): Checkout {
     };
   }
 
-  return {
-    open(options) {
-      const host = stageHost();
-      const locale = options.locale ?? 'en';
-      const spec = frameSpec(locale);
-      const frame = host.createFrame(spec);
-      return new Promise<CheckoutResult>((resolve) => {
-        let status: CheckoutStatus = 'open';
-        let height: number | null = null;
-        const finish = (): void => {
-          stop();
-          stage.close();
-          frame.remove();
-          resolve({ kind: RESULTS[status] });
-        };
-        const showFrame = (): Stage => {
-          const shown = host.show({
-            content: { kind: 'frame', frame },
-            title: spec.title,
-            presentation: 'modal',
-            onDismiss: finish,
-          });
-          if (height !== null)
-            shown.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx: height });
-          return shown;
-        };
-        let stage = showFrame();
-        // The frame names this ID in each size. The stage changes when sign-in takes the dialog.
-        const frameStage = secureRandomId('checkout', 16);
-        const { stop } = run({
-          frame,
-          stage: frameStage,
+  /** The checkout in the dialog. A dialog has one, and a second click on Pay gets the first. */
+  let opened: {
+    readonly clientToken: string;
+    readonly result: Promise<CheckoutResult>;
+    end(): void;
+  } | null = null;
+
+  function openInDialog(options: CheckoutOptions): Promise<CheckoutResult> {
+    const host = stageHost();
+    const frameStage = secureRandomId('checkout', 16);
+    const open = openMessage('modal', frameStage, options);
+    const spec = frameSpec(open.locale);
+    const frame = host.createFrame(spec);
+    let end = (): void => {};
+    const result = new Promise<CheckoutResult>((resolve) => {
+      let status: CheckoutStatus = 'open';
+      let height: number | null = null;
+      let ended = false;
+      const finish = (): void => {
+        if (ended) return;
+        ended = true;
+        stop();
+        stage.close();
+        frame.remove();
+        if (opened?.end === finish) opened = null;
+        resolve({ kind: RESULTS[status] });
+      };
+      end = finish;
+      const showFrame = (): Stage => {
+        const shown = host.show({
+          content: { kind: 'frame', frame },
+          title: spec.title,
           presentation: 'modal',
-          options,
-          onSize(named, heightCssPx) {
-            if (named !== frameStage) return;
-            height = heightCssPx;
-            if (stage.isCurrent())
-              stage.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx });
-          },
-          onStatus(next) {
-            status = next;
-          },
-          onClose: finish,
-          restore() {
-            if (!stage.isCurrent()) stage = showFrame();
-          },
-          async signIn() {
-            // The sign-in is a stage of the same dialog. Then the checkout comes back.
-            const token = await signInIn(host);
-            this.restore?.();
-            return token;
-          },
+          // The provider takes the payment now, and its own dialog can be on the screen.
+          onDismiss: () => (status === 'submitting' ? undefined : finish()),
         });
+        if (height !== null)
+          shown.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx: height });
+        return shown;
+      };
+      let stage = showFrame();
+      const restore = (): void => {
+        if (!ended && !stage.isCurrent()) stage = showFrame();
+      };
+      const { stop } = run({
+        frame,
+        open,
+        onSize(named, heightCssPx) {
+          // While the login has the dialog, the frame is as wide as the login's stage.
+          if (named !== frameStage || !stage.isCurrent()) return;
+          height = heightCssPx;
+          stage.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx });
+        },
+        onStatus(next) {
+          status = next;
+        },
+        onClose: finish,
+        restore,
+        async signIn() {
+          // The sign-in is a stage of the same dialog. Then the checkout comes back.
+          const token = await signInIn(host);
+          restore();
+          return token;
+        },
       });
+    });
+    opened = { clientToken: options.clientToken, result, end };
+    return result;
+  }
+
+  return {
+    async open(options) {
+      if (opened?.clientToken === options.clientToken) return await opened.result;
+      opened?.end();
+      return await openInDialog(options);
     },
 
     headless(element, options) {
-      const frame = createFrame(element, frameSpec(options.locale ?? 'en'));
+      const stage = secureRandomId('headless', 16);
+      const open = openMessage('headless', stage, options);
+      const frame = createFrame(element, frameSpec(open.locale));
       frame.style.cssText = 'display:block;width:100%;height:0;border:0;';
       const listeners = new Set<(event: HeadlessEvent) => void>();
       const emit = (event: HeadlessEvent): void => listeners.forEach((listener) => listener(event));
@@ -355,21 +430,25 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         settle = resolve;
       });
       let ready: (value: HeadlessReady) => void = () => {};
-      const readyPromise = new Promise<HeadlessReady>((resolve) => {
+      let notReady: (error: Error) => void = () => {};
+      const readyPromise = new Promise<HeadlessReady>((resolve, reject) => {
         ready = resolve;
+        notReady = reject;
       });
-      const stage = secureRandomId('headless', 16);
+      // A page that only waits for the result does not have to handle the rejection.
+      readyPromise.catch(() => {});
       const session = run({
         frame,
-        stage,
-        presentation: 'headless',
-        options,
+        open,
         onSize(named, heightCssPx) {
           if (named === stage) frame.style.height = `${Math.ceil(heightCssPx)}px`;
         },
         onStatus(status) {
-          emit({ kind: 'status', status: status === 'confirming' ? 'pending' : status });
-          if (status === 'paid' || status === 'failed') settle({ kind: RESULTS[status] });
+          const waits = status === 'confirming' || status === 'submitting';
+          emit({ kind: 'status', status: waits ? 'pending' : status });
+          if (status !== 'paid' && status !== 'failed') return;
+          notReady(new Error('The order cannot be paid any more'));
+          settle({ kind: RESULTS[status] });
         },
         onClose() {},
         signIn: () => signInIn(stageHost()),
@@ -392,29 +471,30 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         unmount() {
           session.stop();
           frame.remove();
+          notReady(new Error('The page removed the checkout'));
           settle({ kind: 'cancelled' });
         },
       };
     },
 
     mount(element, options) {
-      const frame = createFrame(element, frameSpec(options.locale ?? 'en'));
+      const stage = secureRandomId('inline', 16);
+      const open = openMessage('inline', stage, options);
+      const frame = createFrame(element, frameSpec(open.locale));
       frame.style.cssText = 'display:block;width:100%;height:0;border:0;';
       let settle: (result: CheckoutResult) => void = () => {};
       const result = new Promise<CheckoutResult>((resolve) => {
         settle = resolve;
       });
-      const stage = secureRandomId('inline', 16);
       const { stop } = run({
         frame,
-        stage,
-        presentation: 'inline',
-        options,
+        open,
         onSize(named, heightCssPx) {
           if (named === stage) frame.style.height = `${Math.ceil(heightCssPx)}px`;
         },
         onStatus(status) {
-          if (status !== 'open' && status !== 'confirming') settle({ kind: RESULTS[status] });
+          if (status === 'paid' || status === 'pending' || status === 'failed')
+            settle({ kind: RESULTS[status] });
         },
         onClose() {},
         signIn: () => signInIn(stageHost()),

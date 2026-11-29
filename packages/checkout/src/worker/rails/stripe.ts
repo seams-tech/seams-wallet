@@ -122,7 +122,10 @@ function paymentState(intent: Record<string, unknown>): RailPaymentState {
       ? { amount: Number(intent.amount_received), currency: String(intent.currency).toUpperCase() }
       : null;
   const error = asRecord(intent.last_payment_error);
-  return { state, paid, failure: error ? failureOf(error, optionalText(error.message)) : null };
+  if (!error) return { state, paid, failure: null };
+  const id = optionalText(error.charge) ?? optionalText(asRecord(error.payment_method)?.id);
+  const failure = failureOf(error, optionalText(error.message));
+  return { state, paid, failure: id ? { ...failure, id } : failure };
 }
 
 function intentPath(ref: string): string {

@@ -121,7 +121,7 @@ test.describe('the KOMOJU rail', () => {
         {
           state: 'created',
           paid: null,
-          failure: { code: 'payment_failed', message: 'The payment failed' },
+          failure: { code: 'payment_failed', message: 'The payment failed', id: 'pay_1' },
         },
       ],
     ] as const;

@@ -5,6 +5,7 @@
 export const FRAME_CSS = `
 :root {
   --co-accent: #1f2937;
+  --co-on-accent: #ffffff;
   --co-radius: 10px;
   --co-button-height: 48px;
   --co-font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -19,7 +20,10 @@ export const FRAME_CSS = `
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; }
 body { font: 16px/1.5 var(--co-font); color: var(--co-text); -webkit-text-size-adjust: 100%; }
-.co { background: var(--co-surface); padding: 20px; display: grid; gap: 16px; }
+.co {
+  background: var(--co-surface); padding: 20px; display: grid; gap: 16px;
+  font-family: var(--co-font);
+}
 .co[data-presentation="modal"] { border-radius: 16px; }
 .co-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .co-title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 650; }
@@ -37,7 +41,8 @@ body { font: 16px/1.5 var(--co-font); color: var(--co-text); -webkit-text-size-a
 .co-lines { margin: 0; padding: 0 0 12px; list-style: none; display: grid; gap: 6px; }
 .co-lines li { display: flex; justify-content: space-between; gap: 12px; color: var(--co-muted); }
 .co-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.co-form { display: grid; gap: 16px; margin: 0; }
+.co-form, .co-form > form { display: grid; gap: 16px; margin: 0; }
+.co-form > form:empty { display: none; }
 .co-methods { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
 .co-methods > legend { padding: 0 0 8px; font-weight: 600; }
 .co-method {
@@ -48,8 +53,8 @@ body { font: 16px/1.5 var(--co-font); color: var(--co-text); -webkit-text-size-a
   display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer;
 }
 .co-method input { width: 18px; height: 18px; margin: 0; accent-color: var(--co-accent); }
-.co[data-layout="tabs"] .co-methods { grid-auto-flow: column; grid-auto-columns: 1fr; }
-.co[data-layout="tabs"] .co-method > label { justify-content: center; }
+.co[data-layout="tabs"] .co-methods { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.co[data-layout="tabs"] .co-method > label { justify-content: center; text-align: center; padding: 4px 8px; }
 .co[data-layout="tabs"] .co-method input { position: absolute; opacity: 0; pointer-events: none; }
 .co[data-layout="tabs"] .co-method:has(input:focus-visible) { outline: 2px solid var(--co-accent); outline-offset: 2px; }
 .co-panel { display: grid; gap: 12px; }
@@ -63,10 +68,15 @@ body { font: 16px/1.5 var(--co-font); color: var(--co-text); -webkit-text-size-a
 .co-field > input:focus-visible, .co-pay:focus-visible, .co-close:focus-visible, .co-link:focus-visible {
   outline: 2px solid var(--co-accent); outline-offset: 2px;
 }
+.co-field > [aria-invalid="true"] { border-color: var(--co-danger); }
+.co-field-error { margin: 0; color: var(--co-danger); font-size: 14px; }
+.co-field-error:empty { display: none; }
 .co-provider { min-height: 44px; }
+.co-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.co-screen h2:focus { outline: none; }
 .co-pay {
   height: var(--co-button-height); width: 100%; border: 0; border-radius: var(--co-radius);
-  background: var(--co-accent); color: #ffffff; font: inherit; font-weight: 650; cursor: pointer;
+  background: var(--co-accent); color: var(--co-on-accent); font: inherit; font-weight: 650; cursor: pointer;
 }
 .co-pay:disabled { opacity: 0.45; cursor: default; }
 .co-error { margin: 0; color: var(--co-danger); font-size: 14px; }
@@ -79,7 +89,7 @@ body { font: 16px/1.5 var(--co-font); color: var(--co-text); -webkit-text-size-a
 .co-screen p { margin: 0; color: var(--co-muted); }
 .co-mark {
   width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--co-accent); color: #ffffff; font-size: 28px; line-height: 1;
+  background: var(--co-accent); color: var(--co-on-accent); font-size: 28px; line-height: 1;
 }
 .co-spinner {
   width: 32px; height: 32px; border-radius: 50%;

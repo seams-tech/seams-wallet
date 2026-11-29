@@ -9,7 +9,7 @@ import type {
   StartedAttempt,
 } from '../shared/api';
 import type { OrderEvent } from '../shared/events';
-import type { CustomerDetails, RailStart } from '../shared/methods';
+import { isNextStep, type CustomerDetails, type RailStart } from '../shared/methods';
 import {
   canMoveAttempt,
   computeOrderState,
@@ -58,6 +58,7 @@ const DEFAULT_VOUCHER_DAYS = 3;
 /** How often a writer reads a row again when another writer was first. */
 const ROUNDS = 5;
 const CANCEL_RETRY_MS = 10 * 60_000;
+const CANCEL_FOR_MS = 60 * 24 * 60 * 60_000;
 const CANCEL_BATCH = 20;
 
 /** A request that the checkout refuses, with the code that the caller gets. */
@@ -208,11 +209,14 @@ export async function endAttempt(
   return false;
 }
 
-/** Cancels the provider payment of an ended attempt, or sets when to try again. */
+/**
+ * Cancels the provider payment of an ended attempt, or sets when to try again. An account that is
+ * gone never answers, so the tries end after some days. The provider ends such a payment itself.
+ */
 async function cancelEnded(
   context: CheckoutContext,
   projectId: string,
-  attempt: Pick<AttemptRow, 'attempt_id' | 'rail_id'>,
+  attempt: Pick<AttemptRow, 'attempt_id' | 'rail_id' | 'created_at_ms'>,
   ref: string,
 ): Promise<void> {
   try {
@@ -220,7 +224,9 @@ async function cancelEnded(
     await setCancelDue(context.db, attempt.attempt_id, null);
   } catch (error) {
     if (!(error instanceof RailError || error instanceof CheckoutError)) throw error;
-    await setCancelDue(context.db, attempt.attempt_id, context.now() + CANCEL_RETRY_MS);
+    const nowMs = context.now();
+    const again = nowMs - attempt.created_at_ms < CANCEL_FOR_MS ? nowMs + CANCEL_RETRY_MS : null;
+    await setCancelDue(context.db, attempt.attempt_id, again);
   }
 }
 
@@ -459,27 +465,37 @@ function requiredDetails(
   return details;
 }
 
+function startOf(attempt: AttemptRow): RailStart | null {
+  return attempt.start_json ? (JSON.parse(attempt.start_json) as RailStart) : null;
+}
+
 function startedView(attempt: AttemptRow): StartedAttempt {
-  return {
-    ...attemptView(attempt),
-    start: attempt.start_json ? (JSON.parse(attempt.start_json) as RailStart) : null,
-  };
+  return { ...attemptView(attempt), start: startOf(attempt) };
+}
+
+/** True for a voucher, bank details or a wallet link, which the customer can continue. */
+function hasNextStep(attempt: AttemptRow): boolean {
+  const start = startOf(attempt);
+  return start !== null && isNextStep(start);
 }
 
 /**
- * The active attempt as a browser with the client token sees it. A payment that saves a card, or
- * that pays with a saved card, belongs to the customer who started it: another person who pays it
- * would save a card for that customer. So only that customer gets its next step.
+ * The active attempt as a browser with the client token sees it. Card fields, a wallet button and
+ * the action of a saved card belong to the customer who started the payment: another person who
+ * pays it would save a card for that customer, or put the order into that customer's history. So
+ * only that customer continues it. A voucher, bank details or a wallet link is for each browser.
  */
 function sessionAttempt(
   attempt: AttemptRow,
   customer: Customer | null,
 ): NonNullable<CheckoutSession['attempt']> {
   const owner = storedInput(attempt).rail.customer;
-  const owned = owner !== null && (owner.save || owner.savedCard !== null);
-  const own = !owned || owner.subject === customer?.subject;
-  const view = startedView(attempt);
-  return { ...view, start: own ? view.start : null, savesCard: own && owner?.save === true };
+  const own = owner?.subject === customer?.subject;
+  return {
+    ...attemptView(attempt),
+    start: own || hasNextStep(attempt) ? startOf(attempt) : null,
+    savesCard: own && owner?.save === true,
+  };
 }
 
 /**
@@ -517,10 +533,13 @@ export async function startAttempt(
   });
 
   if (active) {
+    // A card at the issuer's check takes no other card, so the customer gets a new payment.
+    const atIssuer = active.state === 'requires_action' && !hasNextStep(active);
     if (
       active.method === input.method &&
       active.rail_id === railId &&
-      storedInput(active).request === request
+      storedInput(active).request === request &&
+      !atIssuer
     ) {
       // A repeat of the same request gets the same attempt, for example after a reload. When
       // the first rail call had no answer, the repeat makes the same call again.
@@ -576,14 +595,20 @@ function storedInput(attempt: AttemptRow): StoredInput {
   return JSON.parse(attempt.input_json) as StoredInput;
 }
 
-/** Ends an attempt that the rail refused. Returns the error for the caller. */
+/**
+ * Ends an attempt that the rail refused, also its provider payment when it has one. Returns the
+ * error for the caller.
+ */
 async function refuseStart(
   context: CheckoutContext,
+  order: OrderRow,
   attempt: AttemptRow,
   error: RailError,
 ): Promise<CheckoutError> {
   const failureJson = JSON.stringify({ code: error.code, message: error.message });
-  await changeAttempt(context.db, attempt, { state: 'failed', failureJson }, context.now());
+  const change = { state: 'failed', failureJson } as const;
+  if ((await changeAttempt(context.db, attempt, change, context.now())) && attempt.rail_ref)
+    await cancelEnded(context, order.project_id, attempt, attempt.rail_ref);
   const code = error.kind === 'refused' ? 'rail_refused' : 'rail_unavailable';
   return new CheckoutError(code, error.message);
 }
@@ -610,7 +635,7 @@ async function runStart(
     // ends the attempt, and so does a fault, because the provider can repeat that answer for the
     // same key. Nobody can pay such a payment: what a customer needs for it was in the answer.
     if (error.kind === 'unavailable') throw new CheckoutError('rail_unavailable', error.message);
-    throw await refuseStart(context, attempt, error);
+    throw await refuseStart(context, order, attempt, error);
   }
   const view = await storeStart(context, order, attempt, started, answeredState(started.payment));
   if (started.start || !rail.charge) return view;
@@ -685,9 +710,7 @@ async function chargeSavedCard(
   } catch (error) {
     if (!(error instanceof RailError)) throw error;
     if (error.kind !== 'refused') throw new CheckoutError('rail_unavailable', error.message);
-    const refused = await refuseStart(context, attempt, error);
-    await cancelEnded(context, order.project_id, attempt, ref);
-    throw refused;
+    throw await refuseStart(context, order, attempt, error);
   }
 }
 
