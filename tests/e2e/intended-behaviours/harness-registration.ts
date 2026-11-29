@@ -43,6 +43,7 @@ async function readAuthenticationMethodsFromIntendedPage(): Promise<{
 export class RegistrationFlows extends SessionFlows {
   async registerPasskeyWallet(): Promise<void> {
     this.recordStage('register_passkey_wallet');
+    await this.signUpAccount('passkey');
     const snapshot = await this.runIntendedPageAction('registerPasskeyWallet', {
       onRecoveryCodes: this.captureRecoveryCodes,
     });
@@ -97,6 +98,7 @@ export class RegistrationFlows extends SessionFlows {
 
   async registerPasskeyEd25519YaoWallet(): Promise<void> {
     this.recordStage('register_passkey_ed25519_yao_wallet');
+    await this.signUpAccount('passkey');
     const snapshot = await this.runIntendedPageAction('registerPasskeyEd25519YaoWallet');
     const result = requireWalletResult(
       snapshot,
@@ -323,6 +325,7 @@ export class RegistrationFlows extends SessionFlows {
    */
   async registerPasskeyEcdsaOnlyWallet(): Promise<void> {
     this.recordStage('register_passkey_ecdsa_only_wallet');
+    await this.signUpAccount('passkey');
     const snapshot = await this.runIntendedPageAction('registerPasskeyEcdsaOnlyWallet');
     const result = requireWalletResult(
       snapshot,
@@ -347,6 +350,7 @@ export class RegistrationFlows extends SessionFlows {
   /** Signer-profile matrix: an Email OTP wallet whose signer set is ECDSA only. */
   async registerEmailOtpEcdsaOnlyWallet(): Promise<void> {
     this.recordStage('register_email_otp_ecdsa_only_wallet');
+    await this.signUpAccount('email_otp');
     const snapshot = await this.runIntendedPageAction('registerEmailOtpEcdsaOnlyWallet');
     const result = requireEndedResult(
       snapshot,
@@ -366,6 +370,7 @@ export class RegistrationFlows extends SessionFlows {
   /** Signer-profile matrix: an Email OTP wallet whose signer set is Ed25519 only. */
   async registerEmailOtpEd25519OnlyWallet(): Promise<void> {
     this.recordStage('register_email_otp_ed25519_only_wallet');
+    await this.signUpAccount('email_otp');
     const snapshot = await this.runIntendedPageAction('registerEmailOtpEd25519OnlyWallet');
     const result = requireEndedResult(
       snapshot,
@@ -384,6 +389,7 @@ export class RegistrationFlows extends SessionFlows {
 
   async registerEmailOtpWallet(): Promise<void> {
     this.recordStage('register_email_otp_wallet');
+    await this.signUpAccount('email_otp');
     const snapshot = await this.runIntendedPageAction('registerEmailOtpWallet', {
       onRecoveryCodes: this.captureRecoveryCodes,
     });

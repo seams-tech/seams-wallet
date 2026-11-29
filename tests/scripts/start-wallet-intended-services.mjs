@@ -13,7 +13,6 @@ const appOrigin = process.env.SEAMS_INTENDED_APP_URL || 'http://localhost:4201';
 const walletOrigin = process.env.SEAMS_INTENDED_WALLET_ORIGIN || 'http://localhost:4202';
 const gatewayUrl = process.env.SEAMS_INTENDED_ROUTER_URL || 'http://127.0.0.1:4100';
 const authUrl = process.env.SEAMS_INTENDED_AUTH_URL || 'http://localhost:4210';
-const withAuthWorker = process.env.SEAMS_CONFORMANCE_DRIVER === 'auth';
 const runtimeRoot =
   process.env.SEAMS_INTENDED_ROUTER_AB_ROOT ||
   path.join(tmpdir(), `${path.basename(repoRoot)}-wallet-intended`);
@@ -37,9 +36,9 @@ async function main() {
     walletPublicDirectory: path.join(walletDistRoot, 'public'),
     outputDirectory: path.join(composedRoot, 'public'),
   });
-  const authWorker = withAuthWorker
-    ? await (await import('./intended-auth-worker.mjs')).prepareIntendedAuthWorker(authUrl)
-    : null;
+  const authWorker = externalGateway
+    ? null
+    : await (await import('./intended-auth-worker.mjs')).prepareIntendedAuthWorker(authUrl);
   if (!externalGateway) startWalletSystem(authWorker?.gatewayVariables);
   await authWorker?.start({
     appOrigin,

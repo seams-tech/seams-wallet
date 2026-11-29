@@ -25,19 +25,14 @@ each check covers are in `docs/refactor-251-slice-0-inventory.md`, "What Slice 2
   pnpm -C tests test:conformance
   ```
 
-- The journeys. Each journey starts a fresh local Wallet system on ports 4100 to 4202. The Email
-  OTP journeys need the intended Google test token (`pnpm -C tests ensure:intended-google-token`):
+- The journeys. Each journey starts a fresh local Wallet system on ports 4100 to 4210, with the
+  Auth Worker and the account frame on the Wallet origin. The driver signs up and signs in in the
+  real auth menu, and the wallet takes its ID, its methods and its proofs from the account. The
+  Email OTP journeys need the intended Google test token
+  (`pnpm -C tests ensure:intended-google-token`):
 
   ```bash
   pnpm -C tests test:conformance:journeys
-  ```
-
-- The journeys on a system with an Auth Worker (port 4210) and the account frame on the Wallet
-  origin. The driver signs up and signs in in the real auth menu. The wallet takes its ID, its
-  methods and its proofs from the account:
-
-  ```bash
-  SEAMS_CONFORMANCE_DRIVER=auth pnpm -C tests test:conformance:journeys
   ```
 
 - Write the record fixtures again from today's writers:

@@ -41,6 +41,7 @@ export class SessionFlows extends SigningFlows {
   async unlockPasskeyWithPendingNear(): Promise<void> {
     this.recordStage('unlock_passkey_with_pending_near');
     await this.resetRuntimeOnlyState();
+    await this.signInAccount('passkey');
     const snapshot = await this.runIntendedPageAction('unlockPasskeyWallet');
     if (snapshot.action?.status !== 'success')
       throw new Error('Pending NEAR Passkey unlock failed');
@@ -51,6 +52,7 @@ export class SessionFlows extends SigningFlows {
   async unlockEmailOtpWithPendingNear(): Promise<void> {
     this.recordStage('unlock_email_otp_with_pending_near');
     await this.resetRuntimeOnlyState();
+    await this.signInAccount('email_otp');
     const snapshot = await this.runIntendedPageAction('unlockEmailOtpWallet');
     if (snapshot.action?.status !== 'success') {
       throw new Error('Pending NEAR Email OTP unlock failed');
@@ -66,6 +68,7 @@ export class SessionFlows extends SigningFlows {
       throw new Error('Use the pending-NEAR unlock scenario while provisioning is incomplete');
     }
     await this.resetRuntimeOnlyState();
+    await this.signInAccount('passkey');
     const traceStartIndex = this.trace.length;
     const snapshot = await this.runIntendedPageAction('unlockPasskeyWallet', options);
     const result = requirePasskeyUnlockResult(snapshot, registration);
@@ -112,14 +115,14 @@ export class SessionFlows extends SigningFlows {
     );
   }
 
-  async syncPasskeyWalletFromEmptyStorage(signIn?: () => Promise<void>): Promise<void> {
+  async syncPasskeyWalletFromEmptyStorage(): Promise<void> {
     this.recordStage('sync_passkey_wallet_from_empty_storage');
     const registration = requireNearReadyRegisteredWallet(
       requirePasskeyRegisteredWalletSnapshot(this.requireRegisteredWalletForSigning()),
       'Passkey cold sync',
     );
     await this.clearBrowserStorageForColdSync();
-    await signIn?.();
+    await this.signInAccount('passkey');
     const traceStartIndex = this.trace.length;
     const snapshot = await this.runIntendedPageAction('syncPasskeyWallet');
     const result = requirePasskeySyncResult(snapshot, registration);
@@ -149,6 +152,7 @@ export class SessionFlows extends SigningFlows {
       'Email OTP unlock',
     );
     await this.resetRuntimeOnlyState();
+    await this.signInAccount('email_otp');
     const traceStartIndex = this.trace.length;
     const snapshot = await this.runIntendedPageAction('unlockEmailOtpWallet');
     const result = requireEmailOtpUnlockResult(snapshot, emailOtpRegistration);

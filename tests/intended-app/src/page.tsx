@@ -31,7 +31,6 @@ import {
   type RegistrationSignerSetSelection,
 } from '@seams/mpc-wallet/react';
 import type { Variant } from '@shared/utils/variant';
-import { resolveEmailOtpRegistrationSession } from './registrationSession';
 import {
   INTENDED_ACTIONS,
   INTENDED_ACTION_NAMES,
@@ -548,12 +547,7 @@ class IntendedPageController {
     try {
       const registrationStartedAt = performance.now();
       const result = await this.registerWallet({
-        ...(intendedAccountWallet()
-          ? { authMethod: { kind: 'account' } as const }
-          : {
-              wallet: { kind: 'provided', walletId: toWalletId(this.walletId) } as const,
-              authMethod: { kind: 'passkey', rpId: intendedRegistrationRpId() } as const,
-            }),
+        authMethod: { kind: 'account' },
         signerSelection: intendedPasskeySignerSelection(this.passkeyEcdsaTargetProfile),
         options: {
           recoveryCodeBackup: { kind: 'show_builtin_dialog' },
@@ -621,8 +615,7 @@ class IntendedPageController {
         throw new Error('ECDSA-only registration requires configured chain targets');
       }
       const result = await this.seams.registration.registerWallet({
-        authMethod: { kind: 'passkey', rpId: intendedRegistrationRpId() },
-        wallet: { kind: 'provided', walletId: toWalletId(this.walletId) },
+        authMethod: { kind: 'account' },
         signerSelection: {
           kind: 'signer_set',
           signers: [
@@ -673,14 +666,7 @@ class IntendedPageController {
     try {
       const registrationStartedAt = performance.now();
       const result = await this.registerWallet({
-        authMethod: {
-          kind: 'passkey',
-          rpId: intendedRegistrationRpId(),
-        },
-        wallet: {
-          kind: 'provided',
-          walletId: toWalletId(this.walletId),
-        },
+        authMethod: { kind: 'account' },
         signerSelection: intendedEd25519YaoSignerSelection(),
         options: {
           onEvent: this.recordLifecycleEvent,
@@ -915,7 +901,7 @@ class IntendedPageController {
         );
       }
       await this.seams.auth.lock();
-      await this.unlockEmailOtpWalletWithHostedMenu('unlockWithAddedEmailOtp');
+      await this.unlockEmailAccountWallet();
       await this.refreshSession(walletId);
       const unlockedSession = await this.seams.auth.getSession(walletId);
       this.dispatch({
@@ -1129,18 +1115,9 @@ class IntendedPageController {
     this.dispatch({ kind: 'action_started', action });
     try {
       await this.seams.auth.lock();
-      const outcome = await this.openWalletAuthMenu({
-        action: 'unlockPasskeyWallet',
-        label: 'Passkey unlock',
-        sessionBoundary: 'intended-passkey-unlock',
-        loginTarget: 'wallet',
-        google: false,
-      });
-      if (outcome.kind !== 'authenticated') {
-        throw new Error(`Passkey unlock ended with ${outcome.kind}`);
-      }
-      if (String(outcome.walletId) !== this.walletId || outcome.method !== 'passkey') {
-        throw new Error('Passkey unlock returned the wrong wallet or auth method');
+      const walletId = await this.unlockAccountWallet();
+      if (walletId !== this.walletId) {
+        throw new Error('Passkey unlock returned the wrong wallet');
       }
       /* Which credential the session names is the point of an added method -
          the family alone cannot tell it from the method that added it. */
@@ -1156,20 +1133,11 @@ class IntendedPageController {
     const action: IntendedActionName = 'syncPasskeyWallet';
     this.dispatch({ kind: 'action_started', action });
     try {
-      const outcome = await this.openWalletAuthMenu({
-        action: 'syncPasskeyWallet',
-        label: 'Passkey sync',
-        sessionBoundary: 'intended-passkey-sync',
-        loginTarget: 'wallet_sync',
-        google: false,
-      });
-      if (outcome.kind !== 'account_synced') {
-        throw new Error(`Passkey sync ended with ${outcome.kind}`);
+      const walletId = await this.unlockAccountWallet();
+      if (walletId !== this.walletId) {
+        throw new Error(`Passkey sync wallet mismatch: ${walletId}`);
       }
-      if (String(outcome.walletId) !== this.walletId) {
-        throw new Error(`Passkey sync wallet mismatch: ${String(outcome.walletId)}`);
-      }
-      const session = await this.seams.auth.getSession(String(outcome.walletId));
+      const session = await this.seams.auth.getSession(walletId);
       if (session.appIdentity.kind !== 'resolved') {
         throw new Error(`Passkey sync wallet identity is ${session.appIdentity.kind}`);
       }
@@ -1181,13 +1149,13 @@ class IntendedPageController {
         throw new Error('Passkey sync omitted its NEAR signer identity');
       }
       this.nearAccountId = nearAccountId;
-      await this.refreshSession(String(outcome.walletId));
+      await this.refreshSession(walletId);
       this.dispatch({
         kind: 'action_succeeded',
         action,
         result: {
           kind: 'passkey_sync_success',
-          walletId: String(outcome.walletId),
+          walletId: walletId,
           nearAccountId,
           operationalPublicKey,
         },
@@ -1282,7 +1250,7 @@ class IntendedPageController {
     this.dispatch({ kind: 'action_started', action });
     try {
       await this.seams.auth.lock();
-      const unlock = await this.unlockEmailOtpWalletWithHostedMenu('unlockEmailOtpWallet');
+      const unlock = await this.unlockEmailAccountWallet();
       await this.refreshSession(unlock.walletId);
       const ecdsaTargetKeys = registrationEcdsaTargetKeys(unlock);
       const ecdsa = assertEcdsaTargetKeysForSession({
@@ -1613,12 +1581,23 @@ class IntendedPageController {
   }
 
   /** Creates the wallet of the account that signed in with an email code. */
-  private async registerEmailAccountWallet(): Promise<EmailOtpRegistrationCoreSummary> {
+  private async registerEmailOtpWalletWithPublicSdk(
+    signerSelection?: RegistrationSignerSetSelection,
+  ): Promise<EmailOtpRegistrationCoreSummary> {
+    /* The profile follows the selection when one is given, and is then used for
+       both the request and the assertion. Asking for ECDSA targets while
+       registering an Ed25519-only set makes the flow expect a threshold address
+       the wallet was never going to have. */
+    const ecdsaTargetProfile: IntendedEmailOtpEcdsaTargetProfile =
+      signerSelection && !signerSelection.signers.some(isEvmFamilyEcdsaSigner)
+        ? { kind: 'none', sdkTargets: { kind: 'none' }, chainTargets: [] }
+        : this.emailOtpEcdsaTargetProfile;
     intendedEmailOtpChallengeSubjectOverride = intendedGoogleEmailAddress(
       requireGoogleIdToken(this.googleIdToken),
     );
     const registration = await this.seams.registration.registerWallet({
       authMethod: { kind: 'account' },
+      ...(signerSelection ? { signerSelection } : {}),
       options: {
         recoveryCodeBackup: { kind: 'show_builtin_dialog' },
         onEvent: this.recordLifecycleEvent,
@@ -1636,70 +1615,17 @@ class IntendedPageController {
       },
       // An account wallet has one ID, so there is no reroll to check.
       initialWalletId: 'none',
-      ecdsaTargetProfile: this.emailOtpEcdsaTargetProfile,
+      ecdsaTargetProfile,
       nearProvisioning,
     });
   }
 
-  private async registerEmailOtpWalletWithPublicSdk(
-    signerSelection?: RegistrationSignerSetSelection,
-  ): Promise<EmailOtpRegistrationCoreSummary> {
-    const idToken = requireGoogleIdToken(this.googleIdToken);
-    /* The profile follows the selection when one is given, and is then used for
-       both the request and the assertion. Asking for ECDSA targets while
-       registering an Ed25519-only set makes the flow expect a threshold address
-       the wallet was never going to have. */
-    const effectiveEcdsaProfile: IntendedEmailOtpEcdsaTargetProfile =
-      signerSelection && !signerSelection.signers.some(isEvmFamilyEcdsaSigner)
-        ? { kind: 'none', sdkTargets: { kind: 'none' }, chainTargets: [] }
-        : this.emailOtpEcdsaTargetProfile;
-    if (intendedAccountWallet()) return await this.registerEmailAccountWallet();
-    const flowResult = await this.seams.auth.startGoogleSignIn({
-      idToken,
-      mode: 'register',
-      // The harness registers a fresh wallet per run against a persistent
-      // local stack; the fixed Google test subject may already hold one.
-      replaceExistingWallet: true,
-      ecdsaTargets: effectiveEcdsaProfile.sdkTargets,
-      ...(signerSelection ? { signerSelection } : {}),
-      recoveryCodeBackup: { kind: 'show_builtin_dialog' },
-      emailOtpAuthPolicy: 'session',
+  /** The signed-in account names the wallet and the method. */
+  private async unlockAccountWallet(): Promise<string> {
+    const { walletId } = await this.seams.auth.unlockAccount({
       onEvent: this.recordLifecycleEvent,
     });
-    if (!flowResult.ok) {
-      throw new Error(flowResult.error.message);
-    }
-    if (flowResult.value.mode !== 'register') {
-      throw new Error(`Email OTP registration resolved unexpected mode: ${flowResult.value.mode}`);
-    }
-    const initialWalletId = flowResult.value.walletId;
-    const rerollResult = await flowResult.value.rerollWalletId();
-    if (!rerollResult.ok) {
-      throw new Error(rerollResult.error.message);
-    }
-    const registrationFlow = rerollResult.value;
-    const completed = await registrationFlow.completeRegistration();
-    if (!completed.ok) {
-      throw new Error(completed.error.message);
-    }
-    const nearProvisioning = await this.seams.registration.getNearAccountState({
-      walletId: completed.value.walletId,
-    });
-    const session = await resolveEmailOtpRegistrationSession({
-      walletId: completed.value.walletId,
-      completedSession: completed.value.session,
-      nearProvisioning,
-      auth: this.seams.auth,
-    });
-    return assertEmailOtpRegistrationCompleted({
-      completed: {
-        ...completed.value,
-        session,
-      },
-      initialWalletId,
-      ecdsaTargetProfile: effectiveEcdsaProfile,
-      nearProvisioning,
-    });
+    return String(walletId);
   }
 
   /**
@@ -1713,17 +1639,6 @@ class IntendedPageController {
     readonly loginTarget: 'wallet' | 'wallet_sync';
     readonly google: boolean;
   }): Promise<HostedAuthMenuOutcome> {
-    if (intendedAccountUnlock()) {
-      // The page names no wallet and no method. The outcome has the shape of the menu's.
-      const { walletId } = await this.seams.auth.unlockAccount({
-        onEvent: this.recordLifecycleEvent,
-      });
-      return {
-        kind: input.loginTarget === 'wallet_sync' ? 'account_synced' : 'authenticated',
-        walletId,
-        method: input.google ? 'google_email_otp' : 'passkey',
-      } as HostedAuthMenuOutcome;
-    }
     const authMenuSessionId = hostedAuthMenuSessionIdFromBoundary(
       `${input.sessionBoundary}-${crypto.randomUUID()}`,
     );
@@ -1757,25 +1672,14 @@ class IntendedPageController {
     }
   }
 
-  private async unlockEmailOtpWalletWithHostedMenu(
-    action: 'unlockWithAddedEmailOtp' | 'unlockEmailOtpWallet',
-  ): Promise<EmailOtpUnlockCoreSummary> {
-    const outcome = await this.openWalletAuthMenu({
-      action,
-      label: 'Google Email OTP unlock',
-      sessionBoundary: 'intended-google-email-otp-unlock',
-      loginTarget: 'wallet',
-      google: true,
-    });
-    if (outcome.kind !== 'authenticated') {
-      throw new Error(`Google Email OTP unlock ended with ${outcome.kind}`);
-    }
-    if (String(outcome.walletId) !== this.walletId || outcome.method !== 'google_email_otp') {
-      throw new Error('Google Email OTP unlock returned the wrong wallet or auth method');
+  private async unlockEmailAccountWallet(): Promise<EmailOtpUnlockCoreSummary> {
+    const walletId = await this.unlockAccountWallet();
+    if (walletId !== this.walletId) {
+      throw new Error('Email OTP unlock returned the wrong wallet');
     }
     const session = await this.seams.auth.getSession(this.walletId);
     return assertEmailOtpUnlockSucceeded({
-      result: { walletId: String(outcome.walletId), session },
+      result: { walletId, session },
       expectedWalletId: this.walletId,
       ecdsaTargetProfile: this.emailOtpEcdsaTargetProfile,
     });
@@ -2954,16 +2858,6 @@ function emailOtpDevOutboxUrl(input: { relayerUrl: string }): string {
 declare global {
   /** The method of the account that the next addition gives to the wallet. */
   var intendedAccountMethodId: string | undefined;
-}
-
-/** The signed-in account unlocks the wallet of this page. */
-function intendedAccountUnlock(): boolean {
-  return new URL(window.location.href).searchParams.get('unlock') === 'account';
-}
-
-/** The signed-in account founds the wallet of this page. */
-function intendedAccountWallet(): boolean {
-  return new URL(window.location.href).searchParams.get('walletTarget') === 'account';
 }
 
 let intendedEmailOtpChallengeSubjectOverride: string | null = null;

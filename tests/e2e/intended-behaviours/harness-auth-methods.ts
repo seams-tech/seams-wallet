@@ -38,6 +38,8 @@ export class AuthMethodFlows extends RegistrationFlows {
     options: { readonly loseFinalizeResponseOnce?: boolean } = {},
   ): Promise<void> {
     this.recordStage('add_email_otp_auth_method');
+    await this.ensureIntendedPageOpen();
+    await this.giveAccountMethod('email_otp');
     const registration = this.requireRegisteredWalletForSigning();
     const lostFinalize = options.loseFinalizeResponseOnce
       ? await this.loseAddAuthMethodFinalizeResponseOnce()
@@ -442,6 +444,7 @@ export class AuthMethodFlows extends RegistrationFlows {
   async unlockWithAddedPasskey(): Promise<void> {
     this.recordStage('unlock_with_added_passkey');
     const registration = this.requireRegisteredWalletForSigning();
+    await this.signInAccount('passkey');
     const traceStartIndex = this.trace.length;
     const snapshot = await this.runIntendedPageAction('unlockPasskeyWallet');
     const result = requireEndedResult(
@@ -486,6 +489,8 @@ export class AuthMethodFlows extends RegistrationFlows {
     options: { readonly loseFinalizeResponseOnce?: boolean } = {},
   ): Promise<void> {
     this.recordStage('add_passkey_auth_method');
+    await this.ensureIntendedPageOpen();
+    await this.giveAccountMethod('passkey');
     const registration = this.requireRegisteredWalletForSigning();
     const lostFinalize = options.loseFinalizeResponseOnce
       ? await this.loseAddAuthMethodFinalizeResponseOnce()
@@ -529,6 +534,7 @@ export class AuthMethodFlows extends RegistrationFlows {
     this.recordStage('unlock_with_added_email_otp');
     const registration = this.requireRegisteredWalletForSigning();
     await this.resetRuntimeOnlyState();
+    await this.signInAccount('email_otp');
     const traceStartIndex = this.trace.length;
     const snapshot = await this.runIntendedPageAction('unlockWithAddedEmailOtp');
     const result = requireEndedResult(
@@ -550,7 +556,6 @@ export class AuthMethodFlows extends RegistrationFlows {
     });
     const observedPaths = new Set(this.routerPathsSince(traceStartIndex));
     for (const expectedPath of [
-      ...(this.accountUnlock ? [] : ['/auth/google/verify']),
       '/wallet/email-otp/challenge',
       '/wallet/email-otp/factor-release',
       '/wallet/unlock/verify',

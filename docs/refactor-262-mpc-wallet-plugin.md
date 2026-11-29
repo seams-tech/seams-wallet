@@ -347,4 +347,7 @@ one is taken as recommended. Q7 was decided on its own before.
     and a lost answer of `/v1/proofs` for a passkey with a counter: auth then has the new
     counter and the wallet does not. The next proof has a higher counter, so it passes in both.
 
-When Slice 6 passes, the whole suite runs on the new driver, and Refactor 251 Slice 8 starts.
+- **One driver (2026-11-29).** The intended-behaviour harness signs up and signs in in the real auth
+  menu for each contract and each journey (`harness-account.ts`), and the local system always
+  runs the Auth Worker. The old driver and `SEAMS_CONFORMANCE_DRIVER` are gone. The journeys also
+  check that auth follows each removal in the wallet. Refactor 251 Slice 8 starts here.

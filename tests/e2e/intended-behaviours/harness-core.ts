@@ -3,6 +3,7 @@ import {
   capturePreparedWalletBudgetStatus,
   captureWalletBudgetStatusRequest,
 } from './wallet-budget-evidence';
+import { type AccountMethodKind, HarnessAccount, readAuthWorkerCodes } from './harness-account';
 import { VirtualPasskeyAuthenticator } from './virtual-authenticator';
 import { IntendedActionTiming } from './signing-timing-evidence';
 import { parseExactWalletSessionStatusResponse } from '../../../packages/mpc-wallet/src/core/rpcClients/relayer/walletSessionAuthorizationStatus';
@@ -298,9 +299,11 @@ export class IntendedHarnessCore {
 
   protected readonly page: Page;
 
-  private accountWallet = false;
-  /** Each unlock takes its wallet and its method from the signed-in account. */
-  accountUnlock = false;
+  /** The account of this browser. It owns the wallet, and each unlock takes a method of it. */
+  protected readonly account: HarnessAccount;
+  private signedInWith: AccountMethodKind | null = null;
+  /** The kinds of method that the user gave to the account in the auth menu. */
+  private readonly accountMethods = new Set<AccountMethodKind>();
 
   protected readonly request: IntendedGatewayRequests;
 
@@ -414,12 +417,39 @@ export class IntendedHarnessCore {
     this.request = args.request;
     this.config = intendedHarnessConfigFromEnv();
     this.walletId = uniqueWalletId();
+    this.account = new HarnessAccount(args.page, () => this.emailAddress());
   }
 
-  /** The wallet is the wallet of a signed-in account, with the ID of the account. */
-  useAccountWallet(accountId: string): void {
-    this.walletId = accountId;
-    this.accountWallet = true;
+  /** The user makes an account. Its wallet is made next, with the ID of the account. */
+  protected async signUpAccount(method: AccountMethodKind): Promise<void> {
+    this.walletId = await this.account.signUp(method);
+    this.signedInWith = method;
+    this.accountMethods.add(method);
+    this.reloadIntendedPageBeforeNextAction = true;
+  }
+
+  /**
+   * The user gives the account a method in the auth menu, and the wallet then adds that method.
+   * A browser with no login adds a method of its own, and so does one whose account has the
+   * method on another device.
+   */
+  protected async giveAccountMethod(method: AccountMethodKind): Promise<void> {
+    if (this.signedInWith === null || this.accountMethods.has(method)) return;
+    const methodId = await this.account.addMethod(method);
+    this.accountMethods.add(method);
+    await this.page.evaluate((id) => {
+      globalThis.intendedAccountMethodId = id;
+    }, methodId);
+  }
+
+  /** The user signs in with a method of the account, unless this browser has that login. */
+  protected async signInAccount(method: AccountMethodKind): Promise<void> {
+    if (this.signedInWith === method) return;
+    await this.account.signIn(method);
+    this.signedInWith = method;
+    this.latestPageSnapshot = null;
+    this.intendedPageReady = false;
+    this.reloadIntendedPageBeforeNextAction = true;
   }
 
   /** The address of the Google identity of this run. */
@@ -439,6 +469,7 @@ export class IntendedHarnessCore {
       await this.installExternalNetworkStubs();
       await this.installIntendedYaoFaultInjection();
     }
+    await readAuthWorkerCodes(this.context);
     await this.installWebAuthnVirtualAuthenticator();
     await this.resetBrowserStorage();
     await this.assertServicesReady();
@@ -625,6 +656,7 @@ export class IntendedHarnessCore {
     }
     this.intendedPageReady = false;
     this.reloadIntendedPageBeforeNextAction = true;
+    this.signedInWith = null;
     this.recordService('browser storage reset');
   }
 
@@ -656,8 +688,6 @@ export class IntendedHarnessCore {
     url.searchParams.set('flow', this.flow);
     if (this.voiceIdPluginEnabled) url.searchParams.set('authMethod', 'voiceid');
     url.searchParams.set('walletId', this.walletId);
-    if (this.accountWallet) url.searchParams.set('walletTarget', 'account');
-    if (this.accountUnlock) url.searchParams.set('unlock', 'account');
     if (this.registeredWallet?.nearReadiness === 'ready') {
       url.searchParams.set('nearAccountId', this.registeredWallet.nearAccountId);
       url.searchParams.set('nearSignerSlot', String(this.nearSignerSlot));
@@ -707,6 +737,7 @@ export class IntendedHarnessCore {
     this.latestPageSnapshot = null;
     this.intendedPageReady = false;
     this.reloadIntendedPageBeforeNextAction = true;
+    this.signedInWith = null;
     this.recordService('browser storage cleared while preserving the synced passkey credential');
   }
 
