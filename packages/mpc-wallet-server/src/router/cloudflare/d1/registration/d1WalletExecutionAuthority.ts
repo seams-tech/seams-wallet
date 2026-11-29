@@ -1,10 +1,11 @@
 import { prepareD1TenantStatement, type D1TenantScope } from '../../../../core/d1TenantStore';
-import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
+import { d1ChangedRows, D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import type { D1DatabaseLike, D1ResultLike } from '../../../../storage/tenantRoute';
 import { parseRegistrationSessionPublication, type RegistrationSessionPublication } from '../../../domains/walletRegistration/walletRegistrationReservation';
 import type { WalletId } from '@protocol/domainIds';
 import type {
   RegistrationActivationWrite,
+  UnfinishedRegistration,
   WalletExecutionAuthority,
   WalletRegistrationHomeAuthority,
   WalletRegistrationReservationAuthority,
@@ -37,6 +38,15 @@ export type RegistrationDirectoryPublicationDelivery = 'acknowledged' | 'deferre
 const DIRECTORY_PUBLICATION_FIRST_RETRY_MS = 60_000;
 const DIRECTORY_PUBLICATION_MAX_RETRY_MS = 3_600_000;
 
+/** The ceremony of the home row has no proof. */
+const NO_PROOF_SQL = `NOT EXISTS (
+  SELECT 1 FROM wallet_registration_proofs AS proof
+  WHERE proof.namespace = wallet_execution_generations.namespace
+    AND proof.org_id = wallet_execution_generations.org_id
+    AND proof.project_id = wallet_execution_generations.project_id
+    AND proof.env_id = wallet_execution_generations.env_id
+    AND proof.ceremony_id = wallet_execution_generations.origin_id)`;
+
 // Console admits registration. The local database retains execution identity
 // across requests and closes it in the same transaction as session retirement.
 export class D1WalletExecutionAuthority
@@ -48,8 +58,34 @@ export class D1WalletExecutionAuthority
     private readonly registration: Authority,
   ) {}
 
-  reserve(input: Parameters<Authority['reserve']>[0]) {
-    return this.registration.reserve(input);
+  /**
+   * A new setup of an account replaces a setup with no proof. The home cancels the old one first.
+   * So a proof that arrives at the same time either wins, and this setup is refused, or is refused
+   * itself.
+   */
+  async reserve(input: Parameters<Authority['reserve']>[0]) {
+    const reserved = await this.registration.reserve(input);
+    if (reserved.ok || !reserved.unfinished) return reserved;
+    const cancelled = await this.cancelUnfinished(reserved.unfinished);
+    return cancelled.ok ? await this.registration.reserve(input) : cancelled;
+  }
+
+  private async cancelUnfinished(unfinished: UnfinishedRegistration) {
+    const { walletId, ceremonyId } = unfinished;
+    const cancelled = await this.database.batch<D1ResultLike>([
+      // The setup can have stopped before its home row. The row must exist to fence its late writes.
+      ...prepareHomeRow(this.database, this.scope, unfinished),
+      this.prepareCancellation({ walletId, ceremonyId }, `AND ${NO_PROOF_SQL}`),
+    ]);
+    const cancellation = cancelled.at(-1);
+    if (!cancellation || d1ChangedRows(cancellation) !== 1) {
+      return {
+        ok: false as const,
+        code: 'wallet_conflict',
+        message: 'The wallet of this account exists, or another browser is about to finish it',
+      };
+    }
+    return await this.registration.complete({ walletId, ceremonyId, outcome: 'cancelled' });
   }
 
   async admitHome(input: Parameters<Authority['admitHome']>[0]): Promise<HomeAdmission> {
@@ -272,19 +308,26 @@ export class D1WalletExecutionAuthority
     input: Parameters<WalletRegistrationHomeAuthority['cancel']>[0],
   ): Promise<void> {
     await this.database.batch([
-      prepareD1TenantStatement(
-        this.database,
-        this.scope,
-        `UPDATE wallet_execution_generations
-         SET registration_completion = 'cancelled', state = 'retired'
-         WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
-           AND wallet_id = ?5 AND origin = 'registration' AND origin_id = ?6
-           AND registration_completion IN ('pending', 'cancelled')
-           AND state IN ('registering', 'retired')`,
-        [input.walletId, input.ceremonyId],
-      ),
+      this.prepareCancellation(input),
       this.database.prepare(D1_BATCH_CAS_GUARD_SQL),
     ]);
+  }
+
+  private prepareCancellation(
+    input: Parameters<WalletRegistrationHomeAuthority['cancel']>[0],
+    condition = '',
+  ) {
+    return prepareD1TenantStatement(
+      this.database,
+      this.scope,
+      `UPDATE wallet_execution_generations
+       SET registration_completion = 'cancelled', state = 'retired'
+       WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
+         AND wallet_id = ?5 AND origin = 'registration' AND origin_id = ?6
+         AND registration_completion IN ('pending', 'cancelled')
+         AND state IN ('registering', 'retired') ${condition}`,
+      [input.walletId, input.ceremonyId],
+    );
   }
 
   /** The established-state update with its guard. The guard reads the row count of the update before it. */
@@ -313,14 +356,12 @@ export class D1WalletExecutionAuthority
   }
 }
 
-/** Records the authenticated reservation beside setup without reopening a retired home. */
-export function prepareD1RegistrationHomeReservation(
+/** The row of a registration: a new one, or the restart of a cancelled one with this ceremony. */
+function prepareHomeRow(
   database: D1DatabaseLike,
   scope: D1TenantScope,
-  input: Parameters<Authority['admitHome']>[0] & { readonly ownershipGeneration: number },
+  input: UnfinishedRegistration,
 ) {
-  if (!Number.isSafeInteger(input.ownershipGeneration) || input.ownershipGeneration < 1)
-    throw new Error('Registration execution generation is invalid');
   const identity = [input.walletId, input.ownershipGeneration, input.ceremonyId];
   return [
     prepareD1TenantStatement(
@@ -335,11 +376,34 @@ export function prepareD1RegistrationHomeReservation(
     prepareD1TenantStatement(
       database,
       scope,
+      `UPDATE wallet_execution_generations
+       SET origin_id = ?7, state = 'registering', registration_completion = 'pending'
+       WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
+         AND wallet_id = ?5 AND generation = ?6 AND origin = 'registration' AND origin_id != ?7
+         AND state = 'retired' AND registration_completion = 'cancelled' AND ${NO_PROOF_SQL}`,
+      identity,
+    ),
+  ];
+}
+
+/** Records the authenticated reservation beside setup. It reopens no home of the same ceremony. */
+export function prepareD1RegistrationHomeReservation(
+  database: D1DatabaseLike,
+  scope: D1TenantScope,
+  input: Parameters<Authority['admitHome']>[0] & { readonly ownershipGeneration: number },
+) {
+  if (!Number.isSafeInteger(input.ownershipGeneration) || input.ownershipGeneration < 1)
+    throw new Error('Registration execution generation is invalid');
+  return [
+    ...prepareHomeRow(database, scope, input),
+    prepareD1TenantStatement(
+      database,
+      scope,
       `UPDATE wallet_execution_generations SET state = state
        WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
          AND wallet_id = ?5 AND generation = ?6 AND origin = 'registration'
          AND origin_id = ?7 AND state IN ('registering', 'active')`,
-      identity,
+      [input.walletId, input.ownershipGeneration, input.ceremonyId],
     ),
     database.prepare(D1_BATCH_CAS_GUARD_SQL),
   ];

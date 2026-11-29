@@ -30,6 +30,13 @@ export type WalletRegistrationSetupReservation = {
   readonly reservedAtMs: number;
 };
 
+/** A setup of an account's wallet that holds the wallet ID and has no outcome. */
+export type UnfinishedRegistration = {
+  readonly walletId: WalletId;
+  readonly ceremonyId: string;
+  readonly ownershipGeneration: number;
+};
+
 export type WalletRegistrationSetupReservationResult = ReadonlyExclusiveUnion<
   | {
       readonly ok: true;
@@ -42,6 +49,8 @@ export type WalletRegistrationSetupReservationResult = ReadonlyExclusiveUnion<
       readonly ok: false;
       readonly code: string;
       readonly message: string;
+      /** With `wallet_conflict`: the home can cancel this setup, if it has no proof, and reserve again. */
+      readonly unfinished?: UnfinishedRegistration;
     }
 >;
 

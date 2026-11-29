@@ -8,11 +8,22 @@ import {
   type WalletRegistrationReservationAuthority,
   type WalletRegistrationSetupReservationResult,
 } from './router/domains/walletRegistration/walletRegistrationReservation';
+import { isAccountWalletId } from '@protocol/registration/registrationIds';
 import type { WalletRegistrationSetupInput } from './router/domains/walletRegistration/walletRegistrationInputs';
 
 // The standalone local host simulates Console with one persistent local authority.
+const NEVER = Number.MAX_SAFE_INTEGER;
+
 /** The standalone host never relocates a wallet, so every wallet keeps its first generation. */
 const LOCAL_OWNERSHIP_GENERATION = 1;
+
+function parseSetupReservation(raw: Record<string, unknown>) {
+  return {
+    operationId: raw.operationId,
+    requestDigest: raw.requestDigest,
+    reservation: parseWalletRegistrationSetupReservation(raw.reservation),
+  };
+}
 
 export class LocalRegistrationSetupAuthority implements WalletRegistrationReservationAuthority {
   private readonly storage: D1RegistrationCeremonyRecordStore;
@@ -45,48 +56,68 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
         message: 'Registration scope differs from the local authority',
       };
     }
+    const operationId = input.request.registrationOperationId;
     const requestDigest = await walletRegistrationSetupRequestDigest(this.scope.namespace, input);
-    const stored = await this.storage.insertOrRead({
-      scope: 'setup-reservation',
-      id: input.request.registrationOperationId,
-      value: { requestDigest, reservation: proposeWalletRegistrationSetup(input) },
-      expiresAtMs: Number.MAX_SAFE_INTEGER,
+    const proposed = proposeWalletRegistrationSetup(input);
+    const account = isAccountWalletId(proposed.walletId);
+    // The wallet of an account has one ID, so its setups meet there. Each other setup has its own.
+    const key = { scope: 'setup-reservation', id: account ? proposed.walletId : operationId };
+    const value = { operationId, requestDigest, reservation: proposed };
+    const stored = await this.storage.insertOrRead({ ...key, value, expiresAtMs: NEVER });
+    let held = parseSetupReservation(stored.value);
+    let outcome = await this.outcome(held.reservation.ceremonyId);
+    if (account && outcome === 'cancelled') {
+      await this.storage.updateExpectedVersion({
+        ...key,
+        next: value,
+        expectedVersion: stored.version,
+        expiresAtMs: NEVER,
+      });
+      held = parseSetupReservation(value);
+      outcome = null;
+    }
+    const { reservation } = held;
+    const ownershipGeneration = LOCAL_OWNERSHIP_GENERATION;
+    await this.storage.putExact({
+      scope: 'setup-ceremony-index',
+      id: reservation.ceremonyId,
+      value: { walletId: reservation.walletId },
+      expiresAtMs: NEVER,
     });
-    if (stored.value.requestDigest !== requestDigest) {
+    if (held.operationId !== operationId) {
+      const { walletId, ceremonyId } = reservation;
+      return {
+        ok: false,
+        code: 'wallet_conflict',
+        message: 'The wallet of this account has another registration',
+        ...(outcome ? {} : { unfinished: { walletId, ceremonyId, ownershipGeneration } }),
+      };
+    }
+    if (held.requestDigest !== requestDigest) {
       return {
         ok: false,
         code: 'request_conflict',
         message: 'Registration operation was already used for another request',
       };
     }
-    const reservation = parseWalletRegistrationSetupReservation(stored.value.reservation);
-    await this.storage.putExact({
-      scope: 'setup-ceremony-index',
-      id: reservation.ceremonyId,
-      value: { walletId: reservation.walletId },
-      expiresAtMs: Number.MAX_SAFE_INTEGER,
-    });
-    const terminal = await this.storage.get('setup-terminal', reservation.ceremonyId);
-    if (terminal?.value.outcome === 'cancelled') {
+    if (outcome === 'cancelled') {
       return { ok: false, code: 'registration_cancelled', message: 'Registration was cancelled' };
     }
-    return {
-      ok: true,
-      reservation,
-      ownershipGeneration: LOCAL_OWNERSHIP_GENERATION,
-      lifecycle: terminal?.value.outcome === 'established' ? 'established' : 'reserved',
-    };
+    return { ok: true, reservation, ownershipGeneration, lifecycle: outcome ?? 'reserved' };
   }
+
+  private async outcome(ceremonyId: string): Promise<'established' | 'cancelled' | null> {
+    const terminal = await this.storage.get('setup-terminal', ceremonyId);
+    const outcome = terminal?.value.outcome;
+    return outcome === 'established' || outcome === 'cancelled' ? outcome : null;
+  }
+
   async admitHome(
     input: Parameters<WalletRegistrationReservationAuthority['admitHome']>[0],
   ): Promise<Awaited<ReturnType<WalletRegistrationReservationAuthority['admitHome']>>> {
     const identity = await this.storage.get('setup-ceremony-index', input.ceremonyId);
-    const terminal = await this.storage.get('setup-terminal', input.ceremonyId);
-    if (
-      !identity ||
-      identity.value.walletId !== input.walletId ||
-      terminal?.value.outcome === 'cancelled'
-    ) {
+    const outcome = await this.outcome(input.ceremonyId);
+    if (!identity || identity.value.walletId !== input.walletId || outcome === 'cancelled') {
       return {
         ok: false,
         code: 'wallet_home_unavailable',
@@ -96,7 +127,7 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
     return {
       ok: true,
       ownershipGeneration: LOCAL_OWNERSHIP_GENERATION,
-      purpose: terminal?.value.outcome === 'established' ? 'ordinary' : 'registration',
+      purpose: outcome === 'established' ? 'ordinary' : 'registration',
     };
   }
 
@@ -115,7 +146,7 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
       scope: 'setup-terminal',
       id: input.ceremonyId,
       value: { walletId: input.walletId, outcome: input.outcome },
-      expiresAtMs: Number.MAX_SAFE_INTEGER,
+      expiresAtMs: NEVER,
     });
     return terminal.value.outcome === input.outcome
       ? { ok: true }

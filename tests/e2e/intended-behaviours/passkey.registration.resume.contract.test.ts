@@ -55,6 +55,15 @@ test('a passkey PRF with leading zeroes restores NEAR signing after refresh', as
   await harness.signNearTransactionAfterRefresh();
 });
 
+test('a setup that stopped in one browser before its proof leaves the account its wallet', async ({
+  harness,
+}) => {
+  await harness.registerPasskeyWalletAfterUnfinishedSetup();
+  await harness.awaitNearReady();
+  await harness.signNearTransaction('post_registration');
+  await harness.signTempoTransaction('post_registration');
+});
+
 test('a terminal NEAR execution remains failed under fresh unlock authority while EVM signs', async ({
   harness,
 }) => {

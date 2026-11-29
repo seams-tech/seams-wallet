@@ -41,9 +41,34 @@ async function readAuthenticationMethodsFromIntendedPage(): Promise<{
 
 /** Wallet registration, added signers and NEAR provisioning. */
 export class RegistrationFlows extends SessionFlows {
+  /**
+   * The account starts its wallet in one browser, which never sends its proof. Another browser then
+   * makes the wallet. The old setup must not hold the ID of the account.
+   */
+  async registerPasskeyWalletAfterUnfinishedSetup(): Promise<void> {
+    this.recordStage('register_passkey_wallet_after_unfinished_setup');
+    await this.signUpAccount('passkey');
+    const lost = '**/wallets/register/respond';
+    let requests = 0;
+    await this.page.route(lost, async (route) => {
+      requests += 1;
+      await route.abort();
+    });
+    await this.runIntendedPageAction('registerPasskeyWallet', { expectedOutcome: 'error' });
+    await this.page.unroute(lost);
+    expect(requests).toBeGreaterThan(0);
+    await this.clearBrowserStorageForColdSync();
+    await this.signInAccount('passkey');
+    await this.registerPasskeyWalletOfAccount();
+  }
+
   async registerPasskeyWallet(): Promise<void> {
     this.recordStage('register_passkey_wallet');
     await this.signUpAccount('passkey');
+    await this.registerPasskeyWalletOfAccount();
+  }
+
+  private async registerPasskeyWalletOfAccount(): Promise<void> {
     const snapshot = await this.runIntendedPageAction('registerPasskeyWallet', {
       onRecoveryCodes: this.captureRecoveryCodes,
     });
