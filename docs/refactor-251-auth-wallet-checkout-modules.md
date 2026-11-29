@@ -1132,11 +1132,48 @@ Rules for the cleanup:
   - `seams-monorepo` in one coordinated commit.
   - The old driver of the conformance suite goes away.
 
+  **The order from here (2026-11-29).** Each step needs the one before it.
+
+  | # | Step | Who | State |
+  | --- | --- | --- | --- |
+  | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Owner | Ready. Push `dev`, dispatch `validate-wallet`, then the release workflow. `@seams/auth` stays `private` |
+  | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Code, in `seams-console` | Needs 0.78.0, because it imports `@seams/host/auth-worker` |
+  | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Owner (deploy) | Committed in `seams-console`, not deployed |
+  | 4 | Signer migrations `0002` and `0003`, then the Gateways | Owner (deploy) | In the package |
+  | 5 | The Auth Worker on staging: D1 database, secrets, variables, account frame | Owner | Below |
+  | 6 | Copy the accounts: `copyWalletMethodsToAuth` of `@seams/host/auth-worker`, in a Worker of the operator that binds each signer database and the auth database | Code in `seams-console`, then owner | The copy can run again, and changes nothing in the wallet's database. Its report lists each email method that it copies as revoked |
+  | 7 | `AUTH_ISSUER` and `AUTH_JWKS_JSON` on the Gateways, with the Gateway pin of the Wallet document | Owner (deploy) | Accounts work from here |
+  | 8 | Delete `SeamsWeb`, the old sign-in and the old routes (Slice 8) | Code | The owner decided: after step 7 on staging |
+  | 9 | Release B: `@seams/auth` public, `packages/host` takes the manifest, the new protocol version | Owner | After step 8 |
+
+  **The Auth Worker of a lane (step 5).** One Worker with one D1 database for each lane is enough to
+  start, because the account ID is the only key. A Worker for each region (U3) can come later, with
+  the lookup of the Console.
+  1. Create the D1 database and apply `@seams/host/migrations/d1-auth`.
+  2. Make the signing key with `generateTokenSigningJwk()` of `@seams/host/auth-worker`. Store it as
+     the secret `AUTH_TOKEN_SIGNING_JWK`. Store 32 random characters as `AUTH_EMAIL_CODE_SECRET`.
+  3. Set `AUTH_ISSUER` (the Worker's URL), `AUTH_APP_NAME`, `AUTH_RP_ID` (today's Wallet origin
+     host) and `AUTH_ACCOUNT_ORIGINS`.
+  4. Set `AUTH_AUDIENCES_JSON` for the audience `wallet`, with `statementFactors` `webauthn` and
+     `email_code`, and the purposes `wallet_unlock`, `export_key`, `create_wallet` and
+     `add_to_wallet`.
+  5. Set `AUTH_REMOVAL_SUBSCRIBERS` to `/wallet/method-removal` of the Gateway, and
+     `AUTH_WALLET_METHOD_SOURCE` to `/wallet/method-source`. Set the second one only together with
+     step 7.
+  6. Bind `WALLET_CONSOLE`, the same service that the Gateway binds.
+  7. Serve `accountFrameHtml(config)` with `accountFrameCsp(config)` at `/account/` of the Wallet
+     origin, and `@seams/host/account-origin/account-frame.js` beside it.
+  8. Check: `GET /.well-known/jwks.json` answers the key, and a login token of a test account passes
+     `verifyLoginToken` with the project ID.
+
   Not ready, because it ships Slice 8. What is prepared, and what the owner decides first:
   - **`@seams/auth` builds** (`pnpm -C packages/auth build`) with its three paths, and its build
     refuses a module that a path must not hold. It is still `private`. To publish it: remove
     `private`, add it to the release workflow and `scripts/check-package-names.mjs`, and plan
     its first publish (U1: the workflow could not make the first publish of `@seams/host`).
+  - **The Auth Worker is in the package** (`69acbd558`): `@seams/host/auth-worker`,
+    `/account-origin`, the frame script and the D1 migrations. Before this, no operator could deploy
+    it.
   - **The services.** `packages/host` holds the credentials, the Auth Worker entry and the
     account origin. `packages/mpc-wallet-server` still publishes `@seams/host`; Release B moves
     the manifest to `packages/host` and the wallet server's code becomes a folder that `host`
@@ -1160,14 +1197,18 @@ Rules for the cleanup:
     the Auth Worker beside each regional Gateway with its own D1 database, its email sender
     and its home-region lookup (U3), and the removal subscriber route of the Gateway. Also, from
     the review of 2026-11-29:
-    - The Console accepts only `wallet-auth-method:*` as a method ID (`walletPlacement/home.ts`,
-      and a CHECK of the migrations `0051` and `0072`). It must also accept the method IDs of an
-      account (`passkey_`, `email_` and `voiceid_` with 22 characters), or no account gets a wallet.
+    - The Console accepts the method IDs of an account (`passkey_`, `email_` and `voiceid_` with 22
+      characters). Done in `seams-console` (`954ab41e`), with the three paths above. The column
+      keeps its `wallet-auth-method:` prefix, so no migration changes the table.
+    - A faulty order, found and fixed on 2026-11-29 (`c9bc960a2`): the hosted key store reserves the
+      wallet with the registration context, and the Gateway checked the account's login token only
+      after that. Another party with the publishable key could take the wallet ID of an account.
     - `wallet_homes` keeps a cancelled reservation of a wallet ID forever. A server-made ID needs no
       second try, but the wallet of an account has one ID. **Done in the wallet server on
       2026-11-29** (`0003_registration_restarts.sql`, `D1WalletExecutionAuthority.reserve`): the home
       cancels a setup that has no proof, and restarts with the new ceremony. The cancelled ceremony
-      is fenced by its ID. The Console must do the same to its row.
+      is fenced by its ID. The Console does the same to its row (`0121_wallet_home_restarts.sql`),
+      and another region forwards the new setup to the home that holds the old one.
     - **Open: a setup that stops after its proof.** The NEAR key of that ceremony can be in the
       SigningWorker, which keeps one registration of a wallet. A replacement would give a wallet
       whose NEAR key never works (a contract showed it), so it is refused with `wallet_conflict`.

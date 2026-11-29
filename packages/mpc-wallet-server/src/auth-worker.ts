@@ -5,4 +5,5 @@ export {
   type AuthWorkerEnv,
   type AuthWorkerOverrides,
 } from '../../host/src/authWorkerEnv';
+export { copyWalletMethodsToAuth } from '../../host/src/migration/copyWalletMethodsToAuth';
 export { generateTokenSigningJwk } from '../../auth/src/proofs/tokens';
