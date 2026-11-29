@@ -24,9 +24,13 @@ The browser check compiles the file. It does not show that Wallet core loads it 
 
 - The passkey unlock of an enrollment, a call through the `SAYSO` binding, the co-signer's check of
   a SaySo verdict, and the verify time through the Gateway.
-- The reason: the check app's project `proj_mv5fzezy_4ztf60` is not in the staging Console since
-  its fresh start (seams-console `docs/refactor-200.md`), and the Gateway answers its key with 401
-  `publishable_key_invalid`. A check needs a new publishable key.
+- The reason: the check has no key that staging takes. A read of the staging Console database
+  (names and counts) shows that the demo's project `proj_mv5fzezy_4ztf60` is not there, and the
+  Gateway answers its key with 401 `publishable_key_invalid`.
+- Staging creates wallets for one environment only:
+  `proj_db2c591c95dc4d66ac10b3fec96b3e27:dev`, the project "Seams Wallet" of the organization
+  "Seams" (`org_cld5qibmpgmr`), which has one owner and no other member. A key of "Seams Staging"
+  gives 403 `publishable_key_environment_mismatch`. The two organizations share no Console user.
 
 ## The staging outage
 
