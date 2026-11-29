@@ -70,6 +70,7 @@ import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/uti
 import type { WalletRegistrationFinalizeAuthMethod } from '@protocol/registration/registrationContracts';
 import type { RegistrationEstablishedSessionResultV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
+  isAccountWalletId,
   nearEd25519SigningKeyIdFromString,
   registrationEd25519AuthorityScopeFromAuthority,
   walletIdFromString,
@@ -3303,6 +3304,22 @@ export class CloudflareD1WalletRegistrationService {
         };
       }
 
+      /* The Router refuses an ECDSA request after its deadline, which is before the ceremony's. No
+         retry can change that. With no claim nothing runs for it, so the ceremony can end here. */
+      if (ecdsaBranch.strictRegistration.expires_at_ms <= Date.now()) {
+        if (ecdsaBranch.kind === 'evm_family_ecdsa_prepared') {
+          await cancelRegistrationHome(this.registrationAuthority, {
+            ceremonyId: ceremony.registrationCeremonyId,
+            walletId: ceremony.intent.walletId,
+          });
+        }
+        return {
+          ok: false,
+          code: 'registration_expired',
+          message: 'The registration took too long. Start it again.',
+        };
+      }
+
       /* The proof. Everything below this line is authority-bound. */
       const authorityStartedAtMs = Date.now();
       const verifiedAuthority = await this.walletAuthMethods.verifyRegistrationAuthorityForIntent({
@@ -3387,27 +3404,34 @@ export class CloudflareD1WalletRegistrationService {
       /* Bind the NEAR continuation locally; admission runs from the client continuation. */
       const routerStartedAtMs = Date.now();
       const nearEd25519Branch = registrationSignerBranchesFromPlan(ceremony.signerPlan).nearEd25519;
-      const [strictResult, ed25519Admission] = await Promise.all([
-        this.ecdsaStrictRegistration.registerWithTenantRoot({
-          request: strictRegistration,
-          tenantRoot,
-          requestPolicy: {
-            policyVersion: WALLET_REGISTRATION_ROUTER_POLICY_VERSION,
-            requestDigestB64u: input.ecdsa.requestDigestB64u,
-          },
-          authority: ecdsaStrictRegistrationAuthority(ecdsaBranch.strictRegistration),
-          traceContext,
-          onServerTiming: (header) => mergeRouterServerTiming(serverTiming, header),
-          onHeaderPresence: (presence) =>
-            serverTiming.push([`ecdsa_role_timing_${presence.serverTiming}`, 1]),
-        }),
+      const strictRegistered = this.ecdsaStrictRegistration.registerWithTenantRoot({
+        request: strictRegistration,
+        tenantRoot,
+        requestPolicy: {
+          policyVersion: WALLET_REGISTRATION_ROUTER_POLICY_VERSION,
+          requestDigestB64u: input.ecdsa.requestDigestB64u,
+        },
+        authority: ecdsaStrictRegistrationAuthority(ecdsaBranch.strictRegistration),
+        traceContext,
+        onServerTiming: (header) => mergeRouterServerTiming(serverTiming, header),
+        onHeaderPresence: (presence) =>
+          serverTiming.push([`ecdsa_role_timing_${presence.serverTiming}`, 1]),
+      });
+      const admitNear = (branch: RegistrationNearEd25519SignerPlan | null) =>
         this.authorizeRespondEd25519Branch({
           ceremony,
-          branch: nearEd25519Branch,
+          branch,
           authority,
           registrationBearerToken,
           ownershipGeneration: homeAdmission.ownershipGeneration,
-        }),
+        });
+      // The ceremony of an account gets no NEAR key when the Router refuses its ECDSA key, so that
+      // another setup of the account can replace it.
+      const [strictResult, ed25519Admission] = await Promise.all([
+        strictRegistered,
+        isAccountWalletId(ceremony.intent.walletId)
+          ? strictRegistered.then((strict) => admitNear(strict.ok ? nearEd25519Branch : null))
+          : admitNear(nearEd25519Branch),
       ]);
       mark('ecdsa_respond_router', routerStartedAtMs);
       if (!strictResult.ok) {
@@ -4546,6 +4570,8 @@ export class CloudflareD1WalletRegistrationService {
         ],
       },
     });
+    const begun = await this.beginRegistrationKeys(ceremony);
+    if (!begun.ok) return begun;
     const bindStartedAtMs = Date.now();
     const admitted = await runtime.bindAndAdmitVerifiedRegistration(
       {
@@ -4642,6 +4668,16 @@ export class CloudflareD1WalletRegistrationService {
     };
   }
 
+  /** Before each NEAR admission: the ceremony can get a key, so no setup may replace it. */
+  private async beginRegistrationKeys(ceremony: StoredWalletRegistrationCeremony) {
+    return (
+      (await this.registrationAuthority?.beginKeys({
+        ceremonyId: ceremony.registrationCeremonyId,
+        walletId: ceremony.intent.walletId,
+      })) ?? ({ ok: true } as const)
+    );
+  }
+
   /** Derives the authority-bound Yao admission after proof verification.
    * Both auth methods take this path — the scope comes from the verified
    * authority, so Email OTP's `providerUserId` is established rather than
@@ -4670,6 +4706,8 @@ export class CloudflareD1WalletRegistrationService {
         message: 'Ed25519 Yao product registration is not configured',
       };
     }
+    const begun = await this.beginRegistrationKeys(input.ceremony);
+    if (!begun.ok) return begun;
     const admissionRequest = await buildRespondEd25519AdmissionRequest({
       ceremony: input.ceremony,
       branch: input.branch,

@@ -235,7 +235,8 @@ export class AuthMethodChanges extends AuthCore {
       methodId,
     });
     const answer = await this.askServer(sourceUrl, { accountId, request });
-    if (!answer) return authFailure('internal');
+    // A server that cannot answer now says nothing about the method. The caller asks again.
+    if (!answer || answer.status >= 500 || answer.status === 429) return authFailure('internal');
     const method = await this.methodOfAnswer(answer.body);
     if (known) {
       if (method) return { ok: true, methodId };

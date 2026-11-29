@@ -1,3 +1,4 @@
+import { secureRandomId } from '@shared/utils/secureRandomId';
 import { isPlainObject } from '@shared/utils/validation';
 import { createAuthApi } from '../../../auth/src/origin/api';
 import { ACCOUNT_CONFIG_ELEMENT_ID } from '../../../auth/src/origin/document';
@@ -9,6 +10,9 @@ import { ACCOUNT_FRAME_PATH } from '../../../auth/src/shared/protocol';
 // The report is kept until auth answers, because the next sign-in depends on it.
 
 export type WalletMethod = { readonly walletId: string; readonly walletAuthMethodId: string };
+
+/** One report. A method that is added and removed has two, and auth must answer each of them. */
+type MethodReport = WalletMethod & { readonly reportId: string };
 
 type App = {
   readonly publishableKey: string;
@@ -24,7 +28,8 @@ let app: App | null = null;
 /** Called where the wallet made a method of its own, or removed a method. */
 export function walletMethodChanged(method: WalletMethod): void {
   const { walletId, walletAuthMethodId } = method;
-  writePending([...readPending(), { walletId, walletAuthMethodId }]);
+  const reportId = secureRandomId('report', 16, 'wallet method report');
+  writePending([...readPending(), { reportId, walletId, walletAuthMethodId }]);
   sendReports();
 }
 
@@ -37,9 +42,9 @@ export function reportWalletMethods(next: App): void {
 function sendReports(): void {
   const target = app;
   if (!target) return;
-  for (const method of readPending()) {
-    void tellAccount(target, method).then(
-      () => writePending(readPending().filter((other) => !sameMethod(other, method))),
+  for (const report of readPending()) {
+    void tellAccount(target, report).then(
+      () => writePending(readPending().filter((other) => other.reportId !== report.reportId)),
       (error: unknown) => {
         console.warn('[SeamsWallet] the account did not get the changed method:', error);
       },
@@ -47,31 +52,28 @@ function sendReports(): void {
   }
 }
 
-function sameMethod(left: WalletMethod, right: WalletMethod): boolean {
-  return left.walletId === right.walletId && left.walletAuthMethodId === right.walletAuthMethodId;
-}
-
-function readPending(): readonly WalletMethod[] {
+function readPending(): readonly MethodReport[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]');
-    return Array.isArray(stored) ? stored.filter(isWalletMethod) : [];
+    return Array.isArray(stored) ? stored.filter(isMethodReport) : [];
   } catch {
     return [];
   }
 }
 
-function isWalletMethod(value: unknown): value is WalletMethod {
+function isMethodReport(value: unknown): value is MethodReport {
   return (
     isPlainObject(value) &&
+    typeof value.reportId === 'string' &&
     typeof value.walletId === 'string' &&
     typeof value.walletAuthMethodId === 'string'
   );
 }
 
-function writePending(methods: readonly WalletMethod[]): void {
+function writePending(reports: readonly MethodReport[]): void {
   try {
-    if (methods.length === 0) localStorage.removeItem(PENDING_KEY);
-    else localStorage.setItem(PENDING_KEY, JSON.stringify(methods));
+    if (reports.length === 0) localStorage.removeItem(PENDING_KEY);
+    else localStorage.setItem(PENDING_KEY, JSON.stringify(reports));
   } catch {
     // Storage can be blocked. The report then depends on this page only.
   }

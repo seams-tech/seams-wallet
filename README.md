@@ -53,7 +53,7 @@ in the `seams-tech/seams-console` repository.
 - Methods: `registration.addAccountMethod` gives the wallet to a method that the account has and the wallet does not. The audience `wallet` of the Auth Worker then needs the purpose `add_to_wallet`.
 - Methods: the start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it. Deploy the Gateway and the Wallet host together.
 - `@seams/host` has the Auth Worker (`/auth-worker`), the account origin (`/account-origin`) and the D1 migrations of the Auth Worker (`/migrations/d1-auth/*`). A deployment that sets no `AUTH_ISSUER` is as before.
-- Registration (`@seams/host`): a new setup of an account replaces a setup that has no proof, so a setup that stopped in one browser does not keep the account from its wallet.
+- Registration (`@seams/host`): a new setup of an account replaces a setup that has no NEAR key yet, so a setup that stopped in one browser does not keep the account from its wallet. The replaced browser gets `registration_cancelled`, and its next try is a new setup. An ECDSA request after its deadline answers `registration_expired`.
 - Deploy (`@seams/host`): apply the signer D1 migrations `0002_wallet_proof_challenges.sql` and `0003_registration_restarts.sql` before the Gateway. They add three tables, and the second one replaces two triggers of `wallet_execution_generations`. The old Gateway works with both.
 
 ## Release 0.77.0

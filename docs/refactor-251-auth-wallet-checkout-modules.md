@@ -1204,17 +1204,26 @@ Rules for the cleanup:
       wallet with the registration context, and the Gateway checked the account's login token only
       after that. Another party with the publishable key could take the wallet ID of an account.
     - `wallet_homes` keeps a cancelled reservation of a wallet ID forever. A server-made ID needs no
-      second try, but the wallet of an account has one ID. **Done in the wallet server on
-      2026-11-29** (`0003_registration_restarts.sql`, `D1WalletExecutionAuthority.reserve`): the home
-      cancels a setup that has no proof, and restarts with the new ceremony. The cancelled ceremony
-      is fenced by its ID. The Console does the same to its row (`0121_wallet_home_restarts.sql`),
-      and another region forwards the new setup to the home that holds the old one.
-    - **Open: a setup that stops after its proof.** The NEAR key of that ceremony can be in the
-      SigningWorker, which keeps one registration of a wallet. A replacement would give a wallet
-      whose NEAR key never works (a contract showed it), so it is refused with `wallet_conflict`.
-      The same browser can still finish that setup. To replace it too, the Router and the
-      SigningWorker must accept a new registration at a later ownership generation. Today only a
-      wallet move makes one, and each store without it counts as generation 1.
+      second try, but the wallet of an account has one ID. **Done on 2026-11-29**
+      (`0003_registration_restarts.sql`, `D1WalletExecutionAuthority.reserve`): the home cancels a
+      setup that has no NEAR key, and restarts with the new ceremony. The cancelled ceremony is
+      fenced by its ID, and a late request of the replaced setup gets `registration_cancelled`. The
+      Console does the same to its row (`0121_wallet_home_restarts.sql`), and another region forwards
+      the new setup to the home that holds the old one.
+    - **Open: a setup that stops after its NEAR key started and before it activates.** The
+      SigningWorker keeps one NEAR registration of a wallet. A replacement would give a wallet whose
+      NEAR key never works (a contract showed it), so it is refused with `wallet_conflict`. The same
+      browser can still finish that setup. The time is short: the respond and activate requests
+      follow each other. To replace it too, the Router and the SigningWorker must accept a new
+      registration at a later ownership generation. Today only a wallet move makes one, and each
+      store without it counts as generation 1.
+    - **A fresh review of this code (2026-11-29) found 12 faults.** None let another party take,
+      cancel or reopen a wallet that exists. Fixed: an account without a wallet after an expired or a
+      refused ECDSA request; two browsers that replaced each other's setup; a NEAR key that started
+      with no record (`beginKeys` now comes first, in one batch with the fence); old records of other
+      wallets; a ceremony ID in a refusal; a 500 for the slower of two setups; a method report that
+      was lost after a 503; a wallet that stayed open after another account signed in. Not changed:
+      the Console counts a replaced ceremony as in flight until it expires.
   - **Questions for the owner, with a recommendation:**
     - D6, D8, D9, D10, D20 and D25 are still open. Slices 5 and 6 follow each recommendation.
     - The home region of an account (U3): the Console's placement lookup keys by the account

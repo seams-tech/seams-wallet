@@ -168,6 +168,13 @@ test('with no configured wallet server, and with one that does not answer, nothi
     throw new Error('The wallet server did not answer');
   };
   expect(await add(session.accountId, 'wallet-auth-method:a')).not.toMatchObject({ status: 200 });
+  // An answer of a server that is not ready says nothing about the method, so the caller asks again.
+  for (const status of [503, 429]) {
+    worker.methodSource.answer = async () => ({ status, body: { ok: false, code: 'unavailable' } });
+    expect(await add(session.accountId, 'wallet-auth-method:a')).toMatchObject({
+      body: { code: 'internal' },
+    });
+  }
   const without = await openAuthWorker();
   const account = await without.signUpWithPasskey();
   expect(

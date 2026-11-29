@@ -58,10 +58,34 @@ test('a passkey PRF with leading zeroes restores NEAR signing after refresh', as
 test('a setup that stopped in one browser before its proof leaves the account its wallet', async ({
   harness,
 }) => {
-  await harness.registerPasskeyWalletAfterUnfinishedSetup();
+  await harness.leavePasskeySetupUnfinished('/wallets/register/respond');
+  await harness.useAnotherBrowserOfAccount();
+  await harness.registerPasskeyWalletOfAccount();
   await harness.awaitNearReady();
   await harness.signNearTransaction('post_registration');
   await harness.signTempoTransaction('post_registration');
+});
+
+test('a setup with no NEAR key that stopped after its proof leaves the account its wallet', async ({
+  harness,
+}) => {
+  await harness.leavePasskeySetupUnfinished(
+    '/wallets/register/activate',
+    'registerPasskeyEcdsaOnlyWallet',
+  );
+  await harness.useAnotherBrowserOfAccount();
+  await harness.registerPasskeyWalletOfAccount();
+  await harness.awaitNearReady();
+  await harness.signNearTransaction('post_registration');
+  await harness.signTempoTransaction('post_registration');
+});
+
+test('a setup with a NEAR key keeps the wallet of its account for the browser that has it', async ({
+  harness,
+}) => {
+  await harness.leavePasskeySetupUnfinished('/wallets/register/activate');
+  await harness.useAnotherBrowserOfAccount();
+  await harness.assertAccountWalletIsHeld();
 });
 
 test('a terminal NEAR execution remains failed under fresh unlock authority while EVM signs', async ({

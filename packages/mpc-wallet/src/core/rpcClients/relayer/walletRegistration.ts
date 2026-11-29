@@ -3100,8 +3100,9 @@ export async function setupWalletRegistration(args: {
     ...(args.onServerTiming ? { onServerTiming: args.onServerTiming } : {}),
   }).catch(async (error: unknown) => {
     // The next setup starts again. With the same operation the server answers this again.
-    const expired = readParsedJsonField(error, 'code') === 'registration_expired';
-    if (expired) await registrationSetupRepository.drop(attempt);
+    const code = readParsedJsonField(error, 'code');
+    const ended = code === 'registration_expired' || code === 'registration_cancelled';
+    if (ended) await registrationSetupRepository.drop(attempt);
     throw error;
   });
   const parsed = parseWalletRegistrationSetupResponseV2(response);

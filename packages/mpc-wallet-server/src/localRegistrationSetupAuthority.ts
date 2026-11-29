@@ -14,6 +14,12 @@ import type { WalletRegistrationSetupInput } from './router/domains/walletRegist
 // The standalone local host simulates Console with one persistent local authority.
 const NEVER = Number.MAX_SAFE_INTEGER;
 
+const REGISTRATION_CANCELLED = {
+  ok: false,
+  code: 'registration_cancelled',
+  message: 'Registration was cancelled',
+} as const;
+
 /** The standalone host never relocates a wallet, so every wallet keeps its first generation. */
 const LOCAL_OWNERSHIP_GENERATION = 1;
 
@@ -66,13 +72,24 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
     const stored = await this.storage.insertOrRead({ ...key, value, expiresAtMs: NEVER });
     let held = parseSetupReservation(stored.value);
     let outcome = await this.outcome(held.reservation.ceremonyId);
-    if (account && outcome === 'cancelled') {
-      await this.storage.updateExpectedVersion({
-        ...key,
-        next: value,
-        expectedVersion: stored.version,
+    if (account && (await this.storage.get('setup-replaced', operationId))) {
+      return REGISTRATION_CANCELLED;
+    }
+    if (account && outcome === 'cancelled' && held.operationId !== operationId) {
+      // A request of the replaced setup that arrives later must not replace this one.
+      await this.storage.putExact({
+        scope: 'setup-replaced',
+        id: String(held.operationId),
+        value: { walletId: proposed.walletId },
         expiresAtMs: NEVER,
       });
+      const update = { next: value, expectedVersion: stored.version, expiresAtMs: NEVER };
+      const restarted = await this.storage.updateExpectedVersion({ ...key, ...update }).then(
+        () => true,
+        () => false,
+      );
+      // Another setup of the account was faster. It holds the wallet now.
+      if (!restarted) return await this.reserve(input);
       held = parseSetupReservation(value);
       outcome = null;
     }
@@ -84,7 +101,7 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
       value: { walletId: reservation.walletId },
       expiresAtMs: NEVER,
     });
-    if (held.operationId !== operationId) {
+    if (account && held.operationId !== operationId) {
       const { walletId, ceremonyId } = reservation;
       return {
         ok: false,
@@ -100,9 +117,7 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
         message: 'Registration operation was already used for another request',
       };
     }
-    if (outcome === 'cancelled') {
-      return { ok: false, code: 'registration_cancelled', message: 'Registration was cancelled' };
-    }
+    if (outcome === 'cancelled') return REGISTRATION_CANCELLED;
     return { ok: true, reservation, ownershipGeneration, lifecycle: outcome ?? 'reserved' };
   }
 

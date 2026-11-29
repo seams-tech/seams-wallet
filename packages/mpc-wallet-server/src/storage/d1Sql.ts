@@ -137,7 +137,11 @@ export function isD1UniqueConstraintError(error: unknown, table?: string): boole
   return table === undefined || message.includes(`${table}.`);
 }
 
-/** A trigger refused the write with RAISE(ABORT, ...): a rule of the current state, not a bug. */
-export function isD1TriggerRefusal(error: unknown): boolean {
-  return /SQLITE_CONSTRAINT_TRIGGER/u.test(d1ErrorMessage(error));
+/**
+ * A trigger refused the write with RAISE(ABORT, ...): a rule of the current state, not a bug. With
+ * `reason`, only a refusal with that text matches.
+ */
+export function isD1TriggerRefusal(error: unknown, reason = ''): boolean {
+  const message = d1ErrorMessage(error);
+  return /SQLITE_CONSTRAINT_TRIGGER/u.test(message) && message.includes(reason);
 }

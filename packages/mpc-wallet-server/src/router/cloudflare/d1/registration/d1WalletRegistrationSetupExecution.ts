@@ -24,6 +24,7 @@ import {
   type RouterAbEd25519YaoProductRegistrationRuntimeV1,
 } from '../../../domains/ed25519Yao/capabilityLifecycle/routerAbEd25519YaoProductRegistration';
 import { isTransientD1Error } from '../../../../storage/d1Retry';
+import { isD1TriggerRefusal, isD1UniqueConstraintError } from '../../../../storage/d1Sql';
 import type { WalletRegistrationSetupInput } from '../../../domains/walletRegistration/walletRegistrationInputs';
 import type {
   RegistrationWalletStarter,
@@ -142,6 +143,16 @@ export async function executeD1WalletRegistrationSetup(
     }
     return setup.value;
   } catch (error: unknown) {
+    // The home of the wallet refused this ceremony: another setup of the account took its place.
+    if (
+      isD1TriggerRefusal(error, 'registration_cancelled') ||
+      isD1UniqueConstraintError(error, 'router_ab_yao_versioned_json_cas_guard')
+    ) {
+      return walletRegistrationSetupError(
+        'registration_cancelled',
+        'Another setup of this wallet replaced this registration',
+      );
+    }
     // The route layer maps both codes to a 5xx status and withholds this message.
     return walletRegistrationSetupError(
       isTransientD1Error(error) ? 'storage_unavailable' : 'internal',

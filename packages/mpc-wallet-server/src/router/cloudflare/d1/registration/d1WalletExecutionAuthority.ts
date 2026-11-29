@@ -1,8 +1,14 @@
 import { prepareD1TenantStatement, type D1TenantScope } from '../../../../core/d1TenantStore';
-import { d1ChangedRows, D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
+import {
+  d1ChangedRows,
+  D1_BATCH_CAS_GUARD_SQL,
+  isD1TriggerRefusal,
+  isD1UniqueConstraintError,
+} from '../../../../storage/d1Sql';
 import type { D1DatabaseLike, D1ResultLike } from '../../../../storage/tenantRoute';
 import { parseRegistrationSessionPublication, type RegistrationSessionPublication } from '../../../domains/walletRegistration/walletRegistrationReservation';
 import type { WalletId } from '@protocol/domainIds';
+import { isAccountWalletId } from '@protocol/registration/registrationIds';
 import type {
   RegistrationActivationWrite,
   UnfinishedRegistration,
@@ -38,14 +44,20 @@ export type RegistrationDirectoryPublicationDelivery = 'acknowledged' | 'deferre
 const DIRECTORY_PUBLICATION_FIRST_RETRY_MS = 60_000;
 const DIRECTORY_PUBLICATION_MAX_RETRY_MS = 3_600_000;
 
-/** The ceremony of the home row has no proof. */
-const NO_PROOF_SQL = `NOT EXISTS (
-  SELECT 1 FROM wallet_registration_proofs AS proof
-  WHERE proof.namespace = wallet_execution_generations.namespace
-    AND proof.org_id = wallet_execution_generations.org_id
-    AND proof.project_id = wallet_execution_generations.project_id
-    AND proof.env_id = wallet_execution_generations.env_id
-    AND proof.ceremony_id = wallet_execution_generations.origin_id)`;
+/** The ceremony of the home row has no key in a signer Worker. */
+const NO_KEY_SQL = `NOT EXISTS (
+  SELECT 1 FROM wallet_registration_key_starts AS start
+  WHERE start.namespace = wallet_execution_generations.namespace
+    AND start.org_id = wallet_execution_generations.org_id
+    AND start.project_id = wallet_execution_generations.project_id
+    AND start.env_id = wallet_execution_generations.env_id
+    AND start.ceremony_id = wallet_execution_generations.origin_id)`;
+
+const REGISTRATION_CANCELLED = {
+  ok: false,
+  code: 'registration_cancelled',
+  message: 'Another setup of this account replaced this registration',
+} as const;
 
 // Console admits registration. The local database retains execution identity
 // across requests and closes it in the same transaction as session retirement.
@@ -59,26 +71,68 @@ export class D1WalletExecutionAuthority
   ) {}
 
   /**
-   * A new setup of an account replaces a setup with no proof. The home cancels the old one first.
-   * So a proof that arrives at the same time either wins, and this setup is refused, or is refused
-   * itself.
+   * A new setup of an account replaces a setup with no NEAR key. The home cancels the old one first.
+   * So a ceremony that gets its key at the same time either wins, and this setup is refused, or is
+   * refused itself.
    */
   async reserve(input: Parameters<Authority['reserve']>[0]) {
     const reserved = await this.registration.reserve(input);
     if (reserved.ok || !reserved.unfinished) return reserved;
     const cancelled = await this.cancelUnfinished(reserved.unfinished);
-    return cancelled.ok ? await this.registration.reserve(input) : cancelled;
+    if (!cancelled.ok) return cancelled;
+    const again = await this.registration.reserve(input);
+    if (again.ok) return again;
+    // A third setup was faster. Only the home sees which one holds the wallet.
+    return { ok: false as const, code: again.code, message: again.message };
+  }
+
+  async beginKeys(input: Parameters<WalletRegistrationHomeAuthority['beginKeys']>[0]) {
+    if (!isAccountWalletId(input.walletId)) return { ok: true as const };
+    const identity = [input.walletId, input.ceremonyId];
+    try {
+      await this.database.batch([
+        prepareD1TenantStatement(
+          this.database,
+          this.scope,
+          `UPDATE wallet_execution_generations SET state = state
+           WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
+             AND wallet_id = ?5 AND origin = 'registration' AND origin_id = ?6
+             AND state IN ('registering', 'active') AND registration_completion != 'cancelled'`,
+          identity,
+        ),
+        this.database.prepare(D1_BATCH_CAS_GUARD_SQL),
+        prepareD1TenantStatement(
+          this.database,
+          this.scope,
+          `INSERT INTO wallet_registration_key_starts
+             (namespace, org_id, project_id, env_id, ceremony_id)
+           VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING`,
+          [input.ceremonyId],
+        ),
+      ]);
+      return { ok: true as const };
+    } catch (error: unknown) {
+      if (isD1UniqueConstraintError(error)) return REGISTRATION_CANCELLED;
+      throw error;
+    }
   }
 
   private async cancelUnfinished(unfinished: UnfinishedRegistration) {
     const { walletId, ceremonyId } = unfinished;
-    const cancelled = await this.database.batch<D1ResultLike>([
-      // The setup can have stopped before its home row. The row must exist to fence its late writes.
-      ...prepareHomeRow(this.database, this.scope, unfinished),
-      this.prepareCancellation({ walletId, ceremonyId }, `AND ${NO_PROOF_SQL}`),
-    ]);
+    const cancelled = await this.database
+      .batch<D1ResultLike>([
+        // The setup can have stopped before its home row. The row must exist to fence its late writes.
+        ...prepareHomeRow(this.database, this.scope, unfinished),
+        this.prepareCancellation({ walletId, ceremonyId }, `AND ${NO_KEY_SQL}`),
+      ])
+      .catch((error: unknown) => {
+        // Another setup replaced it already.
+        if (isD1TriggerRefusal(error, 'registration_cancelled')) return null;
+        throw error;
+      });
+    if (!cancelled) return REGISTRATION_CANCELLED;
     const cancellation = cancelled.at(-1);
-    if (!cancellation || d1ChangedRows(cancellation) !== 1) {
+    if (!cancellation || d1ChangedRows(cancellation) === 0) {
       return {
         ok: false as const,
         code: 'wallet_conflict',
@@ -380,7 +434,7 @@ function prepareHomeRow(
        SET origin_id = ?7, state = 'registering', registration_completion = 'pending'
        WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
          AND wallet_id = ?5 AND generation = ?6 AND origin = 'registration' AND origin_id != ?7
-         AND state = 'retired' AND registration_completion = 'cancelled' AND ${NO_PROOF_SQL}`,
+         AND state = 'retired' AND registration_completion = 'cancelled' AND ${NO_KEY_SQL}`,
       identity,
     ),
   ];

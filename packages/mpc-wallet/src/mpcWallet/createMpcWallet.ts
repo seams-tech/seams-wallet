@@ -121,10 +121,16 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
     return String(authentication.walletId);
   }
 
-  // The login and the Wallet Session are separate. A signed-out user has no open wallet.
-  const stopSignOut = auth.onSessionChange((accountId) => {
-    if (accountId === null) void client.auth.lock();
-  });
+  /** The login and the Wallet Session are separate. A wallet is open only for its own account. */
+  async function lockOtherWallet(accountId: string | null): Promise<void> {
+    if (accountId !== null) {
+      const { authentication } = await client.auth.getSession();
+      const open = authentication.kind === 'authenticated' ? authentication.walletId : accountId;
+      if (String(open) === accountId) return;
+    }
+    await client.auth.lock();
+  }
+  const stopSessionChange = auth.onSessionChange((accountId) => void lockOtherWallet(accountId));
 
   const wallet: MpcWallet = {
     configs: client.configs,
@@ -205,7 +211,7 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
       wait: registration.waitForNearAccount,
     },
     dispose() {
-      stopSignOut();
+      stopSessionChange();
       client.connection.dispose();
     },
   };

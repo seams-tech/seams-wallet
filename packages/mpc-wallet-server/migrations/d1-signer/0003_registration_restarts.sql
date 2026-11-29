@@ -1,8 +1,8 @@
--- The wallet of a Seams Auth account has one ID, so a setup that stopped before its proof must not
--- hold that ID forever. A new setup of the account cancels it and restarts the home with its own
--- ceremony. After a proof the signer Workers can hold a key of the ceremony, and each holds one
--- registration of a wallet, so a ceremony with a proof is never replaced.
-CREATE TABLE IF NOT EXISTS wallet_registration_proofs (
+-- The wallet of a Seams Auth account has one ID, so a setup that stopped must not hold that ID
+-- forever. A new setup of the account cancels it and restarts the home with its own ceremony. But
+-- the SigningWorker keeps one NEAR registration of a wallet. So the Gateway records a ceremony here
+-- before a NEAR key of it can exist, and such a ceremony is never replaced.
+CREATE TABLE IF NOT EXISTS wallet_registration_key_starts (
   namespace TEXT NOT NULL,
   org_id TEXT NOT NULL,
   project_id TEXT NOT NULL,
@@ -11,17 +11,14 @@ CREATE TABLE IF NOT EXISTS wallet_registration_proofs (
   PRIMARY KEY (namespace, org_id, project_id, env_id, ceremony_id)
 );
 
--- A ceremony record first changes when its proof arrives.
-CREATE TRIGGER IF NOT EXISTS wallet_registration_proof_recorded
-AFTER UPDATE ON registration_ceremony_records
-WHEN NEW.record_scope = 'ceremony' AND NEW.version > OLD.version
-  AND json_extract(NEW.record_json, '$.intent.walletId') GLOB 'acct_*'
-BEGIN
-  INSERT INTO wallet_registration_proofs (namespace, org_id, project_id, env_id, ceremony_id)
-  VALUES (NEW.namespace, NEW.org_id, NEW.project_id, NEW.env_id,
-    json_extract(NEW.record_json, '$.registrationCeremonyId'))
-  ON CONFLICT DO NOTHING;
-END;
+-- A ceremony that got its proof before this migration can have a key.
+INSERT OR IGNORE INTO wallet_registration_key_starts
+  (namespace, org_id, project_id, env_id, ceremony_id)
+SELECT namespace, org_id, project_id, env_id, json_extract(record_json, '$.registrationCeremonyId')
+FROM registration_ceremony_records
+WHERE record_scope = 'ceremony' AND version > 1
+  AND json_extract(record_json, '$.intent.walletId') GLOB 'acct_*'
+  AND json_extract(record_json, '$.registrationCeremonyId') IS NOT NULL;
 
 -- The cancelled ceremonies, so that their late writes are refused.
 CREATE TABLE IF NOT EXISTS wallet_registration_cancellations (
@@ -48,10 +45,10 @@ WHEN NEW.namespace IS NOT OLD.namespace OR NEW.org_id IS NOT OLD.org_id
       AND NEW.state = 'registering' AND NEW.registration_completion = 'pending'
       AND NEW.origin_id != OLD.origin_id
       AND NOT EXISTS (
-        SELECT 1 FROM wallet_registration_proofs AS proof
-        WHERE proof.namespace = OLD.namespace AND proof.org_id = OLD.org_id
-          AND proof.project_id = OLD.project_id AND proof.env_id = OLD.env_id
-          AND proof.ceremony_id = OLD.origin_id))
+        SELECT 1 FROM wallet_registration_key_starts AS start
+        WHERE start.namespace = OLD.namespace AND start.org_id = OLD.org_id
+          AND start.project_id = OLD.project_id AND start.env_id = OLD.env_id
+          AND start.ceremony_id = OLD.origin_id))
     AND (NEW.origin_id IS NOT OLD.origin_id
       OR (NEW.state != OLD.state AND NOT (
         (OLD.state = 'registering' AND NEW.state IN ('active', 'retired')) OR

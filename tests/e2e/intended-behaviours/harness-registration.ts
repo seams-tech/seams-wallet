@@ -41,25 +41,35 @@ async function readAuthenticationMethodsFromIntendedPage(): Promise<{
 
 /** Wallet registration, added signers and NEAR provisioning. */
 export class RegistrationFlows extends SessionFlows {
-  /**
-   * The account starts its wallet in one browser, which never sends its proof. Another browser then
-   * makes the wallet. The old setup must not hold the ID of the account.
-   */
-  async registerPasskeyWalletAfterUnfinishedSetup(): Promise<void> {
-    this.recordStage('register_passkey_wallet_after_unfinished_setup');
+  /** The account starts its wallet in one browser, which loses each request to `lostPath`. */
+  async leavePasskeySetupUnfinished(
+    lostPath: '/wallets/register/respond' | '/wallets/register/activate',
+    action: 'registerPasskeyWallet' | 'registerPasskeyEcdsaOnlyWallet' = 'registerPasskeyWallet',
+  ): Promise<void> {
+    this.recordStage('leave_passkey_setup_unfinished');
     await this.signUpAccount('passkey');
-    const lost = '**/wallets/register/respond';
+    const lost = `**${lostPath}`;
     let requests = 0;
     await this.page.route(lost, async (route) => {
       requests += 1;
       await route.abort();
     });
-    await this.runIntendedPageAction('registerPasskeyWallet', { expectedOutcome: 'error' });
+    await this.runIntendedPageAction(action, { expectedOutcome: 'error' });
     await this.page.unroute(lost);
     expect(requests).toBeGreaterThan(0);
+  }
+
+  /** Another browser of the account: it has no storage of the first one. */
+  async useAnotherBrowserOfAccount(): Promise<void> {
     await this.clearBrowserStorageForColdSync();
     await this.signInAccount('passkey');
-    await this.registerPasskeyWalletOfAccount();
+  }
+
+  async assertAccountWalletIsHeld(): Promise<void> {
+    const held = await this.runIntendedPageAction('registerPasskeyWallet', {
+      expectedOutcome: 'error',
+    });
+    expect(JSON.stringify(held.action)).toContain('another browser is about to finish it');
   }
 
   async registerPasskeyWallet(): Promise<void> {
@@ -68,7 +78,7 @@ export class RegistrationFlows extends SessionFlows {
     await this.registerPasskeyWalletOfAccount();
   }
 
-  private async registerPasskeyWalletOfAccount(): Promise<void> {
+  async registerPasskeyWalletOfAccount(): Promise<void> {
     const snapshot = await this.runIntendedPageAction('registerPasskeyWallet', {
       onRecoveryCodes: this.captureRecoveryCodes,
     });

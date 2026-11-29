@@ -11,8 +11,8 @@ import type { WalletRegistrationSetupInput } from '../../packages/mpc-wallet-ser
 import type { D1DatabaseLike } from '../../packages/mpc-wallet-server/src/storage/tenantRoute';
 import { openSignerD1 } from '../fixtures/signer-d1.mjs';
 
-// The wallet of an account has one ID. A setup that did not finish, in this browser or in another,
-// must not keep the account from a wallet. The home cancels it and restarts with a new ceremony.
+// The wallet of an account has one ID. A setup that stopped, in this browser or in another, must not
+// keep the account from a wallet. The home cancels it and restarts with a new ceremony.
 
 const SCOPE = { namespace: 'namespace', orgId: 'org', projectId: 'project', envId: 'dev' };
 
@@ -99,6 +99,7 @@ async function openHome() {
   } as never;
   return {
     close: opened.close,
+    database,
     directory,
     home,
     setup: (input: WalletRegistrationSetupInput) =>
@@ -159,7 +160,7 @@ test('a new setup of an account replaces the setup that did not finish', async (
     purpose: 'registration',
     ownershipGeneration: 1,
   });
-  // The old ceremony is closed: it is not admitted, and it takes no proof.
+  // The old ceremony is closed: it is not admitted, and its records do not change.
   expect(await home.home.admitHome({ walletId, ceremonyId: left })).toMatchObject({ ok: false });
   await expect(
     home.run(
@@ -190,24 +191,83 @@ test('a wallet that exists is not replaced, also before its directory knows it',
   expect(await home.row(walletId)).toMatchObject({ generation: 1, state: 'active' });
 });
 
-test('a setup with a proof is not replaced, also when its ceremony is gone', async () => {
+test('a setup with a NEAR key is not replaced, also when its ceremony is gone', async () => {
   const walletId = newAccountWallet();
   const ceremonyId = await home.start(setupInput(walletId));
+  // A proof alone gives the signer Workers no key. The Gateway records the key before it starts.
   const ceremony = `record_scope = 'ceremony'
     AND json_extract(record_json, '$.registrationCeremonyId') = ?`;
-  await home.run(
-    `UPDATE registration_ceremony_records SET version = version + 1 WHERE ${ceremony}`,
-    ceremonyId,
-  );
+  const key = { walletId, ceremonyId };
+  expect(await home.home.beginKeys(key)).toEqual({ ok: true });
+  expect(await home.home.beginKeys(key)).toEqual({ ok: true });
   const refusal = { ok: false, code: 'wallet_conflict' };
   expect(await home.setup(setupInput(walletId))).toMatchObject(refusal);
   await home.run(`DELETE FROM registration_ceremony_records WHERE ${ceremony}`, ceremonyId);
   expect(await home.setup(setupInput(walletId))).toMatchObject(refusal);
   expect(await home.row(walletId)).toMatchObject({ origin_id: ceremonyId, state: 'registering' });
   // Also the cancellation of a refused proof gives the home to no other ceremony.
-  expect(await home.home.cancel({ walletId, ceremonyId })).toEqual({ ok: true });
+  expect(await home.home.cancel(key)).toEqual({ ok: true });
   expect(await home.setup(setupInput(walletId))).toMatchObject({ ok: false });
   expect(await home.row(walletId)).toMatchObject({ origin_id: ceremonyId, state: 'retired' });
+});
+
+test('a setup with a proof and no key is replaced, and then gets no key', async () => {
+  const walletId = newAccountWallet();
+  const ceremonyId = await home.start(setupInput(walletId));
+  await home.run(
+    `UPDATE registration_ceremony_records SET version = version + 1
+     WHERE record_scope = 'ceremony'
+       AND json_extract(record_json, '$.registrationCeremonyId') = ?`,
+    ceremonyId,
+  );
+  const current = await home.start(setupInput(walletId));
+  const refusal = { ok: false, code: 'registration_cancelled' };
+  expect(await home.home.beginKeys({ walletId, ceremonyId })).toMatchObject(refusal);
+  expect(await home.home.beginKeys({ walletId, ceremonyId: current })).toEqual({ ok: true });
+});
+
+test('a late request of a replaced setup replaces nothing', async () => {
+  const walletId = newAccountWallet();
+  const first = setupInput(walletId);
+  await home.start(first);
+  const second = setupInput(walletId);
+  const current = await home.start(second);
+  const replaced = { ok: false, code: 'registration_cancelled' };
+  expect(await home.setup(first)).toMatchObject(replaced);
+  expect(await home.setup(first)).toMatchObject(replaced);
+  expect(await home.start(second)).toBe(current);
+  expect(await home.row(walletId)).toMatchObject({ origin_id: current, state: 'registering' });
+  // The user of the first browser starts again, on purpose.
+  expect(await home.start(setupInput(walletId))).not.toBe(current);
+});
+
+test('a refusal names no ceremony, and the setup of another kind of wallet is left alone', async () => {
+  const walletId = newAccountWallet();
+  await home.start(setupInput(walletId));
+  const held = await home.directory.reserve(setupInput(walletId));
+  expect(held).toMatchObject({ ok: false, unfinished: { walletId } });
+  const raced = new D1WalletExecutionAuthority(home.database, SCOPE, {
+    reserve: async () => held,
+    admitHome: () => Promise.reject(new Error('unused')),
+    complete: async () => ({ ok: true }),
+  });
+  expect(await raced.reserve(setupInput(walletId))).toEqual({
+    ok: false,
+    code: 'wallet_conflict',
+    message: expect.any(String),
+  });
+
+  // A record of a wallet with its own ID, from before the operation was part of it.
+  const operationId = createRegistrationSetupOperationId();
+  const named = setupInput('brave-fox-abc234', operationId);
+  const reserved = await home.directory.reserve(named);
+  await home.run(
+    `UPDATE registration_ceremony_records
+     SET record_json = json_remove(record_json, '$.operationId')
+     WHERE record_scope LIKE '%setup-reservation' AND record_id LIKE ?`,
+    `%${operationId}`,
+  );
+  expect(await home.directory.reserve(named)).toEqual(reserved);
 });
 
 test('a setup that stopped before its home row is replaced, and cannot reserve it later', async () => {
@@ -235,8 +295,11 @@ test('a setup that stopped before its home row is replaced, and cannot reserve i
 test('setups of one account at the same time leave one open ceremony', async () => {
   const walletId = newAccountWallet();
   const answers = await Promise.all(
-    Array.from({ length: 4 }, () => home.setup(setupInput(walletId)).catch(() => null)),
+    Array.from({ length: 4 }, () => home.setup(setupInput(walletId))),
   );
+  for (const answer of answers) {
+    if (!answer.ok) expect(['wallet_conflict', 'registration_cancelled']).toContain(answer.code);
+  }
   const ceremonies = answers.flatMap((answer) =>
     answer?.ok ? [answer.registrationCeremonyId] : [],
   );
