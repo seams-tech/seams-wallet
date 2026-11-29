@@ -6,7 +6,7 @@ import type {
   AuthMenuRegisterViewModel,
   AuthMenuViewModel,
 } from '@/SeamsWeb/walletIframe/host/auth-menu/domain';
-import { parseWalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import { parseWalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import QRCode from 'qrcode';
 
 export type AuthMenuTheme = 'light' | 'dark';

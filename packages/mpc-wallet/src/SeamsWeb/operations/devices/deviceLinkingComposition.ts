@@ -35,8 +35,8 @@ import type {
 import type {
   LocalAuthorityActivationFinalAckV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
-import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
+} from '@protocol/device-linking';
+import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@protocol/domainIds';
 
 export type DeviceLinkingFlowPortsAssemblyV1 = DeviceLinkingFlowPortsV1 & {
   readonly resumePendingAcknowledgementsV1: () => Promise<void>;

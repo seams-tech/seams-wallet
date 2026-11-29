@@ -2,7 +2,7 @@ import {
   isWalletSessionFailureCode,
   WALLET_SESSION_FAILURE_CODES,
   type WalletSessionFailureCode,
-} from '@shared/utils/walletSessionFailure';
+} from '@protocol/walletSessionFailure';
 
 export type WalletSessionFailure =
   | {

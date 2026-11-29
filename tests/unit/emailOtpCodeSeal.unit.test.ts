@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { createEmailOtpCodeSeal } from '../../packages/mpc-wallet-server/src/core/authService/emailOtpCodeSeal';
 import { CloudflareD1EmailOtpChallengeStore } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpChallengeStore';
 import { emailOtpChallengeRecord } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecords';

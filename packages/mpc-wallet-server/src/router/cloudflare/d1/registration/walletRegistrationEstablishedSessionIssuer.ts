@@ -3,7 +3,7 @@ import type {
   WalletRegistrationHomeAuthority,
 } from '../../../domains/walletRegistration/walletRegistrationReservation';
 import type { WalletRegistrationEd25519YaoPublicResult } from '../../../../core/registrationContracts';
-import type { WalletRegistrationFinalizeAuthMethod } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationFinalizeAuthMethod } from '@protocol/registration/registrationContracts';
 import { parseSessionOrigin, parseVerifiedOwnerProofId } from '../../../../authorization/domain';
 import {
   buildVerifiedOwnerProof,
@@ -24,47 +24,47 @@ import {
   parsePrincipalId,
   type PrincipalId,
   type TenantId,
-} from '@shared/authorization/capabilityKinds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/capabilityKinds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   parseThresholdEcdsaSessionId,
   parseThresholdEd25519SessionId,
   parseEmailOtpChallengeId,
   parseWebAuthnCredentialIdB64u,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   isEmailOtpWalletAuthAuthority,
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   walletIdFromString,
   nearEd25519SigningKeyIdFromString,
-} from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIds';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/utils/near';
-import { deriveThresholdEcdsaKeyHandle } from '@shared/utils/thresholdEcdsaKeyHandle';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import { deriveThresholdEcdsaKeyHandle } from '@protocol/router-ab/thresholdEcdsaKeyHandle';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type {
   RegistrationEstablishedSessionProjectionTokensV2,
   RegistrationEstablishedSessionProjectionV2,
   RegistrationEstablishedSessionResultV2,
   RegistrationEstablishedSessionV2,
-} from '@shared/utils/registrationEstablishedSession';
+} from '@protocol/registration/registrationEstablishedSession';
 import type {
   ActiveWalletSessionV1,
   WalletCapabilitySubjectV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { registrationEstablishedMintId } from './walletRegistrationSessionCommitReceipt';
 
 type RegistrationEstablishedSessionIssuerAuthorizationService = Pick<

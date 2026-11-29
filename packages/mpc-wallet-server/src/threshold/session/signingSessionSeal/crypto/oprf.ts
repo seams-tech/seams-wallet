@@ -1,7 +1,7 @@
 import {
   SIGNING_SESSION_SEAL_OPRF_KEY_INFO,
   signingSessionSealOprfInfo,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';

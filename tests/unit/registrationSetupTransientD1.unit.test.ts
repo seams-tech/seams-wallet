@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openSignerD1 } from '../fixtures/signer-d1.mjs';
 import { isD1DatabaseLike } from '../../packages/mpc-wallet-server/src/storage/d1Sql';
-import { parseWebAuthnRpId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId } from '@protocol/domainIds';
 import { LocalRegistrationSetupAuthority } from '../../packages/mpc-wallet-server/src/localRegistrationSetupAuthority';
 import { CloudflareD1RegistrationCeremonyIntentStore } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1RegistrationCeremonyStore';
 import { executeD1WalletRegistrationSetup } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1WalletRegistrationSetupExecution';

@@ -3,11 +3,11 @@ import {
   addSignerIntentGrantFromString,
   computeAddAuthMethodIntentDigestB64u,
   computeAddSignerIntentDigestB64u,
-} from '@shared/utils/registrationIntent';
-import { normalizeAddSignerSelection } from '@shared/utils/registrationSignerPlan';
-import { normalizeAddAuthMethodInput } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationIntent';
+import { normalizeAddSignerSelection } from '@protocol/registration/registrationSignerPlan';
+import { normalizeAddAuthMethodInput } from '@protocol/registration/registrationAuthMethodInput';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';
 import type { ThresholdRuntimePolicyScope } from '../../../../core/types';

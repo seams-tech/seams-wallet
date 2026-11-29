@@ -5,19 +5,19 @@ import {
   derivationClientSharePublicKey33B64uFromString,
   parseSdkEcdsaDerivationThresholdKeyId,
   type EcdsaClientRootPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import type {
   RouterAbEd25519YaoActivationResultV1,
   RouterAbEd25519YaoActivationAdmissionReceiptV1,
   RouterAbEd25519YaoBytes32V1,
   RouterAbEd25519YaoRecoveryAdmissionRequestV1,
   RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { type RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { type RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseRouterAbEcdsaDerivationActivationRefreshResponseV1,
   parseRouterAbEcdsaDerivationActivationRefreshRequestV1,
@@ -29,9 +29,9 @@ import {
   type RouterAbEcdsaDerivationActivationRefreshRequestV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { toOptionalTrimmedString, isPlainObject } from '@shared/utils/validation';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import {
   thresholdEcdsaChainTargetFromValue,
   thresholdEcdsaChainTargetKey,

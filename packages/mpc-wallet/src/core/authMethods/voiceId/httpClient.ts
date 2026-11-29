@@ -3,34 +3,34 @@ import {
   type VoiceIdDeviceAssertion,
   type VoiceIdDevicePublicKeyB64u,
   type VoiceIdWalletSessionChallenge,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import {
   isVoiceIdSeedEnvelope,
   parsePasskeyCustodyEnvelopeRecord,
   type VoiceIdSeedEnvelope,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseActiveWalletSessionV1,
   parseWalletSessionOperationCredentialV1,
-} from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/activeWalletSession';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import { isGrantedWithinRequestedBudget } from '@/core/signingEngine/threshold/sessionPolicy';
 import {
   parseWalletAuthMethodRecordV2,
   type ActiveVoiceIdWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import { joinNormalizedUrl } from '@shared/utils/normalize';
 import { requireRecord } from '@shared/utils/validation';
 import { parseEd25519YaoRecoveryCapabilityV1 } from '@/core/signingEngine/session/passkey/ed25519YaoRecoveryCapability';
 import type { AuthMethodNearInstallation } from '@/core/authMethods/hostPlugin';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import {
   buildRelayerJsonPostRequestInit,
   buildWalletSessionAuthorizationHeaders,
@@ -237,8 +237,8 @@ function parseNearInstallation(raw: unknown): AuthMethodNearInstallation {
 }
 
 function isMatchingNearSubject(
-  activation: import('@shared/utils/domainIds').MpcMaterialActivationRef,
-  subject: import('@shared/device-linking/contracts').WalletCapabilitySubjectV1,
+  activation: import('@protocol/domainIds').MpcMaterialActivationRef,
+  subject: import('@protocol/device-linking/contracts').WalletCapabilitySubjectV1,
 ): boolean {
   return (
     subject.kind === 'sign' &&

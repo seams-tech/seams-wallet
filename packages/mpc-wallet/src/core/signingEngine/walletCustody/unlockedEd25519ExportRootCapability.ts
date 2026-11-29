@@ -28,14 +28,14 @@ import {
   isWalletCustodySeedBinding,
   parseUnixMs,
   parsePasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import { parseWalletSessionId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import { parseWalletSessionId } from '@protocol/authorization/capabilityKinds';
 import {
   parseCapabilityInstanceRef,
   parseWalletAuthMethodId,
   parseWalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { isPlainObject } from '@shared/utils/validation';
 import type { WorkerOperationContext } from '../workerManager/executeWorkerOperation';
 

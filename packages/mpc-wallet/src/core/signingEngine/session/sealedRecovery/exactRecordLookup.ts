@@ -11,7 +11,7 @@ import type {
   RestorePersistedSessionWorkItem,
 } from './sealedRecovery.types';
 import type { ExactEcdsaSigningLaneIdentity } from '../identity/exactSigningLaneIdentity';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 
 type EcdsaRestoreRecord = Extract<SealedRecoveryRecord, { curve: 'ecdsa' }>;
 

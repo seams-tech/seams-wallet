@@ -3,7 +3,7 @@ import {
   thresholdEcdsaChainTargetFromChainFamily,
   walletSessionRefFromSession,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
+import type { WebAuthnRpId } from '@protocol/domainIds';
 import type { SeamsWeb } from './index';
 
 declare const seams: SeamsWeb;

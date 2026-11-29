@@ -10,14 +10,14 @@ import type {
   LoginWarmSigningSurface,
 } from '@/SeamsWeb/signingSurface/types';
 import { toError } from '@shared/utils/errors';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import {
   type MpcWalletSigningQuotaId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/authorization/capabilityKinds';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   exactPasskeyWalletAuthAuthorityRefForCredential,
   resolveActivePasskeyWalletSessionAuthority,
@@ -39,7 +39,7 @@ import {
 import type {
   RouterAbEcdsaDerivationPublicCapabilityV1,
   RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   buildEvmFamilyEcdsaSessionLanePolicy,
   toEvmFamilyEcdsaKeyHandle,
@@ -52,7 +52,7 @@ import {
   type ConfiguredTargetKeyCompletion,
   type WalletUnlockSelection,
 } from '@/core/signingEngine/session/passkey/unlockEcdsaWarmupPlanner';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import {
   passkeyCredentialIdB64uFromAuthentication,
   passkeyPrfFirstB64uFromCredential,

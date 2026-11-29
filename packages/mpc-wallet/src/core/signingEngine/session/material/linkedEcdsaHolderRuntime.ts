@@ -1,12 +1,12 @@
-import type { LinkedDeviceEcdsaSourcePreservingActivationReceiptV1 } from '@shared/device-linking/sourceContribution';
+import type { LinkedDeviceEcdsaSourcePreservingActivationReceiptV1 } from '@protocol/device-linking/sourceContribution';
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/domainIds';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
 
 export type LinkedEcdsaHolderRuntimeV1 = {
   readonly kind: 'linked_ecdsa_holder_runtime_v1';

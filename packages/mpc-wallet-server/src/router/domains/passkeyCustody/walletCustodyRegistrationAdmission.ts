@@ -1,5 +1,5 @@
-import type { WalletId } from '@shared/utils/domainIds';
-import type { WalletCustodyEnvelopeFactor } from '@shared/passkey-custody';
+import type { WalletId } from '@protocol/domainIds';
+import type { WalletCustodyEnvelopeFactor } from '@protocol/passkey-custody';
 import {
   reserveWalletCustodyRegistration,
   type WalletCustodyCeremonyCommitPayload,

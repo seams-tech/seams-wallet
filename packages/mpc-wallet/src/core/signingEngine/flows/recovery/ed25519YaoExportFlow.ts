@@ -29,11 +29,11 @@ import type {
   PasskeyEd25519YaoExportContextV1,
 } from '../../session/passkey/ed25519YaoWarmRecovery';
 import { resolveThresholdEd25519CommitQueueKey } from '../../threshold/ed25519/commitQueue';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type { VoiceIdOperationConfirm } from '@/core/authMethods/voiceId/operationProof';
 import {
   exportVoiceIdEd25519YaoSeed,

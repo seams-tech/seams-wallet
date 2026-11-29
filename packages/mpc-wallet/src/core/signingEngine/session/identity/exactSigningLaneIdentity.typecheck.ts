@@ -3,14 +3,14 @@ import {
   toWalletId,
   type ThresholdEcdsaChainTarget,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
 import {
   buildNamedNearAccountBinding,
   buildNearEd25519SignerBinding,
   buildWalletIdentity,
-} from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletCapabilityBindings';
 import { SigningSessionIds } from '../operationState/types';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   buildBaseEvmFamilyEcdsaKeyIdentity,
   toEvmFamilyEcdsaKeyHandle,

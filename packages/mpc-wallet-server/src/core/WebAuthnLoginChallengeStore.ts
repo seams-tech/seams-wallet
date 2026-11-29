@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 
 export type WebAuthnLoginChallengeRecord = {
   version: 'webauthn_login_challenge_v1';

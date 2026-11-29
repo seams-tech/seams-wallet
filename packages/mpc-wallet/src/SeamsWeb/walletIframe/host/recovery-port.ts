@@ -1,5 +1,5 @@
-import type { WalletId } from '@shared/utils/domainIds';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import type { WalletId } from '@protocol/domainIds';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import type { EmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/publicTypes';
 
 export type HostedRecoveryTargetKind = WalletRecoveryTargetV1['kind'];

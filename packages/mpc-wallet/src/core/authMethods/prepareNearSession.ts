@@ -14,9 +14,9 @@ import type { WalletCustodyCeremonySurface } from '@/SeamsWeb/signingSurface/por
 import { buildOwnerRouterAbEd25519WalletSessionState } from '@/core/signingEngine/session/warmCapabilities/routerAbEd25519WalletSessionState';
 import { buildRouterAbEd25519SigningWalletSession } from '@/core/signingEngine/session/routerAbSigningWalletSession';
 import { base64UrlEncode } from '@shared/utils/base64';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
-import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@shared/utils/signingSessionSeal';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
+import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@protocol/signingSessionSeal';
 
 export async function prepareAuthMethodNearSession(input: {
   readonly unlocked: Parameters<AuthMethodSessionInstaller>[0];

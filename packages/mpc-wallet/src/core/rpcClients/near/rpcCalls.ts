@@ -25,11 +25,11 @@ import {
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseEd25519YaoRecoveryCapabilityV1,
   type ParsedYaoRecoveryCapabilityV1,
@@ -37,7 +37,7 @@ import {
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionAuthorizationId,
@@ -45,31 +45,31 @@ import {
   type MpcWalletSigningQuotaId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/authorization/capabilityKinds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseActiveWalletSessionV1,
   parseWalletSessionOperationCredentialV1,
   type ActiveWalletSessionV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { WalletSessionStatusReadScope } from '../relayer/walletSessionAuthorizationStatus';
 import type { ExactWalletSessionAuthorization } from '../../signingEngine/session/persistence/walletSessionAuthorizationProjection';
 import {
   parseWalletSessionAlreadyCommittedResponseV1,
   parseWalletUnlockAlreadyCommittedResponseV1,
   type WalletSessionCommittedIdentityV1,
-} from '@shared/authorization';
+} from '@protocol/authorization';
 import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   requireRouterAbEd25519NormalSigningState,
   type RouterAbEd25519NormalSigningState,
-} from '@shared/utils/signingSessionSeal';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+} from '@protocol/signingSessionSeal';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 
 /** Whether the unlock also issues an Ed25519 session. Its budget is the Wallet Session budget. */
 type PasskeyEd25519SessionRequest =

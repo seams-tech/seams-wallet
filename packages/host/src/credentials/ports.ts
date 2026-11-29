@@ -117,7 +117,7 @@ export interface RouterApiUsageMeterAdapter {
 }
 
 export interface RouterApiProjectEnvironment {
-  externalAuth?: import('@shared/auth/externalAuth').ExternalAuthConfiguration;
+  externalAuth?: import('../../../mpc-wallet/src/protocol/external-auth/externalAuth').ExternalAuthConfiguration;
   id: string;
   projectId: string;
   key: string;

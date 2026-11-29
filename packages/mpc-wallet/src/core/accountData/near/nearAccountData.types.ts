@@ -1,10 +1,10 @@
 import type { AccountId } from '../../types/accountIds';
-import type { ThresholdEd25519ParticipantV1 } from '@shared/threshold/participants';
+import type { ThresholdEd25519ParticipantV1 } from '@protocol/threshold/participants';
 import type {
   PasskeyCredentialRecord,
   UserPreferences,
 } from '../../indexedDB/passkeyClientDB.types';
-import type { WalletAuthMethod } from '@shared/utils/signerDomain';
+import type { WalletAuthMethod } from '@protocol/signerDomain';
 
 export interface ClientUserData {
   walletId: string;

@@ -1,6 +1,6 @@
 import { useRef, useCallback } from 'react';
 import { useSeams } from '../context';
-import type { QrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking';
+import type { QrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking';
 import type { LinkDeviceFlowEvent } from '@/core/types/sdkSentEvents';
 import { QRScanMode } from '@/react/hooks/useQRCamera';
 

@@ -2,7 +2,7 @@
  * Routes each parsed request to its operation and posts the reply, transferring secret buffers
  * rather than copying them.
  */
-import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS } from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS } from '@protocol/emailOtpDomain';
 import { zeroizeBytes } from '@/core/signingEngine/session/emailOtp/zeroize';
 import { openWalletCustodyEd25519ActiveClientV1 } from '@/core/signingEngine/walletCustody/openCustodyCache';
 import type {

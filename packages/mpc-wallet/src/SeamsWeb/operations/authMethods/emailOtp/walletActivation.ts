@@ -1,8 +1,8 @@
 import type { NearClient } from '@/core/rpcClients/near/NearClient';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { toAccountId } from '@/core/types/accountIds';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import { IndexedDBManager } from '@/core/indexedDB';
 import type { EmailOtpVerifiedAuthorityProjection } from '@/core/signingEngine/session/emailOtp/publicTypes';
 import {
@@ -10,8 +10,8 @@ import {
   emailOtpProviderOfSubject,
   walletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { isActiveRecoveredWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/walletAuthAuthority';
+import { isActiveRecoveredWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export async function persistVerifiedEmailOtpAuthorityAfterUnlock(args: {

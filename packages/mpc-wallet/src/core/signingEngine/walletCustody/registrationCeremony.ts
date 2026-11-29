@@ -4,14 +4,14 @@ import {
   issueWalletRecoveryCodes,
   zeroizeIssuedWalletRecoveryCodes,
   type IssuedWalletRecoveryCodes,
-} from '@shared/wallet-recovery/recoveryCodes';
-import { deriveRecoveryCodeLocatorV1FromBytes } from '@shared/wallet-recovery/recoveryCodeLocator';
+} from '@protocol/wallet-recovery/recoveryCodes';
+import { deriveRecoveryCodeLocatorV1FromBytes } from '@protocol/wallet-recovery/recoveryCodeLocator';
 import {
   walletCustodyCommitPayloadWithRecoveryBackupAcknowledgement,
   type WalletCustodyCeremonyCommitPayload,
   type WalletCustodyEvmFamilyPublicFacts,
-} from '@shared/passkey-custody';
-import type { RouterAbEd25519YaoRecoveryActivationReceiptV1 } from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/passkey-custody';
+import type { RouterAbEd25519YaoRecoveryActivationReceiptV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   runWalletCustodyKeySetCeremony,
   type WalletCustodyCeremonyStepRunner,

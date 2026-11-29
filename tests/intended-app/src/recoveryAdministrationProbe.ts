@@ -1,6 +1,6 @@
 import type { SeamsWeb } from '@seams/mpc-wallet/client';
 import { toWalletId } from '@seams/mpc-wallet/client';
-import { computeWalletOwnerAdminChallengeDigest } from '../../../packages/shared-ts/src/authorization/walletOwnerOperation';
+import { computeWalletOwnerAdminChallengeDigest } from '../../../packages/mpc-wallet/src/protocol/authorization/walletOwnerOperation';
 import { base64UrlDecode, base64UrlEncode } from '../../../packages/shared-ts/src/utils/base64';
 import { TEST_PRF_OUTPUT } from './recoveryProbePrf';
 

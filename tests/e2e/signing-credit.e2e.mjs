@@ -46,7 +46,7 @@ const bundle = await build({
  export { prepareD1WalletAuthorityPutStatement } from './packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthorityStore';
  export { prepareD1WalletAuthMethodV2PutStatement } from './packages/mpc-wallet-server/src/core/d1WalletAuthMethodStore';
  export { buildLinkedDeviceManagementAuthorityFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
- export { buildFullOwnerPermissionsV1 } from './packages/shared-ts/src/authorization/delegatedAuthority';
+ export { buildFullOwnerPermissionsV1 } from './packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
  export { buildStepUpSigningOperationFixture } from './tests/unit/helpers/authorizedOperation.fixtures';
  export { TracedD1Database } from './tests/r150-hosted/gateway/d1Trace';
 `,

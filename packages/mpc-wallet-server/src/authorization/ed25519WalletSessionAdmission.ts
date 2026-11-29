@@ -1,9 +1,9 @@
-import type { TenantId } from '@shared/authorization/capabilityKinds';
+import type { TenantId } from '@protocol/authorization/capabilityKinds';
 import type {
   CapabilityOperationEnvelope,
   CapabilityOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/operationFingerprint';
+import type { WalletId } from '@protocol/domainIds';
 import type { AuthorizedOperationInput } from './domain';
 import type {
   EcdsaWalletSessionAdmissionResult,

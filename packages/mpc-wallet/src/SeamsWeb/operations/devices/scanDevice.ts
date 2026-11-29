@@ -4,7 +4,7 @@ import {
   buildLinkedDeviceApprovalV1,
   buildLinkedDeviceSessionClaimRequestV1,
   parseQrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type {
   LinkedDeviceOwnerAuthorizationSourceV1,
   LinkedDeviceApprovalV1,
@@ -14,14 +14,14 @@ import type {
   LinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1,
   LinkedDeviceOrdinaryMaterialSourceContributionTupleV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import type { LinkedDeviceEd25519ExportRootPackageV1 } from '@shared/device-linking/ed25519ExportRoot';
+} from '@protocol/device-linking';
+import type { LinkedDeviceEd25519ExportRootPackageV1 } from '@protocol/device-linking/ed25519ExportRoot';
 import type {
   LinkedDeviceEnrollmentId,
   LinkedDeviceId,
   LinkDeviceSessionId,
-} from '@shared/signing-lanes/ids';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/signing-lanes/ids';
+import type { WalletId } from '@protocol/domainIds';
 import {
   createLinkDeviceFlowEvent,
   LinkDeviceEventPhase,
@@ -36,7 +36,7 @@ import type {
 import { errorMessage } from '@shared/utils/errors';
 import type { UnlockedEd25519ExportRootLinkingCapabilityV1 } from '@/core/signingEngine/workerManager/workerTypes';
 import { nextLinkedDevicePollingDelayMsV1 } from './deviceLinkingHttpTransport';
-import { LINKED_DEVICE_CLOCK_SKEW_TOLERANCE_MS_V1 } from '@shared/device-linking/requestProof';
+import { LINKED_DEVICE_CLOCK_SKEW_TOLERANCE_MS_V1 } from '@protocol/device-linking/requestProof';
 
 type EmitLinkDeviceEventInput = Omit<CreateLinkDeviceFlowEventInput, 'flowId' | 'accountId'> & {
   readonly accountId?: string;

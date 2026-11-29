@@ -1,4 +1,4 @@
-import { computeWalletOwnerAdminChallengeDigest } from '@shared/authorization/walletOwnerOperation';
+import { computeWalletOwnerAdminChallengeDigest } from '@protocol/authorization/walletOwnerOperation';
 import { IndexedDBManager } from '@/core/indexedDB';
 import {
   acknowledgeWalletRecoveryBackup,

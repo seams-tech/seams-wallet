@@ -4,7 +4,7 @@ import {
   WALLET_RECOVERY_CODE_ALPHABET,
   WALLET_RECOVERY_CODE_CHAR_LENGTH,
   WALLET_RECOVERY_CODE_GROUP_LENGTH,
-} from '@shared/wallet-recovery/recoveryCodes';
+} from '@protocol/wallet-recovery/recoveryCodes';
 
 const RECOVERY_CODE_CHARACTERS: ReadonlySet<string> = new Set(WALLET_RECOVERY_CODE_ALPHABET);
 

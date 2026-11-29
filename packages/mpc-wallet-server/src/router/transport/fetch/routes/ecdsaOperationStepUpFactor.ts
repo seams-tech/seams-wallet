@@ -1,18 +1,18 @@
-import type { CapabilityOperationEnvelope } from '@shared/authorization/operationFingerprint';
-import { parseAuthFactorId } from '@shared/authorization/capabilityKinds';
+import type { CapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
+import { parseAuthFactorId } from '@protocol/authorization/capabilityKinds';
 import {
   parseEmailOtpChallengeId,
   parseOrgId,
   parseProviderSubject,
   type WalletId,
-} from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { RouterAbEcdsaOperationStepUpAuthorizationRequestV1Wire } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { RouterAbEcdsaOperationStepUpAuthorizationRequestV1Wire } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_EXPORT_OPERATION,
   WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
@@ -29,7 +29,7 @@ import type {
   RouterApiWalletUnlockService,
   RouterApiWebAuthnService,
 } from '../../../framework/authServicePort';
-import { walletAuthAuthoritiesMatch } from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthoritiesMatch } from '@protocol/walletAuthAuthority';
 import { hashEmailOtpOperationBinding } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
 import { json, jsonFailure } from '../../../framework/http';
 import { webAuthnCredentialIdB64uFromCredential } from '../../../auth/webAuthnCredentialCodecs';

@@ -4,13 +4,16 @@ import {
   parseWalletId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import type { LinkedDeviceListResultV1, LinkedDeviceRevokeResultV1 } from '@shared/device-linking';
+} from '@protocol/domainIds';
+import type {
+  LinkedDeviceListResultV1,
+  LinkedDeviceRevokeResultV1,
+} from '@protocol/device-linking';
 import {
   parseLinkedDeviceListRequestV1,
   parseLinkedDeviceListResultV1,
   parseLinkedDeviceRevokeResultV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 
 export {
   parseLinkedDeviceListRequestV1,
@@ -18,7 +21,7 @@ export {
   parseLinkedDeviceRevokeRequestV1,
   parseLinkedDeviceRevokeResultV1,
   parseLinkedDeviceSummaryV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 export type {
   LinkedDeviceListRequestV1,
   LinkedDeviceListResultV1,
@@ -26,7 +29,7 @@ export type {
   LinkedDeviceRevokeRequestV1,
   LinkedDeviceRevokeResultV1,
   LinkedDeviceSummaryV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 
 export type LinkedDeviceManagementPortV1 = {
   listLinkedDevices(input: {

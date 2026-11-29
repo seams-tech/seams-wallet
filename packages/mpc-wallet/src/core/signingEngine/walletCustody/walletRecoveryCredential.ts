@@ -1,9 +1,6 @@
 import type { WebAuthnRegistrationCredential } from '@/core/types/webauthn';
 import { base64UrlDecode } from '@shared/utils/base64';
-import {
-  parseWebAuthnCredentialIdB64u,
-  type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+import { parseWebAuthnCredentialIdB64u, type WebAuthnCredentialIdB64u } from '@protocol/domainIds';
 
 export type WalletRecoveryReplacementCredential = {
   readonly registration: WebAuthnRegistrationCredential;

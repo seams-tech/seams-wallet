@@ -14,7 +14,7 @@ import {
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { WalletSessionAuthorizationExactOperationCredentialReadResult } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
-import type { WalletAuthorityId, WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthorityId, WalletAuthMethodId } from '@protocol/domainIds';
 import type { EmailOtpEcdsaSealedRecoveryRecord } from '@/core/signingEngine/session/sealedRecovery/recoveryRecord';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
 import { requestRehydrateEmailOtpEcdsaWarmSessionMaterial } from './workerRequests';
@@ -22,7 +22,7 @@ import { parseSigningSessionSealKeyVersion } from '../keyMaterialBrands';
 import {
   walletAuthAuthorityRef,
   type EmailOtpWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { buildEcdsaRoleLocalPublicFacts } from '../persistence/ecdsaRoleLocalRecords';
 import { buildPersistedEcdsaRoleLocalMaterial } from '../material/ecdsaRoleLocalMaterialResolver';
 import {
@@ -33,7 +33,7 @@ import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
   parseSdkEcdsaDerivationThresholdKeyId,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import { parseEmailOtpWorkerIssuedSessionHandle } from '@/core/platform';
 import { buildEmailOtpRecoveredKeyActivation } from './ecdsaLogin';
 import type { ThresholdEcdsaActivationRequest } from '../passkey/ecdsaSessionProvision';
@@ -47,7 +47,7 @@ import type {
   ActiveEcdsaCapabilityRuntimeResolution,
 } from '../material/activeEcdsaCapabilityRuntime';
 import type { ExactEcdsaSealedRuntime } from '../material/ecdsaSealedRuntime';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import {
   buildCanonicalEvmFamilyEcdsaSigningCapability,
   buildExactEvmFamilyWalletSessionAuthorization,

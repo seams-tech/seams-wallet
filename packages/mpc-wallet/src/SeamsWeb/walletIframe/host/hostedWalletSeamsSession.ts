@@ -1,7 +1,10 @@
-import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import { joinNormalizedUrl, stripTrailingSlashes } from '@shared/utils/normalize';
-import { parseWalletSessionId, type WalletSessionId } from '@shared/authorization/capabilityKinds';
+import {
+  parseWalletSessionId,
+  type WalletSessionId,
+} from '@protocol/authorization/capabilityKinds';
 import {
   parsePMRedeemHostedWalletSeamsSessionPayload,
   type PMRedeemHostedWalletSeamsSessionPayload,

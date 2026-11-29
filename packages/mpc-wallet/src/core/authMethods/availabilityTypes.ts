@@ -1,4 +1,4 @@
-import { parseWalletAuthMethodId, type WalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId, type WalletAuthMethodId } from '@protocol/domainIds';
 import { requireRecord } from '@shared/utils/validation';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 

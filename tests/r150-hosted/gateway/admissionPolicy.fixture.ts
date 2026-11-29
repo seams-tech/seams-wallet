@@ -2,7 +2,7 @@ import { CloudflareD1RouterAbNormalSigningAdmissionStore } from '../../../packag
 import { createRouterAbNormalSigningAdmissionAdapter, InMemoryRouterAbNormalSigningAdmissionStore } from '../../../packages/mpc-wallet-server/src/router/domains/signingOperations/routerAbNormalSigningAdmissionCore';
 import type { RouterAbNormalSigningAdmissionInput } from '../../../packages/mpc-wallet-server/src/router/domains/signingOperations/routerAbNormalSigningAdmission';
 import type { D1DatabaseLike } from '../../../packages/mpc-wallet-server/src/storage/tenantRoute';
-import { parseMpcMaterialActivationId } from '../../../packages/shared-ts/src/utils/domainIds';
+import { parseMpcMaterialActivationId } from '../../../packages/mpc-wallet/src/protocol/domainIds';
 import { TracedD1Database } from './d1Trace';
 
 const memory = new InMemoryRouterAbNormalSigningAdmissionStore();

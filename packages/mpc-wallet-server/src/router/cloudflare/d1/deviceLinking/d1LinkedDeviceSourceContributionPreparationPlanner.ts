@@ -7,26 +7,26 @@ import type {
   LinkedDeviceTargetPreparationV1,
   OrdinarySignerMaterialRecipientRequestV1,
   VerifiedTargetFactorV1,
-} from '@shared/device-linking/contracts';
-import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/contracts';
+import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@protocol/device-linking/sourceContribution';
 import type {
   ExactAdministeredEcdsaSignerV1,
   ExactAdministeredEd25519SignerV1,
-} from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/delegatedActivationPlan';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import { parseDeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   buildMpcMaterialActivationRef,
   parseMpcMaterialActivationId,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import type {
   RouterAbEd25519YaoActivationAdmissionReceiptV1,
   RouterAbEd25519YaoActivationBindingV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseSecp256k1CompressedPublicKeyB64u } from '@shared/passkey-custody/primitives';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseSecp256k1CompressedPublicKeyB64u } from '@protocol/passkey-custody/primitives';
 import type { LinkedDeviceSessionRecordV1 } from '../../../../core/deviceLinking/linkedDeviceSessionRecord';
 import type {
   LinkedDeviceOwnerSourceChildResolutionV1,

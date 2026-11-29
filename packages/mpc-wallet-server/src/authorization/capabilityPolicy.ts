@@ -3,7 +3,7 @@ import {
   isAuthorizationEvidenceKind,
   type AuthorizationEvidenceKind,
   type AuthorizationEvidenceRequirement,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { VerifiedAuthorizationEvidenceSet } from './domain';
 
 export type ParseAuthorizationEvidenceRequirementResult =

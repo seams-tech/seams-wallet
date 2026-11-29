@@ -1,5 +1,5 @@
 import { alphabetizeStringify } from '@shared/utils/digests';
-import { parseWalletRecoveryOperationId } from '@shared/utils/domainIds';
+import { parseWalletRecoveryOperationId } from '@protocol/domainIds';
 import {
   pendingWalletRecoveryCommitIdentityMatches,
   type PendingWalletRecoveryCommitV1,

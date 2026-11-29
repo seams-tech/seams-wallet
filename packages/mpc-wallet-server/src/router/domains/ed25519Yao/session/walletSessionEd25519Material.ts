@@ -1,5 +1,5 @@
-import type { RouterAbEd25519YaoRecoveryAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
-import { sameRouterAbEd25519YaoByteSequence } from '@shared/utils/routerAbEd25519Yao';
+import type { RouterAbEd25519YaoRecoveryAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { sameRouterAbEd25519YaoByteSequence } from '@protocol/router-ab/routerAbEd25519Yao';
 import { base64UrlEncode } from '@shared/utils/base64';
 import type {
   RouterApiAuthorizationSessionService,
@@ -8,11 +8,11 @@ import type {
 import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import { resolveWalletSessionOperationCredentialAdmission } from '../../../auth/commonRouterUtils';
 import { walletSessionFailureMessage } from '../../../auth/walletSessionFailure';
-import { NEAR_ED25519_MPC_OPERATION_KINDS } from '@shared/authorization/capabilityKinds';
+import { NEAR_ED25519_MPC_OPERATION_KINDS } from '@protocol/authorization/capabilityKinds';
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 
 /**
  * The checks that tie an Ed25519 Wallet Session bearer to the wallet's active

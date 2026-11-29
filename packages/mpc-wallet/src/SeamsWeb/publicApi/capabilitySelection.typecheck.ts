@@ -3,7 +3,7 @@ import {
   EVM_ECDSA_MPC_OPERATION_KINDS,
   NEAR_ED25519_MPC_OPERATION_KINDS,
   VAULT_OPERATION_KINDS,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import type { ThresholdEcdsaChainTarget } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import {

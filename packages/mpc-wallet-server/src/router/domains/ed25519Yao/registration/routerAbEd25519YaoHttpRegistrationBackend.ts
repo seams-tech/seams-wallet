@@ -14,8 +14,8 @@ import {
   type RouterAbEd25519YaoReissueAdmissionRequestV1,
   type RouterAbEd25519YaoExportAdmissionRequestV1,
   type RouterAbEd25519YaoExportExecuteRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { deriveRouterAbEd25519YaoStableContextBindingV1 } from '@shared/utils/routerAbEd25519YaoDigests';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { deriveRouterAbEd25519YaoStableContextBindingV1 } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import type {
   RouterAbEd25519YaoRegistrationBackend,
   RouterAbEd25519YaoRegistrationBackendFailure,
@@ -45,7 +45,7 @@ import {
 import {
   createRouterAbTraceContextV1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import { requireRecord } from '@shared/utils/validation';
 
 type RouterAbEd25519YaoRegistrationExecuteRequestV1 =

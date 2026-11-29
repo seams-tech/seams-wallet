@@ -18,15 +18,15 @@ import type {
   SigningSessionPolicy,
   SigningSessionRetention,
   WalletAuthMethod,
-} from '@shared/utils';
-import type { WalletId } from '@shared/utils/registrationIntent';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+} from '@protocol/signerDomain';
+import type { WalletId } from '@protocol/registration/registrationIntent';
+import type { WebAuthnRpId } from '@protocol/domainIds';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import type {
   RegistrationNearAccountProvisioning,
   ResolvedRegistrationNearAccount,
-} from '@shared/utils/registrationSignerPlan';
-import type { WalletAuthMethodBinding } from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/registration/registrationSignerPlan';
+import type { WalletAuthMethodBinding } from '@protocol/walletCapabilityBindings';
 import type { ThresholdEcdsaChainTarget } from '../signingEngine/interfaces/ecdsaChainTarget';
 import type {
   EvmFamilyEcdsaWalletUnlockSubject,
@@ -41,7 +41,7 @@ export type {
   SigningSessionPolicy,
   SigningSessionRetention,
   WalletAuthMethod,
-} from '@shared/utils';
+} from '@protocol/signerDomain';
 
 export type SigningSessionPersistenceMode = 'none' | 'sealed_refresh_v1';
 export type EmailOtpAuthPolicy = SigningSessionPolicy;
@@ -412,10 +412,10 @@ export type WalletSession = ReadonlyExclusiveUnion<
       nonceDiagnostics: NonceCoordinatorDiagnostics | null;
     }
   | {
-      authentication: import('@shared/auth/externalAuth').ExternalWalletAuthentication;
+      authentication: import('@protocol/external-auth/externalAuth').ExternalWalletAuthentication;
       appIdentity: Variant<WalletSessionAppIdentity, 'kind', 'resolved'>;
       capabilityProjection: { readonly kind: 'not_requested' };
-      externalSettings: import('@shared/auth/externalAuth').ExternalWalletSettings;
+      externalSettings: import('@protocol/external-auth/externalAuth').ExternalWalletSettings;
       nonceDiagnostics: null;
     }
 >;

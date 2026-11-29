@@ -3,11 +3,11 @@ import {
   serializeExternalIdentity,
   type ExternalAuthResult,
   type ExternalOwnerChallenge,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 import {
   computeWalletOwnerAdminChallengeDigest,
   type WalletOwnerAdminOperation,
-} from '@shared/authorization/walletOwnerOperation';
+} from '@protocol/authorization/walletOwnerOperation';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   ExternalAuthStore,

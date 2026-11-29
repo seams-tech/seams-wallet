@@ -5,7 +5,7 @@ import { normalizeInteger, normalizeOptionalNonEmptyString } from '@shared/utils
 import {
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   SIGNING_SESSION_SEALED_RECORD_VERSION,
   SIGNING_SESSION_SEAL_ALG,
@@ -14,11 +14,11 @@ import {
   type SealedSigningSessionEcdsaRestoreMetadata,
   type SealedSigningSessionEcdsaRestoreSource,
   type SealedSigningSessionRecord,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   normalizeRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   thresholdEcdsaChainTargetFromRequest,
   thresholdEcdsaChainTargetKey,
@@ -33,7 +33,7 @@ import {
   parseRouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseEcdsaRoleLocalPersistedMaterialRef,
   type EcdsaRoleLocalPersistedMaterialRef,
@@ -44,7 +44,7 @@ import {
   parseWalletAuthAuthorityRef,
   type EmailOtpWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { asRecord } from '@shared/utils/validation';
 
 export type SigningSessionSealedStoreRecord = SealedSigningSessionRecord & {

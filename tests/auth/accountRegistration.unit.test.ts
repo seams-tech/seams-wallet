@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { requireParsed } from '../../packages/shared-ts/src/passkey-custody/primitives';
-import { parseAccountMethodId, parseWalletId } from '../../packages/shared-ts/src/utils/domainIds';
-import type { RegistrationIntentV1 } from '../../packages/shared-ts/src/utils/registrationIntent';
+import { requireParsed } from '../../packages/mpc-wallet/src/protocol/passkey-custody/primitives';
+import {
+  parseAccountMethodId,
+  parseWalletId,
+} from '../../packages/mpc-wallet/src/protocol/domainIds';
+import type { RegistrationIntentV1 } from '../../packages/mpc-wallet/src/protocol/registration/registrationIntent';
 import type { SignedIn } from '../../packages/auth/src/worker/core';
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
 import {

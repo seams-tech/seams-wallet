@@ -13,8 +13,8 @@ import {
   sameAddSignerIntentV1,
   type AddSignerIntentV1,
   type WalletId,
-} from '@shared/utils/registrationIntent';
-import { deriveSigningRootId } from '@shared/threshold/signingRootScope';
+} from '@protocol/registration/registrationIntent';
+import { deriveSigningRootId } from '@protocol/threshold/signingRootScope';
 import { isPlainObject, toOptionalTrimmedString } from '@shared/utils/validation';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
@@ -23,16 +23,16 @@ import {
   parseWalletKeyId,
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   buildWalletEcdsaSignerActivationV1,
   extendEd25519WalletAuthorityWithEcdsa,
   isActiveEd25519WalletAuthorityV1,
   type ActiveWalletAuthorityV1,
   type WalletEcdsaSignerActivationV1,
-} from '@shared/authorization/walletAuthority';
-import { parseSecp256k1CompressedPublicKeyB64u } from '@shared/passkey-custody/primitives';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/authorization/walletAuthority';
+import { parseSecp256k1CompressedPublicKeyB64u } from '@protocol/passkey-custody/primitives';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { WalletSignerRecord } from '../../../../core/d1WalletStore';
 import type {
   WalletAddSignerFinalizeSuccess,
@@ -46,7 +46,7 @@ import {
   routerAbEd25519YaoLifecycleDecisionV1,
   type RouterAbEd25519YaoLifecycleDecisionV1,
 } from '../../../domains/ed25519Yao/capabilityLifecycle/routerAbEd25519YaoLifecycleDecision';
-import { ecdsaClientRootPublicKey33B64uFromString } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { ecdsaClientRootPublicKey33B64uFromString } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type {
   WalletAddSignerFinalizeRequest,
   WalletAddSignerFinalizeResponse,
@@ -106,13 +106,13 @@ import {
   sameRouterAbEcdsaDerivationNormalSigningStateV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   sameRouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { computeWalletAddSignerEcdsaActivationRequestDigestB64u } from '@shared/utils/walletAddSignerActivation';
-import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from '@shared/tenant-root/tenantRootIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { computeWalletAddSignerEcdsaActivationRequestDigestB64u } from '@protocol/registration/walletAddSignerActivation';
+import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from '../../../../../../host/src/tenant-root/tenantRootIdentity';
 import {
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   sameRouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   routerAbEcdsaStrictRegistrationRequestMatchesFacts,
   type RouterAbEcdsaStrictRegistrationPort,

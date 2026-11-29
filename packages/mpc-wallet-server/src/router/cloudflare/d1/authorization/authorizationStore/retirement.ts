@@ -2,8 +2,8 @@ import {
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { type TenantId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/domainIds';
+import { type TenantId } from '@protocol/authorization/capabilityKinds';
 import type { D1PreparedStatementLike } from '../../../../../storage/tenantRoute';
 import { requirePositiveInteger } from './rowValues';
 import type { D1AuthorizationContext } from './context';

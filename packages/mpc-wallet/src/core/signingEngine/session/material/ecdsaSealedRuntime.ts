@@ -1,15 +1,15 @@
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   sameRouterAbEcdsaDerivationNormalSigningScopeV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   thresholdEcdsaChainTargetsEqual,
   type ThresholdEcdsaChainTarget,
@@ -32,9 +32,9 @@ import {
 import type {
   EmailOtpWalletAuthAuthority,
   VoiceIdWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import type { SigningSessionSealAuthMethod } from '@shared/utils/signingSessionSeal';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/walletAuthAuthority';
+import type { SigningSessionSealAuthMethod } from '@protocol/signingSessionSeal';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 // The manifest owns the durable capability and material binding. A sealed

@@ -10,22 +10,22 @@ import {
 import {
   buildQrLinkedDeviceSessionPayloadV5,
   assertNeverLinkSessionStateV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type {
   LinkedDeviceTargetCredentialRegistrationResultV1,
   LinkSessionStateV1,
   ActiveWalletSessionV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import { parseLinkDeviceSessionId } from '@shared/signing-lanes/ids';
+} from '@protocol/device-linking';
+import { parseLinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import { errorMessage } from '@shared/utils/errors';
 import { LinkDeviceEventPhase } from '@/core/types/sdkSentEvents';
 import type { CreateLinkDeviceFlowEventInput } from '@/core/types/sdkSentEvents';
 import type { WalletAuthenticationState } from '@/core/types/seams';
 import { nextLinkedDevicePollingDelayMsV1 } from './deviceLinkingHttpTransport';
-import { buildFullOwnerDelegatedWalletAuthorityV1 } from '@shared/authorization/delegatedAuthority';
-import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { buildFullOwnerDelegatedWalletAuthorityV1 } from '@protocol/authorization/delegatedAuthority';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 
 export type EmitLinkDeviceEventInput = Omit<
   CreateLinkDeviceFlowEventInput,
@@ -58,7 +58,7 @@ export function linkedDeviceWalletAuthenticationState(
   }
 }
 
-export function createLinkSessionId(): import('@shared/signing-lanes/ids').LinkDeviceSessionId {
+export function createLinkSessionId(): import('@protocol/signing-lanes/ids').LinkDeviceSessionId {
   const parsed = parseLinkDeviceSessionId(secureRandomId('link-session', 32));
   if (!parsed.ok) throw new Error(parsed.error.message);
   return parsed.value;
@@ -189,9 +189,9 @@ export class LinkDeviceFlowSupersededError extends Error {
 }
 
 export function buildDevice2QrSessionPayloadV1(input: {
-  readonly linkSessionId: import('@shared/signing-lanes/ids').LinkDeviceSessionId;
-  readonly linkPublicKeyB64u: import('@shared/device-linking').LinkDevicePublicKeyB64u;
-  readonly devicePublicKeyB64u: import('@shared/device-linking').LinkDevicePublicKeyB64u;
+  readonly linkSessionId: import('@protocol/signing-lanes/ids').LinkDeviceSessionId;
+  readonly linkPublicKeyB64u: import('@protocol/device-linking').LinkDevicePublicKeyB64u;
+  readonly devicePublicKeyB64u: import('@protocol/device-linking').LinkDevicePublicKeyB64u;
   readonly target: StartDevice2LinkingFlowArgs;
   readonly issuedAtMs: number;
   readonly expiresAtMs: number;

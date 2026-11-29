@@ -1,5 +1,5 @@
-import type { RouterAbEcdsaOperationStepUpPreparationV1Wire } from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbNormalSigningAuthorizationWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbEcdsaOperationStepUpPreparationV1Wire } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbNormalSigningAuthorizationWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { HydratedEcdsaSignerMaterial } from '../../../session/identity/evmFamilyEcdsaIdentity';
 import type {
   BuildReadySecp256k1SigningMaterialInput,

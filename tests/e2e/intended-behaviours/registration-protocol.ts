@@ -12,7 +12,7 @@ import { build } from 'esbuild';
 import {
   WALLET_MANAGEMENT_PROTOCOL_HEADER,
   WALLET_MANAGEMENT_PROTOCOL_VERSION,
-} from '../../../packages/shared-ts/src/utils/walletManagementProtocol';
+} from '../../../packages/mpc-wallet/src/protocol/walletManagementProtocol';
 import type { IntendedBehaviourHarness } from './harness';
 
 class PreviousProtocolRequest {

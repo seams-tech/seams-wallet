@@ -16,23 +16,19 @@ import {
   type WalletRecoveryGoogleEmailOtpFinalizeResult,
 } from '@/core/rpcClients/relayer/walletRecoveryGoogleEmailOtp';
 import type { WalletRecoveryReplacementCredential } from '@/core/signingEngine/walletCustody/walletRecoveryCredential';
-import { buildEmailOtpEnvelopeFactor, buildPasskeyEnvelopeFactor } from '@shared/passkey-custody';
+import { buildEmailOtpEnvelopeFactor, buildPasskeyEnvelopeFactor } from '@protocol/passkey-custody';
 import type {
   RecoveredWalletCustodyManifestV1,
   WalletRecoveryReplacementFactorInput,
 } from '@/core/signingEngine/walletCustody/walletRecoveryManifest';
 import { base64UrlEncode } from '@shared/utils/base64';
-import {
-  parseEmailOtpChallengeId,
-  parseWebAuthnRpId,
-  type WalletId,
-} from '@shared/utils/domainIds';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
-import { decodeWalletRecoveryCode } from '@shared/wallet-recovery/recoveryCodes';
+import { parseEmailOtpChallengeId, parseWebAuthnRpId, type WalletId } from '@protocol/domainIds';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
+import { decodeWalletRecoveryCode } from '@protocol/wallet-recovery/recoveryCodes';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import { sha256Bytes, sha256HexUtf8 } from '@shared/utils/digests';
 import type { EmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/publicTypes';

@@ -1,7 +1,7 @@
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type { SignedVoiceVerdict } from '@/core/transactionFeatures/voiceVerdict';
 import type { SigningSessionCoordinator } from '../../../session/SigningSessionCoordinator';
-import { activeWalletSessionV1RecordsEqual } from '@shared/device-linking/activeWalletSession';
+import { activeWalletSessionV1RecordsEqual } from '@protocol/device-linking/activeWalletSession';
 import { resolveNearNetwork } from '@/core/config/chains';
 import { PASSKEY_MANAGER_DEFAULT_CONFIGS } from '@/core/config/defaultConfigs';
 import type { ThresholdEd25519KeyMaterial } from '@/core/accountData/near/nearAccountData.types';
@@ -56,19 +56,19 @@ import {
   parseThresholdEd25519NearTransaction,
   thresholdEd25519NearTransactionOperationFingerprint,
   type ThresholdEd25519NearAction,
-} from '@shared/threshold/ed25519OperationFingerprint';
+} from '@protocol/threshold/ed25519OperationFingerprint';
 import { nearEd25519YaoMaterialActivationFromMetadata } from '@/core/signingEngine/session/material/nearEd25519YaoMaterialActivation';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   buildCapabilityOperationEnvelope,
   type CapabilityOperationEnvelope,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 import {
   parseCapabilityId,
   parseCapabilityOperationId,
   parsePrincipalId,
   parseTenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseSigningOperationFingerprintDigest } from '../../../session/planning/operationFingerprint';
 import {

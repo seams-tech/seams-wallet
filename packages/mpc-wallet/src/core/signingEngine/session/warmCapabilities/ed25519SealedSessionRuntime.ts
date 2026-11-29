@@ -1,14 +1,14 @@
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
 import { toWalletId, type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
-import { signingRootScopeFromRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
+import { signingRootScopeFromRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   nearEd25519SigningKeyIdFromString,
   type NearEd25519SigningKeyId,
-} from '@shared/utils/registrationIds';
-import { parseSignerSlot, type SignerSlot } from '@shared/utils/signerSlot';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+} from '@protocol/registration/registrationIds';
+import { parseSignerSlot, type SignerSlot } from '@protocol/signerSlot';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import { listExactSealedSessionsForWallet } from '../persistence/sealedSessionStore';
 import { type CurrentEd25519SealedSessionRecord } from '../persistence/sealedSessionRecords';
 import {
@@ -30,8 +30,8 @@ import {
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthAuthority';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 type Ed25519SealedSessionFactor = ReadonlyExclusiveUnion<

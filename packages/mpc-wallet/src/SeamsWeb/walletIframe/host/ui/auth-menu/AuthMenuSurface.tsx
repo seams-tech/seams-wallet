@@ -36,7 +36,7 @@ import {
   accountGroups,
 } from './presentation';
 import { Component, Fragment, type ComponentChildren } from 'preact';
-import { WALLET_RECOVERY_CODE_CHAR_LENGTH } from '@shared/wallet-recovery/recoveryCodes';
+import { WALLET_RECOVERY_CODE_CHAR_LENGTH } from '@protocol/wallet-recovery/recoveryCodes';
 import type { CspStylesheetManager } from '@/core/browser/walletIframe/csp-stylesheet';
 import {
   AUTH_MENU_WAITING_PROMPTS,

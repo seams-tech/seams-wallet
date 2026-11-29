@@ -4,7 +4,7 @@ import {
   extendEcdsaWalletAuthorityWithEd25519,
   isEd25519ExtensionOfEcdsaWalletAuthority,
   isActiveEcdsaWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   buildEmailOtpEcdsaWalletSessionFixture,
   extendFixtureAuthorityWithEd25519Signer,

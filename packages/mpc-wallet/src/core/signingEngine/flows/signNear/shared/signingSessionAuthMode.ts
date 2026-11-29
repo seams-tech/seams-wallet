@@ -16,7 +16,7 @@ import type { NearCommandSubject } from '@/core/signingEngine/interfaces/ecdsaCh
 import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { SelectedEd25519Lane } from '@/core/signingEngine/session/identity/laneIdentity';
 import type { NearEd25519YaoSigningPreparation } from '@/core/signingEngine/session/material/nearEd25519YaoSigningPreparation';
-import type { ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { ThresholdEd25519SessionId } from '@protocol/domainIds';
 import { requirePositiveSafeInteger } from '@shared/utils/validation';
 
 type NearSigningSessionAuthPlan = { signingAuthPlan: SigningAuthPlan };

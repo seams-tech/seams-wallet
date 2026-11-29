@@ -1,6 +1,6 @@
 import { errorMessage } from '@shared/utils/errors';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import { parseRootShareEpoch, type RootShareEpoch } from '@shared/utils/domainIds';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import { parseRootShareEpoch, type RootShareEpoch } from '@protocol/domainIds';
 import {
   ROUTER_AB_ECDSA_DERIVATION_SESSION_ACTIVATION_PATH,
   parseRouterAbEcdsaPostRegistrationSessionActivationResponseV1,
@@ -8,7 +8,7 @@ import {
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaPostRegistrationSessionActivationRequestV1,
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { toWalletId, type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { EcdsaThresholdKeyId } from '@/core/signingEngine/session/identity/emailOtpEcdsaDerivationIdentity';
 import { toEcdsaDerivationThresholdKeyId } from '@/core/signingEngine/session/identity/emailOtpEcdsaDerivationIdentity';
@@ -16,7 +16,7 @@ import type {
   DerivationClientSharePublicKey33B64u,
   EcdsaDerivationRelayerPublicKey33B64u,
   EcdsaDerivationRoleLocalPublicIdentity,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import {
   buildBearerAuthorizationHeader,
   buildWalletSessionAuthorizationHeaders,

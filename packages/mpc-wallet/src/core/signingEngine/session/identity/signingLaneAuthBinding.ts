@@ -1,8 +1,8 @@
 import type { RpId } from './evmFamilyEcdsaIdentity';
-import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@protocol/signerDomain';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { LinkedDeviceEnrollmentId, LinkedDeviceId } from '@shared/signing-lanes/ids';
-import type { WalletAuthMethodId, WalletAuthorityBindingDigest } from '@shared/utils/domainIds';
+import type { LinkedDeviceEnrollmentId, LinkedDeviceId } from '@protocol/signing-lanes/ids';
+import type { WalletAuthMethodId, WalletAuthorityBindingDigest } from '@protocol/domainIds';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type SigningLaneAuthBinding = ExclusiveUnion<

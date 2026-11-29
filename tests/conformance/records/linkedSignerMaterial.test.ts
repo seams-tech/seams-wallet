@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseWalletAuthorityId, parseWalletId } from '@shared/utils/domainIds';
-import { requireParsed } from '@shared/passkey-custody/primitives';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { parseWalletAuthorityId, parseWalletId } from '@protocol/domainIds';
+import { requireParsed } from '@protocol/passkey-custody/primitives';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   openWalletAuthorityLinkedSignerMaterialV1,
   parseWalletAuthorityLinkedSignerMaterialRecordV1,

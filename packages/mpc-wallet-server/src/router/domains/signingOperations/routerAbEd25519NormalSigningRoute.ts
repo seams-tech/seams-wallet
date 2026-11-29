@@ -1,4 +1,4 @@
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 // Authorization of an Ed25519 normal-signing request by a reusable or exhausted Wallet Session or
 // an operation step-up, and the owner decision a refusal carries.
 import {
@@ -26,12 +26,12 @@ import {
   type CapabilityId,
   type CapabilityOperationId,
   type CapabilityOperationRef,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildCapabilityOperationEnvelope,
   computeCapabilityOperationFingerprintDigest,
   parseSigningOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 import type {
   AuthorizedOperation,
   OwnerOperationAuthorizationDecision,
@@ -43,13 +43,13 @@ import {
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbEd25519OperationStepUpPreparationV1Wire,
   type RouterAbEd25519OwnerOperationAuthorizationDecisionV1Wire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseEd25519ReusableAuthorizedOperationReceipt,
   parseEd25519VerifiedStepUpAuthorizedOperationReceipt,
   type Ed25519OperationKind,
 } from './ed25519AuthorizedOperationReceipt';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import type { Ed25519SignerRead } from '../../../core/d1Ed25519SignerRead';
 import { isPlainObject } from '@shared/utils/validation';
 import {

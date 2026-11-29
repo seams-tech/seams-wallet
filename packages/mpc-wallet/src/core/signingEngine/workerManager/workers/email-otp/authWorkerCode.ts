@@ -1,5 +1,5 @@
 /** The email code of the Auth Worker: this worker asks for it, and proves it to the Gateway. */
-import type { WalletEmailOtpLoginOperation } from '@shared/utils/emailOtpDomain';
+import type { WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
 import { requireRecord, requireTrimmedString } from '@shared/utils/validation';
 import { createAuthApi, type AuthApi } from '../../../../../../../auth/src/origin/api';
 import type { EmailOtpAuthClient } from '../../workerTypes';

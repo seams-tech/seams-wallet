@@ -1,6 +1,6 @@
 import type { ClearVolatileWarmSessionMaterialCommand } from '../../uiConfirm/uiConfirm.types';
 import type { ExpiredWalletSessionAuthorizationState } from '../identity/clientSessionPersistenceState';
-import type { WalletSessionId } from '@shared/authorization/capabilityKinds';
+import type { WalletSessionId } from '@protocol/authorization/capabilityKinds';
 import { createClearVolatileWarmSessionMaterialCommand } from '../warmCapabilities/volatileWarmMaterialCommands';
 import {
   type WalletSessionClearFailure,

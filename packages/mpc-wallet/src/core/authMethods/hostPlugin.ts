@@ -7,12 +7,12 @@ import type {
 } from './voiceId/boundary';
 import type { VoiceIdOperationProof } from './voiceId/operationProof';
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
-import type { ActiveMethodBoundWalletSeedEnvelope } from '@shared/passkey-custody/custodyEnvelope';
+} from '@protocol/device-linking/contracts';
+import type { ActiveMethodBoundWalletSeedEnvelope } from '@protocol/passkey-custody/custodyEnvelope';
 import type { LoginAndCreateSessionResult } from '@/core/types/seams';
 import type { ParsedYaoRecoveryCapabilityV1 } from '@/core/signingEngine/session/passkey/ed25519YaoRecoveryCapability';
 

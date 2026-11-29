@@ -22,7 +22,7 @@ import {
 import { PASSKEY_MANAGER_DEFAULT_CONFIGS } from '@/core/config/defaultConfigs';
 import { resolveNearNetwork, resolvePrimaryNearRpcUrl } from '@/core/config/chains';
 import type { ThresholdEd25519KeyMaterial } from '@/core/accountData/near/nearAccountData.types';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import { resolveNearSigningMaterials } from './shared/signingMaterials';
 import {
   type AuthorizedRouterAbEd25519WalletSessionState,
@@ -48,7 +48,7 @@ import type { SigningSessionCoordinator } from '../../session/SigningSessionCoor
 import {
   parseThresholdEd25519NearTransaction,
   thresholdEd25519NearTransactionPlanningOperationFingerprint,
-} from '@shared/threshold/ed25519OperationFingerprint';
+} from '@protocol/threshold/ed25519OperationFingerprint';
 import {
   SigningOperationCommandKind,
   isSigningOperationReviewApprovedState,

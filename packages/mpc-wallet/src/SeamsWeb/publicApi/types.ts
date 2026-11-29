@@ -12,7 +12,7 @@ import type {
   ExternalAuthAttempt,
   ExternalAuthResult,
   ExternalWalletAuthentication,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 import type {
   HostedAuthMenuOpenRequest,
   HostedAuthMenuOutcome,
@@ -70,7 +70,7 @@ import type {
   NearProvisioningStateChangedEvent,
 } from '@/core/types/sdkSentEvents';
 import type { WaitForNearAccountResult } from '@/SeamsWeb/publicApi/waitForNearAccount';
-import type { EmailOtpProvider } from '@shared/utils/walletAuthAuthority';
+import type { EmailOtpProvider } from '@protocol/walletAuthAuthority';
 import type {
   ConfirmationBehavior,
   ConfirmationConfig,
@@ -100,7 +100,7 @@ import type {
   WalletCustodyEmailOtpChallengeResult,
 } from '@/core/rpcClients/relayer/walletRecoveryRotate';
 import type { WalletRecoveryRotationAuthorization } from '@/SeamsWeb/operations/recovery/walletRecoveryRotation';
-import type { WalletOwnerAdminOperation } from '@shared/authorization/walletOwnerOperation';
+import type { WalletOwnerAdminOperation } from '@protocol/authorization/walletOwnerOperation';
 import type { WalletRecoveryRotationOutcome } from '@/core/signingEngine/walletCustody/walletRecoveryRotation';
 import type {
   EvmAddress,
@@ -123,20 +123,20 @@ import type {
   LinkedDeviceListResultV1,
   LinkedDeviceRevokeResultV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import type { WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
-import type { WalletId } from '@shared/utils/registrationIntent';
+} from '@protocol/device-linking';
+import type { WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import type { WalletAuthMethodPlugin } from '@/core/authMethods/plugins';
 import type { AuthMethodActivationResult } from '@/core/authMethods/hostPlugin';
 import type {
   AddSignerSelection,
   RegistrationSignerSetSelection,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type {
   RegistrationAuthMethodInput,
   RegisterWalletInput,
   WalletRegistrationAuthMethod,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type ClientConnectionState = ExclusiveUnion<
@@ -231,7 +231,7 @@ export type {
   LinkedDeviceListResultV1,
   LinkedDeviceRevokeResultV1,
   LinkedDeviceSummaryV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 
 type PublicThresholdEcdsaSessionKeyRef = Omit<
   ThresholdEcdsaSessionBootstrapResult['thresholdEcdsaKeyRef'],

@@ -10,13 +10,13 @@ import type {
 import type {
   SealedSigningSessionEcdsaRestoreMetadata,
   SealedSigningSessionEcdsaRoleLocalMaterialRef,
-} from '@shared/utils/signingSessionSeal';
-import type { SealedSigningSessionEd25519RestoreMetadata } from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
+import type { SealedSigningSessionEd25519RestoreMetadata } from '@protocol/signingSessionSeal';
 import type {
   RouterAbEcdsaDerivationNormalSigningStateV1,
   RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 
 declare const currentEd25519Record: CurrentEd25519SealedSessionRecord;
 declare const currentEcdsaRecord: CurrentEcdsaSealedSessionRecord;

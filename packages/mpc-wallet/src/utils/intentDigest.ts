@@ -5,7 +5,7 @@
 import { ActionType, type ActionArgsWasm, type TransactionInputWasm } from '../core/types';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
-import type { AddSignerIntentV1 } from '@shared/utils/registrationIntent';
+import type { AddSignerIntentV1 } from '@protocol/registration/registrationIntent';
 
 export async function sha256Base64UrlUtf8(input: string): Promise<string> {
   const digest = await sha256BytesUtf8(input);

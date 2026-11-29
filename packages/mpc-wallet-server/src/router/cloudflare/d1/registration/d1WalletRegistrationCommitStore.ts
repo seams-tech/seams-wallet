@@ -5,15 +5,15 @@ import {
 import type {
   ActiveWalletAuthorityV1,
   WalletEcdsaSignerActivationV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   parseWalletAuthMethodRecordV2,
   sameWalletAuthMethodRecordV2,
   type ActiveWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { type RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
-import { mpcMaterialActivationRefsEqual, parseWalletId, parseWalletAuthorityId, parseWalletAuthMethodId } from '@shared/utils/domainIds';
-import { parseWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/walletAuthMethodRecord';
+import { type RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
+import { mpcMaterialActivationRefsEqual, parseWalletId, parseWalletAuthorityId, parseWalletAuthMethodId } from '@protocol/domainIds';
+import { parseWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import type { Variant } from '@shared/utils/variant';
 import { buildWalletSessionCapabilitySubjectsV1 } from '../../../../authorization/domain';

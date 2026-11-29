@@ -1,12 +1,12 @@
 import type { SigningSessionStatus } from '@/core/types/seams';
-import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@protocol/signerDomain';
 import type {
   VolatileWarmMaterialPort,
   WarmSessionStatusResult,
 } from '../../uiConfirm/uiConfirm.types';
 import { listExactSealedSessionsForWallet } from '../persistence/sealedSessionStore';
 import { createClearVolatileWarmSessionMaterialCommand } from '../warmCapabilities/volatileWarmMaterialCommands';
-import { parseThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import { parseThresholdEd25519SessionId } from '@protocol/domainIds';
 import type {
   WarmSessionExhaustedPrfClaim,
   WarmSessionExpiredPrfClaim,
@@ -39,11 +39,8 @@ import {
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/authorization/capabilityKinds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 
 type SigningSessionLane = {

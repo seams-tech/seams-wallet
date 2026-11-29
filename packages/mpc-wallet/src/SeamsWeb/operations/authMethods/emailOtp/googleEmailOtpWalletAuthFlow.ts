@@ -1,5 +1,5 @@
 import type { RegistrationResult, SeamsConfigsReadonly, WalletSession } from '@/core/types/seams';
-import type { WalletSignerActivationSetV1 } from '@shared/authorization/walletAuthority';
+import type { WalletSignerActivationSetV1 } from '@protocol/authorization/walletAuthority';
 import type {
   RegistrationFlowEvent,
   RegistrationHooksOptions,
@@ -10,7 +10,7 @@ import {
   type ThresholdEcdsaChainTarget,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { resolveConfiguredWalletSessionBudget } from '@/SeamsWeb/operations/auth/unlockSessionPolicy';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import {
   listConfiguredThresholdEcdsaPublicationTargets,
   listThresholdEcdsaProvisionTargets,
@@ -45,8 +45,8 @@ import type {
   EmailOtpChallengeDelivery,
   GoogleEmailOtpProviderResolution,
 } from '@/core/signingEngine/session/emailOtp/publicTypes';
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { parseGoogleEmailOtpRegistrationOffer } from './registrationOffer';
 import type { EmailOtpAuthoritySelector } from '@/core/signingEngine/workerManager/workerTypes';
 

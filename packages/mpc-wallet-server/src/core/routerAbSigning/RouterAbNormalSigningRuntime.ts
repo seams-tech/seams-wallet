@@ -1,5 +1,5 @@
 import { toOptionalTrimmedString } from '@shared/utils/validation';
-import type { MpcMaterialActivationId } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationId } from '@protocol/domainIds';
 import { type RouterAbNormalSigningServerPolicy } from '../ThresholdService/routerAbNormalSigningPolicy';
 import type {
   Ed25519WalletSessionStore,

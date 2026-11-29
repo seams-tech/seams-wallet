@@ -3,7 +3,7 @@ import {
   toWalletId,
 } from '../signingEngine/interfaces/ecdsaChainTarget';
 import { toRpId } from '../signingEngine/session/identity/evmFamilyEcdsaIdentity';
-import { deriveEvmFamilySigningKeySlotId, parseWalletKeyId } from '@shared/signing-lanes';
+import { deriveEvmFamilySigningKeySlotId, parseWalletKeyId } from '@protocol/signing-lanes';
 import {
   toEcdsaDerivationSigningRootId,
   toEcdsaDerivationSigningRootVersion,
@@ -38,7 +38,7 @@ import type {
 import type {
   DerivationClientSharePublicKey33B64u,
   EcdsaDerivationRelayerPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type {
   WebAuthnAuthenticationCredential,
   WebAuthnRegistrationCredential,

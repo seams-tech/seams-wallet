@@ -14,20 +14,20 @@ import {
   USDC_UNITS_PER_HUNDREDTH,
   type SpokenRequest,
   type SpeakToSignNetwork,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 import {
   evidenceChecker,
   VERDICT_KEYS,
   type EvidenceRefusal,
   type SpokenEvidenceKind,
   type VerdictKeys,
-} from '@shared/speakToSign/evidence';
-import { startHeardWords } from '@shared/speakToSign/heardWords';
+} from '@protocol/speakToSign/evidence';
+import { startHeardWords } from '@protocol/speakToSign/heardWords';
 import {
   COSIGNER_VOICE_REFUSAL_CODE,
   cosignerVoiceRefusalMessage,
   type CosignerVoiceRefusal,
-} from '@shared/speakToSign/voiceVerdict';
+} from '@protocol/speakToSign/voiceVerdict';
 import type { RouterApiWalletRegistrationService } from '../../framework/authServicePort';
 import type { NormalizedRouterLogger } from '../../framework/logger';
 import type { RouterAbEd25519NormalSigningAuthorizationResult } from '../signingOperations/routerAbEd25519NormalSigningRoute';

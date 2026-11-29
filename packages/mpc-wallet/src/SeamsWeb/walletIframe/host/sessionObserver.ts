@@ -22,7 +22,7 @@ import { seamsWalletDB } from '@/core/indexedDB/singletons';
 import { walletSessionAuthorizations } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type { SdkLifecycleEvent, WalletSessionId } from '@/core/types/sdkSentEvents';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import { nextSessionObservationRevision } from './sessionObservationRevision';
 
 async function readWalletIframeExactSessionStatus(

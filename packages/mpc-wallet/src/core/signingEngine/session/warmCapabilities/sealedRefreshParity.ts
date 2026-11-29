@@ -1,4 +1,4 @@
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import { SigningOperationIntent } from '../operationState/types';
 import {
   thresholdEcdsaChainTargetKey,

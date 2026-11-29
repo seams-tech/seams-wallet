@@ -1,13 +1,10 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { SignRequest, SignatureBytes } from '../../interfaces/signing';
 import type { EvmFamilyThresholdEcdsaOperation } from './thresholdAdmission';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
-import type { RouterAbNormalSigningAuthorizationWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { RouterAbEcdsaOperationStepUpPreparationV1Wire } from '@shared/utils/routerAbEcdsaDerivation';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
+import type { RouterAbNormalSigningAuthorizationWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { RouterAbEcdsaOperationStepUpPreparationV1Wire } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   buildHydratedEcdsaSignerMaterial,
   type HydratedEcdsaSignerMaterial,
@@ -20,7 +17,7 @@ import {
   type ResolvedEcdsaRoleLocalSigningMaterial,
 } from '../../session/material/ecdsaRoleLocalMaterialResolver';
 import type { WorkerOperationContext } from '../../workerManager/executeWorkerOperation';
-import { routerAbEcdsaDerivationActiveStateId } from '@shared/utils/routerAbEcdsaDerivation';
+import { routerAbEcdsaDerivationActiveStateId } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { buildRouterAbEcdsaDerivationSigningMaterialRef } from '../../routerAb/ecdsaDerivation/signingMaterialRef';
 import {
   thresholdEcdsaChainTargetsEqual,
@@ -37,9 +34,9 @@ import type {
   ExactEvmFamilyWalletSessionAuthorization,
 } from '../../session/material/ecdsaSigningCapability';
 import { authorizeEvmFamilyEcdsaSigningCapability } from '../../session/material/ecdsaSigningCapability';
-import type { ActiveWalletSessionV1 } from '@shared/device-linking/contracts';
+import type { ActiveWalletSessionV1 } from '@protocol/device-linking/contracts';
 import type { ActiveWalletAuthorityEcdsaRuntimeV1 } from '../../session/material/activeWalletAuthorityEcdsaRuntime';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 async function hydrateEcdsaRoleLocalMaterialForSigning(args: {

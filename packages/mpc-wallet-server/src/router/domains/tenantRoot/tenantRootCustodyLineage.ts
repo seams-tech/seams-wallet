@@ -1,4 +1,4 @@
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type { TenantRootIdentityV1 } from './tenantRootIdentityResolution';
 
 export type TenantRootActiveLineageV1 = {

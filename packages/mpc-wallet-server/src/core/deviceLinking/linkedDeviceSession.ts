@@ -1,35 +1,31 @@
 import { linkedDeviceBootstrapFailure } from './linkedDeviceBootstrap';
-import type { DelegatedWalletAuthorityV1 } from '@shared/authorization/delegatedAuthority';
+import type { DelegatedWalletAuthorityV1 } from '@protocol/authorization/delegatedAuthority';
 import type {
   LinkPrecommitFailureV1,
   LinkedDeviceApprovalV1,
   LinkedDeviceSessionClaimV1,
   LinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   computeLinkedDeviceApprovalDigestV1,
   computeLinkedDeviceSessionClaimDigestV1,
-} from '@shared/device-linking/digests';
-import { parseLinkedDeviceApprovalV1 } from '@shared/device-linking/parsers';
-import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/digests';
+import { parseLinkedDeviceApprovalV1 } from '@protocol/device-linking/parsers';
+import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@protocol/device-linking/sourceContribution';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import {
-  parseWalletAuthorityId,
-  type WalletAuthorityId,
-  type WalletId,
-} from '@shared/utils/domainIds';
+import { parseWalletAuthorityId, type WalletAuthorityId, type WalletId } from '@protocol/domainIds';
 import type {
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseLinkDeviceSessionId,
   type LinkedDeviceEnrollmentId,
   type LinkedDeviceId,
   type LinkDeviceSessionId,
-} from '@shared/signing-lanes/ids';
-import type { ExactAdministeredSignerManifestV1 } from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/signing-lanes/ids';
+import type { ExactAdministeredSignerManifestV1 } from '@protocol/device-linking/delegatedActivationPlan';
 import {
   activeStateV1,
   approvalTranscriptMatchesDigest,
@@ -73,7 +69,7 @@ type LinkedDeviceClaimV1 = LinkedDeviceSessionClaimV1;
 export type {
   LinkSessionStateV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 
 export type LinkedDeviceSessionListCursorV1 = {
   readonly updatedAtMs: number;

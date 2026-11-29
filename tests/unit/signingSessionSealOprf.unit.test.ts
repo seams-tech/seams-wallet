@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
-import { signingSessionSealOprfInfo } from '@shared/utils/signingSessionSeal';
+import { signingSessionSealOprfInfo } from '@protocol/signingSessionSeal';
 import {
   createSigningSessionSealEvaluator,
   warmSigningSessionSealRuntime,

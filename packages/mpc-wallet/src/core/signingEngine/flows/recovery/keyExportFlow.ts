@@ -16,7 +16,7 @@ import type {
   ExactEcdsaSigningLaneIdentity,
   ExactEd25519ExportMaterialIdentity,
 } from '../../session/identity/exactSigningLaneIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type KeyExportEventCallback = (event: KeyExportFlowEvent) => void;

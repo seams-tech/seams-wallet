@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { WALLET_SESSION_SEAL_BASE_PATH } from '@shared/utils/signingSessionSeal';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import { WALLET_SESSION_SEAL_BASE_PATH } from '@protocol/signingSessionSeal';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import {
   createSigningSessionSealEvaluator,
   warmSigningSessionSealRuntime,

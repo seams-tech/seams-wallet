@@ -213,7 +213,7 @@ const legacyPublicEvmMode = ['ecdsa', 'only'].join('_');
 void registrationCapability.registerWallet({
   wallet: {
     kind: 'provided',
-    walletId: 'alice.testnet' as import('@shared/utils/registrationIntent').WalletId,
+    walletId: 'alice.testnet' as import('@protocol/registration/registrationIntent').WalletId,
   },
   signerSelection: {
     kind: 'signer_set',
@@ -237,11 +237,11 @@ void registrationCapability.registerWallet({
 void registrationCapability.registerWallet({
   wallet: {
     kind: 'provided',
-    walletId: 'alice.testnet' as import('@shared/utils/registrationIntent').WalletId,
+    walletId: 'alice.testnet' as import('@protocol/registration/registrationIntent').WalletId,
   },
   authMethod: {
     kind: 'passkey',
-    rpId: 'wallet.example.test' as import('@shared/utils/domainIds').WebAuthnRpId,
+    rpId: 'wallet.example.test' as import('@protocol/domainIds').WebAuthnRpId,
   },
   signerSelection: {
     // @ts-expect-error Public wallet registration accepts signer-set requests, not legacy modes.
@@ -264,7 +264,7 @@ void registrationCapability.registerWallet({
 void registrationCapability.registerWallet({
   wallet: {
     kind: 'provided',
-    walletId: 'alice.testnet' as import('@shared/utils/registrationIntent').WalletId,
+    walletId: 'alice.testnet' as import('@protocol/registration/registrationIntent').WalletId,
   },
   authMethod: {
     kind: 'email_otp',

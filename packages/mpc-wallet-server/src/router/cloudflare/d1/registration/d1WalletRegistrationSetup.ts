@@ -1,4 +1,4 @@
-import type { RegistrationIntentV1 } from '@shared/utils/registrationIntent';
+import type { RegistrationIntentV1 } from '@protocol/registration/registrationIntent';
 /**
  * `/wallets/register/setup` — one request replacing the bootstrap grant, the
  * registration intent, and registration start.
@@ -36,13 +36,13 @@ import type { RegistrationIntentV1 } from '@shared/utils/registrationIntent';
 import {
   normalizeRegistrationAuthMethodInput,
   type RegistrationAuthMethodInput,
-} from '@shared/utils/registrationAuthMethodInput';
-import { computeRegistrationIntentDigestB64u } from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationAuthMethodInput';
+import { computeRegistrationIntentDigestB64u } from '@protocol/registration/registrationIntent';
 import {
   normalizeRegistrationSignerPlan,
   registrationSignerSetSelectionFromPlan,
   type RegistrationSignerSetSelection,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type { StoredWalletRegistrationCeremony } from '../../../../core/RegistrationCeremonyStore';
 import type {
   RespondEd25519DeferredWorkV2,

@@ -5,11 +5,11 @@ import type {
 } from '../../../interfaces/near';
 import type { ResolvedRouterAbEd25519WalletSessionState } from '../../../session/warmCapabilities/routerAbEd25519WalletSessionState';
 import type { NearEd25519YaoSigningPreparation } from '../../../session/material/nearEd25519YaoSigningPreparation';
-import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
 import { nearEd25519YaoMaterialActivationFromMetadata } from '../../../session/material/nearEd25519YaoMaterialActivation';
 import { requireNearOperationStepUpMaterialActivation } from './operationStepUpPreparation';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 type NearEd25519AuthorizationResult = {

@@ -34,7 +34,7 @@ import {
   ROUTER_AB_ED25519_NORMAL_SIGNING_PATH,
   ROUTER_AB_ED25519_NORMAL_SIGNING_PREPARE_PATH,
   ROUTER_AB_ED25519_WALLET_SESSION_PATH,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   resolveThresholdRuntimePolicyScope,
 } from '../../../auth/commonRouterUtils';
@@ -65,13 +65,13 @@ import {
   isPasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type PasskeyWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import { isPlainObject } from '@shared/utils/validation';
 import {
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parseAuthorizationAuditEventId,
@@ -83,13 +83,13 @@ import {
   parseAuthorizationEvidenceId,
   parseAuthorizationEvidenceSetId,
   parsePrincipalId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildCapabilityOperationEnvelope,
   computeCapabilityOperationFingerprintDigest,
   parseCapabilityOperationFingerprintDigest,
   parseSigningOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 import {
   authorizedOperationReplayBodyInit,
   type AuthorizedOperation,
@@ -117,16 +117,16 @@ import {
   parseProviderSubject,
   parseWalletId,
   parseWebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
-} from '@shared/utils/emailOtpDomain';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/emailOtpDomain';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   sameRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   emailOtpStatusCode,
   hashEmailOtpOperationBinding,

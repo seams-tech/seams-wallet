@@ -1,11 +1,8 @@
 import type { LoginUnlockSigningSurface } from '@/SeamsWeb/signingSurface/types';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import {
-  parseThresholdEcdsaSessionId,
-  type ThresholdEcdsaSessionId,
-} from '@shared/utils/domainIds';
-import { parseWalletSessionMintId } from '@shared/authorization/capabilityKinds';
-import { type RouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+import { parseThresholdEcdsaSessionId, type ThresholdEcdsaSessionId } from '@protocol/domainIds';
+import { parseWalletSessionMintId } from '@protocol/authorization/capabilityKinds';
+import { type RouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import { type PasskeySessionEcdsaCustodyContinuityV1 } from '@/core/rpcClients/near/rpcCalls';
 import { type ExactWalletSessionAuthorization } from '@/core/signingEngine/session/persistence/walletSessionAuthorizationProjection';
 import {
@@ -18,9 +15,9 @@ import {
   type CanonicalThresholdEcdsaWarmSessionContext,
 } from '@/core/signingEngine/session/passkey/unlockEcdsaWarmupPlanner';
 import { base64UrlDecode } from '@shared/utils/base64';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type { UnlockSessionPolicy } from '../unlockSessionPolicy';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 
 export function thresholdSessionIdFromPasskeyEcdsaActivation(
   activation: EcdsaPreauthorizedSessionActivation,

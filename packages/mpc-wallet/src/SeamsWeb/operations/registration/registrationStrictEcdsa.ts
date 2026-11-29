@@ -18,7 +18,7 @@ import type {
   RegistrationSigningSurface,
   RegistrationWebContext,
 } from '@/SeamsWeb/signingSurface/types';
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { toParticipantId } from '@/core/signingEngine/session/identity/evmFamilyEcdsaIdentity';
 import {
@@ -30,8 +30,8 @@ import {
 import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { requireEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { requireEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   thresholdEcdsaChainTargetKey,
   type ThresholdEcdsaChainTarget,
@@ -42,11 +42,11 @@ import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
   type RouterAbPublicDigest32V1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   buildCanonicalWalletAddSignerEcdsaActivationRequest,
   computeWalletAddSignerEcdsaActivationRequestDigestB64u,
-} from '@shared/utils/walletAddSignerActivation';
+} from '@protocol/registration/walletAddSignerActivation';
 import {
   activateWalletAddSignerEcdsa,
   parseWalletRegistrationEcdsaDerivationRespond,
@@ -59,24 +59,24 @@ import {
 import type {
   PasskeyCustodyEnvelopeRecord,
   WalletCustodyEvmFamilyPublicFacts,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { joinCustodyWireFromEnvelopeRecord } from '@/core/signingEngine/walletCustody/joinCustodyWire';
 import type {
   FinalizeRouterAbEcdsaRegistrationActivationRequestV1,
   FinalizeRouterAbEcdsaRegistrationActivationResultV1,
 } from '@/core/signingEngine/routerAb/ecdsaDerivation/clientCeremony';
-import { type WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type {
   RegistrationEstablishedEcdsaSessionProjectionV2,
   RegistrationEstablishedSessionProjectionV2,
   RegistrationEstablishedSessionResultV2,
   RegistrationEstablishedSessionV2,
-} from '@shared/utils/registrationEstablishedSession';
+} from '@protocol/registration/registrationEstablishedSession';
 import {
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import {
   RegistrationTimingRecorder,
   assertNever,

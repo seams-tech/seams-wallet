@@ -1,4 +1,4 @@
-import { buildWalletRecoveryCodeSet, type WalletRecoveryCodeSet } from '@shared/wallet-recovery';
+import { buildWalletRecoveryCodeSet, type WalletRecoveryCodeSet } from '@protocol/wallet-recovery';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import { SEAMS_WALLET_STORES } from '../schemaNames';
 import { seamsWalletDB } from '../singletons';

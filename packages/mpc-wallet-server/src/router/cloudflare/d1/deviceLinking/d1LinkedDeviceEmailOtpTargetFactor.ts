@@ -17,18 +17,18 @@ import type {
   LinkedDeviceEmailOtpEnrollmentSelectionV1,
   LinkedDeviceEmailOtpVerificationGrantV1,
   LinkedDeviceTargetPreparationV1,
-} from '@shared/device-linking/contracts';
-import { computeLinkedDeviceTargetPreparationDigestV1 } from '@shared/device-linking/digests';
+} from '@protocol/device-linking/contracts';
+import { computeLinkedDeviceTargetPreparationDigestV1 } from '@protocol/device-linking/digests';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256HexUtf8 } from '@shared/utils/digests';
-import type { WalletAuthMethodId, VerifiedEmailAddress } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, VerifiedEmailAddress } from '@protocol/domainIds';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import {
   computeLinkedDeviceEmailOtpAuthorityDigestV1,
   computeLinkedDeviceEmailOtpChallengeBindingDigestV1,

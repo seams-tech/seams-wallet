@@ -4,20 +4,20 @@ import {
 } from '@/SeamsWeb/operations/registration/pendingRegistrationRecovery';
 import { resolveUnlockSessionPolicy } from '@/SeamsWeb/operations/auth/unlockSessionPolicy';
 import type { WalletRegistrationCommands } from '@/SeamsWeb/publicApi/createPublicApi';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type { ExactWalletSessionAuthorization } from '@/core/signingEngine/session/persistence/walletSessionAuthorizationProjection';
 import type { CreateUnlockFlowEventInput, UnlockFlowEvent } from '@/core/types/sdkSentEvents';
 import { UnlockEventPhase } from '@/core/types/sdkSentEvents';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { toError } from '@shared/utils/errors';
-import { parseWalletAuthMethodId, type WalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId, type WalletAuthMethodId } from '@protocol/domainIds';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import {
   isEmailOtpWalletAuthAuthority,
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   AuthCapability,
   EmailOtpOperationChallengeResult,
@@ -57,9 +57,9 @@ import {
   walletAuthAuthorityRefForVerifiedEmailOtpUnlock,
   type EmailOtpWalletPostUnlockActivation,
 } from '@/SeamsWeb/operations/authMethods/emailOtp/walletActivation';
-import type { ActiveEmailOtpWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import { type NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
-import type { WalletAuthorityProvenanceV1 } from '@shared/authorization/walletAuthority';
+import type { ActiveEmailOtpWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import { type NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
+import type { WalletAuthorityProvenanceV1 } from '@protocol/authorization/walletAuthority';
 import { unlockWithEmailCode, type EmailOtpAuthCommands } from '@/SeamsWeb/publicApi/auth';
 import {
   type InternalEmailOtpEcdsaCapabilityArgs,

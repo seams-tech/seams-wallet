@@ -1,8 +1,8 @@
 import {
   parseVoiceIdDevicePublicKeyB64u,
   type VoiceIdDevicePublicKeyB64u,
-} from '@shared/authorization/voiceIdDeviceAssertion';
-import { parseWalletAuthMethodId, type WalletAuthMethodId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
+import { parseWalletAuthMethodId, type WalletAuthMethodId } from '@protocol/domainIds';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import { requireRecord } from '@shared/utils/validation';
 import { extractBearerCredential } from '@shared/utils/requestHeaders';

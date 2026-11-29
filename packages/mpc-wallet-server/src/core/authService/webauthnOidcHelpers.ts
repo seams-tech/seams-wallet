@@ -1,6 +1,6 @@
 import { base64Decode, base64UrlDecode } from '@shared/utils/encoders';
 import { errorMessage } from '@shared/utils/errors';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
+import type { WebAuthnRpId } from '@protocol/domainIds';
 
 export function decodeBase64UrlOrBase64(input: string, fieldName: string): Uint8Array<ArrayBuffer> {
   try {

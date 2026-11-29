@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import {
   parseQrLinkedDeviceSessionPayloadV5,
   serializeQrLinkedDeviceSessionPayloadV5,
-} from '../../packages/shared-ts/src/device-linking/parsers';
+} from '../../packages/mpc-wallet/src/protocol/device-linking/parsers';
 import { base64UrlEncode } from '../../packages/shared-ts/src/utils/base64';
 import { injectImportMap } from '../setup/bootstrap';
 import { TEST_BROWSER_IMPORTS } from '../setup/importMap';

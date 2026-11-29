@@ -3,18 +3,18 @@ import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import {
   parseWebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   isVoiceIdWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { toOptionalString, isPlainObject } from '@shared/utils/validation';
 import {
   type DerivationClientSharePublicKey33B64u,
   type EcdsaDerivationRelayerPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type { EcdsaDerivationPublicIdentity, ThresholdEd25519AuthorityScope } from '../types';
 
 function decodeFixedB64u(value: string, expectedLength: number): Uint8Array | null {

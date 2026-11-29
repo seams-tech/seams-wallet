@@ -7,8 +7,8 @@ import type {
   MpcMaterialOwnerRef,
   MpcReauthorizationPolicyRef,
   MpcRegisteredPublicKeyBindingRef,
-} from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { RestorableMpcMaterialRef } from './restorableMpcMaterialRef.internal';
 
 export type { RestorableMpcMaterialRef } from './restorableMpcMaterialRef.internal';

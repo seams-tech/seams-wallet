@@ -2,7 +2,7 @@ import { assertCurrentWalletOwnershipGeneration } from '@/core/indexedDB/seamsWa
 import { WalletSessionQuotaAdmissionError } from '../../session/operationState/authorizationAdmission';
 import { WalletSessionFailureError } from '../../session/lifecycle/walletSessionFailure';
 import type { PreparedWalletSessionStatus } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
-import { ROUTER_AB_ECDSA_PRESIGN_CEREMONY_MAX_LIFETIME_MS } from '@shared/utils/routerAbEcdsaDerivation';
+import { ROUTER_AB_ECDSA_PRESIGN_CEREMONY_MAX_LIFETIME_MS } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import {
@@ -13,11 +13,11 @@ import {
   type RouterAbEcdsaDerivationOperationDigestsV1Wire,
   type RouterAbEcdsaDerivationNormalSigningScopeV1,
   type RouterAbEcdsaOperationStepUpPreparationV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   RouterAbMpcMaterialActivationRefWire,
   RouterAbNormalSigningAuthorizationWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   RouterAbEcdsaDerivationPresignaturePoolPolicy,
   RouterAbEcdsaDerivationPresignaturePoolPolicyInput,

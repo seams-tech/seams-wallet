@@ -9,14 +9,11 @@ import {
   type RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   type RouterAbEcdsaPostRegistrationSessionActivationRequestV1,
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { base64UrlDecode } from '@shared/utils/base64';
-import {
-  mpcMaterialActivationRefsEqual,
-  type ThresholdEcdsaSessionId,
-} from '@shared/utils/domainIds';
-import type { WalletSessionMintId } from '@shared/authorization/capabilityKinds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { mpcMaterialActivationRefsEqual, type ThresholdEcdsaSessionId } from '@protocol/domainIds';
+import type { WalletSessionMintId } from '@protocol/authorization/capabilityKinds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { ExactWalletSessionAuthorization } from '../../session/persistence/walletSessionAuthorizationProjection';
 import type {
   EcdsaRoleLocalPersistedMaterialRef,

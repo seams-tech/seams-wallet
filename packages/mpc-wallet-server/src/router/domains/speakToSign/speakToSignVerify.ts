@@ -1,7 +1,7 @@
-import { NEAR_ED25519_MPC_OPERATION_KINDS } from '@shared/authorization/capabilityKinds';
-import type { MpcMaterialActivationRef, WalletId } from '@shared/utils/domainIds';
+import { NEAR_ED25519_MPC_OPERATION_KINDS } from '@protocol/authorization/capabilityKinds';
+import type { MpcMaterialActivationRef, WalletId } from '@protocol/domainIds';
 import { hasExactKeys } from '@shared/utils/exactKeys';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { isPlainObject } from '@shared/utils/validation';
 import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import type {

@@ -9,14 +9,14 @@ import {
   spokenRequestOfCall,
   type SignedSpokenCall,
   type SpokenCallVerdict,
-} from '@shared/speakToSign/spokenKinds';
+} from '@protocol/speakToSign/spokenKinds';
 import {
   isNep413Message,
   nearTransactionActionsBorsh,
   sha256,
   type SpeakToSignNetwork,
   type SpokenRequest,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 
 /** The one action of a voice-approved transaction. Every other action kind is refused. */
 type VoiceAction =
@@ -160,7 +160,7 @@ export async function spokenMessageRequest(
 /**
  * The typed spoken request that the transaction carries out, with the signer as its owner, or
  * null when its one action is the call of no typed kind. The kinds and their calls are in
- * `SPOKEN_KINDS` (`@shared/speakToSign/spokenKinds`), which Wallet core also reads: one
+ * `SPOKEN_KINDS` (`@protocol/speakToSign/spokenKinds`), which Wallet core also reads: one
  * transfer, one `add_note`, `rate_note` or `approve_merge` call with no deposit, or one bet.
  */
 export async function spokenRequestOfTransaction(

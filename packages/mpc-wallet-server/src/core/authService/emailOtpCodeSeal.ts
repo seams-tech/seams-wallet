@@ -1,5 +1,5 @@
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
-import { encodeSigningSessionHkdfTuple } from '@shared/utils/signingSessionSeal';
+import { encodeSigningSessionHkdfTuple } from '@protocol/signingSessionSeal';
 import { deriveSealRootBytes } from '../sealRootKey';
 
 /**

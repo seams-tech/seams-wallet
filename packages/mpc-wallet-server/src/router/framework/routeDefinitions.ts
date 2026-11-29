@@ -6,7 +6,7 @@ import {
 import {
   ROUTER_AB_PUBLIC_KEYSET_PATH,
   ROUTER_AB_PUBLIC_KEYSET_WELL_KNOWN_PATH,
-} from '@shared/utils/routerAbPublicKeyset';
+} from '@protocol/router-ab/routerAbPublicKeyset';
 import {
   ROUTER_AB_ECDSA_DERIVATION_EXPORT_PATH,
   ROUTER_AB_ECDSA_DERIVATION_HEALTH_PATH,
@@ -16,13 +16,13 @@ import {
   ROUTER_AB_ECDSA_DERIVATION_PRESIGNATURE_POOL_FILL_STEP_PATH,
   ROUTER_AB_ECDSA_DERIVATION_REFRESH_PATH,
   ROUTER_AB_ECDSA_DERIVATION_SESSION_ACTIVATION_PATH,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   ROUTER_AB_ED25519_HEALTH_PATH,
   ROUTER_AB_ED25519_NORMAL_SIGNING_PATH,
   ROUTER_AB_ED25519_NORMAL_SIGNING_PREPARE_PATH,
   ROUTER_AB_ED25519_WALLET_SESSION_PATH,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import { ROUTER_API_CREDENTIAL_SCOPES } from '../../../../host/src/credentials/ports';
 import {
   API_CREDENTIAL_TYPES,

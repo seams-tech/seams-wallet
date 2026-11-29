@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { parseWalletRegistrationRouteDiagnostics } from '@shared/utils/registrationContracts';
+import { parseWalletRegistrationRouteDiagnostics } from '@protocol/registration/registrationContracts';
 
 function finalizeDiagnostics(entries: unknown): Record<string, unknown> {
   return {

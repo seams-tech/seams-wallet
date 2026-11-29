@@ -1,4 +1,4 @@
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { validateRouterAbEcdsaDerivationWalletSessionInputs } from '../../../auth/commonRouterUtils';
 import type { ActiveOwnerWalletExecutionLaneProjection } from '../../../../core/signingLanes/WalletExecutionLaneProjection';
 import {
@@ -8,15 +8,15 @@ import {
 } from '../../../auth/walletSessionFailure';
 import type { FetchRouterApiContext } from '../createFetchRouter';
 import { json, readJson } from '../../../framework/http';
-import { parseMpcMaterialActivationRef, type MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { parseMpcMaterialActivationRef, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import type {
   OwnerLaneParticipantContinuityV1,
   SigningLaneLifecycle,
   WalletKeyLifecycle,
   WalletKeyRecord,
-} from '@shared/signing-lanes';
+} from '@protocol/signing-lanes';
 import { isPlainObject } from '@shared/utils/validation';
-import { EVM_ECDSA_MPC_OPERATION_KINDS } from '@shared/authorization/capabilityKinds';
+import { EVM_ECDSA_MPC_OPERATION_KINDS } from '@protocol/authorization/capabilityKinds';
 
 export const OWNER_WALLET_EXECUTION_LANE_PREFLIGHT_PATH = '/wallet/execution-lane/owner';
 

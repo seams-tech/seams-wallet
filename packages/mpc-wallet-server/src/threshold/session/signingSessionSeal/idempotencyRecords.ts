@@ -1,4 +1,4 @@
-import { readSigningSessionSealEvaluation } from '@shared/utils/signingSessionSeal';
+import { readSigningSessionSealEvaluation } from '@protocol/signingSessionSeal';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';
 import type { SigningSessionSealRouteResult } from './signingSessionSeal.types';

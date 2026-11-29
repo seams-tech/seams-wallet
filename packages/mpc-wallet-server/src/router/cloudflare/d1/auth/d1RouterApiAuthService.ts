@@ -18,19 +18,19 @@ import {
   readWalletSessionSigningCandidate,
 } from './walletSessionCredentialReaders';
 import { createD1AuthorizedOperationRouteService } from './d1AuthorizedOperationRouteService';
-import { parseRouterAbEcdsaRegistrationActivationReceiptV1 } from '@shared/utils/routerAbEcdsaDerivation';
-import { parseRegistrationEstablishedSessionProjectionV2 } from '@shared/utils/registrationEstablishedSession';
+import { parseRouterAbEcdsaRegistrationActivationReceiptV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { parseRegistrationEstablishedSessionProjectionV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
   parseDeviceId,
   parsePrincipalId,
   parseWalletSessionMintId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWalletId,
-} from '@shared/utils/domainIds';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+} from '@protocol/domainIds';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type { WalletRegistrationSessionCommitReceiptV2 } from '../../../../core/threeRouteRegistrationContracts';
 import { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import { D1VoiceIdActivation } from '../wallet/d1VoiceIdActivation';
@@ -85,7 +85,7 @@ import {
   createD1WalletCustodyStore,
 } from './d1AuthorizationAssembly';
 import type { CloudflareD1AuthorizationStore } from '../authorization/d1AuthorizationStore';
-import { parseTenantId } from '@shared/authorization/capabilityKinds';
+import { parseTenantId } from '@protocol/authorization/capabilityKinds';
 import { createD1Ed25519YaoLifecycleRecords } from '../ed25519Yao/d1Ed25519YaoProductRegistrationPartitionedStateStore';
 import { CloudflareD1RegistrationCeremonyIntentStore } from '../registration/d1RegistrationCeremonyStore';
 import { sha256BytesPortable, toRecordValue } from './d1RouterApiAuthBoundary';

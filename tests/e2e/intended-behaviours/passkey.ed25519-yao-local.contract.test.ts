@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { base58Decode } from '@shared/utils/encoders';
 import { ActionType } from '@shared/near/actions';
-import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@shared/threshold/sessionPolicy';
+import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@protocol/threshold/sessionPolicy';
 import {
   expect,
   type BrowserContext,

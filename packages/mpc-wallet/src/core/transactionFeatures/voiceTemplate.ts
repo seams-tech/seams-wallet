@@ -2,7 +2,7 @@
 // owner turns VoiceID off or removes it, so the verifier keeps no voice of an owner who stopped
 // spoken approvals. It goes through the Seams verify route with the session's credential.
 
-import type { SpeakToSignNetwork } from '@shared/speakToSign/spokenRequest';
+import type { SpeakToSignNetwork } from '@protocol/speakToSign/spokenRequest';
 import { isPlainObject } from '@shared/utils/validation';
 import {
   SPEAK_TO_SIGN_VERIFIER_BACKEND,

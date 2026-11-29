@@ -6,7 +6,7 @@ import type {
   QrLinkedDeviceSessionPayloadV5,
   LocalAuthorityActivationFinalAckV1,
   LinkedDeviceTargetPreparationRequestV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import {
   parseActivateInstalledAuthorityResultV1,
   parseCommittedAuthorityPackagesV1,
@@ -24,20 +24,20 @@ import {
   parseLinkedDeviceTargetPreparationV1,
   parseLinkedDeviceTargetPreparationRequestV1,
   parseWalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import {
   computeLinkedDevicePublicKeyDigestV1,
   LINKED_DEVICE_REQUEST_PROOF_HEADER_V1,
   LINKED_DEVICE_REQUEST_PROOF_MAX_TTL_MS_V1,
   LINKED_DEVICE_REQUEST_PROOF_NONCE_BYTES_V1,
   type LinkedDeviceRequestProofV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { sha256DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import { parseLinkedDeviceEd25519ExportRootPackageV1 } from '@shared/device-linking/ed25519ExportRoot';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import { parseLinkedDeviceEd25519ExportRootPackageV1 } from '@protocol/device-linking/ed25519ExportRoot';
 import type { HttpTransport } from '@/core/platform/http';
 import type {
   DeviceLinkingAuthenticatedTransportPortV1,

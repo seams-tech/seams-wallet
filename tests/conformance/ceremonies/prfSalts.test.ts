@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   PASSKEY_PRF_FIRST_SALT_V1,
   PASSKEY_PRF_SECOND_SALT_V1,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   getPrfFirstSaltV1,
   getPrfSecondSaltV1,

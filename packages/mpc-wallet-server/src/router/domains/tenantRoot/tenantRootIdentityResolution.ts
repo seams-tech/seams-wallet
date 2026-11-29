@@ -1,17 +1,17 @@
 import {
   signingRootScopeFromRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
-import { sameRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/threshold/signingRootScope';
+import { sameRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   buildTenantRootIdentityFromAuthenticatedDeploymentV1,
   isTenantRootIdentityFieldCanonicalV1,
   type TenantRootIdentityV1,
-} from '@shared/tenant-root/tenantRootIdentity';
+} from '../../../../../host/src/tenant-root/tenantRootIdentity';
 import { failure } from '@shared/utils/failure';
 import type { RouterApiWalletRegistrationService } from '../../framework/authServicePort';
 
-export type { TenantRootIdentityV1 } from '@shared/tenant-root/tenantRootIdentity';
+export type { TenantRootIdentityV1 } from '../../../../../host/src/tenant-root/tenantRootIdentity';
 
 export type ActiveEd25519MaterialActivationV1 = Extract<
   Awaited<ReturnType<RouterApiWalletRegistrationService['resolveEd25519MaterialActivation']>>,

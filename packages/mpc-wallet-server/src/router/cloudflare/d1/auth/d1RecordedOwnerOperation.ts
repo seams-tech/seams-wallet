@@ -1,5 +1,5 @@
-import { CAPABILITY_KINDS, type TenantId } from '@shared/authorization/capabilityKinds';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { CAPABILITY_KINDS, type TenantId } from '@protocol/authorization/capabilityKinds';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { AuthorizationService } from '../../../../authorization/service';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import type { D1Row } from '../../../../storage/d1Sql';

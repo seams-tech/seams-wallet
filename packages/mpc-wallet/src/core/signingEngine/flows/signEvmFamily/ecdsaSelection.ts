@@ -1,5 +1,5 @@
 import type { AccountAuthMetadata } from '@/core/signingEngine/interfaces/accountAuthMetadata';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import {
   isPasskeyWalletAuthAuthority,
   isVoiceIdWalletAuthAuthority,
@@ -7,7 +7,7 @@ import {
   type EmailOtpWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   AuthorizedEcdsaLaneCandidate,
   EcdsaLaneCandidate,

@@ -22,9 +22,9 @@ import type { ManagedNonceReservation } from '@/core/rpcClients/evm/nonceBackend
 import { toManagedNonceReservationSnapshot } from '@/core/rpcClients/evm/nonceBackend';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import { alphabetizeStringify } from '@shared/utils/digests';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
 import { bytesToHex } from '@/core/signingEngine/chains/evm/bytes';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
 import { normalizeAuthenticationCredential } from '@/core/signingEngine/webauthnAuth/credentials/helpers';

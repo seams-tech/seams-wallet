@@ -7,7 +7,7 @@ import type { NonceCoordinator } from '../nonce/NonceCoordinator';
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
 import type { WalletId } from '../interfaces/ecdsaChainTarget';
 import { getLastLoggedInSignerSlot } from '../webauthnAuth/device/signerSlot';
-import type { NearAccountBinding } from '@shared/utils/walletCapabilityBindings';
+import type { NearAccountBinding } from '@protocol/walletCapabilityBindings';
 
 export type WorkerResourceWarmupStorePort = ProfileAccountContextPort &
   AccountKeyMaterialStorePort & {

@@ -29,11 +29,11 @@ import {
   type ActionArgsWasm,
   type TransactionInputWasm,
 } from '@/core/types/actions';
-import { readAttestationUrl } from '@shared/speakToSign/attestationUrl';
-import { MAX_NOTE_CHARS } from '@shared/speakToSign/spokenKinds';
+import { readAttestationUrl } from '@protocol/speakToSign/attestationUrl';
+import { MAX_NOTE_CHARS } from '@protocol/speakToSign/spokenKinds';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isValidAccountId } from '@shared/utils/near';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import { isFiniteNumber, isNonEmptyString, isPlainObject } from '@shared/utils/validation';
 import type { Variant } from '@shared/utils/variant';
 

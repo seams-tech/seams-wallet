@@ -12,23 +12,23 @@ import {
   type RouterAbEd25519YaoExportBindingV1,
   type RouterAbEd25519YaoExportExecuteRequestV1,
   type RouterAbEd25519YaoExportResultV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   deriveRouterAbEd25519YaoExportAuthorizationDigestV1,
   deriveRouterAbEd25519YaoExportConfirmationDigestV1,
   deriveRouterAbEd25519YaoRuntimePolicyBindingV1,
-} from '@shared/utils/routerAbEd25519YaoDigests';
+} from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import {
   createRouterAbTraceContextV1,
   parseRouterAbTraceContextV1,
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseAuthFactorId,
   parseAuthorizationAuditEventId,
@@ -38,33 +38,33 @@ import {
   parseCapabilityId,
   parseCapabilityOperationId,
   parsePrincipalId,
-} from '@shared/authorization/capabilityKinds';
-import { buildCapabilityOperationEnvelope } from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/capabilityKinds';
+import { buildCapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
 import {
   parseEmailOtpChallengeId,
   parseWalletAuthMethodId,
   parseWalletId,
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   WalletAuthAuthority,
   WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   walletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@shared/utils/emailOtpDomain';
+} from '@protocol/walletAuthAuthority';
+import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@protocol/emailOtpDomain';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { isPlainObject } from '@shared/utils/validation';
 import {
   parseVoiceIdOperationAssertion,
   type VoiceIdOperationAssertion,
-} from '@shared/authorization/voiceIdDeviceAssertion';
-import type { VoiceIdSeedEnvelope } from '@shared/passkey-custody/custodyEnvelope';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
+import type { VoiceIdSeedEnvelope } from '@protocol/passkey-custody/custodyEnvelope';
 import type { VerifiedVoiceIdOperationProof } from '../../../../authorization/voiceIdDeviceProof';
 import type { WebAuthnAuthenticationCredential } from '../../../../core/types';
 import { normalizeCorsOrigin } from '../../../../core/SessionService';
@@ -104,7 +104,7 @@ import type {
 } from '../recovery/routerAbEd25519YaoRecovery';
 import type { RouterAbEd25519YaoExportExecuteAdmissionContextV1 } from '../routerAbEd25519YaoGatewayEnvelope';
 import type { RouterAbEd25519YaoPreparedWriteV1 } from '../capabilityLifecycle/routerAbEd25519YaoProductRegistrationPartitionedStateStore';
-import { sameRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+import { sameRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 const EXPORT_AUTH_MAX_TTL_MS = 60_000;

@@ -1,5 +1,5 @@
 import { createPlacementWalletIframeHandlers } from './placement';
-import { parseExternalAuthCommand, externalAuthFailure } from '@shared/auth/externalAuth';
+import { parseExternalAuthCommand, externalAuthFailure } from '@protocol/external-auth/externalAuth';
 import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import type { WalletSession } from '@/core/types/seams';
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';

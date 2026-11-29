@@ -1,8 +1,8 @@
 import type {
   LinkedDeviceEd25519ExportRootPackageV1,
   LinkedDeviceEd25519ExportRootRecipientV1,
-} from '@shared/device-linking/ed25519ExportRoot';
-import { parseLinkDeviceSessionId } from '@shared/signing-lanes/ids';
+} from '@protocol/device-linking/ed25519ExportRoot';
+import { parseLinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import { DeviceLinkingError, DeviceLinkingErrorCode } from '@/core/types/linkDevice';
 import type {
   DeviceLinkingEd25519ExportRootReplacementEnvelopeV1,

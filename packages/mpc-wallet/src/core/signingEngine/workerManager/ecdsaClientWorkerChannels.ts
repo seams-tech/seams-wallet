@@ -5,19 +5,19 @@ import {
   parseThresholdEcdsaSessionId,
   type RootShareEpoch,
   type ThresholdEcdsaSessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseRouterAbNormalSigningAuthorization,
   type RouterAbNormalSigningAuthorizationWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { requireRouterAbX25519PublicKey } from '@shared/utils/routerAbPublicKeyset';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { requireRouterAbX25519PublicKey } from '@protocol/router-ab/routerAbPublicKeyset';
 import { isObject } from '@shared/utils/validation';
 import {
   parseRouterAbEcdsaOperationStepUpPreparationV1,
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
   parseRouterAbEcdsaExplicitExportForwardedResponseV1,
   parseRouterAbEcdsaSigningWorkerExportShareBindingV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   RouterAbEcdsaDerivationActivationRefreshRequestV1,
   RouterAbEcdsaDerivationExportLifecycleScopeV1,
@@ -31,7 +31,7 @@ import type {
   RouterAbEcdsaSigningWorkerExportShareEnvelopeV1,
   RouterAbEcdsaSigningWorkerExportShareBindingV1,
   RouterAbEcdsaStableClientProofFinalizationV2,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   EcdsaRoleLocalPersistedMaterialRef,
   EcdsaRoleLocalWorkerHandle,
@@ -43,19 +43,19 @@ import type {
   EcdsaClientPresignAdmissionStorage,
   EcdsaClientPresignUnavailableReason,
 } from './ecdsaPresignLifecycle';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type {
   WalletRecoveryEcdsaPossessionChallengeV1,
   WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import {
   parseLinkedDeviceEcdsaSourceContributionPackageV1,
   parseLinkedDeviceEcdsaSourceContributionPreparationV1,
   type LinkedDeviceEcdsaSourceContributionPackageV1,
   type LinkedDeviceEcdsaSourceContributionPreparationV1,
-} from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/sourceContribution';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 export const EcdsaClientWorkerControlKind = {

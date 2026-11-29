@@ -1,7 +1,7 @@
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
 import { signWalletRecoveryEcdsaMaterialPossessionProofWasm } from '@/core/signingEngine/threshold/crypto/ecdsaDerivationClientWasm';
 import type { WalletRecoveryPreparationKeyManifestEntry } from '@/core/rpcClients/relayer/walletRecoveryPrepare';
-import type { WalletCustodyEvmFamilyPublicFacts } from '@shared/passkey-custody';
+import type { WalletCustodyEvmFamilyPublicFacts } from '@protocol/passkey-custody';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
@@ -11,14 +11,14 @@ import {
   sameRouterAbServerIdentityV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { sameRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { sameRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   walletRecoveryEcdsaPossessionChallengeDigestB64uV1,
   parseWalletRecoveryEcdsaPossessionChallengeV1,
   type WalletRecoveryEcdsaPossessionChallengeV1,
   type WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import type { EcdsaRoleLocalReadyStateBlob } from '@/core/platform';
 
 type EcdsaRecoveryEntry = Extract<

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { requireParsed } from '../../packages/shared-ts/src/passkey-custody/primitives';
+import { requireParsed } from '../../packages/mpc-wallet/src/protocol/passkey-custody/primitives';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWalletId,
-} from '../../packages/shared-ts/src/utils/domainIds';
-import type { WalletAuthMethodRecordV2 } from '../../packages/shared-ts/src/utils/walletAuthMethodRecord';
+} from '../../packages/mpc-wallet/src/protocol/domainIds';
+import type { WalletAuthMethodRecordV2 } from '../../packages/mpc-wallet/src/protocol/walletAuthMethodRecord';
 import {
   generateTokenSigningJwk,
   importTokenSigner,

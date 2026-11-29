@@ -2,14 +2,14 @@ import {
   issueWalletRecoveryCodes,
   zeroizeIssuedWalletRecoveryCodes,
   type IssuedWalletRecoveryCodes,
-} from '@shared/wallet-recovery/recoveryCodes';
+} from '@protocol/wallet-recovery/recoveryCodes';
 import {
   walletRecoverySetRotationWireFromWorkerResultV1,
   type WalletRecoverySetRotationWorkerResultV1,
-} from '@shared/wallet-recovery/walletRecoveryRotation';
-import { deriveRecoveryCodeLocatorV1FromBytes } from '@shared/wallet-recovery/recoveryCodeLocator';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import type { WalletRecoverySetRotationWireV1 } from '@shared/wallet-recovery/walletRecoveryEnvelopeSet';
+} from '@protocol/wallet-recovery/walletRecoveryRotation';
+import { deriveRecoveryCodeLocatorV1FromBytes } from '@protocol/wallet-recovery/recoveryCodeLocator';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import type { WalletRecoverySetRotationWireV1 } from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { joinCustodyWireFromEnvelopeRecord } from './joinCustodyWire';
 import {

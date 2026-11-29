@@ -18,14 +18,14 @@ import type { RouterAbEd25519YaoActiveClientMetadataV1 } from '../../threshold/e
 import type { EmailOtpRoutePlan } from '../../stepUpConfirmation/otpPrompt/authLane';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import type { EmailOtpBootstrapRecovery } from '../../stepUpConfirmation/otpPrompt/bootstrapRecovery';
-import { EMAIL_OTP_CHANNEL } from '@shared/utils/emailOtpDomain';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
-import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@shared/utils/routerAbEd25519Yao';
+import { EMAIL_OTP_CHANNEL } from '@protocol/emailOtpDomain';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
+import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   RouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
   RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 
 export type EmailOtpWalletUnlockResult = {
   kind: 'ecdsa';

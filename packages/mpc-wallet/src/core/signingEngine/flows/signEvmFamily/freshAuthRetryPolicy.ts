@@ -1,5 +1,5 @@
 import type { AccountAuthMetadata } from '@/core/signingEngine/interfaces/accountAuthMetadata';
-import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@protocol/signerDomain';
 import {
   WalletSessionQuotaAdmissionError,
   classifyWalletSessionQuotaAdmissionFailure,

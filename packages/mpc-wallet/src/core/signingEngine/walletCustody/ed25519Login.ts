@@ -1,7 +1,7 @@
 import type { WalletSessionRef } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { EmailOtpAuthoritySelector } from '@/core/signingEngine/workerManager/workerTypes';
 import type { EmailOtpUnlockSignerSelection } from '@/core/signingEngine/session/emailOtp/publicTypes';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 
 export type LoginWithEmailOtpWalletCustodyEd25519Args = {
   walletSession: WalletSessionRef;

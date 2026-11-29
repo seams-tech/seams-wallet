@@ -9,7 +9,7 @@ import {
   parseLinkedDeviceRevokeRequestV1,
   parseLinkedDeviceRevokeResultV1,
   type LinkedDeviceRevokeResultV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type { DeviceLinkingWorkerEndpointV1 } from './deviceLinkingWorkerChannels';
 import type { DeviceLinkingFlowPortsAssemblyV1 } from './deviceLinkingComposition';
 import { createDeviceLinkingFlowPortsV1 } from './deviceLinkingComposition';

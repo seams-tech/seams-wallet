@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { EMAIL_OTP_CHANNEL } from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_CHANNEL } from '@protocol/emailOtpDomain';
 import type { EmailOtpGrantRecord } from '../../packages/mpc-wallet-server/src/core/EmailOtpStores';
 import { parseCurrentEmailOtpGrantRow } from '../../packages/mpc-wallet-server/src/core/EmailOtpRecords';
 import { emailOtpGrantRecord } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecords';

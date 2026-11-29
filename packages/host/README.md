@@ -23,9 +23,14 @@ Rules:
 - A module declares the plane, the credential kinds and the scopes of each route. This folder
   checks them and gives the handler the checked principal.
 - The operator keeps the keys. The code here calls the key store only through the ports.
-- This folder imports no module code. It imports from `packages/shared-ts` only. Two contracts
-  there (the external auth configuration and the Wallet Session limits) move to their owners in
-  Slice 8.
+- This folder imports no module code. It imports the pure helpers of `packages/shared-ts`, and two
+  contracts of the wallet's protocol (`packages/mpc-wallet/src/protocol`): the external auth
+  configuration and the Wallet Session limits.
+
+## `src/tenant-root`
+
+The identity of a tenant's signing root, and the record of a Console operation on it. The Wallet
+Gateway and the Wallet Console share it.
 
 ## The checkout service
 

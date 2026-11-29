@@ -1,8 +1,8 @@
 import type {
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/capabilityKinds';
+import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@protocol/domainIds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,

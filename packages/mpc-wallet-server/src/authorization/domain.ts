@@ -1,10 +1,10 @@
-import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { ReadonlyExclusiveUnion, Variant } from '@shared/utils/variant';
 import type {
   ActiveWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   CAPABILITY_KINDS,
   EVM_ECDSA_MPC_OPERATION_KINDS,
@@ -15,7 +15,7 @@ import {
   parseTenantId,
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   CapabilityOperationRef,
   AuthorizationAuditEventId,
@@ -30,21 +30,21 @@ import type {
   WalletSessionMintId,
   TenantId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 export {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 export type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   CapabilityOperationEnvelope,
   CapabilityOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
-import { computeCapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
+import { computeCapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
 import {
   parseMpcMaterialActivationRef,
   parseWalletAuthMethodId,
@@ -55,23 +55,23 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import type { ProviderSubject, WebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
+import type { ProviderSubject, WebAuthnCredentialIdB64u } from '@protocol/domainIds';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import type { AuthFactorIdentity, WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import type { AuthFactorIdentity, WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import type {
   ActiveWalletAuthorityV1,
   WalletAuthorityV1,
   WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   parseActiveWalletSessionV1,
   type ActiveWalletSessionV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 
 /** A server-only identity for one consumed owner authentication result. */
 export type VerifiedOwnerProofId = DomainId<'VerifiedOwnerProofId'>;
@@ -88,7 +88,7 @@ export type SessionOrigin = DomainId<'SessionOrigin'>;
 export type {
   CapabilityOperationEnvelope,
   CapabilityOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 
 export type OwnerOperationBinding = {
   readonly operationFingerprintDigest: CapabilityOperationFingerprintDigest;

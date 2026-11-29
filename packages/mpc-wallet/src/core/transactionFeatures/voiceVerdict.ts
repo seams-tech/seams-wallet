@@ -2,8 +2,8 @@
 // an accepted verdict replaces the confirm click. The Seams co-signer checks it again. Both check
 // it with the checker of its evidence kind.
 
-import { evidenceChecker, type SpokenEvidenceKind } from '@shared/speakToSign/evidence';
-import type { SpokenRequest } from '@shared/speakToSign/spokenRequest';
+import { evidenceChecker, type SpokenEvidenceKind } from '@protocol/speakToSign/evidence';
+import type { SpokenRequest } from '@protocol/speakToSign/spokenRequest';
 import type { SpokenDigests } from './spokenTransfer';
 
 const VERIFIER_REFUSALS = [

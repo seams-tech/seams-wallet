@@ -28,8 +28,8 @@ import {
   type WalletId,
   type VerifiedEmailAddress,
   type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
-import { parseWebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
+import { parseWebAuthnCredentialIdB64u } from '@protocol/domainIds';
 import {
   parseLinkDeviceSessionId,
   parseLinkedDeviceEnrollmentId,
@@ -37,9 +37,9 @@ import {
   type LinkDeviceSessionId,
   type LinkedDeviceEnrollmentId,
   type LinkedDeviceId,
-} from '@shared/signing-lanes/ids';
-import { parseUnixMs, requireParsed } from '@shared/passkey-custody/primitives';
-import type { LinkedDeviceEmailOtpEnrollmentSelectionV1 } from '@shared/device-linking/contracts';
+} from '@protocol/signing-lanes/ids';
+import { parseUnixMs, requireParsed } from '@protocol/passkey-custody/primitives';
+import type { LinkedDeviceEmailOtpEnrollmentSelectionV1 } from '@protocol/device-linking/contracts';
 import { requireRecord } from '@shared/utils/validation';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 

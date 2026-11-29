@@ -5,7 +5,7 @@ import {
   parseLinkedDeviceListResultV1,
   parseLinkedDeviceRevokeResultV1,
   parseQrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type {
   LinkedDeviceTargetFactorActivationV1,
   StartDevice2LinkingFlowArgs,

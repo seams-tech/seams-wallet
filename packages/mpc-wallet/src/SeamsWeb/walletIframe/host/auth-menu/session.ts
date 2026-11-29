@@ -76,8 +76,8 @@ import {
   type HostedPasskeyLoginOutcome,
   type HostedPasskeyPrepared,
 } from './passkey';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
-import { createReadableWalletId } from '@shared/utils/registrationIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
+import { createReadableWalletId } from '@protocol/registration/registrationIds';
 import {
   classifyLinkDeviceFlowEvent,
   RegistrationEventPhase,
@@ -92,7 +92,7 @@ import type {
   StartDevice2LinkingFlowResults,
 } from '@/core/types/linkDevice';
 import { DeviceLinkingErrorCode } from '@/core/types/linkDevice';
-import type { LinkedDeviceTargetFactorV1 } from '@shared/device-linking';
+import type { LinkedDeviceTargetFactorV1 } from '@protocol/device-linking';
 import type {
   HostedRecoveryFailure,
   HostedRecoveryFinalizationOperation,
@@ -102,11 +102,11 @@ import type {
   HostedRecoveryTargetKind,
 } from '../recovery-port';
 import { normalizeLinkedDeviceTargetEmailAddressV1 } from '@/core/types/linkDevice';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import {
   normalizeWalletRecoveryCode,
   WALLET_RECOVERY_CODE_CHAR_LENGTH,
-} from '@shared/wallet-recovery/recoveryCodes';
+} from '@protocol/wallet-recovery/recoveryCodes';
 
 type HostedPasskeyMenuPrepared = HostedPasskeyRegistrationPrepared | HostedPasskeyPrepared;
 

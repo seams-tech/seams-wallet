@@ -1,14 +1,14 @@
-import { deriveWalletRecoveryKeyIdFromBytes } from '@shared/wallet-recovery/recoveryCodes';
-import type { DerivedWalletRecoveryKeyId } from '@shared/wallet-recovery/recoveryKeyId';
+import { deriveWalletRecoveryKeyIdFromBytes } from '@protocol/wallet-recovery/recoveryCodes';
+import type { DerivedWalletRecoveryKeyId } from '@protocol/wallet-recovery/recoveryKeyId';
 import {
   reserveRecoveryCode,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import type {
   WalletRecoveryEnvelopeSetRecord,
   WalletRecoveryManifestKekWrap,
-} from '@shared/wallet-recovery/walletRecoveryEnvelopeSet';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
+import type { WalletId } from '@protocol/domainIds';
 import type { CloudflareD1WalletCustodyCommitStore } from '../../cloudflare/d1/passkeyCustody/d1WalletCustodyCommitStore';
 
 /**

@@ -1,7 +1,7 @@
 import type { LoginUnlockSigningSurface } from '@/SeamsWeb/signingSurface/types';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import { parseThresholdEd25519SessionId } from '@shared/utils/domainIds';
-import { type WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import { parseThresholdEd25519SessionId } from '@protocol/domainIds';
+import { type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import { IndexedDBManager } from '@/core/indexedDB';
 import {
   type PasskeySessionEcdsaCustodyContinuityV1,
@@ -17,7 +17,7 @@ import { buildRouterAbEd25519SigningWalletSession } from '@/core/signingEngine/s
 import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { createRouterAbNormalSigningPolicy } from '@/SeamsWeb/operations/session/thresholdWarmSessionBootstrap';
 import {
   deriveEvmFamilySigningKeySlotId,
@@ -44,7 +44,7 @@ import {
   ethereumAddressFromEcdsaIdentityB64u,
   assertRejoinedPasskeyEcdsaPublicFacts,
 } from './signerState';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 
 type PasskeyEd25519CustodyLoginInput = {
   signingEngine: LoginUnlockSigningSurface;

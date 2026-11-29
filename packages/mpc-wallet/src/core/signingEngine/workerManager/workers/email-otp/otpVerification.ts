@@ -7,9 +7,9 @@ import {
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
   readEmailOtpFactorEvaluation,
   type WalletEmailOtpLoginOperation,
-} from '@shared/utils/emailOtpDomain';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+} from '@protocol/emailOtpDomain';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import { parseEmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/challengeDelivery';
 import {
   parseEmailOtpUnlockEd25519Identity,

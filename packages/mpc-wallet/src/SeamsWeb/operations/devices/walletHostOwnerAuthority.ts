@@ -14,14 +14,14 @@ import type {
   DeviceLinkingOwnerAuthorizationPortV1,
   LinkSessionAuthenticationV1,
 } from './deviceLinkingPorts';
-import type { LinkedDeviceOwnerAuthorizationRequestV1 } from '@shared/device-linking';
-import { hasDelegatedWalletPermissionV1 } from '@shared/authorization/delegatedAuthority';
-import { parseLinkedDeviceOwnerAuthorizationRequestV1 } from '@shared/device-linking/parsers';
+import type { LinkedDeviceOwnerAuthorizationRequestV1 } from '@protocol/device-linking';
+import { hasDelegatedWalletPermissionV1 } from '@protocol/authorization/delegatedAuthority';
+import { parseLinkedDeviceOwnerAuthorizationRequestV1 } from '@protocol/device-linking/parsers';
 import type { LinkSessionOwnerAuthenticatedRequestPortV1 } from './deviceLinkingOwnerTransport';
-import { parseLinkedDeviceOwnerAuthorizationSourceV1 } from '@shared/device-linking/parsers';
+import { parseLinkedDeviceOwnerAuthorizationSourceV1 } from '@protocol/device-linking/parsers';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
-import { parseExactAdministeredSignerManifestV1 } from '@shared/device-linking/delegatedActivationPlan';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
+import { parseExactAdministeredSignerManifestV1 } from '@protocol/device-linking/delegatedActivationPlan';
 import { awaitNearProvisioningInFlight } from '@/core/signingEngine/flows/registration/nearProvisioningRegistry';
 
 const OWNER_AUTHORIZATION_PATH = '/wallet/device-linking/v1/owner-authorization';

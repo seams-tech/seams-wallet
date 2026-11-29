@@ -1,33 +1,33 @@
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import {
   DEFAULT_WALLET_SESSION_REMAINING_USES,
   DEFAULT_WALLET_SESSION_TTL_MS,
   MAX_WALLET_SESSION_REMAINING_USES,
   MAX_WALLET_SESSION_TTL_MS,
-} from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/sessionPolicy';
 import {
   parseWalletSessionBudgetSetting,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import type {
   EmailOtpWalletAuthAuthority,
   PasskeyWalletAuthAuthority,
   WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
-import type { RouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+} from '@protocol/threshold/signingRootScope';
+import type { RouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 
 export type ThresholdRuntimePolicyScope = RuntimePolicyScope;
 
 export const THRESHOLD_SESSION_POLICY_VERSION = 'threshold_session_v1' as const;
 
-export type { Ed25519AuthorityScope } from '@shared/threshold/sessionPolicy';
+export type { Ed25519AuthorityScope } from '@protocol/threshold/sessionPolicy';
 
 export type Ed25519SessionPolicyAuthority = {
   kind: 'wallet_auth_authority';

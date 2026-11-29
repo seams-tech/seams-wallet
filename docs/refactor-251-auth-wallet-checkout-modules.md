@@ -1094,6 +1094,20 @@ Rules for the cleanup:
     deleted. Nothing imported them.
   - Area 10 moved in Slice 4.
 
+  Closed on 2026-11-29, **area 9 (D18)**: 137 files with 31,000 lines left `packages/shared-ts`.
+  - The wallet's contracts are `packages/mpc-wallet/src/protocol` (alias `@protocol/*`). The browser
+    and the server of the wallet share them. Six folders keep their names. The contracts of `utils/`
+    are now `registration/`, `router-ab/` and the root of the folder.
+  - `tenant-root/` is in `packages/host/src`, which the Gateway and the Console share.
+  - Rows 9.1, 9.3 and 9.13 (contracts that the old sign-in needs) went to the same folder, as
+    `external-auth/`, `authorization/` and `registration/`. They are deleted with the old sign-in.
+  - Rows 9.5 and 9.17 (the NEAR and EVM RPC helpers) stay in `shared-ts`. They hold no auth or
+    wallet contract, and `@seams/wallet-connect` uses them too.
+  - The `utils` barrel is deleted: eight imports used it. No path of `@seams-internal/shared-ts`
+    names a contract, and it no longer depends on the two verdict packages.
+  - The imports of these folders are relative, so a test server or a bundler with no alias can
+    read them. 922 files changed only their imports. No wire format changed.
+
   **What it waits for (2026-11-29).** [Refactor 262](refactor-262-mpc-wallet-plugin.md) has built
   each account flow on auth: creation, unlock, sign-in on an empty browser, adding a method,
   linking and recovery. All 12 journeys pass on the auth driver. The old flows still serve each

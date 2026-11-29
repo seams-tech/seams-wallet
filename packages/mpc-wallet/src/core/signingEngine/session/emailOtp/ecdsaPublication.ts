@@ -2,7 +2,7 @@ import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import {
   walletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   thresholdEcdsaChainTargetKey,
   thresholdEcdsaChainTargetsEqual,
@@ -25,7 +25,7 @@ import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { ExactWalletSessionAuthorization } from '../persistence/walletSessionAuthorizationProjection';
 import type { EmailOtpEcdsaReadyPersistInput } from '@/core/signingEngine/session/warmCapabilities/persistencePorts';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
@@ -34,13 +34,13 @@ import { configuredEmailOtpEcdsaSnapshotChainTargets } from './persistedSnapshot
 import { requestSealEmailOtpWarmSessionMaterial } from './workerRequests';
 import {
   type SealedSigningSessionEcdsaRoleLocalMaterialRef,
-} from '@shared/utils/signingSessionSeal';
-import { signingRootScopeFromRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/signingSessionSeal';
+import { signingRootScopeFromRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   buildEvmFamilyEcdsaWalletKey,
   type EvmFamilyEcdsaWalletKey,
 } from '../identity/evmFamilyEcdsaIdentity';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import { normalizeOptionalTrimmedString } from '@shared/utils/normalize';
 import { requirePositiveSafeInteger } from '@shared/utils/validation';
 import { buildEcdsaRoleLocalPublicFacts } from '../persistence/ecdsaRoleLocalRecords';

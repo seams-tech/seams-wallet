@@ -1,4 +1,4 @@
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import type { AccountCreationResult } from '../../../../core/types';

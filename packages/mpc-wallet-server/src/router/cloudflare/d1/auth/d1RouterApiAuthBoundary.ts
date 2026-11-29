@@ -2,7 +2,7 @@ import {
   hasWhitespaceOrControlCharacters,
   parseWalletId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { toArrayBufferCopy } from '../../../../core/authService/portableCrypto';
 
 type D1BoundaryWalletIdParseResult =

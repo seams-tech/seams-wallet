@@ -1,9 +1,9 @@
 import { IndexedDBManager } from '@/core/indexedDB';
 import { fetchWithWalletHomeDiscovery } from '@/core/rpcClients/relayer/relayerHttp';
-import type { WalletId, WalletAuthMethodId } from '@shared/utils/domainIds';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import type { VoiceIdWalletSessionChallenge } from '@shared/authorization/voiceIdDeviceAssertion';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletId, WalletAuthMethodId } from '@protocol/domainIds';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import type { VoiceIdWalletSessionChallenge } from '@protocol/authorization/voiceIdDeviceAssertion';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import { readAuthMethodEnabled } from '../availability';
 import type { AuthMethodSessionInstaller, AuthMethodUnlockSuccess } from '../hostPlugin';
 import type { VoiceIdUnlockPreparation, VoiceIdUnlockChallenge } from './boundary';

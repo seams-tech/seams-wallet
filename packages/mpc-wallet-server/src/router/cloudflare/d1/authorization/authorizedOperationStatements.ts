@@ -3,8 +3,8 @@ import type { AuthorizedOperation } from '../../../../authorization/domain';
 import type { AuthorizedOperationMaterialScope } from '../../../../authorization/service';
 import type { D1WalletStoreScope } from '../../../../core/d1WalletStore';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';
-import type { TenantId } from '@shared/authorization/capabilityKinds';
-import type { CapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
+import type { TenantId } from '@protocol/authorization/capabilityKinds';
+import type { CapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
 
 const PINNED_OWNER_WALLET = `
   CASE operation.authorization_source_kind

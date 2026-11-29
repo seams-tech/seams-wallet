@@ -80,7 +80,7 @@ export type {
   ExternalAuthResult,
   ExternalWalletAuthentication,
   ExternalWalletSettings,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 export {
   buildHostedAuthMenuOpenRequest,
   hostedAuthMenuExternalAuthRequestIdFromBoundary,
@@ -182,7 +182,7 @@ export type {
   RegistrationIntentGrant,
   RegistrationIntentV1,
   WalletId as RegistrationWalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 export type {
   AddSignerSelection,
   RegistrationEvmFamilyEcdsaSignerRequest,
@@ -191,8 +191,8 @@ export type {
   RegistrationSignerSetSelection,
   ThresholdEcdsaAddSignerSpec,
   ThresholdEd25519AddSignerSpec,
-} from '@shared/utils/registrationSignerPlan';
-export type { RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationSignerPlan';
+export type { RegisterWalletInput } from '@protocol/registration/registrationAuthMethodInput';
 
 export type {
   SeamsConfigsReadonly,
@@ -313,7 +313,7 @@ export type {
   LinkedDeviceRevokeResultV1,
   LinkedDeviceSummaryV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 
 // === AccountID Types ===
 export type { AccountId } from './core/types/accountIds';
@@ -393,13 +393,13 @@ export {
   DEFAULT_WALLET_SESSION_TTL_MS,
   MAX_WALLET_SESSION_REMAINING_USES,
   MAX_WALLET_SESSION_TTL_MS,
-} from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/sessionPolicy';
 export {
   DEFAULT_TENANT_WALLET_SESSION_LIMITS,
   parseWalletSessionLimits,
   type WalletSessionLimits,
-} from '@shared/threshold/walletSessionBudget';
-export { parseWebAuthnRpId, type WebAuthnRpId } from '@shared/utils/domainIds';
+} from '@protocol/threshold/walletSessionBudget';
+export { parseWebAuthnRpId, type WebAuthnRpId } from '@protocol/domainIds';
 export { createIntentId } from './core/idempotency/createIntentId';
 export {
   TEMPO_FEE_MANAGER_CONTRACT,

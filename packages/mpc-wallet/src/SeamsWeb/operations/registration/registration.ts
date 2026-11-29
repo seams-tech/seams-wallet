@@ -1,20 +1,20 @@
 import type { AccountMethod } from '@/account/walletAccount';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import { openPasskeyRegistrationEd25519Material, passkeyRegistrationLocalMaterialIdentity, prepareOwnerRegistrationPublication } from './registrationPasskeyMaterial';
 import { publicationInputFromPending } from './pendingRegistrationRecovery';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import {
   buildWalletHomeRoutingHeaders,
   buildWalletSessionAuthorizationHeaders,
 } from '../../../core/rpcClients/relayer/relayerHttp';
 import { recordWalletCustodyTiming } from '@/core/signingEngine/walletCustody/ceremonyDriver';
 import { registrationSelectionIncludesNear } from './registrationSignerSet';
-import { walletSessionPreservesCapabilities } from '@shared/device-linking/activeWalletSession';
+import { walletSessionPreservesCapabilities } from '@protocol/device-linking/activeWalletSession';
 import { listConfiguredThresholdEcdsaPublicationTargets } from '@/SeamsWeb/operations/session/thresholdEcdsaProvisioning';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import { walletSessionAuthorizations } from '@/core/indexedDB';
 import {
   registrationProjectionFromPending,
@@ -39,7 +39,7 @@ import {
   parseWalletAuthMethodId,
   parseThresholdEd25519SessionId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   CreateRegistrationFlowEventInput,
   RegistrationFlowEvent,
@@ -92,8 +92,8 @@ import {
   type ReservedRegistrationWebAuthnPrompt,
   type WebAuthnPromptCancellation,
 } from '@/core/signingEngine/stepUpConfirmation/passkeyPrompt/webauthnPromptCoordinator';
-import type { WalletId } from '@shared/utils/registrationIntent';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletId } from '@protocol/registration/registrationIntent';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type {
   AddSignerSelection,
   RegistrationEvmFamilyEcdsaSignerPlan,
@@ -102,28 +102,28 @@ import type {
   RegistrationSignerRequest,
   RegistrationSignerSetSelection,
   RegistrationNearAccountProvisioning,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type {
   RegistrationAuthMethodInput,
   RegisterWalletInput,
-} from '@shared/utils/registrationAuthMethodInput';
-import { parseNearEd25519SigningKeyId, walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationAuthMethodInput';
+import { parseNearEd25519SigningKeyId, walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   findRegistrationSignerPlanEvmFamilyEcdsaBranch,
   findRegistrationSignerPlanNearEd25519Branch,
   registrationEvmFamilyEcdsaBranchKey,
   registrationSignerPlanFromSelection,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { base58Encode } from '@shared/utils/base58';
-import { parseWebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
+import { parseWebAuthnCredentialIdB64u } from '@protocol/domainIds';
 import {
   buildEmailOtpEnvelopeFactor,
   buildPasskeyEnvelopeFactor,
   walletCustodyCommitPayloadWithRecoveryBackupAcknowledgement,
   type PasskeyCustodyEnvelopeRecord,
   type WalletCustodyCeremonyCommitPayload,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   WALLET_CUSTODY_ED25519_MATERIAL_KEY_KIND,
   type LoadedWalletCustodyEd25519MaterialV1,
@@ -152,8 +152,8 @@ import {
 import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { requireEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { requireEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   thresholdEcdsaChainTargetFromChainFamily,
   toWalletId,
@@ -209,8 +209,8 @@ import {
   walletAuthAuthorityRef,
   type EmailOtpProvider,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { parseCanonicalEcdsaServerActivationRequest } from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/walletAuthAuthority';
+import { parseCanonicalEcdsaServerActivationRequest } from '@protocol/router-ab/ecdsaCapabilityActivation';
 import { admitVerifiedPasskeyEd25519YaoAddSignerV1 } from '@/core/signingEngine/flows/registration/services/passkeyEd25519YaoAddSigner';
 import { joinCustodyWireFromEnvelopeRecord } from '@/core/signingEngine/walletCustody/joinCustodyWire';
 import type { WalletCustodyCacheEnvelopeV1 } from '@/core/signingEngine/walletCustody/openCustodyCache';
@@ -218,12 +218,12 @@ import { nearEd25519YaoMaterialActivationFromMetadata } from '@/core/signingEngi
 import { persistPasskeyEd25519YaoSignerMaterialV1 } from '@/core/signingEngine/session/passkey/ed25519YaoLocalMaterial';
 import type { StoreWalletSignerFinalizeRollbackReceipt } from '@/core/indexedDB/seamsWalletDB/repositories';
 import { toAccountId } from '@/core/types/accountIds';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import type {
   RegistrationEstablishedSessionResultV2,
   RegistrationEstablishedSessionV2,
-} from '@shared/utils/registrationEstablishedSession';
+} from '@protocol/registration/registrationEstablishedSession';
 import {
   prepareWalletEcdsaRegistrationPublication,
   prepareWalletEd25519RegistrationPublication,
@@ -237,11 +237,11 @@ import { deriveImplicitNearAccountIdFromEd25519PublicKey } from '@shared/utils/n
 import {
   createRouterAbTraceContextV1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import {
   parseRouterAbEcdsaVerifiedClientActivationFactsV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   RegistrationTimingRecorder,
   RegistrationWarmupDiagnostics,
@@ -299,7 +299,7 @@ import {
   ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1,
   sameRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   sameRouterAbEd25519YaoActivationBindingV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 // Re-exported so this module's public surface is unchanged by the move.
 export {
   REGISTRATION_TIMING_LABEL,
@@ -615,7 +615,7 @@ type EmitRegistrationEventInput = Omit<
 type EmailOtpRegistrationAuthMethod = Extract<RegistrationAuthMethodInput, { kind: 'email_otp' }>;
 
 type RegisterWalletOperationInput = {
-  completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   context: RegistrationWebContext;
   authMethod: RegistrationAuthMethodInput;
   wallet: RegisterWalletInput;
@@ -1759,7 +1759,7 @@ function ethereumAddressFromAddress20B64u(value: string): `0x${string}` {
  * the user's interaction instead of being serialized after it.
  */
 async function setupThreeRouteRegistration(args: {
-  completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   context: RegistrationWebContext;
   authMethod: RegistrationAuthMethodInput;
   wallet: RegisterWalletInput;
@@ -1815,7 +1815,7 @@ async function setupThreeRouteRegistration(args: {
 }
 
 async function setupRegistrationForPasskeyExecution(args: {
-  completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   context: RegistrationWebContext;
   authMethod: RegistrationAuthMethodInput;
   wallet: RegisterWalletInput;
@@ -4874,7 +4874,7 @@ function ignoreCustodyRunFailureUntilAwaited(): void {
 }
 
 async function registerPasskeyEd25519YaoWalletOnly(args: {
-  completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   context: RegistrationWebContext;
   authMethod: Extract<RegistrationAuthMethodInput, { kind: 'passkey' }>;
   wallet: RegisterWalletInput;
@@ -6176,7 +6176,7 @@ export async function addSigner(args: AddWalletSignerOperationArgs): Promise<Reg
 function startRegistrationSealForCompletion(
   signingEngine: Parameters<typeof startNearRegistrationSealPreparation>[0]['signingEngine'],
   ceremonyId: string,
-  completion: import('@shared/utils/registrationIntent').RegistrationCompletion,
+  completion: import('@protocol/registration/registrationIntent').RegistrationCompletion,
   thresholdSessionId: string,
 ): NearRegistrationSealPreparation {
   if (completion === 'owner_operations') return { kind: 'none' };

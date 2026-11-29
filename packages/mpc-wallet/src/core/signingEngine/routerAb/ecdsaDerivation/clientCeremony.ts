@@ -7,14 +7,14 @@ import type {
   RouterAbEcdsaRegistrationRequestV1,
   RouterAbEcdsaStableClientProofFinalizationV2,
   RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { EcdsaRoleLocalWorkerHandle } from '@/core/signingEngine/session/keyMaterialBrands';
 import type { InitialEcdsaCapabilityActivationPlanInput } from '@/core/signingEngine/session/material/initialEcdsaCapabilityActivation';
 import type { CorrelationId } from '@shared/utils/canonicalPrimitives';
-import type { CapabilityInstanceRef, MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { CapabilityInstanceRef, MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { EcdsaServerActivationCommand } from '@/core/signingEngine/session/material/ecdsaCapabilityManifest';
-import type { WalletCustodyEvmFamilyPublicFacts } from '@shared/passkey-custody';
+import type { WalletCustodyEvmFamilyPublicFacts } from '@protocol/passkey-custody';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 export type CreateRouterAbEcdsaRegistrationCeremonyRequestV1 = {

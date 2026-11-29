@@ -13,16 +13,16 @@ import type { SignNEP413MessageResult } from '@/core/types/sdkPublicResults';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject } from '@shared/utils/validation';
-import { spokenCallOfFields } from '@shared/speakToSign/spokenKinds';
-import { sha256 } from '@shared/speakToSign/spokenRequest';
+import { spokenCallOfFields } from '@protocol/speakToSign/spokenKinds';
+import { sha256 } from '@protocol/speakToSign/spokenRequest';
 import {
   BACKEND_EVIDENCE_KIND,
   evidenceChecker,
   VERDICT_KEYS,
   type VerdictKeys,
-} from '@shared/speakToSign/evidence';
-import { startHeardWords, type HeardWordsStart } from '@shared/speakToSign/heardWords';
-import { parseCosignerVoiceRefusal } from '@shared/speakToSign/voiceVerdict';
+} from '@protocol/speakToSign/evidence';
+import { startHeardWords, type HeardWordsStart } from '@protocol/speakToSign/heardWords';
+import { parseCosignerVoiceRefusal } from '@protocol/speakToSign/voiceVerdict';
 import type { AuthMethodEnrollmentRecording } from '@/core/authMethods/hostPlugin';
 import type { PhraseRecording, PhraseRequest, PhraseSurface } from './phraseSurface';
 import type {

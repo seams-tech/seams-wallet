@@ -25,19 +25,16 @@ import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/se
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+} from '@protocol/authorization/capabilityKinds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import {
   isExactEcdsaSigningLaneIdentity,
   type ExactSigningLaneIdentity,
 } from './exactSigningLaneIdentity';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 /** The signer material one operation needs the exact session to authorize. */

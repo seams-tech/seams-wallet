@@ -11,16 +11,16 @@ import {
   requestPasskeyUnlockChallenge,
 } from '@/core/rpcClients/near/rpcCalls';
 import type { WalletRegistrationEcdsaWalletKey } from '@/core/rpcClients/relayer/walletRegistration';
-import type { ActiveWalletSessionV1 } from '@shared/device-linking';
-import { parseWalletSessionMintId } from '@shared/authorization/capabilityKinds';
-import { parseThresholdEcdsaSessionId } from '@shared/utils/domainIds';
+import type { ActiveWalletSessionV1 } from '@protocol/device-linking';
+import { parseWalletSessionMintId } from '@protocol/authorization/capabilityKinds';
+import { parseThresholdEcdsaSessionId } from '@protocol/domainIds';
 import type { ThresholdRuntimePolicyScope } from '@/core/signingEngine/threshold/sessionPolicy';
 import {
   parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { generateSessionId } from '@/core/signingEngine/session/passkey/prfCache';
 import {
@@ -31,7 +31,7 @@ import {
   passkeyCredentialIdB64uFromAuthentication,
   requirePasskeyPrfFirstB64u,
 } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
-import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@shared/utils/emailOtpDomain';
+import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
 import type {
   CommittedEcdsaRegistrationResponse,
   PendingEcdsaRegistrationCommit,

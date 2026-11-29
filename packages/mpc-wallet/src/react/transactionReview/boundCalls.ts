@@ -1,6 +1,6 @@
 import type { SeamsWeb } from '../../SeamsWeb';
 import type { NearAccountRef, WalletSessionRef } from '../../boundary/walletRefs';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import type { BoundNearSigner, BoundEvmSigner, BoundTempoSigner } from '../boundWallet';
 import type { TransactionReviewCapabilities } from '../../SeamsWeb/publicApi/transactionReview';
 import {

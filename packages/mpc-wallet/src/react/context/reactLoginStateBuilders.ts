@@ -2,7 +2,7 @@ import type { WalletSession } from '@/core/types/seams';
 import {
   buildNoCurrentWalletAuthMethod,
   buildSelectedCurrentWalletAuthMethod,
-} from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletCapabilityBindings';
 import type { LoginState } from '../types';
 import { isWalletSessionReadyForUi } from './walletSessionReadiness';
 

@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 import {
   buildFullOwnerPermissionsV1,
   buildSigningOnlyDelegatedWalletAuthorityV1,
-} from '../../../packages/shared-ts/src/authorization/delegatedAuthority';
-import { computeWalletOwnerAdminChallengeDigest } from '../../../packages/shared-ts/src/authorization/walletOwnerOperation';
-import { buildPasskeyWalletAuthAuthority } from '../../../packages/shared-ts/src/utils/walletAuthAuthority';
+} from '../../../packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
+import { computeWalletOwnerAdminChallengeDigest } from '../../../packages/mpc-wallet/src/protocol/authorization/walletOwnerOperation';
+import { buildPasskeyWalletAuthAuthority } from '../../../packages/mpc-wallet/src/protocol/walletAuthAuthority';
 import { buildVerifiedOwnerProof } from '../../../packages/mpc-wallet-server/src/authorization/factorEvidence';
 import { APP_ORIGIN, recordedCalls, routerWith, webAuthnAssertion } from './routeHarness';
 

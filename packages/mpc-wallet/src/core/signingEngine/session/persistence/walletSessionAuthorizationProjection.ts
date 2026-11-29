@@ -1,14 +1,14 @@
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import type { WalletSessionAuthorizationRepository } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { ThresholdEcdsaSessionBootstrapResult } from '../../threshold/ecdsa/activation';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { RegistrationEstablishedSessionV2 } from '@shared/utils/registrationEstablishedSession';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { RegistrationEstablishedSessionV2 } from '@protocol/registration/registrationEstablishedSession';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 
 /** The exact authorization persisted alongside its operation credential. */
 export type ExactWalletSessionAuthorization = {

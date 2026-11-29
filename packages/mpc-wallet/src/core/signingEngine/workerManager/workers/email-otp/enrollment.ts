@@ -4,8 +4,8 @@ import {
   EMAIL_OTP_CHANNEL,
   emailOtpDeviceEnrollmentId,
   type WalletEmailOtpChannel,
-} from '@shared/utils/emailOtpDomain';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/emailOtpDomain';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import { zeroizeBytes } from '@/core/signingEngine/session/emailOtp/zeroize';
 import type {
   EmailOtpWalletRegistrationEcdsaPrepareHandleRequest,

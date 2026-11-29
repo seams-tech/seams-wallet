@@ -6,25 +6,25 @@ import {
   mpcMaterialActivationRefsEqual,
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlEncode } from '@shared/utils/base64';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { parsePasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+} from '@protocol/authorization/capabilityKinds';
+import { parsePasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import { asRecord } from '@shared/utils/validation';
 import { normalizeNonNegativeInteger, normalizePositiveInteger } from '@shared/utils/normalize';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import {
   ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1,
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { parseRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { parseRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { WalletCustodyCacheEnvelopeV1 } from '@/core/signingEngine/walletCustody/openCustodyCache';
 import type {
   LoadedWalletCustodyEd25519MaterialV1,
@@ -41,8 +41,8 @@ import type {
   EmailOtpWalletUnlockMaterialRequest,
 } from '@/core/signingEngine/workerManager/workerTypes';
 import type { RouterAbEd25519YaoClientSigningInputV1 } from '../../../threshold/ed25519/yaoClient';
-import type { WalletRegistrationEd25519YaoSignerRuntimeBootstrap } from '@shared/utils/registrationContracts';
-import { parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { WalletRegistrationEd25519YaoSignerRuntimeBootstrap } from '@protocol/registration/registrationContracts';
+import { parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import {
   parseOptionalWorkerEcdsaSessionBootstrapHandleBinding,

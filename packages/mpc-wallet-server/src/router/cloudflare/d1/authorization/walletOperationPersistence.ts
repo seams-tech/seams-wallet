@@ -1,6 +1,6 @@
 import type { VerifiedAuthorizationEvidenceSet } from '../../../../authorization/domain';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
 import {
   computeAuthorizedOperationResultDigest,
   parseAuthorizedOperationReplayResponse,

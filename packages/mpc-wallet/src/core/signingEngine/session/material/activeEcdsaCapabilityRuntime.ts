@@ -12,7 +12,7 @@ import {
   type ExactEcdsaSealedRuntimeResolution,
 } from './ecdsaSealedRuntime';
 import type { ActiveEcdsaCapabilityManifest } from './ecdsaCapabilityManifest';
-import type { SigningSessionSealAuthMethod } from '@shared/utils/signingSessionSeal';
+import type { SigningSessionSealAuthMethod } from '@protocol/signingSessionSeal';
 import type { ExactWalletSessionReadPorts } from '../identity/exactWalletSessionCredential';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 

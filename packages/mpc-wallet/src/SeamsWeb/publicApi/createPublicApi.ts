@@ -33,8 +33,8 @@ import type { CreateEvmFamilyCommands } from './evmFamilyCommands';
 import type { CreateNearCommands } from './nearCommands';
 import { prepareReviewedOwnerNearTransaction } from './ownerNearOperation';
 import { registerTransactionReviewBridge } from './transactionReview';
-import type { RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
-import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
+import type { RegisterWalletInput } from '@protocol/registration/registrationAuthMethodInput';
+import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
 import { buildConfiguredWalletRegistrationSignerSetSelection } from '../operations/registration/registrationSignerSet';
 import { toError } from '@shared/utils/errors';
 
@@ -43,7 +43,7 @@ export type WalletRegistrationCommand = Omit<
   Parameters<RegistrationCapability['registerWallet']>[0],
   'wallet' | 'signerSelection'
 > & {
-  readonly completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  readonly completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   readonly wallet: RegisterWalletInput;
   readonly signerSelection: RegistrationSignerSetSelection;
 };

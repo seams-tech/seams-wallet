@@ -22,7 +22,7 @@
 import {
   custodyEnvelopeOwnershipWireV1,
   parsePasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 
 type JoinCustodyWireResult =
   | { readonly ok: true; readonly custodyJson: string }

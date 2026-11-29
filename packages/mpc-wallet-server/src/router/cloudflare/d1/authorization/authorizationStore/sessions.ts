@@ -4,14 +4,14 @@ import {
   ECDSA_CREDENTIAL_POLICY_PROJECTION,
   ED25519_CREDENTIAL_POLICY_PROJECTION,
 } from '../../signingAdmission/d1RouterAbNormalSigningAdmissionStore';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { parseInstalledEcdsaCustodySnapshotV1 } from '../../deviceLinking/d1LinkedDeviceAuthorityInstallService';
 import { ECDSA_INSTALLATION_SNAPSHOT_COLUMNS } from '../../../../../core/ecdsaMaterialReadSnapshot';
 import type {
   EcdsaWalletSessionAdmissionRead,
   Ed25519WalletSessionAdmissionRead,
 } from '../../../../../authorization/service';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { EcdsaMaterialRead } from '../../../../../core/d1EcdsaSignerRead';
 import { Ed25519SignerRead } from '../../../../../core/d1Ed25519SignerRead';
 import { ED25519_SIGNER_ACTIVATION_ID_PATH } from '../../../../../core/d1WalletStore';
@@ -19,13 +19,13 @@ import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseMpcWalletSigningQuotaId,
   parsePrincipalId,
   parseTenantId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   IssuedWalletSessionAuthorizationV2,
@@ -43,11 +43,11 @@ import type {
 import type {
   ActiveWalletAuthorityV1,
   WalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import type {
   ActiveWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   buildActiveWalletSessionQuota,
   buildExactWalletSessionQuotaProjectionV1,
@@ -62,7 +62,7 @@ import type { D1PreparedStatementLike } from '../../../../../storage/tenantRoute
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { parsePersistedWalletSessionAuthorizationV2 } from '../persistedWalletSessionAuthorization';
 import { requirePositiveInteger, integerColumn, requireParsed, requireString } from './rowValues';
 import type { D1AuthorizationLinkedAuthorityMaterialProjection } from './context';

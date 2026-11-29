@@ -1,17 +1,17 @@
-import { custodyEnvelopeBindingJsonV1 } from '@shared/passkey-custody';
+import { custodyEnvelopeBindingJsonV1 } from '@protocol/passkey-custody';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
   isWalletCustodySeedBinding,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   ROUTER_AB_ED25519_YAO_ACTIVE_CLIENT_KIND_V1,
   RouterAbEd25519YaoClientV1,
   type RouterAbEd25519YaoActiveClientMetadataV1,
   type RouterAbEd25519YaoSealableActiveClientV1,
 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { LoadedWalletCustodyEd25519MaterialV1 } from './ed25519SeedMaterial';
 
 /**

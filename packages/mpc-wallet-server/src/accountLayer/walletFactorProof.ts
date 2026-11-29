@@ -1,5 +1,5 @@
-import type { WalletId } from '@shared/utils/domainIds';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletId } from '@protocol/domainIds';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
 import { verifyDeviceKeySignature } from '../../../auth/src/proofs/deviceKey';
 import { verifyProofStatement, verifyRemovalNotice } from '../../../auth/src/proofs/tokens';

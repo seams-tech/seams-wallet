@@ -24,7 +24,7 @@ import type {
 import {
   SENSITIVE_OPERATION_POLICIES,
   type SensitiveOperationPolicy,
-} from '@shared/utils/signerDomain';
+} from '@protocol/signerDomain';
 import { emitNearSigningEvent } from './signingEventHelpers';
 import { resolveNearCommandSubject } from './commandSubject';
 import { NearRpcError } from '@/core/rpcClients/near/NearRpcError';

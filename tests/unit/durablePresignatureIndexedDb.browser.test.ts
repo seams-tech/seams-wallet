@@ -257,8 +257,8 @@ async function runDurablePresignatureChecks(page: Page): Promise<DurablePresigna
         export * as schemaModule from './packages/mpc-wallet/src/core/indexedDB/schemaNames';
         export * as encoders from './packages/shared-ts/src/utils/base64';
         export * as digests from './packages/shared-ts/src/utils/digests';
-        export * as ecdsaDerivation from './packages/shared-ts/src/utils/routerAbEcdsaDerivation';
-        export * as normalSigningIdentity from './packages/shared-ts/src/utils/routerAbNormalSigningIdentity';
+        export * as ecdsaDerivation from './packages/mpc-wallet/src/protocol/router-ab/routerAbEcdsaDerivation';
+        export * as normalSigningIdentity from './packages/mpc-wallet/src/protocol/router-ab/routerAbNormalSigningIdentity';
       `,
       resolveDir: root,
     },

@@ -5,7 +5,7 @@ import {
 } from '@/core/indexedDB/profileAccountProjection';
 import type { LastProfileState } from '@/core/indexedDB/passkeyClientDB.types';
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import { parseSignerSlot } from '@protocol/signerSlot';
 
 export { parseSignerSlot };
 

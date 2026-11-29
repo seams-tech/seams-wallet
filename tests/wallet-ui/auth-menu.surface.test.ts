@@ -6,7 +6,7 @@ import type {
   AuthMenuRecoveryViewModel,
   AuthMenuViewModel,
 } from '@/SeamsWeb/walletIframe/host/auth-menu/domain';
-import { parseWalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import { parseWalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 
 const AUTH_MENU_TAG = '.seams-auth-menu-surface';
 

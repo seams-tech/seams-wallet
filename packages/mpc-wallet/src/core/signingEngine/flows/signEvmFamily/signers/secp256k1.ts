@@ -16,8 +16,8 @@ import type {
   ReadySecp256k1SigningMaterial,
   ReusableEcdsaSigningAuthorization,
 } from '../readySecp256k1Material';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
 import type { RouterAbEcdsaPresignCredential } from '@/core/rpcClients/relayer/routerAbNormalSigning';
 import {
   emitEcdsaSigningTiming,

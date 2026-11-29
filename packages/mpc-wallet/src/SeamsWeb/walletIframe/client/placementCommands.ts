@@ -7,7 +7,7 @@ import {
   type WalletPlacementCapability,
 } from '@/SeamsWeb/publicApi/placement';
 import type { WalletIframeCoordinator } from '../coordinator';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 
 type PlacementPost = (
   request:

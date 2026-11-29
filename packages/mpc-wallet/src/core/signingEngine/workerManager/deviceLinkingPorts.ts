@@ -1,14 +1,14 @@
 import {
   parseCommittedAuthorityPackagesV1,
   type CommittedAuthorityPackagesV1,
-} from '@shared/device-linking/committedSignerPackages';
+} from '@protocol/device-linking/committedSignerPackages';
 import type {
   OrdinarySignerMaterialRecipientRequestV1,
   OrdinarySignerMaterialRecipientRequirementV1,
   OrdinarySignerMaterialReservationPreparationV1,
   VerifiedTargetFactorV1,
-} from '@shared/device-linking/contracts';
-import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationV1 } from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/contracts';
+import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationV1 } from '@protocol/device-linking/sourceContribution';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -16,13 +16,13 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletKeyId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { requireCanonicalString } from '@shared/utils/validation';
 import type {

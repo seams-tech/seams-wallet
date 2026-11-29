@@ -19,23 +19,20 @@ import {
 } from '@/core/signingEngine/flows/registration/accountLifecycle';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { toAccountId } from '@/core/types/accountIds';
-import {
-  parseEmailOtpProviderUserId,
-  parseThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
-import { sameVerifiedActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import { sameWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import { parseEmailOtpProviderUserId, parseThresholdEd25519SessionId } from '@protocol/domainIds';
+import { sameVerifiedActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import { sameWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import {
   buildEmailOtpWalletAuthAuthority,
   walletAuthAuthorityRef,
   type EmailOtpWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { base58Encode } from '@shared/utils/base58';
-import { computeEcdsaDerivationRoleLocalRelayerKeyId } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { computeEcdsaDerivationRoleLocalRelayerKeyId } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { buildEcdsaRoleLocalPublicFacts } from '@/core/signingEngine/session/persistence/ecdsaRoleLocalRecords';
 import type { EcdsaRoleLocalPublicFacts } from '@/core/platform';
 import type { PreparedImportedWalletCustodyEcdsaContinuity } from '@/core/indexedDB/seamsWalletDB/ecdsaCapabilityManifestStore';
@@ -59,7 +56,7 @@ import {
 import {
   buildWalletRecoveryCommittedProjectionV1,
   type WalletRecoveryCommittedProjectionV1,
-} from '@shared/wallet-recovery/walletRecoveryCommittedProjection';
+} from '@protocol/wallet-recovery/walletRecoveryCommittedProjection';
 import type { PendingWalletRecoveryCommitV1 } from '@/core/indexedDB/pendingWalletRecoveryCommit';
 import type { StoreWalletRegistrationPublicationInputV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 

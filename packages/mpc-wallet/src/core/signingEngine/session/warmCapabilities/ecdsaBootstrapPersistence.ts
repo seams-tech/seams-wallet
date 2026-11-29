@@ -10,7 +10,7 @@ import type { ThresholdEcdsaSessionBootstrapResult } from '../../threshold/ecdsa
 import type { ThresholdEcdsaChainTarget } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { toWalletId, type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { ActivateAccountSignerInput } from '@/core/indexedDB/accountSignerLifecycle';
-import { SIGNER_AUTH_METHODS, SIGNER_KINDS, SIGNER_SOURCES } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, SIGNER_KINDS, SIGNER_SOURCES } from '@protocol/signerDomain';
 import { resolveThresholdSigningRootBindingFromRecord } from '../identity/evmFamilyEcdsaIdentity';
 import type { EcdsaRoleLocalPersistedMaterialRef } from '../keyMaterialBrands';
 

@@ -6,7 +6,7 @@ import {
   parseSpeakToSignNotePayload,
   parseSpeakToSignTransferPayload,
 } from '../shared/speakToSign';
-import { parseExternalAuthCommand } from '@shared/auth/externalAuth';
+import { parseExternalAuthCommand } from '@protocol/external-auth/externalAuth';
 import type {
   ParentToChildEnvelope,
   ParentToChildType,

@@ -6,16 +6,16 @@ import {
   parseProviderSubject,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { failure } from '@shared/utils/failure';
 import { isPlainObject } from '@shared/utils/validation';
 import type {
   RegisterWalletInput,
   RegistrationAuthority,
-} from '@shared/utils/registrationAuthMethodInput';
-import { isAccountWalletId } from '@shared/utils/registrationIds';
-import type { RegistrationIntentV1 } from '@shared/utils/registrationIntent';
-import { deriveWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/registration/registrationAuthMethodInput';
+import { isAccountWalletId } from '@protocol/registration/registrationIds';
+import type { RegistrationIntentV1 } from '@protocol/registration/registrationIntent';
+import { deriveWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
 import {
   verifyLoginTokenWithJwks,

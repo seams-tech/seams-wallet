@@ -17,7 +17,7 @@ import {
   type ThresholdEcdsaChainTarget,
   type WalletId,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   buildBaseEvmFamilyEcdsaKeyIdentity,
   evmFamilyEcdsaWalletKeyToIdentity,
@@ -36,12 +36,12 @@ import {
   type KeyFactsInventoryRequiredEcdsaSignerRecord,
 } from '@/core/signingEngine/session/passkey/unlockEcdsaWarmupPlanner';
 import type { ThresholdEcdsaKeyIdentityInventoryEntry } from '@/core/signingEngine/session/passkey/ecdsaKeyFactsInventory';
-import { computeWalletEcdsaKeyFactsInventoryChallengeDigestB64u } from '@shared/utils/ecdsaKeyFactsInventory';
+import { computeWalletEcdsaKeyFactsInventoryChallengeDigestB64u } from '@protocol/router-ab/ecdsaKeyFactsInventory';
 import { createLocalUnlockChallengeB64u } from '@/SeamsWeb/operations/authMethods/passkey/localUnlock';
 import type { LoginEcdsaKeyFactsInventoryAuthority } from './unlockPlanning';
 import type { ConfiguredThresholdEcdsaPublicationTarget } from './passkeyExchange';
 import { mergeThresholdEcdsaWarmSessionContexts } from './signerState';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 
 function normalizeEvmOwnerAddress(value: unknown): string {
   const candidate = String(value || '')

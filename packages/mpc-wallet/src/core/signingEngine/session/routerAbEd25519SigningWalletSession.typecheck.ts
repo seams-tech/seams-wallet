@@ -4,12 +4,12 @@ import type {
   RouterAbEd25519SigningWalletSession,
   RouterAbSigningWalletSessionAuth,
 } from './routerAbSigningWalletSession';
-import type { ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 
 declare const walletSessionId: WalletSessionId;
 declare const authorizationId: WalletSessionAuthorizationId;

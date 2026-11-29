@@ -13,9 +13,9 @@ import {
 } from '@playwright/test';
 import { intendedTest as test, type IntendedBehaviourHarness } from './harness';
 import { enableSigningSessionDebugInFrame } from './harness-environment';
-import { normalizeRuntimePolicyScope } from '../../../packages/shared-ts/src/threshold/signingRootScope';
+import { normalizeRuntimePolicyScope } from '../../../packages/mpc-wallet/src/protocol/threshold/signingRootScope';
 import { isPlainObject } from '../../../packages/shared-ts/src/utils/validation';
-import { parseEcdsaServerTiming } from '../../../packages/shared-ts/src/utils/ecdsaServerTiming';
+import { parseEcdsaServerTiming } from '../../../packages/mpc-wallet/src/protocol/router-ab/ecdsaServerTiming';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -24,7 +24,7 @@ import path from 'node:path';
 import {
   DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES,
   DEFAULT_WALLET_SESSION_TTL_MS,
-} from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/sessionPolicy';
 
 // The quota-exhaustion tests ask for a small session, so that a few signatures use all of it.
 const THREE_USE_SESSION = { ttlMs: DEFAULT_WALLET_SESSION_TTL_MS, remainingUses: 3 } as const;

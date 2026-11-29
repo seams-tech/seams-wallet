@@ -1,6 +1,6 @@
-import type { AuthorizedOperationId, TenantId } from '@shared/authorization/capabilityKinds';
-import type { CapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { AuthorizedOperationId, TenantId } from '@protocol/authorization/capabilityKinds';
+import type { CapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
+import type { WalletId } from '@protocol/domainIds';
 import type { AuthorizedOperation } from '../../../../authorization/domain';
 import type { PinnedOwnerWalletScope } from '../../../../authorization/ecdsaWalletSessionAdmission';
 import type { AuthorizedOperationAdmissionRejection } from '../../../../authorization/service';

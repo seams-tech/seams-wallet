@@ -5,8 +5,8 @@ import {
   BACKEND_EVIDENCE_KIND,
   evidenceChecker,
   type SpokenEvidenceKind,
-} from '@shared/speakToSign/evidence';
-import type { SpeakToSignBackendId } from '@shared/speakToSign/backend';
+} from '@protocol/speakToSign/evidence';
+import type { SpeakToSignBackendId } from '@protocol/speakToSign/backend';
 import type { SpeakToSignVoiceVerdictCheck } from '../../packages/mpc-wallet-server/src/router/domains/speakToSign/voiceVerdictAdmission';
 
 type Equal<A, B> =

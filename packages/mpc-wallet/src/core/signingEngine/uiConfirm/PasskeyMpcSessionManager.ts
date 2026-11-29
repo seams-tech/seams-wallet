@@ -16,7 +16,7 @@ import {
   type WarmSessionLanePurpose,
   type WarmSessionMaterialOperationTarget,
 } from '../session/emailOtp/sealedRuntimePurpose';
-import type { SigningSessionSealAuthMethod } from '@shared/utils/signingSessionSeal';
+import type { SigningSessionSealAuthMethod } from '@protocol/signingSessionSeal';
 import type {
   WarmSessionMaterialWriteDiagnosticBucket,
   WarmSessionMaterialWriteDiagnostics,
@@ -53,11 +53,11 @@ import { materialActivationKey } from '../session/sealedRecovery/materialActivat
 import type { SealedRecoveryRecord } from '../session/sealedRecovery/recoveryRecord';
 import { restorePasskeyEcdsaSealedRecordForWallet } from '../session/passkey/ecdsaRecovery';
 import { parseSigningSessionSealKeyVersion } from '../session/keyMaterialBrands';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { SealedSigningSessionEcdsaRestoreMetadata } from '@shared/utils/signingSessionSeal';
-import type { PasskeyWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { SealedSigningSessionEcdsaRestoreMetadata } from '@protocol/signingSessionSeal';
+import type { PasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import {
   thresholdEcdsaChainTargetKey,
   thresholdEcdsaChainTargetsEqual,

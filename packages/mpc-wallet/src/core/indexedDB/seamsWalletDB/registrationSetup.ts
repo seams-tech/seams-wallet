@@ -2,15 +2,15 @@ import { alphabetizeStringify, sha256HexUtf8 } from '@shared/utils/digests';
 import {
   createRegistrationSetupOperationId,
   parseRegistrationSetupOperationId,
-} from '@shared/utils/registrationSetupOperation';
+} from '@protocol/registration/registrationSetupOperation';
 import { isPlainObject, requireCanonicalString } from '@shared/utils/validation';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import type {
   RegisterWalletInput,
   RegistrationAuthMethodInput,
-} from '@shared/utils/registrationAuthMethodInput';
-import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+} from '@protocol/registration/registrationAuthMethodInput';
+import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import { SEAMS_WALLET_STORES } from '../schemaNames';
 import { seamsWalletDB } from '../singletons';
 import type { SeamsWalletDBManager } from './manager';
@@ -101,7 +101,7 @@ export class RegistrationSetupRepository {
   async begin(
     scopeDigest: string,
     request: {
-      readonly completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+      readonly completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
       readonly wallet: RegisterWalletInput;
       readonly authMethod: RegistrationAuthMethodInput;
       readonly signerSelection: RegistrationSignerSetSelection;

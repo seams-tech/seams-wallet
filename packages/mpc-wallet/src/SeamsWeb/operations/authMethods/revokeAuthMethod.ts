@@ -13,19 +13,19 @@
  */
 import { toError } from '@shared/utils/errors';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { type WalletId } from '@shared/utils/registrationIntent';
+import { type WalletId } from '@protocol/registration/registrationIntent';
 import {
   parseWalletAuthMethodRecordV2,
   computeWalletAuthMethodRevokeOperationFingerprintV1,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthMethodRecord';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   parseWalletAuthMethodId,
   parseWebAuthnRpId,
   type WalletAuthMethodId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import { passkeyCredentialIdB64uFromAuthentication } from './passkey/ecdsaBootstrap';
@@ -33,9 +33,9 @@ import type { WebAuthnAllowCredential } from '@/core/signingEngine/webauthnAuth/
 
 import { revokeWalletAuthMethod as revokeWalletAuthMethodRoute } from '@/core/rpcClients/relayer/walletRegistration';
 import { requestEmailOtpChallenge } from './emailOtp/challenge';
-import { WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION } from '@shared/utils/emailOtpDomain';
-import type { WalletAuthMethodRevocationProof } from '@shared/utils/walletAuthMethodRecord';
-import { WALLET_AUTH_METHODS, type WalletAuthMethod } from '@shared/utils/signerDomain';
+import { WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION } from '@protocol/emailOtpDomain';
+import type { WalletAuthMethodRevocationProof } from '@protocol/walletAuthMethodRecord';
+import { WALLET_AUTH_METHODS, type WalletAuthMethod } from '@protocol/signerDomain';
 import type { RegistrationWebContext } from '@/SeamsWeb/signingSurface/types';
 import type { ProfileAuthenticatorRecord } from '@/core/indexedDB';
 

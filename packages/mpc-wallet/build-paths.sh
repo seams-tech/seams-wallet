@@ -28,6 +28,7 @@ SOURCE_WASM_WALLET_CUSTODY_CEREMONY="../../wasm/wallet_custody_ceremony"
 CRITICAL_DIRS=(
     "src/SeamsWeb"
     "src/core"
+    "src/protocol"
     "src/react"
     "src/static"
     "src/utils"

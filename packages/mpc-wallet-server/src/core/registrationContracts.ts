@@ -2,24 +2,21 @@ import type { AccountProof } from '../accountLayer/accountRegistrationProof';
 import type {
   PasskeyCustodyEnvelopeRecord,
   WalletCustodyRegistrationOutcome,
-} from '@shared/passkey-custody';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/passkey-custody';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type {
   WalletAddAuthMethodEmailOtpTargetV1,
   WalletEmailOtpEnrollmentMaterialV1,
-} from '@shared/utils/registrationAuthMethodInput';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { DerivationClientSharePublicKey33B64u } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import type { WalletAuthMethodId, WebAuthnRpId } from '@shared/utils/domainIds';
+} from '@protocol/registration/registrationAuthMethodInput';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { DerivationClientSharePublicKey33B64u } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { WalletAuthMethodId, WebAuthnRpId } from '@protocol/domainIds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import type {
-  WalletAuthAuthority,
-  WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import type { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
-import type { RouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
-import type { RouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import type { WalletAuthAuthority, WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
+import type { RouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import type { RouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import type {
   CreateAddAuthMethodIntentSuccess,
   CreateAddSignerIntentSuccess,
@@ -31,7 +28,7 @@ import type {
   WalletRegistrationEd25519YaoStart,
   WalletRegistrationRouteDiagnostics,
   WalletRegistrationRouteTimingName,
-} from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationContracts';
 import type {
   RouterAbEcdsaDerivationPublicCapabilityV1,
   RouterAbEcdsaRegistrationActivationRequestV1,
@@ -41,7 +38,7 @@ import type {
   RouterAbEcdsaStrictForwardedRegistrationResponseV1,
   RouterAbEcdsaVerifiedClientActivationFactsV1,
   RouterAbPublicDigest32V1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   AddAuthMethodIntentCallerV1,
   AddAuthMethodIntentGrant,
@@ -51,11 +48,11 @@ import type {
   RegistrationIntentGrant,
   RegistrationIntentV1,
   WalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import type {
   WalletAuthMethodRecord,
   WalletAuthMethodRevocationProof,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import type {
   AddSignerSelection,
   RegistrationNearAccountProvisioning,
@@ -63,12 +60,12 @@ import type {
   ResolvedRegistrationNearAccount,
   ThresholdEcdsaAddSignerSpec,
   ThresholdEd25519AddSignerSpec,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type {
   AddAuthMethodInput,
   EmailOtpRegistrationProof,
   RegisterWalletInput,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import type {
   EcdsaDerivationKeyScope,
   EcdsaDerivationRoleLocalFormatVersion,
@@ -216,7 +213,7 @@ export type WalletAddAuthMethodStartRequest = {
  * `navigator.credentials.create` with it, and the linked-device target
  * preparation carries it to Device 2.
  */
-import type { WalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
+import type { WalletAddAuthMethodRegistrationOptions } from '@protocol/registration/addAuthMethodRegistration';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 export type { WalletAddAuthMethodRegistrationOptions };
 
@@ -288,7 +285,7 @@ export type WalletAddAuthMethodStartResponse =
 export type {
   WalletAddAuthMethodEmailOtpTargetV1,
   WalletEmailOtpEnrollmentMaterialV1,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 
 export type WalletAddAuthMethodFinalizeRequest = ExclusiveUnion<
   | {

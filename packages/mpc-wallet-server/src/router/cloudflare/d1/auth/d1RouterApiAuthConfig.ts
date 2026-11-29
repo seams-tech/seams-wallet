@@ -18,10 +18,10 @@ import type {
 import { admitD1EstablishedWalletHome, D1WalletExecutionAuthority } from '../registration/d1WalletExecutionAuthority';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { base64UrlDecode } from '@shared/utils/encoders';
-import { parseWebAuthnRpId } from '@shared/utils/domainIds';
-import type { LinkedDevicePasskeyTargetConfigurationFieldsV1 } from '@shared/device-linking/contracts';
+import { parseWebAuthnRpId } from '@protocol/domainIds';
+import type { LinkedDevicePasskeyTargetConfigurationFieldsV1 } from '@protocol/device-linking/contracts';
 import { normalizeCorsOrigin } from '../../../../core/SessionService';
-import type { WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
+import type { WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 import type {
   EmailOtpChallengeAction,
   EmailOtpChallengeOperation,

@@ -6,7 +6,7 @@ import {
   ROUTER_AB_ED25519_YAO_RECOVERY_EXECUTE_PATH_V1,
   ROUTER_AB_ED25519_YAO_REGISTRATION_ADMISSION_PATH_V1,
   ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import type {
   VersionedJsonObject,

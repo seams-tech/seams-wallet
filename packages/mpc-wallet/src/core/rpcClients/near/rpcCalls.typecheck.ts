@@ -1,6 +1,6 @@
 import { WalletSessionStatusReadScope } from '../relayer/walletSessionAuthorizationStatus';
 import type { WebAuthnAuthenticationCredential } from '../../types/webauthn';
-import type { RouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   PasskeyWalletUnlockEd25519Session,
   PasskeyWalletUnlockInputWithoutEcdsaActivation,

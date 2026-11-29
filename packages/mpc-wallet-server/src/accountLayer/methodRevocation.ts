@@ -2,8 +2,8 @@ import {
   parseWalletAuthMethodId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/domainIds';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { AuthWorkerTrust } from './authWorkerTrust';
 import { answerMethodRemoval } from './walletFactorProof';
 import type { D1WalletAuthMethodStore } from '../core/d1WalletAuthMethodStore';

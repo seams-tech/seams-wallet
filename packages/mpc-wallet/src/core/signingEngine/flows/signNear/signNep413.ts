@@ -2,7 +2,7 @@ import type { NearSignedNep413Response } from '@/core/types/signer-worker';
 import { PASSKEY_MANAGER_DEFAULT_CONFIGS } from '@/core/config/defaultConfigs';
 import { resolveNearNetwork } from '@/core/config/chains';
 import type { ThresholdEd25519KeyMaterial } from '@/core/accountData/near/nearAccountData.types';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import { computeThresholdEd25519Nep413SigningDigestWasm } from '../../chains/near/nearSignerWasm';
 import { resolveNearSigningMaterials } from './shared/signingMaterials';
 import {
@@ -10,7 +10,7 @@ import {
   SigningSessionIds,
   type SigningOperationContext,
 } from '../../session/operationState/types';
-import { thresholdEd25519Nep413OperationFingerprint } from '@shared/threshold/ed25519OperationFingerprint';
+import { thresholdEd25519Nep413OperationFingerprint } from '@protocol/threshold/ed25519OperationFingerprint';
 import {
   SigningOperationCommandKind,
   runSigningOperationCommand,

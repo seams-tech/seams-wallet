@@ -1,15 +1,15 @@
 import type { AccountId } from '@/core/types/accountIds';
 import type { NearEd25519YaoOperationMaterial } from '@/core/signingEngine/interfaces/near';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { THRESHOLD_ED25519_2P_PARTICIPANT_IDS } from '@shared/threshold/participants';
+import { THRESHOLD_ED25519_2P_PARTICIPANT_IDS } from '@protocol/threshold/participants';
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { nearEd25519YaoMaterialActivationFromMetadata } from '../../session/material/nearEd25519YaoMaterialActivation';
 import type { Ed25519YaoPublicCapabilityReferenceStorePort } from './yaoPublicCapabilityReferences';
 

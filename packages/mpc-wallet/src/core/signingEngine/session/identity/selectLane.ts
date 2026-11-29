@@ -25,7 +25,7 @@ import {
   type SelectedEd25519Lane,
   type SelectedLane,
 } from './laneIdentity';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import type {
   EvmFamilyEcdsaTransactionSigningIntent,
   NearEd25519TransactionSigningIntent,

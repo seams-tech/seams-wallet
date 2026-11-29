@@ -16,7 +16,7 @@ export {
   THRESHOLD_ED25519_CLIENT_PARTICIPANT_ID,
   THRESHOLD_ED25519_RELAYER_PARTICIPANT_ID,
   THRESHOLD_ED25519_2P_PARTICIPANT_IDS,
-} from '@shared/threshold/participants';
+} from '@protocol/threshold/participants';
 
 ////////////////////////
 /// Default SDK configs

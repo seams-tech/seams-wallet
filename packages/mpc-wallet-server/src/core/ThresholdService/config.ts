@@ -4,7 +4,7 @@ import {
   THRESHOLD_ED25519_RELAYER_PARTICIPANT_ID,
   normalizeThresholdEd25519ParticipantId,
   normalizeThresholdEd25519ParticipantIds,
-} from '@shared/threshold/participants';
+} from '@protocol/threshold/participants';
 
 export function parseThresholdEd25519ParticipantIds2p(input: {
   THRESHOLD_ED25519_CLIENT_PARTICIPANT_ID?: unknown;

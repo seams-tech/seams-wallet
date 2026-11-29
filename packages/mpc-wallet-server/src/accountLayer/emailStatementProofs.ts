@@ -1,8 +1,8 @@
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { WalletEmailOtpLoginOperation } from '@shared/utils/emailOtpDomain';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
 import { failure } from '@shared/utils/failure';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { ScopedD1Prepare } from '../core/emailOtpD1Statements';
 import type { AuthWorkerTrust } from './authWorkerTrust';
 import { verifyWalletFactorProof } from './walletFactorProof';

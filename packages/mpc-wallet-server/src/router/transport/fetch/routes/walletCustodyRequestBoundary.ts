@@ -3,7 +3,7 @@ import {
   parseWebAuthnAuthenticationCredential,
   unredactedWebAuthnExtensionField,
 } from '../../../auth/webAuthnCredentialCodecs';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
 import { isPlainObject, requireTrimmedString, toOptionalTrimmedString } from '@shared/utils/validation';
 
 export type WalletCustodyOwnerProofWire =

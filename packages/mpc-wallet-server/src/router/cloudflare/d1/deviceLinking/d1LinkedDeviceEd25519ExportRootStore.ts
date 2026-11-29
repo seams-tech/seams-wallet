@@ -5,8 +5,8 @@ import {
   parseLinkedDeviceEd25519ExportRootRecipientV1,
   type LinkedDeviceEd25519ExportRootPackageV1,
   type LinkedDeviceEd25519ExportRootRecipientV1,
-} from '@shared/device-linking/ed25519ExportRoot';
-import type { LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+} from '@protocol/device-linking/ed25519ExportRoot';
+import type { LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import { queryD1One, d1ChangedRows } from '../../../../storage/d1Sql';
 import type { D1DatabaseLike, D1ResultLike } from '../../../../storage/tenantRoute';
 import type { D1LinkedDeviceSessionScopeV1 } from './d1LinkedDeviceSessionStore';

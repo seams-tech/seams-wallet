@@ -85,7 +85,7 @@ export type {
   RegistrationIntentGrant,
   RegistrationIntentV1,
   WalletId as RegistrationWalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 export type {
   AddSignerSelection,
   RegistrationEvmFamilyEcdsaSignerRequest,
@@ -94,8 +94,8 @@ export type {
   RegistrationSignerSetSelection,
   ThresholdEcdsaAddSignerSpec,
   ThresholdEd25519AddSignerSpec,
-} from '@shared/utils/registrationSignerPlan';
-export type { RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationSignerPlan';
+export type { RegisterWalletInput } from '@protocol/registration/registrationAuthMethodInput';
 export type { StoreUserDataInput } from '../core/accountData/near/nearAccountData.types';
 
 // === RE-EXPORT ACTION TYPES ===

@@ -1,6 +1,6 @@
 import type { WalletRecoveryRoutingPublication } from './recoveryRouting';
-import type { WalletId, WalletRecoveryOperationId } from '@shared/utils/domainIds';
-import type { RecoveryCodeLocatorV1 } from '@shared/wallet-recovery/recoveryCodeLocator';
+import type { WalletId, WalletRecoveryOperationId } from '@protocol/domainIds';
+import type { RecoveryCodeLocatorV1 } from '@protocol/wallet-recovery/recoveryCodeLocator';
 
 declare const walletId: WalletId;
 declare const operationId: WalletRecoveryOperationId;

@@ -1,4 +1,4 @@
-import type { EcdsaThresholdKeyId } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { EcdsaThresholdKeyId } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 
 export type { EcdsaThresholdKeyId };
 export {
@@ -12,4 +12,4 @@ export {
   type EcdsaKeyHandle,
   type EcdsaRelayerKeyId,
   type SigningSessionSealKeyVersion,
-} from '@shared/threshold/keyMaterialBrands';
+} from '@protocol/threshold/keyMaterialBrands';

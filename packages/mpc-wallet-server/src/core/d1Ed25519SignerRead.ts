@@ -1,8 +1,8 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import {
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { isPlainObject } from '@shared/utils/validation';
 import { selectWalletEd25519Signer } from './d1WalletStore';
 import type { WalletEd25519SignerRecord } from './WalletStore';

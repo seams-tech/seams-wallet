@@ -5,7 +5,7 @@ import type {
 import {
   WALLET_SESSION_FAILURE_CODES,
   type WalletSessionFailureCode,
-} from '@shared/utils/walletSessionFailure';
+} from '@protocol/walletSessionFailure';
 import type { EcdsaKeyHandle } from '../../keyMaterialBrands';
 
 export type Ed25519WalletSessionRecord = {

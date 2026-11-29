@@ -8,8 +8,8 @@ import type {
   MpcWalletSigningQuotaId,
   TenantId,
   WalletSessionAuthorizationId,
-} from '@shared/authorization/capabilityKinds';
-import type { CapabilityOperationEnvelope } from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/capabilityKinds';
+import type { CapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   AuthorizedOperation,

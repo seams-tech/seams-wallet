@@ -4,9 +4,9 @@ import {
   type EcdsaThresholdKeyId,
   type SigningRootId,
   type SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { deriveThresholdEcdsaKeyHandle } from '@shared/utils/thresholdEcdsaKeyHandle';
-import { parseCapabilityInstanceRef, parseMpcMaterialOwnerRef } from '@shared/utils/domainIds';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { deriveThresholdEcdsaKeyHandle } from '@protocol/router-ab/thresholdEcdsaKeyHandle';
+import { parseCapabilityInstanceRef, parseMpcMaterialOwnerRef } from '@protocol/domainIds';
 import {
   parseCorrelationId,
   parseDigestB64u,
@@ -16,30 +16,30 @@ import {
   type IsoTimestamp,
 } from '@shared/utils/canonicalPrimitives';
 import { base64UrlEncode } from '@shared/utils/base64';
-import { requireEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+import { requireEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   parseCanonicalEcdsaServerActivationRequest,
   parseEcdsaCapabilityManifestId,
   parseEcdsaCapabilityManifestRevision,
   parseEvmFamilyEcdsaSignerId,
   type CanonicalEcdsaServerActivationRequest,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import {
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
-import type { EvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+import type { EvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseRouterAbEcdsaVerifiedClientActivationFactsV1,
   sameRouterAbEcdsaVerifiedClientActivationFactsV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { requirePositiveSafeInteger, requireRecord } from '@shared/utils/validation';
 import type { PersistInitialCanonicalEcdsaActivationRequestV1 } from '../../routerAb/ecdsaDerivation/clientCeremony';
 import { toParticipantId, type ParticipantId } from '../identity/evmFamilyEcdsaIdentity';

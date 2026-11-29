@@ -9,9 +9,9 @@ import type {
   DeleteDurableSealedSessionCommand,
   DurableSealedSessionDeleteReason,
 } from '../session/persistence/durableSealedSessionCommands';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import { createClearVolatileWarmSessionMaterialCommand } from '../session/warmCapabilities/volatileWarmMaterialCommands';
-import { parseThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import { parseThresholdEd25519SessionId } from '@protocol/domainIds';
 
 const parsedThresholdSessionId = parseThresholdEd25519SessionId('threshold-session-1');
 if (!parsedThresholdSessionId.ok) throw new Error('expected threshold session id');

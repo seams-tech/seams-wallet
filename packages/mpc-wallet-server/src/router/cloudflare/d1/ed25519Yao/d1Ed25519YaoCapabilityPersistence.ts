@@ -1,9 +1,9 @@
-import { mpcMaterialActivationRefsEqual, parseWalletId } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, parseWalletId } from '@protocol/domainIds';
 import {
   parseWalletAuthorityV1,
   replaceActiveWalletAuthorityEd25519MaterialActivationV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   buildWalletSessionAuthorizationV2,
   buildWalletSessionCapabilitySubjectsV1,
@@ -22,7 +22,7 @@ import {
   ed25519NearPublicKeyFromBytes,
   replaceYaoEd25519WalletSignerActiveCapability,
 } from './d1Ed25519YaoWalletSigner';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { parsePersistedWalletSessionAuthorizationV2 } from '../authorization/persistedWalletSessionAuthorization';
 
 const ROUTER_AB_ED25519_YAO_CAPABILITY_REPLACEMENT_TABLE_V1 =

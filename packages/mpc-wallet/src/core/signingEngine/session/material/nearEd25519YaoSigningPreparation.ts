@@ -1,22 +1,16 @@
-import { activeWalletSessionV1RecordsEqual } from '@shared/device-linking/activeWalletSession';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { activeWalletSessionV1RecordsEqual } from '@protocol/device-linking/activeWalletSession';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/device-linking/contracts';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import type { ExactWalletSessionStatus } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type { SigningLaneAuthBinding } from '../identity/signingLaneAuthBinding';
 import type { MpcCapabilityHydrationPlan } from './mpcCapabilityHydration';
-import type {
-  WalletAuthAuthority,
-  WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthAuthority, WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 export type ActiveNearEd25519WalletSessionStatus = Extract<

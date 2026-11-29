@@ -1,15 +1,15 @@
 import { isBillingCreditFailure } from '../../../../authorization/sessionRouting';
-import { parsePrincipalId, parseTenantId, type TenantId } from '@shared/authorization/capabilityKinds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
+import { parsePrincipalId, parseTenantId, type TenantId } from '@protocol/authorization/capabilityKinds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 import type { AuthorizationService } from '../../../../authorization/service';
 import {
   verifyVoiceIdOperationAssertion,
   verifyVoiceIdWalletSessionAssertion,
   type RegisteredVoiceIdDeviceKey,
 } from '../../../../authorization/voiceIdDeviceProof';
-import { buildVoiceIdWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import { buildVoiceIdWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import type { CloudflareD1PasskeyCustodyEnvelopeStore } from '../passkeyCustody/d1PasskeyCustodyEnvelopeStore';
 import type { D1WalletAuthorityStore } from './d1WalletAuthorityStore';
@@ -23,7 +23,7 @@ import type {
   VoiceIdVerifyResult,
 } from '../../../domains/voiceId/voiceIdSessions';
 import { D1VoiceIdWalletSessionChallenges } from './d1VoiceIdWalletSessionChallenges';
-import { isVoiceIdSeedEnvelope, type VoiceIdSeedEnvelope } from '@shared/passkey-custody/custodyEnvelope';
+import { isVoiceIdSeedEnvelope, type VoiceIdSeedEnvelope } from '@protocol/passkey-custody/custodyEnvelope';
 
 type ActiveVoiceIdMethod = Readonly<{
   authMethod: ActiveVoiceIdWalletAuthMethodRecordV2;

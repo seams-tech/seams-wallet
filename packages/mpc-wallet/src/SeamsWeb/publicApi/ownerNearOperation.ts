@@ -3,7 +3,7 @@ import { toAccountId } from '@/core/types/accountIds';
 import { toActionArgsWasm, type TransactionInput } from '@/core/types/actions';
 import type { ActionResult } from '@/core/types/seams';
 import type { NearTransactionRejection } from '@/core/rpcClients/near/nearTransactionRejection';
-import type { ExternalWalletAuthentication } from '@shared/auth/externalAuth';
+import type { ExternalWalletAuthentication } from '@protocol/external-auth/externalAuth';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { safeErrorMessage } from '@shared/utils/errors';
 import type { ReadonlyExclusiveUnion, Variant } from '@shared/utils/variant';

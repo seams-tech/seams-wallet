@@ -11,7 +11,7 @@ import {
   readSigningSessionSealEvaluation,
   signingSessionSealOprfInfo,
   type SigningSessionSealEvaluation,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import { decryptUnderOprfOutput, encryptUnderOprfOutput } from './outputCipher';
 import { blindOprfInput, discardOprfBlind, finalizeOprf, type OprfBlindedInput } from './runtime';
 

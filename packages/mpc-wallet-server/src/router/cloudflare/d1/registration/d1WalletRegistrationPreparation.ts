@@ -1,5 +1,5 @@
-import type { DeviceId } from '@shared/authorization/capabilityKinds';
-import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
+import type { DeviceId } from '@protocol/authorization/capabilityKinds';
+import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@protocol/domainIds';
 import type { StoredWalletRegistrationCeremony } from '../../../../core/RegistrationCeremonyStore';
 
 export type D1WalletRegistrationOperationPreparedV1 = {

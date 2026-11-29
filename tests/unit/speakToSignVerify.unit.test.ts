@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { buildFullOwnerPermissionsV1 } from '@shared/authorization/delegatedAuthority';
+import { buildFullOwnerPermissionsV1 } from '@protocol/authorization/delegatedAuthority';
 import type { NormalizedRouterLogger } from '../../packages/mpc-wallet-server/src/router/framework/logger';
 import type { RouterApiRouteExtension } from '../../packages/mpc-wallet-server/src/router/framework/routeExtensions';
 import type { FetchRouterRuntime } from '../../packages/mpc-wallet-server/src/router/transport/fetch/fetchRouter.types';
@@ -26,7 +26,7 @@ import type {
 } from '../../packages/mpc-wallet-server/src/router/domains/speakToSign/backends/outlayer/attestation';
 import type { TranscriberChoice } from '../../packages/mpc-wallet-server/src/router/domains/speakToSign/backends/outlayer/transcriber';
 import { createSaySoBackend } from '../../packages/mpc-wallet-server/src/router/domains/speakToSign/backends/sayso/saysoBackend';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { buildMpcMaterialActivationRefFixture } from './helpers/ecdsaMaterialRef.fixtures';
 import { buildLinkedDeviceManagementAuthorityFixture } from './helpers/linkedDeviceManagement.fixtures';
 

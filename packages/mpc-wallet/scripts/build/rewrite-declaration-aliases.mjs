@@ -25,6 +25,7 @@ const emittedWasmRoot = join(packageRoot, 'dist/esm/wasm');
 /* Each alias maps to a package `src` emitted under its own subtree. */
 const ALIAS_ROOTS = [
   { prefix: '@/', root: join(typesRoot, 'mpc-wallet/src') },
+  { prefix: '@protocol/', root: join(typesRoot, 'mpc-wallet/src/protocol') },
   { prefix: '@shared/', root: join(typesRoot, 'shared-ts/src') },
 ];
 
@@ -44,7 +45,7 @@ const GENERATED_WASM_TARGETS = [
 ];
 
 /** Matches the specifier in `from '<alias>x'`, `import('<alias>x')`, etc. */
-const ALIAS_SPECIFIER = /(['"])(@\/|@shared\/)([^'"]+)\1/g;
+const ALIAS_SPECIFIER = /(['"])(@\/|@protocol\/|@shared\/)([^'"]+)\1/g;
 const STYLESHEET_IMPORT = /^import\s+(['"])[^'"\r\n]+\.css\1;\r?\n/gm;
 
 async function* declarationFiles(dir) {

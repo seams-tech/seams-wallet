@@ -7,7 +7,7 @@ import {
   emailOtpWalletAuthAuthorityProviderUserId,
   type EmailOtpProvider,
   type EmailOtpWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   type ThresholdEcdsaChainTarget,
   type WalletId,
@@ -21,8 +21,8 @@ import {
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+} from '@protocol/authorization/capabilityKinds';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import {
   toEvmFamilyEcdsaKeyHandle,
   type EvmFamilyEcdsaKeyHandle,
@@ -40,12 +40,12 @@ import {
   type ExactSigningLaneIdentity,
 } from './exactSigningLaneIdentity';
 import type { EcdsaThresholdKeyId } from '../keyMaterialBrands';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../material/ecdsaSigningCapability';
 import type { ActiveWalletAuthorityEcdsaRuntimeV1 } from '../material/activeWalletAuthorityEcdsaRuntime';
 import type { ExactNearEd25519WalletSessionAuthorization } from '../material/nearEd25519YaoSigningPreparation';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type { SigningCurve };

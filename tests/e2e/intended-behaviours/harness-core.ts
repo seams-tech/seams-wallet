@@ -10,7 +10,7 @@ import { parseExactWalletSessionStatusResponse } from '../../../packages/mpc-wal
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { expect } from '@playwright/test';
 import type {
   APIRequestContext,
@@ -32,7 +32,7 @@ import {
   ROUTER_AB_ED25519_YAO_REGISTRATION_ADMISSION_PATH_V1,
   ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1,
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import { INTENDED_ACTIONS, type IntendedActionName } from '../../intended-app/src/intendedContract';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

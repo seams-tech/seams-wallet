@@ -12,7 +12,7 @@ import {
 import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 type ClearVolatileWarmSigningMaterialDeps = {
   touchConfirm: VolatileWarmSessionMaterialClearer | VolatileWarmSessionMaterialClearAll;

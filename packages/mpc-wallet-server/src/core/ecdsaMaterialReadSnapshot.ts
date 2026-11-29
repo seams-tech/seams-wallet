@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { D1WalletStoreScope } from './d1WalletStore';
 
 export const ECDSA_INSTALLATION_SNAPSHOT_COLUMNS = [

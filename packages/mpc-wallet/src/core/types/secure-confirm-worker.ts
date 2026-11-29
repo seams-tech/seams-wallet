@@ -6,15 +6,15 @@ import type {
   RouterAbEd25519YaoApplicationBindingFactsV1,
   RouterAbEd25519YaoBytes32V1,
   RouterAbEd25519YaoLifecycleScopeV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   RouterAbEd25519NormalSigningState,
   SealedSigningSessionEcdsaRestoreMetadata,
   SealedSigningSessionEd25519RestoreMetadata,
   SigningSessionSealEvaluation,
-} from '@shared/utils/signingSessionSeal';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+} from '@protocol/signingSessionSeal';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 
 type WarmSessionSealTransportCommon = {
   walletId?: string;

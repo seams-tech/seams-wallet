@@ -1,18 +1,18 @@
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import type {
   SigningRootId,
   SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import type { WalletAuthorityBindingDigest, WalletId } from '@shared/utils/domainIds';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { WalletAuthorityBindingDigest, WalletId } from '@protocol/domainIds';
 import type {
   CanonicalEcdsaServerActivationRequest,
   EcdsaCapabilityManifestId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import type { CorrelationId, DigestB64u, IsoTimestamp } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
-import type { EvmFamilySigningKeySlotId } from '@shared/signing-lanes';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { EvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type { ParticipantId } from '../identity/evmFamilyEcdsaIdentity';
 import type {
   EcdsaClientVerifyingPublicKey33B64u,

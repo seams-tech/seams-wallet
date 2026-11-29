@@ -1,6 +1,6 @@
 import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import { resolveRequestedWalletSessionBudget } from '@/core/signingEngine/threshold/sessionPolicy';
 
 /**

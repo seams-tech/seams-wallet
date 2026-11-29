@@ -6,7 +6,7 @@ import {
   buildNearEd25519MpcOperationRef,
   buildVaultOperationRef,
   type CapabilityOperationRef,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import {
   configuredThresholdEcdsaChainTargets,

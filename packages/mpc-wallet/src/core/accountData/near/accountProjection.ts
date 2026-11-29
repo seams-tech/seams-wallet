@@ -1,10 +1,6 @@
 import type { AccountId } from '../../types/accountIds';
 import { toAccountId } from '../../types/accountIds';
-import {
-  SIGNER_AUTH_METHODS,
-  SIGNER_KINDS,
-  type WalletAuthMethod,
-} from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, SIGNER_KINDS, type WalletAuthMethod } from '@protocol/signerDomain';
 import { toTrimmedString } from '@shared/utils/validation';
 import type { ClientUserData } from './nearAccountData.types';
 import {

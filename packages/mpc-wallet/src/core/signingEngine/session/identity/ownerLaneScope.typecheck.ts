@@ -4,10 +4,7 @@
  */
 import type { OwnerLaneScope } from './signingLaneAuthBinding';
 import { toRpId } from './evmFamilyEcdsaIdentity';
-import {
-  parseWalletAuthMethodId,
-  parseWalletAuthorityBindingDigest,
-} from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId, parseWalletAuthorityBindingDigest } from '@protocol/domainIds';
 
 const emailOwnerMethodId = parseWalletAuthMethodId('wam_email_owner');
 const emailOwnerAuthorityDigest = parseWalletAuthorityBindingDigest('digest-email-owner');

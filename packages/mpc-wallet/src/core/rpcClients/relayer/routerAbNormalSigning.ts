@@ -1,4 +1,4 @@
-import { parseWalletSessionId, parseMpcWalletSigningQuotaId } from '@shared/authorization/capabilityKinds';
+import { parseWalletSessionId, parseMpcWalletSigningQuotaId } from '@protocol/authorization/capabilityKinds';
 import { requireRecord } from '@shared/utils/validation';
 import {
   parseExactWalletSessionStatusResponse,
@@ -6,7 +6,7 @@ import {
 } from './walletSessionAuthorizationStatus';
 import type { SignedVoiceVerdict } from '@/core/transactionFeatures/voiceVerdict';
 import type { PreparedWalletSessionStatus } from './walletSessionAuthorizationStatus';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import { parseEcdsaPrepareSessionResponse, type EcdsaPrepareSessionResult } from './ecdsaPrepareSession';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { base64Decode, base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
@@ -19,11 +19,11 @@ import {
   type RouterAbEcdsaDerivationEvmDigestSigningRequestV1Wire,
   type RouterAbEcdsaDerivationEvmDigestSigningResponseV1Wire,
   type RouterAbOwnerOperationAuthorizationDecisionV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   RouterAbEd25519OwnerOperationAuthorizationDecisionV1Wire,
   RouterAbEd25519OperationStepUpPreparationV1Wire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   buildWalletSessionAuthorizationHeaders,
   fetchWithWalletHomeDiscovery,
@@ -37,7 +37,7 @@ import {
   parseRouterAbNormalSigningAuthorization,
   type RouterAbMpcMaterialActivationRefWire,
   type RouterAbNormalSigningAuthorizationWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { coerceNonEmptyString, requireExactString } from '@shared/utils/validation';
 
 const INTENT_VERSION_V2 = 'router-ab-protocol/ed25519-normal-signing/intent/v2';

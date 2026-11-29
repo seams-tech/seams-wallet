@@ -1,16 +1,16 @@
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import type { VoiceIdDevicePublicKeyB64u } from '@shared/authorization/voiceIdDeviceAssertion';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import type { VoiceIdDevicePublicKeyB64u } from '@protocol/authorization/voiceIdDeviceAssertion';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActivePasskeyWalletAuthMethodRecordV2,
   ActiveVoiceIdWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   isVoiceIdSeedEnvelope,
   parsePasskeyCustodyEnvelopeRecord,
   type VoiceIdSeedEnvelope,
-} from '@shared/passkey-custody/custodyEnvelope';
+} from '@protocol/passkey-custody/custodyEnvelope';
 import type { IssuedWalletSessionAuthorizationV2 } from '../../../authorization/domain';
 
 export type VoiceIdActivationEnvelope = VoiceIdSeedEnvelope;

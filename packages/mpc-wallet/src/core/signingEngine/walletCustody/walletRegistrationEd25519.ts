@@ -1,4 +1,4 @@
-import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@shared/utils/routerAbEd25519Yao';
+import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import type { RouterAbEd25519YaoHttpActivationTransportV1 } from '../threshold/ed25519/yaoClient';
 
 /** Delays between sends of one execute request while its execution is in progress. */

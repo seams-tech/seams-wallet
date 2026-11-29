@@ -2,7 +2,7 @@ import {
   mpcMaterialActivationRefsEqual,
   type MpcCapabilityRuntimeRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   EcdsaCapabilityManifestLookup,
   EcdsaCapabilityMaterialRefLookup,

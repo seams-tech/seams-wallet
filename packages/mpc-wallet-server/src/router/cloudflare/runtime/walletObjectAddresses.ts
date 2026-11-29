@@ -1,6 +1,6 @@
 import { isPlainObject } from '@shared/utils/validation';
-import type { WalletId } from '@shared/utils/domainIds';
-import { parseWalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 
 export const WALLET_OBJECT_IDENTITY_HEADER = 'x-seams-wallet-object-identity';
 export const WALLET_OBJECT_ADDRESSES_HEADER = 'x-seams-wallet-object-addresses';

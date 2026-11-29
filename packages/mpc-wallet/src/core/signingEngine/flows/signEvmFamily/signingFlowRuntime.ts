@@ -1,10 +1,10 @@
 import type { PreparedWalletSessionStatus } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
-import { isEd25519ExtensionOfEcdsaWalletAuthority } from '@shared/authorization/walletAuthority';
+import { isEd25519ExtensionOfEcdsaWalletAuthority } from '@protocol/authorization/walletAuthority';
 import {
   activeWalletSessionV1RecordsEqual,
   walletSessionPreservesCapabilities,
-} from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/activeWalletSession';
 import type {
   SigningSessionPlan,
   SigningOperationContext,
@@ -23,12 +23,9 @@ import {
   resolveHydratedSecp256k1SigningMaterial,
 } from './readySecp256k1Material';
 import { resolveExactEcdsaCapabilityRuntime } from '../../session/material/activeEcdsaCapabilityRuntime';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import {
-  walletAuthAuthorityRef,
-  type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { walletAuthAuthorityRef, type WalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import type {
   ThresholdEcdsaChainTarget,
   WalletId,
@@ -56,7 +53,7 @@ import {
   exactAuthorizationMatchesCapability,
 } from '../../session/material/ecdsaSigningCapability';
 import type { ActiveEcdsaCapabilityManifest } from '../../session/material/ecdsaCapabilityManifest';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
 import {
   resolveActiveWalletAuthorityEcdsaRuntimeV1,
   type ActiveWalletAuthorityEcdsaSigningAuthPlan,
@@ -70,7 +67,7 @@ import type {
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 
 /** The exact material activation the signer binding names. Signing serializes
  * per activation, so this is the only identity the runtime needs — no selected

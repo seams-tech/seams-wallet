@@ -40,13 +40,13 @@ import type {
   AuthMethodCaptureMount,
 } from '@/core/authMethods/hostPlugin';
 import { loadWalletAuthMethodHostPlugin } from '@/core/authMethods/hostRegistry';
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import type {
   WalletAuthenticationSurface,
   WalletIframeSurfaceMeasurementSurface,
 } from '@/SeamsWeb/signingSurface/ports';
 import type { LocalWalletAuthMethodRecordV2 } from '@/core/indexedDB/passkeyClientDB.types';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import type {
   WalletAuthWebContext,
   WalletIframeWarmupSurface,

@@ -40,7 +40,7 @@ import type {
   SignWalletRecoveryEcdsaMaterialPossessionProofRequestV1,
   SignWalletRecoveryEcdsaMaterialPossessionProofResultV1,
 } from '../../workerManager/ecdsaClientWorkerChannels';
-import type { LinkedDeviceEcdsaSourceContributionPreparationV1 } from '@shared/device-linking/sourceContribution';
+import type { LinkedDeviceEcdsaSourceContributionPreparationV1 } from '@protocol/device-linking/sourceContribution';
 import {
   parseEcdsaRoleLocalPersistedMaterialRef,
   parseEcdsaRoleLocalWorkerHandle,
@@ -51,11 +51,11 @@ import {
   mpcMaterialActivationRefsEqual,
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   EcdsaRoleLocalReadyStateBlob as GeneratedEcdsaRoleLocalReadyStateBlob,
   FinalizeEcdsaClientBootstrapCommand as GeneratedFinalizeEcdsaClientBootstrapCommand,

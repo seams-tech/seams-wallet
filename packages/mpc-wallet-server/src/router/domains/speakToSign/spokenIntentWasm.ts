@@ -1,7 +1,7 @@
 // How the server loads the `spoken-intent` transcript reader (`wasm/spoken_intent`): Node reads
 // the file, and a Cloudflare Worker uses the module that the bundler embedded.
 
-import type { HeardWordsStart } from '@shared/speakToSign/heardWords';
+import type { HeardWordsStart } from '@protocol/speakToSign/heardWords';
 import { initializeServerWasm } from '../../../core/serverWasmLoader';
 
 const SPOKEN_INTENT_WASM_PATHS = [

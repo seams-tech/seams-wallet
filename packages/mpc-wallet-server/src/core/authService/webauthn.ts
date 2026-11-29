@@ -6,7 +6,7 @@ import {
   PASSKEY_USER_VERIFICATION_REQUIRED_CODE,
   PASSKEY_USER_VERIFICATION_REQUIRED_MESSAGE,
 } from '@shared/utils/passkeyUserVerification';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
+import type { WebAuthnRpId } from '@protocol/domainIds';
 import type { ThresholdEd25519AuthorityScope } from '../types';
 import type { NormalizedLogger } from '../logger';
 import type {

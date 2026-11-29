@@ -1,4 +1,4 @@
-import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
+import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
 
 type RegistrationSignerSetRequest = RegistrationSignerSetSelection;
 

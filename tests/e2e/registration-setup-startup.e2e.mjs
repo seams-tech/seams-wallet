@@ -188,14 +188,14 @@ const bundle = await build({
       export { UNAVAILABLE_WALLET_SESSION_LIMITS } from './packages/mpc-wallet-server/src/router/cloudflare/runtime/projectEnvironmentWalletSessionLimits';
       export { LocalRegistrationSetupAuthority } from './packages/mpc-wallet-server/src/localRegistrationSetupAuthority';
       export { D1WalletExecutionAuthority } from './packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1WalletExecutionAuthority';
-      export { createRegistrationSetupOperationId } from './packages/shared-ts/src/utils/registrationSetupOperation';
-      export { implicitNearAccountProvisioning, REGISTRATION_NEAR_ED25519_YAO_DERIVATION_VERSION } from './packages/shared-ts/src/utils/registrationSignerPlan';
-      export { THRESHOLD_ED25519_2P_PARTICIPANT_IDS } from './packages/shared-ts/src/threshold/participants';
+      export { createRegistrationSetupOperationId } from './packages/mpc-wallet/src/protocol/registration/registrationSetupOperation';
+      export { implicitNearAccountProvisioning, REGISTRATION_NEAR_ED25519_YAO_DERIVATION_VERSION } from './packages/mpc-wallet/src/protocol/registration/registrationSignerPlan';
+      export { THRESHOLD_ED25519_2P_PARTICIPANT_IDS } from './packages/mpc-wallet/src/protocol/threshold/participants';
       export { createRouterAbEd25519YaoProductRegistrationRequestScopedRuntimeV1 } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/capabilityLifecycle/routerAbEd25519YaoProductRegistrationRequestScopedRuntime';
       export { createRouterAbEd25519YaoProductRegistrationPartitionedStateStoreFromD1V1 } from './packages/mpc-wallet-server/src/router/cloudflare/d1/ed25519Yao/d1Ed25519YaoProductRegistrationPartitionedStateStore';
       export { consumeRegistrationSetupRateLimit } from './packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1RegistrationSetupRateLimit';
       export { RouterAbEd25519YaoHttpRegistrationBackend } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/registration/routerAbEd25519YaoHttpRegistrationBackend';
-      export { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from './packages/shared-ts/src/tenant-root/tenantRootIdentity';
+      export { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from './packages/host/src/tenant-root/tenantRootIdentity';
       export { tenantRootIdentityDigestB64uV1 } from './packages/mpc-wallet-server/src/router/cloudflare/runtime/tenantRootCreationGrant';
     `,
   },

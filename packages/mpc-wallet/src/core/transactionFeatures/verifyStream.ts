@@ -1,7 +1,7 @@
 // The `text/event-stream` answer of the Seams verify route: `verifier_running` at once, then one
 // `verdict` with the verifier output or one `failed` with a code.
 
-import { readAttestationUrl } from '@shared/speakToSign/attestationUrl';
+import { readAttestationUrl } from '@protocol/speakToSign/attestationUrl';
 import { isPlainObject } from '@shared/utils/validation';
 import type { SpeakToSignVerifyReply } from './hostPlugin';
 

@@ -3,8 +3,8 @@ import type {
   CommittedEcdsaSignerPackageV1,
   CommittedAuthorityPackagesV1,
   CommittedSignerPackageSetV1,
-} from '../../packages/shared-ts/src/device-linking/committedSignerPackages';
-import type { LocalAuthorityInstallationReceiptV1 } from '../../packages/shared-ts/src/device-linking/contracts';
+} from '../../packages/mpc-wallet/src/protocol/device-linking/committedSignerPackages';
+import type { LocalAuthorityInstallationReceiptV1 } from '../../packages/mpc-wallet/src/protocol/device-linking/contracts';
 
 declare const ed25519Package: CommittedEd25519SignerPackageV1;
 declare const ecdsaPackage: CommittedEcdsaSignerPackageV1;

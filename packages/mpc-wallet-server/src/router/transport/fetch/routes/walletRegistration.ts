@@ -31,7 +31,7 @@ import { jsonFailure, readJson } from '../../../framework/http';
 import {
   WALLET_MANAGEMENT_PROTOCOL_HEADER,
   WALLET_MANAGEMENT_PROTOCOL_VERSION,
-} from '@shared/utils/walletManagementProtocol';
+} from '@protocol/walletManagementProtocol';
 
 const ROUTE_IDS = [
   'wallet_registration_setup',

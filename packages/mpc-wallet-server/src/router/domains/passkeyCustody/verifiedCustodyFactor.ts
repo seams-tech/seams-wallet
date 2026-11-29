@@ -2,12 +2,12 @@ import {
   buildEmailOtpEnvelopeFactor,
   buildPasskeyEnvelopeFactor,
   type WalletCustodyEnvelopeFactor,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 
 /**
  * The custody factor for an envelope, resolved from the authority the

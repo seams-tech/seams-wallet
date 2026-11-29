@@ -5,7 +5,7 @@ import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_RELOCATION_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import type { D1DatabaseLike } from '../../../../storage/tenantRoute';
 import type { D1TenantScope } from '../../../../core/d1TenantStore';

@@ -11,7 +11,7 @@ import type {
   ThresholdEcdsaChainTarget,
   WalletSessionRef,
 } from '../../interfaces/ecdsaChainTarget';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 
 declare const walletSession: WalletSessionRef;
 declare const nearAccount: NearAccountRef;

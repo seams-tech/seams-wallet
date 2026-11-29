@@ -6,8 +6,8 @@ import { asRecord, toOptionalTrimmedNonEmptyString } from '@shared/utils/validat
 import {
   parseRouterAbMpcMaterialActivationRef,
   parseRouterAbNormalSigningAuthorization,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseWalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseWalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { Ed25519OperationStepUpProof } from '../../../threshold/ed25519/walletSession';
 import type {
   RouterAbEd25519NormalSigningIntentV2Wire,

@@ -6,7 +6,7 @@ import {
   type WalletId,
   type WalletAuthorityId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { parseSessionOrigin, type SessionOrigin } from '../../../../authorization/domain';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';

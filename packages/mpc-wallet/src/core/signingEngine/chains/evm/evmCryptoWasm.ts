@@ -1,5 +1,5 @@
 import type { Eip1559UnsignedTx } from './evmSigning.types';
-import type { Eip1559TxWasmJson } from '@shared/utils/eip1559TxWasmJson';
+import type { Eip1559TxWasmJson } from '@protocol/router-ab/eip1559TxWasmJson';
 import {
   executeWorkerOperation,
   type WorkerOperationContext,

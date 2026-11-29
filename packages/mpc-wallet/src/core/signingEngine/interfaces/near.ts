@@ -1,4 +1,4 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { SignedVoiceVerdict } from '@/core/transactionFeatures/voiceVerdict';
 import type { SignedTransaction } from '@/core/rpcClients/near/NearClient';
 import type { AccountId } from '@/core/types/accountIds';
@@ -19,7 +19,7 @@ import type {
   SigningAuthPlan,
   WarmSessionStepUpAuthorization,
 } from '../stepUpConfirmation/types';
-import type { SensitiveOperationPolicy } from '@shared/utils/signerDomain';
+import type { SensitiveOperationPolicy } from '@protocol/signerDomain';
 import type { SigningSessionCoordinator } from '../session/SigningSessionCoordinator';
 import type { SigningOperationId, SigningSessionPlan } from '../session/operationState/types';
 import type { NearTransactionSigningLane } from '../session/operationState/lanes';
@@ -31,14 +31,14 @@ import type { RouterAbEd25519NormalSigningState } from '../threshold/ed25519/rou
 import type { RouterAbEd25519SigningWalletSession } from '../session/routerAbSigningWalletSession';
 import type { RouterAbEd25519YaoActiveClientV1 } from '../threshold/ed25519/yaoClient';
 import type { EmailOtpTransactionSigningChallenge } from '../session/emailOtp/publicTypes';
-import type { PasskeyWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { PasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { ResolvedRouterAbEd25519WalletSessionState } from '../session/warmCapabilities/routerAbEd25519WalletSessionState';
-import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,

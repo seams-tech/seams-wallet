@@ -7,7 +7,7 @@ import type {
   RouterAbEcdsaDerivationPublicCapabilityV1,
   RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { EcdsaCredentialFreeSessionActivationAuthorization } from '../../threshold/ecdsa/postRegistrationSessionActivation';
 import { buildEmailOtpAuthContextForCanonicalWallet } from '../identity/laneIdentity';
 import type {
@@ -17,8 +17,8 @@ import type {
 } from '../identity/evmFamilyEcdsaIdentity';
 import type { PersistedEcdsaRoleLocalMaterial } from '../material/ecdsaRoleLocalMaterialResolver';
 import type { EcdsaBootstrapRequest } from './ecdsaBootstrap';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { ExactWalletSessionAuthorityIdentity } from '../persistence/walletSessionAuthorizationProjection';
 
 declare const walletId: WalletId;

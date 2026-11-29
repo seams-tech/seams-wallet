@@ -26,22 +26,22 @@ import {
   readVoiceEnrollment,
 } from '@voiceid/browser/enrollmentStore';
 import { normalizeVoiceVector, VOICE_MODEL_ID } from '@voiceid/browser/model';
-import { parseWalletSessionId } from '@shared/authorization/capabilityKinds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import { parseWalletSessionId } from '@protocol/authorization/capabilityKinds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { sha256DigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parseWalletAuthMethodId,
   parseWalletId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
-import { requireParsed } from '@shared/passkey-custody/primitives';
+} from '@protocol/domainIds';
+import { requireParsed } from '@protocol/passkey-custody/primitives';
 import { isPlainObject } from '@shared/utils/validation';
 import {
   buildWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 
 export type IndexedDbProbeInput = {
   readonly authority: ActiveWalletAuthorityV1;

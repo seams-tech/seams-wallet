@@ -14,10 +14,7 @@ import {
   type ConcreteAvailableEd25519SigningLane,
 } from '../availability/availableSigningLanes';
 import { SigningSessionIds } from '../operationState/types';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import { materialActivationKey } from '../sealedRecovery/materialActivationKey';
 
 export type NearEd25519CapabilityRehydrationSubject =

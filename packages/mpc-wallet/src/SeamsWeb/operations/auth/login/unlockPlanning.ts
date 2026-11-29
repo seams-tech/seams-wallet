@@ -1,5 +1,5 @@
 import type { ExclusiveUnion, ReadonlyExclusiveUnion } from '@shared/utils/variant';
-import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
+import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
 import { emitUnlockEvent } from '../unlockCompletion';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type {
@@ -16,18 +16,18 @@ import type {
 import type { LoginWebContext, UserAccountLookupSurface } from '@/SeamsWeb/signingSurface/types';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
 import { type ManagedRuntimeScopeBootstrap } from '@/core/config/managedRuntimeScope';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import { type MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import { type MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   parseWalletSessionId,
   type MpcWalletSigningQuotaId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildPasskeyWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { exactPasskeyWalletAuthAuthorityRefForCredential } from '@/SeamsWeb/operations/authMethods/passkey/exactPasskeyAuthority';
 import { getNearAccountProjection } from '@/core/accountData/near/accountProjection';
@@ -49,7 +49,7 @@ import {
   type PasskeyEd25519SessionPolicyAuthority,
   type ThresholdRuntimePolicyScope,
 } from '@/core/signingEngine/threshold/sessionPolicy';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import { createRouterAbNormalSigningPolicy } from '@/SeamsWeb/operations/session/thresholdWarmSessionBootstrap';
 import { listConfiguredThresholdEcdsaPublicationTargets } from '@/SeamsWeb/operations/session/thresholdEcdsaProvisioning';
 import { assertWalletRuntimePostconditions } from '@/core/signingEngine/session/postconditions/runtimePostconditions';
@@ -63,8 +63,8 @@ import {
 } from '@/core/signingEngine/session/identity/exactSigningLaneIdentity';
 import type { SigningLaneAuthBinding } from '@/core/signingEngine/session/identity/signingLaneAuthBinding';
 import { type WalletUnlockSelection } from '@/core/signingEngine/session/passkey/unlockEcdsaWarmupPlanner';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
-import { type WalletAuthMethodBinding } from '@shared/utils/walletCapabilityBindings';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
+import { type WalletAuthMethodBinding } from '@protocol/walletCapabilityBindings';
 import {
   passkeyCredentialIdB64uFromAuthentication,
   passkeyPrfFirstB64uFromCredential,
@@ -80,7 +80,7 @@ import type { ThresholdEcdsaAuthorizedEd25519Mint, ThresholdLoginWarmupPlan } fr
 import { assertNeverLoginState, resolveLoginWalletIdentity } from './identity';
 import { sameEd25519ParticipantIds, sameRouterAbEd25519NormalSigningState } from './signerState';
 import type { ConfiguredThresholdEcdsaPublicationTarget } from './passkeyExchange';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 
 type LoginUnlockAccountSubject =
   | {

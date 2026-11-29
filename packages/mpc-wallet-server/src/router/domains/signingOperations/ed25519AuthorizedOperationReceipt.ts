@@ -1,5 +1,5 @@
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseCapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
+import { parseCapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
 import { isPlainObject } from '@shared/utils/validation';
 
 export type Ed25519OperationKind =

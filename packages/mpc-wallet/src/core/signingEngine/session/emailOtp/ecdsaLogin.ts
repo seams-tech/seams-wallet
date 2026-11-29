@@ -18,7 +18,7 @@ import {
   toWalletId,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { ThresholdRuntimePolicyScope } from '@/core/signingEngine/threshold/sessionPolicy';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type { ActiveEcdsaCapabilityRuntimeResolver } from '../material/activeEcdsaCapabilityRuntime';
 import type {
   EcdsaExplicitExportOperationAuthorization,
@@ -46,7 +46,7 @@ import {
   type WalletEmailOtpLoginOperation,
   type WalletEmailOtpOperation,
   type WalletEmailOtpExportOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import type { EmailOtpBootstrapRecovery } from '../../stepUpConfirmation/otpPrompt/bootstrapRecovery';
 import {
   buildEvmFamilyEcdsaRecoveredMaterialLanePolicy,
@@ -116,33 +116,33 @@ import {
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaPostRegistrationSessionActivationRequestV1,
   type RouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { EmailOtpEcdsaExplicitExportBootstrapResult } from '../passkey/ecdsaBootstrap';
 import {
   buildEcdsaSessionIdentity,
   type EcdsaSessionIdentity,
 } from '../warmCapabilities/ecdsaProvisionPlan';
 import { generateSessionId } from '../passkey/prfCache';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { PersistedEcdsaRoleLocalMaterial } from '../material/ecdsaRoleLocalMaterialResolver';
 import type { RouterAbEd25519YaoActiveClientMetadataV1 } from '../../threshold/ed25519/yaoClient';
-import { parseWalletSessionMintId } from '@shared/authorization/capabilityKinds';
+import { parseWalletSessionMintId } from '@protocol/authorization/capabilityKinds';
 import {
   mpcMaterialActivationRefsEqual,
   parseThresholdEcdsaSessionId,
   parseWalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   buildEmailOtpWalletAuthAuthority,
   walletAuthAuthorityRef,
   type EmailOtpProvider,
   type EmailOtpWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   isEmailOtpWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   resolveExactWalletAuthAuthority,
   type OwnerLaneScopeStores,

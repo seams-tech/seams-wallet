@@ -8,7 +8,7 @@ import type {
   LocalWalletAuthMethodProjectionV2,
   WalletAuthMethodLocalPresentationV1,
 } from '@/core/indexedDB/passkeyClientDB.types';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 
 declare const appearance: AppearanceConfig;
 

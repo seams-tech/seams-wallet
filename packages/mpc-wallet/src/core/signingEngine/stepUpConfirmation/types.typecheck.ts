@@ -1,6 +1,6 @@
 import { SigningAuthPlanKind, type SigningAuthPlan } from './types';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../session/material/ecdsaSigningCapability';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 
 declare const materialActivation: MpcMaterialActivationRef;
 declare const authorization: ExactEvmFamilyWalletSessionAuthorization;

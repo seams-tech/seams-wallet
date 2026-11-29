@@ -3,7 +3,7 @@ import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodySecretBinding,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 
 export type PasskeyCustodySessionCachePersistencePort = {
   readonly readCacheEntry: (key: string) => Promise<unknown | undefined>;

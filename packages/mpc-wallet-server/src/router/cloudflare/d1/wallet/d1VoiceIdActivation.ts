@@ -1,9 +1,9 @@
-import type { VoiceIdDevicePublicKeyB64u } from '@shared/authorization/voiceIdDeviceAssertion';
+import type { VoiceIdDevicePublicKeyB64u } from '@protocol/authorization/voiceIdDeviceAssertion';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { sha256DigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@protocol/domainIds';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import type { D1TenantScope } from '../../../../core/d1TenantStore';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';

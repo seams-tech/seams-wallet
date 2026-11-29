@@ -4,7 +4,7 @@ import {
   parseEnvelopeNonceB64u,
   type EnvelopeCiphertextB64u,
   type EnvelopeNonceB64u,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import { requireRecord } from '@shared/utils/validation';

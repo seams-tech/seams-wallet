@@ -1,8 +1,8 @@
 import {
   nearEd25519SigningKeyIdFromString,
   walletIdFromString,
-} from '@shared/utils/registrationIds';
-import { implicitNearAccountProvisioning } from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationIds';
+import { implicitNearAccountProvisioning } from '@protocol/registration/registrationSignerPlan';
 import { parseImplicitNearAccountId } from '@shared/utils/near';
 import type {
   ActionResult,

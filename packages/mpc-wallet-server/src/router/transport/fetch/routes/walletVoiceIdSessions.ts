@@ -1,15 +1,15 @@
-import { parseVoiceIdDeviceAssertion } from '@shared/authorization/voiceIdDeviceAssertion';
+import { parseVoiceIdDeviceAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import {
   parseWalletAuthMethodId,
   parseWalletId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import { requireRecord } from '@shared/utils/validation';
 import {
   parseSessionOrigin,

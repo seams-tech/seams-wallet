@@ -1,6 +1,6 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
-import type { SigningSessionSealEvaluation } from '@shared/utils/signingSessionSeal';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
+import type { SigningSessionSealEvaluation } from '@protocol/signingSessionSeal';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type {
   WalletRegistrationEcdsaPreparePayload,
   WalletRegistrationFinalizeSuccess,
@@ -11,27 +11,27 @@ import type {
   WalletRegistrationEd25519YaoPublicResult,
   WalletRegistrationRouteDiagnostics,
 } from './registrationContracts';
-import type { WalletRegistrationFinalizeAuthMethod } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationFinalizeAuthMethod } from '@protocol/registration/registrationContracts';
 import type {
   RegistrationEstablishedSessionProjectionV2,
   RegistrationEstablishedSessionResultV2,
-} from '@shared/utils/registrationEstablishedSession';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { WalletSessionMintId } from '@shared/authorization/capabilityKinds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/registration/registrationEstablishedSession';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { WalletSessionMintId } from '@protocol/authorization/capabilityKinds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import type {
   RegistrationNearAccountProvisioning,
   ResolvedRegistrationNearAccount,
   RegistrationSignerPlan,
-} from '@shared/utils/registrationSignerPlan';
-import type { RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
-import type { WalletCustodyRegistrationOutcome } from '@shared/passkey-custody';
+} from '@protocol/registration/registrationSignerPlan';
+import type { RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { WalletCustodyRegistrationOutcome } from '@protocol/passkey-custody';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   RouterAbEd25519YaoActivationAdmissionReceiptV1,
   RouterAbEd25519YaoActivationResultV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   ThresholdEd25519AuthorityScope,
   EcdsaDerivationServerBootstrapResponse,

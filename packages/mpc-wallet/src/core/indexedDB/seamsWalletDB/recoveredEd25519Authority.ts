@@ -1,13 +1,13 @@
-import type { ActiveWalletSessionV1 } from '@shared/device-linking/contracts';
+import type { ActiveWalletSessionV1 } from '@protocol/device-linking/contracts';
 import {
   replaceActiveWalletAuthorityEd25519MaterialActivationV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import { SEAMS_WALLET_STORES } from '../schemaNames';
 import { seamsWalletDB } from '../singletons';
 import type { SeamsWalletTransactionContext } from './manager';
 import { parseWalletAuthorityStorageRow, walletAuthorityStorageRow } from './repositories';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import {
   classifyRawSealedSessionRecord,
   storagePayloadFromSealedStoreRow,

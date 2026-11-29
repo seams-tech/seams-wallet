@@ -13,37 +13,37 @@ import {
   type WalletRecoveryOperationId,
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/domainIds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   parseWalletAuthorityV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   parseEnvelopeRevision,
   type EnvelopeRevision,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseWalletAuthMethodRecordV2,
   type ActiveWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   parseWebAuthnAuthenticatorDeviceInfoJson,
   type WebAuthnAuthenticatorDeviceInfo,
-} from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/webauthnDeviceInfo';
 import {
   nonNegativeSafeInteger,
   optionalNonNegativeInteger,
   positiveInteger,
 } from '../auth/d1RouterApiAuthBoundary';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type { ThresholdRuntimePolicyScope } from '../../../../core/types';
 import type { WebAuthnCredentialBindingRecord as CoreWebAuthnCredentialBindingRecord } from '../../../../core/WebAuthnCredentialBindingStore';
 import type { D1WebAuthnAuthenticatorRow } from '../../../../core/WebAuthnAuthenticatorStore';

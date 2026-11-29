@@ -6,8 +6,8 @@ import {
   buildHostedAuthMenuOpenRequest,
   hostedAuthMenuSessionIdFromBoundary,
 } from '@/SeamsWeb/walletIframe/shared/messages';
-import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
+import type { WalletId } from '@protocol/domainIds';
 
 // The MPC wallet of an app, for the account that is signed in to Seams Auth. The account names the
 // wallet and the methods that open it, so a call names neither. The page gets only results: the

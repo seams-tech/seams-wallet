@@ -24,7 +24,7 @@ registration, login, and local session material (see
 
 Speak-to-Sign with the SaySo backend loads the `spoken_intent` WASM module on the iframe main
 thread when Wallet core checks a SaySo verdict
-([`heardWords.ts`](../packages/shared-ts/src/speakToSign/heardWords.ts)). It reads the
+([`heardWords.ts`](../packages/mpc-wallet/src/protocol/speakToSign/heardWords.ts)). It reads the
 transcript that the verdict signs. It holds no secret, and it moves no operation between workers.
 
 Applications enable VoiceID by configuration, with `voiceIdAuthMethod()` from

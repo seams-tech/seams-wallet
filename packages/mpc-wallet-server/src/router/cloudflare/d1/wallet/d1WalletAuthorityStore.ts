@@ -9,10 +9,10 @@ import {
   type RevokedWalletAuthorityV1,
   type WalletSignerActivationSetV1,
   type WalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
-import { parseDelegatedWalletPermissionSetV1 } from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/walletAuthority';
+import { parseDelegatedWalletPermissionSetV1 } from '@protocol/authorization/delegatedAuthority';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   parseLinkedDeviceEnrollmentId,
   parseLinkDeviceSessionId,
@@ -23,16 +23,16 @@ import {
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { prepareD1WalletAuthMethodV2PutStatement } from '../../../../core/d1WalletAuthMethodStore';
 import {
   parseWalletAuthMethodRecordV2,
   type ActiveWalletAuthMethodRecordV2,
   type RevokedWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import { d1ChangedRows, parseD1JsonColumn } from '../../../../storage/d1Sql';
-import type { RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
+import type { RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
 import type {
   D1DatabaseLike,
   D1PreparedStatementLike,

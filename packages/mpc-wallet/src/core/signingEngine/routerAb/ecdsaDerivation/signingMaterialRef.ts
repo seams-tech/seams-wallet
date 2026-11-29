@@ -2,14 +2,14 @@ import {
   requireRouterAbEcdsaDerivationNormalSigningStateV1,
   routerAbEcdsaDerivationActiveStateId,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseEcdsaClientVerifyingShareB64u,
   parseEcdsaThresholdKeyId,
   type EcdsaClientVerifyingShareB64u,
   type EcdsaThresholdKeyId,
 } from '../../session/keyMaterialBrands';
-import type { EcdsaActiveStateId } from '@shared/utils/domainIds';
+import type { EcdsaActiveStateId } from '@protocol/domainIds';
 
 export type RouterAbEcdsaDerivationSigningMaterialRef = {
   kind: 'router_ab_ecdsa_derivation_signing_material_ref_v1';

@@ -5,7 +5,7 @@ import {
 } from '@/core/rpcClients/relayer/relayerHttp';
 import { errorMessage } from '@shared/utils/errors';
 import { joinNormalizedUrl } from '@shared/utils/normalize';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 
 type EmailOtpWorkerJson = Record<string, unknown>;
 

@@ -11,7 +11,7 @@
 
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
 import { base64Encode } from '@shared/utils/base64';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import { signingForm } from './hostOperations';
 import type {
   SpeakToSignApprovalResult,

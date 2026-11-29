@@ -10,15 +10,15 @@ import {
   normalizeRuntimePolicyScope,
   sameRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
-import { type WalletId } from '@shared/utils/registrationIntent';
+} from '@protocol/threshold/signingRootScope';
+import { type WalletId } from '@protocol/registration/registrationIntent';
 import {
   parseWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthMethodRecord';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { base58Encode } from '@shared/utils/base58';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
 import {
   mpcMaterialActivationRefsEqual,
   parseWalletAuthMethodId,
@@ -27,27 +27,27 @@ import {
   type ThresholdEd25519SessionId,
   type WalletAuthMethodId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+} from '@protocol/passkey-custody';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import { requireRecord, requireTrimmedString } from '@shared/utils/validation';
 import {
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseActiveWalletSessionV1,
   parseWalletSessionOperationCredentialV1,
   type ActiveWalletSessionV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import {
   parseEd25519YaoRecoveryCapabilityV1,
   type ParsedExactYaoRecoverySessionV1,
@@ -58,7 +58,7 @@ import {
 import {
   parseWalletAuthorityV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 export type { ParsedYaoRecoveryCapabilityV1 } from '@/core/signingEngine/session/passkey/ed25519YaoRecoveryCapability';
 export { parseEd25519YaoRecoveryCapabilityV1 } from '@/core/signingEngine/session/passkey/ed25519YaoRecoveryCapability';
 

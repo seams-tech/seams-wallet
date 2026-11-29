@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { buildFullOwnerPermissionsV1 } from '@shared/authorization/delegatedAuthority';
-import { parseTenantId } from '@shared/authorization/capabilityKinds';
+import { buildFullOwnerPermissionsV1 } from '@protocol/authorization/delegatedAuthority';
+import { parseTenantId } from '@protocol/authorization/capabilityKinds';
 import {
   DEFAULT_WALLET_SESSION_REMAINING_USES,
   DEFAULT_WALLET_SESSION_TTL_MS,
@@ -8,7 +8,7 @@ import {
   LINKED_DEVICE_WALLET_SESSION_TTL_MS,
   MAX_WALLET_SESSION_REMAINING_USES,
   MAX_WALLET_SESSION_TTL_MS,
-} from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/sessionPolicy';
 import {
   DEFAULT_TENANT_WALLET_SESSION_LIMITS,
   grantWalletSessionBudget,
@@ -17,7 +17,7 @@ import {
   parseWalletSessionLimits,
   type WalletSessionBudget,
   type WalletSessionLimits,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import { AuthorizationService, type WalletSessionLimitsPort } from '../../packages/mpc-wallet-server/src/authorization/service';
 import { capabilityPolicyPort } from '../../packages/mpc-wallet-server/src/authorization/capabilityPolicy';
 import { CloudflareD1AuthorizationStore } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/authorization/d1AuthorizationStore';

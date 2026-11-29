@@ -9,17 +9,14 @@ import type { ThresholdRuntimePolicyScope } from '@/core/signingEngine/threshold
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
 import type { ResolvedWalletCustodyEd25519ExportV1 } from './ed25519ExportContext';
 import { throwEmailOtpSigningSessionAuthStateError } from './routePlan';
-import {
-  walletAuthAuthorityRef,
-  type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthorityRef, type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_EXPORT_OPERATION,
   WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
   type WalletEmailOtpExportOperation,
   type WalletEmailOtpTransactionSignOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import {
   buildEmailOtpRoutePlan,
   type EmailOtpRoutePlan,
@@ -33,7 +30,7 @@ import type {
   EmailOtpThresholdEcdsaExportPreparation,
   PrepareEmailOtpEcdsaExportCapabilityArgs,
 } from './ecdsaLogin';
-import type { EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { EmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import { exportEcdsaDerivationKey } from '../../flows/recovery/ecdsaDerivationExport';
 import type { EmailOtpChallengeDelivery, EmailOtpTransactionSigningChallenge } from './publicTypes';
 import type { PersistedEcdsaRoleLocalMaterial } from '../material/ecdsaRoleLocalMaterialResolver';

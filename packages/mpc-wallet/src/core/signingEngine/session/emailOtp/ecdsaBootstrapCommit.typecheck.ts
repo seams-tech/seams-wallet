@@ -5,7 +5,7 @@ import type {
 import type { ThresholdEcdsaSessionBootstrapResult } from '@/core/signingEngine/threshold/ecdsa/activation';
 import type { EmailOtpEcdsaSessionPorts } from './ports';
 import { buildEmailOtpAuthContextForCanonicalWallet } from '../identity/laneIdentity';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 
 declare const walletId: WalletId;
 declare const chainTarget: ThresholdEcdsaChainTarget;

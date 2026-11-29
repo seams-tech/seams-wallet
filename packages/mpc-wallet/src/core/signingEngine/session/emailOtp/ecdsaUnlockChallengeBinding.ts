@@ -1,5 +1,5 @@
-import { parseWalletSessionMintId } from '@shared/authorization/capabilityKinds';
-import type { RouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import { parseWalletSessionMintId } from '@protocol/authorization/capabilityKinds';
+import type { RouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 
 type EmailOtpEcdsaUnlockMaterial =
   | {

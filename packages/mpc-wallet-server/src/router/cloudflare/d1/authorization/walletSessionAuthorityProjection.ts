@@ -1,5 +1,5 @@
-import type { WalletCapabilitySubjectV1 } from '@shared/device-linking/contracts';
-import type { WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
+import type { WalletCapabilitySubjectV1 } from '@protocol/device-linking/contracts';
+import type { WalletAuthorityId, WalletId } from '@protocol/domainIds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { D1WalletStoreScope } from '../../../../core/d1WalletStore';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';

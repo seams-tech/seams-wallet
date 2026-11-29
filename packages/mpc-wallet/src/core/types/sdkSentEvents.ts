@@ -1,4 +1,4 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { TxExecutionStatus } from '@near-js/types';
 import type { ConfirmationConfig } from './signer-worker';
 import type { EcdsaSignerProvisioningDefaults } from './ecdsaSignerProvisioningDefaults';
@@ -14,15 +14,14 @@ import type {
   SignTransactionResult,
 } from './seams';
 import type { SyncAccountResult, SignNEP413MessageResult } from '@/core/types/sdkPublicResults';
+import { parseLinkedDeviceEnrollmentId, parseWalletId, type WalletId } from '@protocol/domainIds';
 import {
-  parseLinkedDeviceEnrollmentId,
-  parseWalletId,
-  type WalletId,
-} from '@shared/utils/domainIds';
-import { parseWalletSessionId, type WalletSessionId } from '@shared/authorization/capabilityKinds';
-import { isWalletAuthMethod, type WalletAuthMethod } from '@shared/utils/signerDomain';
-import type { RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+  parseWalletSessionId,
+  type WalletSessionId,
+} from '@protocol/authorization/capabilityKinds';
+import { isWalletAuthMethod, type WalletAuthMethod } from '@protocol/signerDomain';
+import type { RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type { WalletSessionId };

@@ -5,12 +5,12 @@ export {
   parseExternalAuthProvider,
   type ExternalAuthConfiguration,
   type ExternalAuthProvider,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 export {
   DEFAULT_TENANT_WALLET_SESSION_LIMITS,
   parseWalletSessionLimits,
   type WalletSessionLimits,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 export type { WalletSessionLimitsPort } from './authorization/service';
 export {
   createProjectEnvironmentWalletSessionLimits,
@@ -178,7 +178,7 @@ export {
   DEFAULT_WALLET_SESSION_TTL_MS,
   MAX_WALLET_SESSION_REMAINING_USES,
   MAX_WALLET_SESSION_TTL_MS,
-} from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/sessionPolicy';
 export { ActionType } from '@shared/near/actions';
 export {
   parseOrgId,
@@ -186,14 +186,14 @@ export {
   parseWebAuthnRpId,
   type OrgId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 export { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
 export { sha256Bytes } from '@shared/utils/digests';
 export {
   buildTenantRootIdentityFromAuthenticatedDeploymentV1,
   encodeTenantRootIdentityV1,
   type TenantRootIdentityV1,
-} from '@shared/tenant-root/tenantRootIdentity';
+} from '../../host/src/tenant-root/tenantRootIdentity';
 export { keccak256Bytes } from '@shared/utils/keccak';
 export {
   normalizeBoundedPositiveInteger,
@@ -204,7 +204,7 @@ export {
   ROUTER_AB_PUBLIC_KEYSET_VERSION_V2,
   parseRouterAbPublicKeysetV2,
   type RouterAbPublicKeysetV2,
-} from '@shared/utils/routerAbPublicKeyset';
+} from '@protocol/router-ab/routerAbPublicKeyset';
 export { secureRandomBase36, secureRandomBase64Url } from '@shared/utils/secureRandomId';
 export {
   ensureLeadingSlash,
@@ -224,11 +224,11 @@ export {
   ROUTER_AB_ED25519_YAO_REISSUE_ADMISSION_PATH_V1,
   ROUTER_AB_ED25519_YAO_REISSUE_EXECUTE_PATH_V1,
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
-} from '@shared/utils/routerAbEd25519Yao';
-export { ROUTER_AB_TRACE_ID_HEADER_V1 } from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+export { ROUTER_AB_TRACE_ID_HEADER_V1 } from '@protocol/router-ab/routerAbTraceContext';
 
-export type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-export type { WalletEmailOtpOperation } from '@shared/utils/emailOtpDomain';
+export type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+export type { WalletEmailOtpOperation } from '@protocol/emailOtpDomain';
 export { decodeJsonRpcEnvelope } from '@shared/utils/jsonRpc';
 export * from '@shared/utils/evmRpcResults';
 
@@ -255,8 +255,8 @@ export type {
 export {
   parseRecoveryCodeLocatorV1,
   deriveRecoveryCodeLocatorV1FromBytes,
-} from '@shared/wallet-recovery/recoveryCodeLocator';
-export { parseWalletRecoveryOperationId } from '@shared/utils/domainIds';
+} from '@protocol/wallet-recovery/recoveryCodeLocator';
+export { parseWalletRecoveryOperationId } from '@protocol/domainIds';
 
 export { WalletLifecycleLocator } from './authorization/lifecycleRouting';
 export type { WalletLifecycleRoutingPublisher } from './authorization/lifecycleRouting';
@@ -297,7 +297,7 @@ export type {
 } from './core/deviceLinking/linkedDeviceBootstrap';
 export { parseLinkedDeviceSessionRecordV1 } from './core/deviceLinking/linkedDeviceSessionRecord';
 export type { LinkedDeviceSessionRecordV1 } from './core/deviceLinking/linkedDeviceSessionRecord';
-export { computeLinkedDeviceSessionClaimDigestV1 } from '@shared/device-linking/digests';
+export { computeLinkedDeviceSessionClaimDigestV1 } from '@protocol/device-linking/digests';
 
 export {
   admitD1EstablishedWalletHome,

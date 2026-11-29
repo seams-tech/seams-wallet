@@ -36,7 +36,7 @@ import {
 } from '@/core/transactionFeatures/plugins';
 import { fromTransactionInputsWasm, type TransactionInput } from '@/core/types/actions';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
-import { sha256 } from '@shared/speakToSign/spokenRequest';
+import { sha256 } from '@protocol/speakToSign/spokenRequest';
 import { SigningEventPhase } from '@/core/types/sdkSentEvents';
 import type {
   SignedVoiceVerdict,
@@ -52,7 +52,7 @@ import { signDelegateAction } from '@/SeamsWeb/operations/near/signDelegateActio
 import type { DelegateActionInput } from '@/core/types/delegate';
 import { newNep413Nonce, signMessage as signNep413Message } from '@/SeamsWeb/operations/near/signNEP413';
 import { base64UrlDecode } from '@shared/utils/base64';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { ProgressPayload } from '../../shared/messages';
 import type {
   PMSpeakToSignNotePayload,

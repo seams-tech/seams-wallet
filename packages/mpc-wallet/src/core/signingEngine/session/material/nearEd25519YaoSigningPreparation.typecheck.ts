@@ -2,9 +2,9 @@ import type { ActiveNearEd25519WalletSessionStatus } from './nearEd25519YaoSigni
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/device-linking/contracts';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { SigningLaneAuthBinding } from '../identity/signingLaneAuthBinding';
 import type { MpcCapabilityHydrationPlan } from './mpcCapabilityHydration';
 import {
@@ -13,7 +13,7 @@ import {
   buildAuthorizedNearEd25519YaoSigningPreparation,
   type NearEd25519YaoSigningPreparation,
 } from './nearEd25519YaoSigningPreparation';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 
 declare const hydration: MpcCapabilityHydrationPlan;
 declare const requirement: SigningLaneAuthBinding;

@@ -11,21 +11,21 @@ import {
   parseWalletId,
   type MpcMaterialActivationRef,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseEcdsaCiphertextDigest,
   parseEcdsaMaterialSealingKeyId,
   parseEcdsaPendingCiphertextDigest,
   type EcdsaMaterialSealingKeyId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   sameRouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import { buildEcdsaRoleLocalPublicFacts } from '@/core/signingEngine/session/persistence/ecdsaRoleLocalRecords';
 import type { EcdsaRoleLocalPublicFacts } from '@/core/platform';
 import {

@@ -1,27 +1,27 @@
 import type { RouterAbEd25519YaoRegistrationExecutionAuthorityV1 } from '../registration/routerAbEd25519YaoRegistrationExecutionRecord';
-import { type AddSignerIntentV1, type WalletId } from '@shared/utils/registrationIntent';
+import { type AddSignerIntentV1, type WalletId } from '@protocol/registration/registrationIntent';
 import {
   computeAddSignerNearEd25519SigningKeyId,
   computeRegistrationNearEd25519SigningKeyId,
   type RegistrationEd25519AuthorityScope,
-} from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIds';
 import {
   registrationNearEd25519BranchKey,
   type RegistrationNearEd25519SignerPlan,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import {
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoActivationExecuteRequestV1,
   type RouterAbEd25519YaoBytes32V1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import type { RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import type { RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
 import type { RouterAbEd25519YaoTimedRegistrationExecutionResultV1 } from '../registration/routerAbEd25519YaoRegistrationRequestScopedCloudflare';
 import {
   routerAbMpcMaterialActivationRefToWire,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   RouterAbEd25519YaoActivationConsumerV1,
   RouterAbEd25519YaoActivationConsumptionRequestV1,
@@ -46,14 +46,14 @@ import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { parseWalletId, type ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/capabilityKinds';
+import { parseWalletId, type ThresholdEd25519SessionId } from '@protocol/domainIds';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@shared/utils/signingSessionSeal';
-import { deriveSigningRootId, type RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { WalletRegistrationEd25519YaoBootstrapSession } from '@shared/utils/registrationContracts';
+import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@protocol/signingSessionSeal';
+import { deriveSigningRootId, type RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { WalletRegistrationEd25519YaoBootstrapSession } from '@protocol/registration/registrationContracts';
 import { thresholdEd25519AuthorityScopeFromWalletAuthAuthority } from '../../../../core/ThresholdService/validation';
 import {
   createRouterAbEd25519YaoRecoveryModule,

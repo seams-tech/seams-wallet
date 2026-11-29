@@ -8,9 +8,9 @@ import { loadSpeakToSignApprover } from '@/core/transactionFeatures/hostRegistry
 import type { PhraseRequest, PhraseSurface } from '@/core/transactionFeatures/phraseSurface';
 import { toActionArgsWasm, type TransactionInput } from '@/core/types/actions';
 import type { TransactionContext } from '@/core/types/rpc';
-import { nearTransactionActionsBorsh } from '@shared/speakToSign/spokenRequest';
+import { nearTransactionActionsBorsh } from '@protocol/speakToSign/spokenRequest';
 import { base64UrlDecode } from '@shared/utils/base64';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { SpeakToSignWalletPorts } from './speakToSign';
 
 /** The Wallet iframe's own stores. The verify route admits this credential as the session. */

@@ -18,7 +18,7 @@ import type {
   DiscoverPersistedSessionsForWalletInput,
   DiscoverPersistedSessionsForWalletResult,
 } from './sealedRecovery/sealedRecovery.types';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 
 export { resolveWalletAuthorityOperation } from './authority';
 

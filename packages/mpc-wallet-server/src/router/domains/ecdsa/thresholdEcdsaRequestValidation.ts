@@ -2,11 +2,11 @@ import { isPlainObject } from '@shared/utils/validation';
 import {
   parseRouterAbEcdsaDerivationNormalSigningScopeV1,
   parseRouterAbEcdsaOperationStepUpPreparationV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseRouterAbNormalSigningAuthorization,
   type RouterAbEcdsaDerivationPoolFillAuthorization,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   RouterAbEcdsaDerivationPoolFillInitRequest,
   RouterAbEcdsaDerivationPoolFillStepRequest,

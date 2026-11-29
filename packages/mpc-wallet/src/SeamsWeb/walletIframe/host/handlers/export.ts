@@ -4,7 +4,7 @@ import {
   parseExactEcdsaSigningLaneIdentity,
   parseExactEd25519ExportMaterialIdentity,
 } from '@/core/signingEngine/session/identity/exactSigningLaneIdentity';
-import { parseMpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { parseMpcMaterialActivationRef } from '@protocol/domainIds';
 import type { SigningEngineExportKeypairWithUIInput } from '@/core/signingEngine/flows/recovery/keyExportFlow';
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';
 import { respondOk, respondOkResult } from './shared';

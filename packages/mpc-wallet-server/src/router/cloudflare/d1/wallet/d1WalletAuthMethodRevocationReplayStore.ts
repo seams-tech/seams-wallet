@@ -1,10 +1,10 @@
-import type { WalletAuthMethodRevocationProof } from '@shared/utils/walletAuthMethodRecord';
-import type { LinkedDeviceRevokeResultV1 } from '@shared/device-linking/contracts';
-import { parseLinkedDeviceRevokeResultV1 } from '@shared/device-linking/deviceManagement';
+import type { WalletAuthMethodRevocationProof } from '@protocol/walletAuthMethodRecord';
+import type { LinkedDeviceRevokeResultV1 } from '@protocol/device-linking/contracts';
+import { parseLinkedDeviceRevokeResultV1 } from '@protocol/device-linking/deviceManagement';
 import type { WalletRevokeAuthMethodResponse } from '../../../../core/registrationContracts';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletAuthorityId, WalletId } from '@protocol/domainIds';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 

@@ -51,7 +51,7 @@ import {
 } from '@/SeamsWeb/walletIframe/shared/facadeBoundary';
 import type {
 } from '@/SeamsWeb/walletIframe/shared/messages';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import type { AssetsCapability } from '@/SeamsWeb/publicApi/assets';
 import {
   createSpeakToSignCapability,

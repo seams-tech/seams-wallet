@@ -1,9 +1,9 @@
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import {
   parsePrincipalId,
   type WalletSessionMintId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
@@ -11,35 +11,35 @@ import {
   type MpcMaterialActivationRef,
   type WalletAuthMethodId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   WalletAuthAuthority,
   WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import { type ActivePasskeyWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthAuthority';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import { type ActivePasskeyWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/device-linking/contracts';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   DEFAULT_WALLET_SESSION_REMAINING_USES,
   DEFAULT_WALLET_SESSION_TTL_MS,
-} from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/sessionPolicy';
 import {
   parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
   parseRouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   type RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { isPlainObject } from '@shared/utils/validation';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   type DirectV2IssueResult,
   type VerifiedOwnerProof,

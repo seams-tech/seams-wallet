@@ -3,11 +3,11 @@ import {
   mpcMaterialActivationRefsEqual,
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { WorkerOperationContext } from '../../workerManager/executeWorkerOperation';
 import {
   openEcdsaRoleLocalSigningMaterialWasm,

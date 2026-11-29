@@ -1,4 +1,4 @@
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import {
   exactSigningLaneWalletId,
@@ -10,7 +10,7 @@ import { signingLaneAuthMethod } from './signingLaneAuthBinding';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../material/ecdsaSigningCapability';
 
 type CommonWalletSessionAuthorizationIdentity = {

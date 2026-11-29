@@ -3,12 +3,12 @@ import {
   parseRouterAbEcdsaDerivationNormalSigningScopeV1,
   routerAbEcdsaDerivationNormalSigningScopeCanonicalBytesV1,
   type RouterAbEcdsaDerivationNormalSigningScopeV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   canonicalRouterAbMpcMaterialActivationRefBytes,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseRootShareEpoch, type RootShareEpoch } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseRootShareEpoch, type RootShareEpoch } from '@protocol/domainIds';
 
 export const FIXED_ECDSA_PRESIGN_PROTOCOL_ID =
   'seams/router-ab-ecdsa-presign/fixed-2of2/v1' as const;

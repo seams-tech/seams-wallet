@@ -6,23 +6,26 @@
  * projection used by registration activation and provisioning.
  */
 
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { parseWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import { parseNearEd25519SigningKeyId, walletIdFromString } from '@shared/utils/registrationIds';
-import { parseWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { parseWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import {
+  parseNearEd25519SigningKeyId,
+  walletIdFromString,
+} from '@protocol/registration/registrationIds';
+import { parseWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/utils/near';
 import { base64UrlDecode } from '@shared/utils/base64';
 import {
   parseWebAuthnRpId,
   parseThresholdEd25519SessionId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import { parseRouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/domainIds';
+import { parseRouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   isPasskeyWalletAuthAuthority,
   parseWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   thresholdEcdsaChainTargetFromRequest,
   thresholdEcdsaChainTargetKey,
@@ -32,13 +35,13 @@ import {
   normalizeThresholdRuntimePolicyScope,
   type Ed25519AuthorityScope,
 } from '@/core/signingEngine/threshold/sessionPolicy';
-import { requireRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
-import { parseWalletCustodyRegistrationOutcome } from '@shared/passkey-custody';
+import { requireRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
+import { parseWalletCustodyRegistrationOutcome } from '@protocol/passkey-custody';
 import { isPlainObject } from '@shared/utils/validation';
 import type {
   RegistrationNearAccountProvisioning,
   ResolvedRegistrationNearAccount,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type {
   FinalizeWalletRegistrationArgs,
   WalletRegistrationEcdsaWalletKey,
@@ -49,7 +52,7 @@ import {
   parseWalletRegistrationRouteDiagnostics,
   type WalletEd25519YaoSignerPublicResult,
   type WalletRegistrationFinalizeAuthMethod,
-} from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationContracts';
 
 export function requireResponseString(args: {
   responseName: string;

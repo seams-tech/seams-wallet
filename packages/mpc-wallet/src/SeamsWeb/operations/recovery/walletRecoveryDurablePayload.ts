@@ -9,7 +9,7 @@ import {
   parseSecp256k1CompressedPublicKeyB64u,
   type PasskeyCustodyEnvelopeRecord,
   type WalletCustodyEvmFamilyPublicFacts,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import type {
   RecoveredWalletCustodyEcdsaKeySetV1,
   RecoveredWalletCustodyManifestV1,
@@ -27,7 +27,7 @@ import {
   type WalletCustodySealedEd25519MaterialV1,
 } from '@/core/signingEngine/walletCustody/ed25519SeedMaterial';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   parseEmailOtpProviderUserId,
   parseWalletAuthMethodId,
@@ -42,24 +42,24 @@ import {
   type WalletId,
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+} from '@protocol/domainIds';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import { normalizeThresholdRuntimePolicyScope } from '@/core/signingEngine/threshold/sessionPolicy';
 import {
   parseRouterAbMpcMaterialActivationRef,
   routerAbMpcMaterialActivationRefToWire,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseWalletRecoveryEcdsaPossessionProofV1 } from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseWalletRecoveryEcdsaPossessionProofV1 } from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import { requireRecord } from '@shared/utils/validation';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import type { PendingWalletRecoveryCommitV1 } from '@/core/indexedDB/pendingWalletRecoveryCommit';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 
 export const WALLET_RECOVERY_DURABLE_PAYLOAD_VERSION = 1 as const;
 

@@ -13,12 +13,12 @@ import {
   availableEcdsaSigningLaneAuthMethod,
 } from '../availability/availableSigningLanes';
 import { signingLaneAuthMethod, type OwnerLaneScope } from '../identity/signingLaneAuthBinding';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 
 type RuntimePostconditionSource = 'registration_finalize' | 'wallet_unlock';
 

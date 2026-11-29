@@ -1,11 +1,11 @@
-import { parseDeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   computeWalletOwnerAdminChallengeDigest,
   type WalletOwnerAdminOperation,
-} from '@shared/authorization/walletOwnerOperation';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import { parsePasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import { requireParsed } from '@shared/passkey-custody/primitives';
+} from '@protocol/authorization/walletOwnerOperation';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import { parsePasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import { requireParsed } from '@protocol/passkey-custody/primitives';
 import { base64UrlDecode } from '@shared/utils/base64';
 import {
   parseEmailOtpChallengeId,
@@ -20,8 +20,8 @@ import {
   type EmailOtpChallengeId,
   type WalletId,
   type WalletRecoveryOperationId,
-} from '@shared/utils/domainIds';
-import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@shared/utils/emailOtpDomain';
+} from '@protocol/domainIds';
+import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
 import {
   isPlainObject,
   requireTrimmedString,
@@ -29,22 +29,22 @@ import {
 } from '@shared/utils/validation';
 import {
   walletAuthAuthorityRef
-} from '@shared/utils/walletAuthAuthority';
-import { parseRecoveryCodeLocatorV1 } from '@shared/wallet-recovery/recoveryCodeLocator';
+} from '@protocol/walletAuthAuthority';
+import { parseRecoveryCodeLocatorV1 } from '@protocol/wallet-recovery/recoveryCodeLocator';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
-import { parseDerivedWalletRecoveryKeyId } from '@shared/wallet-recovery/recoveryKeyId';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
+import { parseDerivedWalletRecoveryKeyId } from '@protocol/wallet-recovery/recoveryKeyId';
 import {
   parseWalletRecoveryEcdsaPossessionProofV1,
   type WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
-import { parseWalletRecoverySetRotationWireV1 } from '@shared/wallet-recovery/walletRecoveryEnvelopeSet';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
+import { parseWalletRecoverySetRotationWireV1 } from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
 import {
   parseWalletRecoveryTargetV1,
   type WalletRecoveryTargetV1,
-} from '@shared/wallet-recovery/walletRecoveryTarget';
+} from '@protocol/wallet-recovery/walletRecoveryTarget';
 import {
   parseSessionOrigin
 } from '../../../../authorization/domain';

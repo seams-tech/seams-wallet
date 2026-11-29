@@ -1,4 +1,4 @@
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import {
   blindNewSigningSessionSealInput,
   blindSealedSigningSessionSecret,

@@ -2,19 +2,19 @@ import { expect, test } from '@playwright/test';
 import type {
   LinkedDeviceApprovalV1,
   LinkedDeviceTargetPreparationV1,
-} from '../../packages/shared-ts/src/device-linking/contracts';
-import { buildLinkedDeviceTargetPreparationV1 } from '../../packages/shared-ts/src/device-linking/parsers';
+} from '../../packages/mpc-wallet/src/protocol/device-linking/contracts';
+import { buildLinkedDeviceTargetPreparationV1 } from '../../packages/mpc-wallet/src/protocol/device-linking/parsers';
 import {
   parseLinkDeviceSessionId,
   parseLinkedDeviceEnrollmentId,
   parseLinkedDeviceId,
-} from '../../packages/shared-ts/src/signing-lanes/ids';
+} from '../../packages/mpc-wallet/src/protocol/signing-lanes/ids';
 import {
   parseVerifiedEmailAddress,
   parseWalletAuthMethodId,
   parseWalletId,
   parseWalletKeyId,
-} from '../../packages/shared-ts/src/utils/domainIds';
+} from '../../packages/mpc-wallet/src/protocol/domainIds';
 import type { EmailOtpWalletEnrollmentRecord } from '../../packages/mpc-wallet-server/src/core/EmailOtpStores';
 import type { LinkedDeviceSessionRecordV1 } from '../../packages/mpc-wallet-server/src/core/deviceLinking/linkedDeviceSessionRecord';
 import { D1LinkedDeviceEmailOtpTargetFactorV1 } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/deviceLinking/d1LinkedDeviceEmailOtpTargetFactor';

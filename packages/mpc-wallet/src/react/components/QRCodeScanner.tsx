@@ -1,7 +1,7 @@
 import { WalletText, useWalletLocale } from '@/react/context/WalletLocale';
 import { walletText } from '@/core/ui/messages';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { QrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking';
+import type { QrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking';
 import { classifyLinkDeviceFlowEvent, type LinkDeviceFlowEvent } from '@/core/types/sdkSentEvents';
 import { DeviceLinkingErrorCode } from '@/core/types/linkDevice';
 import { useQRCamera, QRScanMode } from '../hooks/useQRCamera';

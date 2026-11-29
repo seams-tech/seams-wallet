@@ -1,18 +1,18 @@
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { alphabetizeStringify } from '@shared/utils/digests';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
-import { signingRootScopeFromRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
+import { signingRootScopeFromRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   deriveThresholdEcdsaKeyHandle,
   type ThresholdEcdsaKeyHandleInput,
-} from '@shared/utils/thresholdEcdsaKeyHandle';
-import { type RouterAbEcdsaDerivationNormalSigningStateV1 } from '@shared/utils/routerAbEcdsaDerivation';
-import { type EcdsaActiveStateId, type MpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/thresholdEcdsaKeyHandle';
+import { type RouterAbEcdsaDerivationNormalSigningStateV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { type EcdsaActiveStateId, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   deriveEvmFamilySigningKeySlotId as deriveSharedEvmFamilySigningKeySlotId,
   type EvmFamilySigningKeySlotId,
-} from '@shared/signing-lanes';
+} from '@protocol/signing-lanes';
 import type {
   EcdsaRoleLocalReadyRecord,
   EcdsaRoleLocalReadyStateBlob,

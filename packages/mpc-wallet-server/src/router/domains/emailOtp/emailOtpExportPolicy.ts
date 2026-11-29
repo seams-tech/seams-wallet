@@ -3,7 +3,7 @@ import type {
   RouterApiEmailOtpExportPolicyInput,
   RouterApiOptions,
 } from '../../framework/routerApi';
-import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@shared/utils/emailOtpDomain';
+import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@protocol/emailOtpDomain';
 
 type ResolvedEmailOtpExportPolicyDecision = RouterApiEmailOtpExportPolicyDecision & {
   policySource: 'adapter' | 'default_allow';

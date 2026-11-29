@@ -26,14 +26,14 @@ import {
 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
 import { base58Encode } from '@shared/utils/base58';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   mpcMaterialActivationRefsEqual,
   parseMpcMaterialActivationRef,
   parseThresholdEd25519SessionId,
   type MpcMaterialActivationRef,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   nearEd25519YaoMaterialActivationFromMetadata,
   nearEd25519YaoRuntimeRef,
@@ -43,12 +43,12 @@ import {
   type NearEd25519YaoSealedMaterialObservationV1,
   type NearEd25519YaoUnlockSourceObservationV1,
 } from '../material/nearEd25519YaoMaterialActivation';
-import type { RouterAbEd25519YaoRecoveryActivationReceiptV1 } from '@shared/utils/routerAbEd25519Yao';
+import type { RouterAbEd25519YaoRecoveryActivationReceiptV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   parsePasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { asRecord } from '@shared/utils/validation';
 import { buildRestorableMpcMaterialRefInternal } from '../material/restorableMpcMaterialRef.internal';
 import type { MpcCapabilityHydrationPlan } from '../material/mpcCapabilityHydration';

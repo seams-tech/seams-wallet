@@ -6,7 +6,7 @@ import {
   WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
   WALLET_EMAIL_OTP_RELOCATION_OPERATION,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';
 import type {

@@ -22,12 +22,12 @@ import type {
   Ed25519YaoPublicCapabilityReferenceStorePort,
 } from '@/core/signingEngine/threshold/ed25519/yaoPublicCapabilityReferences';
 import type { AccountId } from '@/core/types/accountIds';
-import { buildThresholdEd25519Participants2pV1 } from '@shared/threshold/participants';
+import { buildThresholdEd25519Participants2pV1 } from '@protocol/threshold/participants';
 import { base58Encode } from '@shared/utils/base58';
 import { base64UrlDecode } from '@shared/utils/base64';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { NEAR_ED25519_YAO_KEY_VERSION_V1 } from '@shared/utils/registrationSignerPlan';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { NEAR_ED25519_YAO_KEY_VERSION_V1 } from '@protocol/registration/registrationSignerPlan';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import {
   assertPasskeyEd25519MaterialAccess,
   nearEd25519MaterialIdentityFromBoundaryInput,

@@ -2,7 +2,7 @@ import { toAccountId } from '@/core/types/accountIds';
 import type { SeamsConfigsReadonly, WalletSession } from '@/core/types/seams';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import {
   EXTERNAL_AUTH_PATH,
   externalAuthFailure,
@@ -14,7 +14,7 @@ import {
   type ExternalAuthResult,
   type ExternalWalletAuthentication,
   type ExternalWalletSettings,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 import { ExternalOwnerApprovalError, type ExternalOwnerApproval } from './externalOwnerApproval';
 
 type Attempt = { walletId: WalletId; attemptId: string; binding: string; sessionToken: string };

@@ -3,7 +3,7 @@ import {
   buildDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   sameDelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import type { D1TenantScope } from '../../../../core/d1TenantStore';
 import { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { getOptimalCameraFacingMode } from '@/utils/deviceDetection';
-import type { QrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking';
+import type { QrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking';
 import { ScanQRCodeFlow, enumerateVideoDevices, detectFrontCamera } from '@/utils/qrScanner';
 
 /**

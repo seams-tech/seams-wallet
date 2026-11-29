@@ -1,6 +1,6 @@
-import { THRESHOLD_SECP256K1_ECDSA_2P_PARTICIPANT_IDS_V1 } from '@shared/threshold/secp256k1';
-import { THRESHOLD_ED25519_2P_PARTICIPANT_IDS } from '@shared/threshold/participants';
-import { type WalletId } from '@shared/utils/registrationIntent';
+import { THRESHOLD_SECP256K1_ECDSA_2P_PARTICIPANT_IDS_V1 } from '@protocol/threshold/secp256k1';
+import { THRESHOLD_ED25519_2P_PARTICIPANT_IDS } from '@protocol/threshold/participants';
+import { type WalletId } from '@protocol/registration/registrationIntent';
 import {
   implicitNearAccountProvisioning,
   sponsoredNamedNearAccountProvisioning,
@@ -8,8 +8,8 @@ import {
   type RegistrationNearAccountProvisioning,
   type RegistrationSignerSetSelection,
   type RegistrationSignerRequest,
-} from '@shared/utils/registrationSignerPlan';
-import { type RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationSignerPlan';
+import { type RegisterWalletInput } from '@protocol/registration/registrationAuthMethodInput';
 import { parseNamedNearAccountId } from '@shared/utils/near';
 import type {
   SeamsConfigsReadonly,

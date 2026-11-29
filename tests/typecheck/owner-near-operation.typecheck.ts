@@ -5,8 +5,8 @@ import type {
   OwnerNearRetirementWait,
   PrepareOwnerNearTransaction,
 } from '../../packages/mpc-wallet/src/SeamsWeb/publicApi/ownerNearOperation';
-import type { ExternalWalletAuthentication } from '../../packages/shared-ts/src/auth/externalAuth';
-import type { RegistrationEstablishedSessionResultV2 } from '../../packages/shared-ts/src/utils/registrationEstablishedSession';
+import type { ExternalWalletAuthentication } from '../../packages/mpc-wallet/src/protocol/external-auth/externalAuth';
+import type { RegistrationEstablishedSessionResultV2 } from '../../packages/mpc-wallet/src/protocol/registration/registrationEstablishedSession';
 import type { OwnerNearRecovery } from '../../packages/mpc-wallet/src/SeamsWeb/walletIframe/shared/ownerNearOperation';
 import type { Variant } from '../../packages/shared-ts/src/utils/variant';
 

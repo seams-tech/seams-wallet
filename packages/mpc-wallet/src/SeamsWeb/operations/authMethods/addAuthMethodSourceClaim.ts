@@ -14,13 +14,13 @@
  */
 
 import { IndexedDBManager } from '@/core/indexedDB';
-import type { AddAuthMethodIntentSourceV1 } from '@shared/utils/registrationIntent';
+import type { AddAuthMethodIntentSourceV1 } from '@protocol/registration/registrationIntent';
 import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActivePasskeyWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { WalletId, WalletAuthorityId } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthMethodRecord';
+import type { WalletId, WalletAuthorityId } from '@protocol/domainIds';
 
 type AddAuthMethodSourceClaimResultV1 =
   | {

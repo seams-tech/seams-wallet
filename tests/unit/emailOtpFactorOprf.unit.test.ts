@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { base64UrlDecode } from '@shared/utils/encoders';
-import { emailOtpFactorOprfInfo } from '@shared/utils/emailOtpDomain';
+import { emailOtpFactorOprfInfo } from '@protocol/emailOtpDomain';
 import { createEmailOtpFactorOprf } from '../../packages/mpc-wallet-server/src/core/authService/emailOtpFactorOprf';
 import { createEmailOtpCodeSeal } from '../../packages/mpc-wallet-server/src/core/authService/emailOtpCodeSeal';
 import { CloudflareD1EmailOtpServerSealRuntime } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpServerSealRuntime';

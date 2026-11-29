@@ -17,12 +17,12 @@ import {
   type Route,
 } from '@playwright/test';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import { decodeWalletRecoveryCode } from '@shared/wallet-recovery/recoveryCodes';
+import { decodeWalletRecoveryCode } from '@protocol/wallet-recovery/recoveryCodes';
 import {
   ROUTER_AB_ED25519_YAO_RECOVERY_ACTIVATE_PATH_V1,
   ROUTER_AB_ED25519_YAO_RECOVERY_EXECUTE_PATH_V1,
-} from '@shared/utils/routerAbEd25519Yao';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import { INTENDED_ACTIONS, type IntendedResult } from '../../intended-app/src/intendedContract';
 import { randomUUID } from 'node:crypto';
 import { AuthMethodFlows } from './harness-auth-methods';

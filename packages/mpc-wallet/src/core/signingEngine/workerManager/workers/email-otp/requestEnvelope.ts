@@ -1,5 +1,5 @@
 /** The worker's request protocol: turns a posted message into a typed request, or rejects it. */
-import { parseMpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { parseMpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   asRecord,
   asRecordOrArray,
@@ -12,13 +12,13 @@ import {
   normalizePositiveInteger,
 } from '@shared/utils/normalize';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import { parseOptionalWalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import { parseOptionalWalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type {
   EmailOtpWorkerOperationMap,
   EmailOtpWorkerOperationRequestEnvelope,
 } from '@/core/signingEngine/workerManager/workerTypes';
-import { parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import { parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseEmailOtpWarmMaterialTarget,
   parseOptionalEmailOtpChannel,

@@ -8,11 +8,11 @@ import {
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
   WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
   type WalletEmailOtpLoginOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import {
   parseWalletSessionOperationCredentialV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { isPlainObject } from '@shared/utils/validation';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 

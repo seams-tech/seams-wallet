@@ -2,9 +2,9 @@
 // 12 fields in the Worker's order), and the verify output that the Seams route passes through.
 
 import { verdictMessage } from '@seams/sayso-verdict';
-import { saysoIntent, saysoIntentFields } from '@shared/speakToSign/evidence/saysoVerdictV1';
-import { startHeardWords } from '@shared/speakToSign/heardWords';
-import type { SpokenRequest } from '@shared/speakToSign/spokenRequest';
+import { saysoIntent, saysoIntentFields } from '@protocol/speakToSign/evidence/saysoVerdictV1';
+import { startHeardWords } from '@protocol/speakToSign/heardWords';
+import type { SpokenRequest } from '@protocol/speakToSign/spokenRequest';
 import { SERVER_HEARD_WORDS_START } from '../../../packages/mpc-wallet-server/src/router/domains/speakToSign/spokenIntentWasm';
 
 /** The test runs in Node, where the server's loader reads the module from the file. */

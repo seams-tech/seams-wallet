@@ -1,5 +1,5 @@
 import type { NearProvisioningState } from '@/core/types/seams';
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 
 /**
  * Page-owned NEAR provisioning state for wallets that registered ECDSA-ready.

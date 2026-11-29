@@ -7,8 +7,8 @@ import {
   parseExternalAuthConfiguration,
   type ExternalIdentityProof,
   type ExternalAuthConfiguration,
-} from '@shared/auth/externalAuth';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+} from '@protocol/external-auth/externalAuth';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 import { sha256HexUtf8 } from '@shared/utils/digests';

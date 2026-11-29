@@ -1,6 +1,6 @@
 import { isPlainObject } from '@shared/utils/validation';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import { prepareD1TenantStatement, type D1TenantScope } from '../../../../core/d1TenantStore';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';

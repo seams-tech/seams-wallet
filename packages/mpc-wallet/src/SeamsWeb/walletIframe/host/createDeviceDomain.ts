@@ -26,7 +26,7 @@ import {
   type DeviceLinkingEcdsaSourceContributionMetadataContextV1,
 } from '@/core/signingEngine/workerManager/deviceLinkingSourceContribution';
 
-import { parseLinkedDeviceApprovalResultV1 } from '@shared/device-linking';
+import { parseLinkedDeviceApprovalResultV1 } from '@protocol/device-linking';
 import type { DeviceLinkingSourceContributionPortV1 } from '@/SeamsWeb/operations/devices/deviceLinkingPorts';
 
 const ecdsaCapabilityManifestStore = new IndexedDbEcdsaCapabilityManifestStore();

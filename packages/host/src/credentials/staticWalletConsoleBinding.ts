@@ -2,11 +2,11 @@ import { ROUTER_API_CREDENTIAL_SCOPES, type RouterApiCredentialScope } from './p
 import {
   parseExternalAuthConfiguration,
   type ExternalAuthConfiguration,
-} from '@shared/auth/externalAuth';
+} from '../../../mpc-wallet/src/protocol/external-auth/externalAuth';
 import {
   parseWalletSessionLimits,
   type WalletSessionLimits,
-} from '@shared/threshold/walletSessionBudget';
+} from '../../../mpc-wallet/src/protocol/threshold/walletSessionBudget';
 import { WALLET_CONSOLE_OP_PATHS_V1, type WalletConsolePrincipalV1 } from './walletConsoleOps';
 import { decodeWalletConsoleTenantRootActiveLineageRequestV1 } from './walletConsoleOps';
 import type { WalletConsoleServiceBinding } from './walletConsoleOpsClient';

@@ -13,13 +13,13 @@ import {
   parseWebAuthnRpId,
   parseVerifiedEmailAddress,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import type { WalletId } from '@shared/utils/registrationIntent';
+} from '@protocol/domainIds';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import type {
   RegistrationAuthMethodInput,
   WalletEmailOtpEnrollmentMaterialV1,
-} from '@shared/utils/registrationAuthMethodInput';
-import type { WalletCustodyCeremonyCommitPayload } from '@shared/passkey-custody';
+} from '@protocol/registration/registrationAuthMethodInput';
+import type { WalletCustodyCeremonyCommitPayload } from '@protocol/passkey-custody';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import type { RegistrationPasskeyCredential } from '@/core/types/webauthn';
 import type { RegistrationWebContext } from '@/SeamsWeb/signingSurface/types';
@@ -51,7 +51,7 @@ import {
   isEmailOtpWalletAuthAuthority,
   parseEmailOtpWalletAuthAuthority,
   type EmailOtpWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { RegistrationTimingRecorder, assertNever, roundDurationMs } from './registrationTiming';
 import {
   parsePendingWalletRegistrationCommitV1,

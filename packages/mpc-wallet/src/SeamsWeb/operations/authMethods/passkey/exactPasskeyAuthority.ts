@@ -5,13 +5,10 @@ import {
   type ExactWalletSessionAuthorityIdentity,
 } from '@/core/signingEngine/session/persistence/walletSessionAuthorizationProjection';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import {
-  walletAuthAuthorityRef,
-  type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import type { ActivePasskeyWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import { walletAuthAuthorityRef, type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { ActivePasskeyWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 
 /**
  * The wallet's one active passkey method for this credential. The local

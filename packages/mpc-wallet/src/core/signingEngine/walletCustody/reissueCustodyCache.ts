@@ -1,4 +1,4 @@
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import { base64UrlEncode } from '@shared/utils/base64';
 import type { RouterAbEd25519YaoSealableActiveClientV1 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
 import type { WalletCustodyCeremonySurface } from '@/SeamsWeb/signingSurface/ports';

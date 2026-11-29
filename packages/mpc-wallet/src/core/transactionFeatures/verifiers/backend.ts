@@ -4,8 +4,8 @@
 // one module beside this file.
 
 import type { PhraseReceipt } from '@/core/transactionFeatures/phraseSurface';
-import type { SpeakToSignBackendId } from '@shared/speakToSign/backend';
-import type { SpeakToSignNetwork, SpokenRequest } from '@shared/speakToSign/spokenRequest';
+import type { SpeakToSignBackendId } from '@protocol/speakToSign/backend';
+import type { SpeakToSignNetwork, SpokenRequest } from '@protocol/speakToSign/spokenRequest';
 import type { SignNEP413MessageResult } from '@/core/types/sdkPublicResults';
 import type { SpeakToSignEnrollmentAuthorization } from '../hostPlugin';
 import type { SpokenIntent } from '../spokenIntent';

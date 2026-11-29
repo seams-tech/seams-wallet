@@ -18,11 +18,11 @@ import {
   selectedEmailOtpOwnerMethod,
 } from './walletRecoveryAdminProof';
 import { buildEmailOtpRoutePlan } from '@/core/signingEngine/stepUpConfirmation/otpPrompt/authLane';
-import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@shared/utils/emailOtpDomain';
+import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { fetchPasskeyCustodyEnvelope } from '@/core/rpcClients/relayer/passkeyCustodyEnvelope';
 import { joinNormalizedUrl } from '@shared/utils/normalize';
-import { computeWalletOwnerAdminChallengeDigest } from '@shared/authorization/walletOwnerOperation';
+import { computeWalletOwnerAdminChallengeDigest } from '@protocol/authorization/walletOwnerOperation';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 

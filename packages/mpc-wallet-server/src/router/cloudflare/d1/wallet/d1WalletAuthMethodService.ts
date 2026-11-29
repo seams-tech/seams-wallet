@@ -4,7 +4,7 @@ import {
   verifyAccountRegistration,
 } from '../../../../accountLayer/accountRegistrationProof';
 import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
-import { isAccountWalletId } from '@shared/utils/registrationIds';
+import { isAccountWalletId } from '@protocol/registration/registrationIds';
 import { answerMethodRequest } from '../../../../accountLayer/methodSource';
 import {
   answerRemovalNotice,
@@ -16,7 +16,7 @@ import {
 } from '../../../../accountLayer/methodRevocation';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseWalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
+import { parseWalletAddAuthMethodRegistrationOptions } from '@protocol/registration/addAuthMethodRegistration';
 import {
   isAccountMethodId,
   parseChallengeSubjectId,
@@ -30,13 +30,13 @@ import {
   type WebAuthnRpId,
   type WalletAuthMethodId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/domainIds';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
 import {
   PASSKEY_PRF_FIRST_SALT_V1,
   PASSKEY_PRF_SECOND_SALT_V1,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   addAuthMethodIntentGrantFromString,
   computeAddAuthMethodIntentDigestB64u,
@@ -45,7 +45,7 @@ import {
   type AddSignerIntentV1,
   type RegistrationIntentV1,
   type WalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import {
   buildWalletAuthMethodRecordV2,
   computeWalletAuthMethodRevokeOperationFingerprintV1,
@@ -54,18 +54,18 @@ import {
   type PasskeyWalletAuthMethodRecordV2,
   type WalletAuthMethodRevocationProof,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   normalizeEmailOtpRegistrationProof,
   type RegistrationAuthority,
-} from '@shared/utils/registrationAuthMethodInput';
-import { admitAddWalletAuthMethod } from '@shared/utils/addWalletAuthMethod';
+} from '@protocol/registration/registrationAuthMethodInput';
+import { admitAddWalletAuthMethod } from '@protocol/registration/addWalletAuthMethod';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   deriveWebAuthnAuthenticatorDeviceInfo,
   type WebAuthnAuthenticatorDeviceInfo,
-} from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/webauthnDeviceInfo';
 import {
   buildEmailOtpWalletAuthAuthority,
   emailOtpProviderOfSubject,
@@ -73,7 +73,7 @@ import {
   type EmailOtpWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import type { StoredWalletAddAuthMethodCeremony } from '../../../../core/RegistrationCeremonyStore';
@@ -92,12 +92,12 @@ import type {
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { CloudflareD1EmailOtpChallengeVerifier } from '../emailOtp/d1EmailOtpChallengeVerifier';
 import type { CloudflareD1EmailOtpRegistrationEnrollmentFinalizer } from '../emailOtp/d1EmailOtpRegistrationEnrollmentFinalizer';
 import { CloudflareD1RegistrationCeremonyIntentStore } from '../registration/d1RegistrationCeremonyStore';
@@ -130,8 +130,8 @@ import {
   buildDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   sameDelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/delegatedAuthority';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   resolveWalletAuthMethodIdForAuthority,
   type WalletExecutionLaneAuthSource,
@@ -150,7 +150,7 @@ import {
   type D1WalletAuthMethodRevocationReplayStoreV1,
   type WalletAuthMethodRevocationReplayIdentityV1,
 } from './d1WalletAuthMethodRevocationReplayStore';
-import type { WalletAddAuthMethodFinalizeSuccess } from '@shared/utils/registrationContracts';
+import type { WalletAddAuthMethodFinalizeSuccess } from '@protocol/registration/registrationContracts';
 
 type StartWalletAddAuthMethodInput = StartWalletAddAuthMethodCommand;
 type StartWalletAddAuthMethodResult = WalletAddAuthMethodStartResponse;

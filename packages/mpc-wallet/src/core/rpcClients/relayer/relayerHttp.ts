@@ -1,5 +1,5 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import { isPlainObject } from '@shared/utils/validation';
 import { stripTrailingSlashes } from '@shared/utils/normalize';
 

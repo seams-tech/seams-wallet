@@ -276,12 +276,6 @@ importers:
       '@near-js/types':
         specifier: 2.4.0
         version: 2.4.0
-      '@seams/sayso-verdict':
-        specifier: 0.2.0
-        version: 0.2.0
-      '@seams/voice-verdict':
-        specifier: 0.72.0
-        version: 0.72.0
       bs58:
         specifier: 6.0.0
         version: 6.0.0

@@ -14,7 +14,7 @@ import {
   createStaticCloudflareTenantStorageRouteResolver,
   createStaticCloudflareTenantStorageRouteResolverFromBindings,
 } from './tenantRoute';
-import { parseOrgId, type OrgId } from '@shared/utils/domainIds';
+import { parseOrgId, type OrgId } from '@protocol/domainIds';
 
 function orgIdFromString(input: string): OrgId {
   const parsed = parseOrgId(input);

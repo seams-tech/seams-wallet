@@ -15,8 +15,8 @@ import {
   mpcMaterialActivationRefsEqual,
   parseMpcMaterialActivationRef,
   parseWalletId,
-} from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { base58Encode } from '@shared/utils/base58';
 import {
@@ -40,18 +40,18 @@ import {
   parseRouterAbEd25519YaoExportAdmissionRequestV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   type RouterAbEd25519YaoExportAuthorizationIdentityV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   deriveRouterAbEd25519YaoExportAuthorizationDigestV1,
   deriveRouterAbEd25519YaoExportConfirmationDigestV1,
   deriveRouterAbEd25519YaoRuntimePolicyBindingV1,
-} from '@shared/utils/routerAbEd25519YaoDigests';
+} from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import { normalizeThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import { normalizeAuthenticationCredential } from '../../webauthnAuth/credentials/helpers';
 import {
   custodyEnvelopeBindingJsonV1,
   parsePasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { walletCustodyCacheEnvelopeFromRecordV1 } from '../../walletCustody/openCustodyCache';
 
 type ExportWorkerTarget = {

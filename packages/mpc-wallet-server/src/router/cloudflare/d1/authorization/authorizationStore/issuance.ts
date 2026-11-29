@@ -2,7 +2,7 @@ import type { DirectWalletSessionCommitPurpose } from '../../../../../authorizat
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../../storage/d1Sql';
 import { D1RegistrationSessionTransaction } from '../../registration/d1RegistrationSessionTransaction';
 import type { D1RegistrationCommitBatch } from '../../registration/d1WalletRegistrationCommitStore';
-import { type WalletId } from '@shared/utils/domainIds';
+import { type WalletId } from '@protocol/domainIds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   WalletSessionAuthorizationV2,

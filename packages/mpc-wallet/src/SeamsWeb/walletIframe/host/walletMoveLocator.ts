@@ -1,6 +1,6 @@
 import { IndexedDBManager } from '@/core/indexedDB';
 import { parseWalletMoveRequest, type WalletMoveRequest } from '@/SeamsWeb/publicApi/placement';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 
 function key(walletId: WalletId): string {
   return `wallet_move_request:${walletId}`;

@@ -5,8 +5,8 @@ import type { RouterAbNormalSigningRouterProxy } from '../../../framework/router
 import type { RouterApiWalletRegistrationService } from '../../../framework/authServicePort';
 import type { AuthorizedOperation } from '../../../../authorization/domain';
 import { prepareOwnerWalletExecution } from '../../../domains/signingOperations/walletExecutionAdmission';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   normalizeRouterAbInternalServiceAuthSecret,
   ROUTER_AB_INTERNAL_SERVICE_AUTH_HEADER_V1,

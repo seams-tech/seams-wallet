@@ -52,7 +52,7 @@ const listSourceInputs = (dirAbs: string): string[] => {
 };
 
 const aliasConfig = {
-  '@seams-internal/shared-ts/*': path.resolve(SERVER_ROOT_ABS, '../shared-ts/src/*'),
+  '@protocol/*': path.resolve(SERVER_ROOT_ABS, '../mpc-wallet/src/protocol/*'),
   '@shared/*': path.resolve(SERVER_ROOT_ABS, '../shared-ts/src/*'),
   '@server': path.resolve(SERVER_ROOT_ABS, 'src/index.ts'),
   '@server/*': path.resolve(SERVER_ROOT_ABS, 'src/*'),

@@ -1,6 +1,6 @@
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import { type WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
+import { type WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 
 type EmailOtpFailureAuditInput = {
   source:

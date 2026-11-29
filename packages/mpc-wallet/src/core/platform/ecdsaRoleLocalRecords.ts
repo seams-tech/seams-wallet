@@ -4,25 +4,25 @@ import type {
   EcdsaDerivationRelayerPublicKey33B64u,
   SigningRootId,
   SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { WalletId } from '@protocol/domainIds';
 import type { PlatformResult } from './http';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { EcdsaRoleLocalReadyStateBlob } from './generated/signerCoreCommands';
-import type { ThresholdEcdsaChainTarget } from '@shared/utils/thresholdEcdsaChainTarget';
+import type { ThresholdEcdsaChainTarget } from '@protocol/router-ab/thresholdEcdsaChainTarget';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type {
   EcdsaThresholdKeyId,
   SigningRootId,
   SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-export type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+export type { WalletId } from '@protocol/domainIds';
 export type {
   EvmEip155ChainTarget,
   TempoChainTarget,
   ThresholdEcdsaChainTarget,
-} from '@shared/utils/thresholdEcdsaChainTarget';
+} from '@protocol/router-ab/thresholdEcdsaChainTarget';
 export type {
   EcdsaRoleLocalPendingStateBlob,
   EcdsaRoleLocalReadyStateBlob,

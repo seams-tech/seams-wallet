@@ -1,5 +1,5 @@
 import type { FetchRouterApiContext } from '../createFetchRouter';
-import { parseEcdsaServerTiming } from '@shared/utils/ecdsaServerTiming';
+import { parseEcdsaServerTiming } from '@protocol/router-ab/ecdsaServerTiming';
 import { json } from '../../../framework/http';
 import { thresholdEcdsaStatusCode } from '../../../../threshold/statusCodes';
 import { validateEcdsaPreprocessingSession } from '../../../auth/commonRouterUtils';
@@ -7,7 +7,7 @@ import {
   sameRouterAbEcdsaDerivationNormalSigningScopeV1,
   ROUTER_AB_ECDSA_DERIVATION_NORMAL_SIGNING_STATE_KIND_V1,
   type RouterAbEcdsaOperationStepUpPreparationV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   authenticateRouterAbEcdsaOperationStepUp,
   claimRouterAbEcdsaOperationStepUp,
@@ -23,14 +23,14 @@ import type {
   RouterAbEcdsaDerivationPoolFillStepRequest,
 } from '../../../../core/types';
 import type { RouterAbEcdsaDerivationPoolFillBinding } from '../../../../core/ThresholdService/routerAb/ecdsaDerivationPoolFillHandlers';
-import { WALLET_SESSION_FAILURE_CODES } from '@shared/utils/walletSessionFailure';
+import { WALLET_SESSION_FAILURE_CODES } from '@protocol/walletSessionFailure';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import {
   sameRouterAbMpcMaterialActivationRef,
   routerAbMpcMaterialActivationRefToWire,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   ecdsaMaterialNamesOperationKey,
   failureResult,

@@ -1,5 +1,5 @@
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { createLinkedHolderClientSigningMaterialSource } from '@/core/signingEngine/flows/signEvmFamily/signers/ecdsaDerivationClientSigningMaterialSource';
 import { scheduleRouterAbEcdsaDerivationClientPresignaturePoolRefill } from '@/core/signingEngine/routerAb/ecdsaDerivation/presignaturePool';
 import { buildRouterAbEcdsaDerivationSigningMaterialRef } from '@/core/signingEngine/routerAb/ecdsaDerivation/signingMaterialRef';

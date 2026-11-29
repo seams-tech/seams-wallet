@@ -11,13 +11,13 @@ import {
   type RouterAbEd25519YaoExportAdmissionRequestV1,
   type RouterAbEd25519YaoExportExecuteRequestV1,
   type RouterAbEd25519YaoExportResultV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   createRouterAbTraceContextV1,
   parseRouterAbTraceContextV1,
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import { normalizeCorsOrigin } from '../../../../core/SessionService';
 import { json, readJson } from '../../../framework/http';
 import {

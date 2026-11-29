@@ -16,13 +16,13 @@ import type {
   CapabilityInstanceRef,
   MpcMaterialActivationRef,
   RootShareEpoch,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   EcdsaDerivationClientCustomRequestType,
   EcdsaPresignClientRequestType,
 } from './workerTypes';
 import type { EcdsaRoleLocalPersistedMaterialRef } from '../session/keyMaterialBrands';
-import type { WalletRegistrationEd25519YaoBootstrapSession } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationEd25519YaoBootstrapSession } from '@protocol/registration/registrationContracts';
 import type {
   InitialEcdsaCapabilityActivationPlan,
   InitialEcdsaCapabilityActivationPlanInput,
@@ -38,11 +38,11 @@ import type {
   RouterAbEcdsaDerivationNormalSigningStateV1,
   RouterAbEcdsaRegistrationActivationReceiptV1,
   RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { WalletCustodyEvmFamilyPublicFacts } from '@shared/passkey-custody';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { WalletCustodyEvmFamilyPublicFacts } from '@protocol/passkey-custody';
 import type { CorrelationId } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { RouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { RouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 
 declare const rootShareEpoch: RootShareEpoch;
 declare const chainTarget: ThresholdEcdsaChainTarget;

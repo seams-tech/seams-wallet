@@ -1,6 +1,6 @@
 // Opens the HPKE envelope (X25519, HKDF-SHA256, AES-256-GCM) that carries a linked device's
 // ECDSA target client share, and the X25519 PKCS#8 encoding it shares with recipient keys.
-import type { CommittedEcdsaSignerPackageV1 } from '@shared/device-linking';
+import type { CommittedEcdsaSignerPackageV1 } from '@protocol/device-linking';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { concat } from '@shared/utils/digestEncoding';
 

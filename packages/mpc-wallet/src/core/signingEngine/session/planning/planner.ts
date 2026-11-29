@@ -15,7 +15,7 @@ import {
   summarizeSigningSessionPlan,
 } from '../operationState/types';
 import { signingLaneAuthMethod } from '../identity/signingLaneAuthBinding';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 
 type ReauthableNotReadyReason = Extract<
   SigningSessionNotReadyReason,

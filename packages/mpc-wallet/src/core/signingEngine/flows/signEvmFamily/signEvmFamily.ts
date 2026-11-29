@@ -32,7 +32,7 @@ import {
 import { signingLaneAuthBindingKey } from '../../session/identity/signingLaneAuthBinding';
 import type { SigningSessionCoordinator } from '../../session/SigningSessionCoordinator';
 import { ensureSealedRefreshStartupParityForTransactionSigning } from '../../session/warmCapabilities/sealedRefreshParity';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import {
   evmFamilySigningTargetFromExplicitTarget,
   type EvmFamilyBroadcastAcceptedArgs,
@@ -53,7 +53,7 @@ import {
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { throwIfEvmFamilySigningCancelled } from './errors';
 import { summarizeEvmFamilyEcdsaLane, type ResolvedEvmFamilyEcdsaSigningLane } from './ecdsaLanes';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import { resolveEvmFamilyTransactionWalletAuth } from './accountAuth';
 import {
   resolveEvmFamilyTransactionStepUp,

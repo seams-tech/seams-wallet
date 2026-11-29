@@ -1,7 +1,7 @@
 import { base64UrlEncode } from '@shared/utils/base64';
 import { unredactedWebAuthnExtensionField } from '../../auth/webAuthnCredentialCodecs';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import type { WebAuthnCredentialIdB64u, WebAuthnRpId } from '@shared/utils/domainIds';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import type { WebAuthnCredentialIdB64u, WebAuthnRpId } from '@protocol/domainIds';
 import { verifyWebAuthnAuthenticationLiteWithStore } from '../../../core/authService/webauthn';
 import { decodeBase64UrlOrBase64 } from '../../../core/authService/webauthnOidcHelpers';
 import type { WebAuthnAuthenticatorStore } from '../../../core/WebAuthnAuthenticatorStore';

@@ -1,6 +1,6 @@
-import type { OrgId } from '@shared/utils/domainIds';
+import type { OrgId } from '@protocol/domainIds';
 
-export type { OrgId } from '@shared/utils/domainIds';
+export type { OrgId } from '@protocol/domainIds';
 
 type TenantStorageBackendFamily = 'cloudflare_d1_do' | 'postgres';
 export type CloudflareTenantTopology = 'shared' | 'dedicated_tenant';

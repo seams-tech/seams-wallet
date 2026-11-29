@@ -8,7 +8,7 @@ import type {
   ExternalAuthConfiguration,
   ExternalAuthProvider,
   ExternalIdentity,
-} from '../../packages/shared-ts/src/auth/externalAuth';
+} from '../../packages/mpc-wallet/src/protocol/external-auth/externalAuth';
 
 declare const settings: ExternalWalletSettings;
 declare const identity: Extract<WalletSession['appIdentity'], { kind: 'resolved' }>;

@@ -1,6 +1,6 @@
 import type { AccountId } from '@/core/types/accountIds';
 import type { SigningSessionRetention } from '@/core/types/seams';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import {
   selectedEcdsaLane,
   selectedEd25519Lane,
@@ -15,7 +15,7 @@ import type {
   WalletId,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { EvmFamilyEcdsaKeyIdentity } from '../identity/evmFamilyEcdsaIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../material/ecdsaSigningCapability';
 import type {
   SelectedSigningSessionPlanningLane,
@@ -25,7 +25,7 @@ import type {
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 
 type Ed25519PasskeySigningLaneSource = Exclude<ThresholdEd25519SessionStoreSource, 'email_otp'>;
 type EcdsaPasskeySigningLaneSource = Exclude<ThresholdEcdsaSessionStoreSource, 'email_otp'>;

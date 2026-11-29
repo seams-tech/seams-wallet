@@ -1,5 +1,5 @@
 import { base64UrlDecode } from '@shared/utils/encoders';
-import { SIGNING_SESSION_SEAL_ALG } from '@shared/utils/signingSessionSeal';
+import { SIGNING_SESSION_SEAL_ALG } from '@protocol/signingSessionSeal';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { parseSigningSessionSealKeyVersion } from '../../../core/keyMaterialBrands';
 import { createSigningSessionSealEvaluator } from './crypto/oprf';

@@ -2,21 +2,21 @@ import type {
   AddSignerIntentGrant,
   AddSignerIntentV1,
   WalletId,
-} from '@shared/utils/registrationIntent';
-import type { AddSignerSelection } from '@shared/utils/registrationSignerPlan';
-import { computeAddSignerNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
-import { registrationNearEd25519BranchKey } from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationIntent';
+import type { AddSignerSelection } from '@protocol/registration/registrationSignerPlan';
+import { computeAddSignerNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
+import { registrationNearEd25519BranchKey } from '@protocol/registration/registrationSignerPlan';
 import {
   ROUTER_AB_ED25519_YAO_REGISTRATION_ADMISSION_PATH_V1,
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   deriveSigningRootId,
   normalizeRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import { coerceNonNullishString } from '@shared/utils/validation';
 import {
   RouterAbEd25519YaoHttpActivationTransportV1,

@@ -6,7 +6,7 @@ import {
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   parseEmailOtpChallengeId,
   parseEmailOtpProviderUserId,
@@ -25,7 +25,7 @@ import {
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseCorrelationId,
   parseDigestB64u,
@@ -36,7 +36,7 @@ import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   type EstablishedCustodyRecordsPayload,
   type RecoveryReplacementEnvelopePayload,
@@ -44,13 +44,13 @@ import {
   type WalletCustodyCeremonyRecoveryWrapPayload,
   type WalletCustodyEvmFamilyPublicFacts,
   type WalletCustodyRecoveryCodeLocatorPayload,
-} from '@shared/passkey-custody';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
-import type { RouterAbEd25519YaoBytes32V1 } from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/passkey-custody';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
+import type { RouterAbEd25519YaoBytes32V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   parseRouterAbEcdsaVerifiedClientActivationFactsV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   wireLiteral,
   wireObject,

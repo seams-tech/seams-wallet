@@ -60,7 +60,7 @@ import {
   type RouterAbEcdsaOperationStepUpAuthorizationRequestV1Wire,
   type RouterAbEcdsaOperationStepUpPreparationV1Wire,
   type RouterAbEcdsaOperationStepUpExportTopologyV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { RouterAbEcdsaOperationAdmissionKind } from '../../../domains/signingOperations/routerAbNormalSigningAdmission';
 import { authenticateRouterAbWalletOperationStepUpIdentity } from '../../../domains/signingOperations/routerAbOperationStepUp';
 import {
@@ -88,7 +88,7 @@ import type {
   RouterApiWalletAuthMethodService,
   RouterApiWalletRegistrationService,
 } from '../../../framework/authServicePort';
-import { WALLET_SESSION_FAILURE_CODES } from '@shared/utils/walletSessionFailure';
+import { WALLET_SESSION_FAILURE_CODES } from '@protocol/walletSessionFailure';
 import {
   walletSessionFailure,
   walletSessionFailureStatus,
@@ -98,8 +98,8 @@ import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import {
   walletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthAuthority';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   parseAuthorizationAuditEventId,
   parseAuthorizedOperationId,
@@ -107,18 +107,18 @@ import {
   parseCapabilityOperationId,
   parseAuthorizationEvidenceId,
   parseAuthorizationEvidenceSetId,
-} from '@shared/authorization/capabilityKinds';
-import { buildCapabilityOperationEnvelope } from '@shared/authorization/operationFingerprint';
-import { buildEvmEcdsaMpcOperationRef } from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
+import { buildCapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
+import { buildEvmEcdsaMpcOperationRef } from '@protocol/authorization/capabilityKinds';
 import {
   sameRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { type AuthorizedOperation } from '../../../../authorization/domain';
 import { verifyEcdsaOperationStepUpFactor } from './ecdsaOperationStepUpFactor';
 
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import {
   proxyNormalSigningRequestToMpcRouter,
   proxyOwnerLaneAdmittedNormalSigningRequest,
@@ -127,7 +127,7 @@ import {
   sameRouterAbMpcMaterialActivationRef,
   routerAbMpcMaterialActivationRefToWire,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 
 async function verifyActiveEcdsaOperationStepUpAuthority(
   walletAuthMethods: RouterApiWalletAuthMethodService,

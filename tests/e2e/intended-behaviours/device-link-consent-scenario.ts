@@ -7,7 +7,7 @@ import {
   parseQrLinkedDeviceSessionPayloadV5,
   serializeQrLinkedDeviceSessionPayloadV5,
   type QrLinkedDeviceSessionPayloadV5,
-} from '../../../packages/shared-ts/src/device-linking';
+} from '../../../packages/mpc-wallet/src/protocol/device-linking';
 import { requireRecord, requireNonEmptyString } from '../../../packages/shared-ts/src/utils/validation';
 
 declare global {

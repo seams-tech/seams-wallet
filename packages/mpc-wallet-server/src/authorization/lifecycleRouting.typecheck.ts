@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import { WalletLifecycleLocator, type WalletLifecycleRoutingPublisher } from './lifecycleRouting';
 
 declare const locator: WalletLifecycleLocator;

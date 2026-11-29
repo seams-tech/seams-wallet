@@ -6,8 +6,8 @@
 import type {
   LinkedDeviceEd25519ExportRootPackageV1,
   LinkedDeviceEd25519ExportRootRecipientV1,
-} from '@shared/device-linking/ed25519ExportRoot';
-import type { LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+} from '@protocol/device-linking/ed25519ExportRoot';
+import type { LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 
 type LinkedDeviceEd25519ExportRootConflictV1 =
   | 'recipient_already_registered_with_another_key'

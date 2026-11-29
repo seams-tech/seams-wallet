@@ -1,6 +1,6 @@
 import { nearTransactionHash } from './near-transaction-hash';
 import type { APIRequestContext, BrowserContext, Route } from '@playwright/test';
-import { createReadableWalletId } from '@shared/utils/registrationIds';
+import { createReadableWalletId } from '@protocol/registration/registrationIds';
 import type { IntendedEcdsaTargetProfileName } from '../../intended-app/src/intendedContract';
 import {
   describeUsableGoogleIdToken,

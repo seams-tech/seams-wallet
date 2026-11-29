@@ -7,8 +7,8 @@ import type {
   WalletIframeRequestId,
 } from '@/core/types/walletIframeIdentity';
 import type { RegistrationWebContext } from './signingSurface/types';
-import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
-import { parseWebAuthnRpId } from '@shared/utils/domainIds';
+import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
+import { parseWebAuthnRpId } from '@protocol/domainIds';
 
 declare const context: RegistrationWebContext;
 declare const requestId: WalletIframeRequestId;

@@ -1,7 +1,7 @@
 import {
   SIGNING_SESSION_SEAL_ALG,
   type WellKnownSigningSessionSealCapabilities,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import { toOptionalTrimmedString, toRorOriginOrNull } from '@shared/utils/validation';
 
 export function normalizeCsv(valuesRaw: unknown): string[] {

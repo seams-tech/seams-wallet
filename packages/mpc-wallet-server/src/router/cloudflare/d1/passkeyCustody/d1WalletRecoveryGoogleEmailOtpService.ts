@@ -2,20 +2,20 @@ import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify, sha256BytesUtf8, sha256HexUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization';
 import {
   buildWalletAuthMethodRecordV2,
   type ActiveEmailOtpWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   consumeReservedRecoveryCode,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import type { EmailOtpWalletEnrollmentRecord } from '../../../../core/EmailOtpStores';
 import type { D1WalletStore } from '../../../../core/d1WalletStore';
 import type { D1WalletAuthorityStore } from '../wallet/d1WalletAuthorityStore';
@@ -44,7 +44,7 @@ import {
   parseProviderSubject,
   parseVerifiedGoogleEmail,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { failure } from '@shared/utils/failure';
 import type { CloudflareD1EmailOtpChallengeIssuer } from '../emailOtp/d1EmailOtpChallengeIssuer';
 import type { CloudflareD1EmailOtpChallengeVerifier } from '../emailOtp/d1EmailOtpChallengeVerifier';

@@ -2,8 +2,8 @@ import type {
   OpaqueEcdsaPresignAuthorityResponseV1,
   RehydrateEcdsaRoleLocalSigningMaterialRequestV1,
 } from './ecdsaClientWorkerChannels';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { EcdsaRoleLocalPersistedMaterialRef } from '../session/keyMaterialBrands';
 
 declare const authority: WalletAuthAuthorityRef;

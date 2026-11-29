@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { base64UrlEncode } from '@shared/utils/base64';
-import { deriveWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+import { deriveWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import type { D1DatabaseLike } from '../../../packages/mpc-wallet-server/src/storage/tenantRoute';
 import { prepareD1TenantStatement } from '../../../packages/mpc-wallet-server/src/core/d1TenantStore';
 import {

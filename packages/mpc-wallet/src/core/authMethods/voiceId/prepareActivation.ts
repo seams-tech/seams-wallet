@@ -22,12 +22,12 @@ import type {
   RegistrationCapability,
   RegistrationWebContext,
 } from '@/SeamsWeb/signingSurface/types';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import {
   allocateWalletAuthMethodId,
   parsePasskeyEnvelopeId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import type { Variant } from '@shared/utils/variant';
 

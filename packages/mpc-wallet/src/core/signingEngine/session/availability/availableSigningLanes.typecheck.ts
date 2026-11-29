@@ -15,8 +15,8 @@ import type {
 } from './availableSigningLanes';
 import { toAccountId } from '../../../types/accountIds';
 import { toWalletId } from '../../interfaces/ecdsaChainTarget';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExactNearEd25519WalletSessionAuthorization } from '../material/nearEd25519YaoSigningPreparation';
 import type { CanonicalEvmFamilyEcdsaSigningCapability } from '../material/ecdsaSigningCapability';
 

@@ -1,21 +1,21 @@
 import {
   buildExactAdministeredSignerManifestV1,
   type ExactAdministeredSignerManifestV1,
-} from '@shared/device-linking/delegatedActivationPlan';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/device-linking/delegatedActivationPlan';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
   type TenantId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { mpcMaterialActivationRefsEqual, parseWalletKeyId } from '@shared/utils/domainIds';
-import type { ExactAdministeredSignerV1 } from '@shared/device-linking/delegatedActivationPlan';
-import { deriveEvmFamilySigningKeySlotId } from '@shared/signing-lanes/evmFamilySigningKeySlotId';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { mpcMaterialActivationRefsEqual, parseWalletKeyId } from '@protocol/domainIds';
+import type { ExactAdministeredSignerV1 } from '@protocol/device-linking/delegatedActivationPlan';
+import { deriveEvmFamilySigningKeySlotId } from '@protocol/signing-lanes/evmFamilySigningKeySlotId';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { AuthorizationService } from '../../../../authorization/service';
 import type { WalletSessionAuthorizationV2 } from '../../../../authorization/domain';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';

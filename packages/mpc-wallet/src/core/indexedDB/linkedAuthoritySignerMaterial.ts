@@ -3,7 +3,7 @@ import {
   type CommittedAuthorityPackagesV1,
   type CommittedEcdsaSignerPackageV1,
   type CommittedEd25519SignerPackageV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { alphabetizeStringify, sha256Bytes } from '@shared/utils/digests';
 import {
@@ -22,14 +22,14 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseRouterAbEd25519YaoActivationPublicReceiptV1,
   parseRouterAbEd25519YaoApplicationBindingFactsV1,
   parseRouterAbEd25519YaoCeremonyBindingV1,
   parseRouterAbEd25519YaoParticipantIdsV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { requireRecord, requireCanonicalString } from '@shared/utils/validation';
 import type {
   WalletAuthorityLinkedMaterialTargetFactorV1,

@@ -68,7 +68,7 @@ export type {
 export type {
   ActiveWalletSessionV1,
   WalletCapabilitySubjectV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 
 export type {
   ActivateAccountSignerInput,

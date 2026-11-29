@@ -1,12 +1,12 @@
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import type { WalletExecutionAuthority } from '../../walletRegistration/walletRegistrationReservation';
 import {
   ROUTER_AB_ED25519_YAO_RECOVERY_CHALLENGE_ID_HEADER_V1,
   sameRouterAbEd25519YaoByteSequence,
   type RouterAbEd25519YaoRecoveryAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import { base64UrlEncode } from '@shared/utils/base64';
-import { deriveWalletRecoveryKeyLifecycleId } from '@shared/wallet-recovery/recoveryCodeReservation';
+import { deriveWalletRecoveryKeyLifecycleId } from '@protocol/wallet-recovery/recoveryCodeReservation';
 import type {
   RouterApiAuthorizationSessionService,
   RouterApiWalletRegistrationService,
@@ -14,11 +14,11 @@ import type {
 } from '../../../framework/authServicePort';
 import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import { walletSessionFailureMessage } from '../../../auth/walletSessionFailure';
-import { NEAR_ED25519_MPC_OPERATION_KINDS } from '@shared/authorization/capabilityKinds';
+import { NEAR_ED25519_MPC_OPERATION_KINDS } from '@protocol/authorization/capabilityKinds';
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { PreparedEd25519RecoveryAdmissionV1 } from '../../passkeyCustody/walletRecoveryKeyManifest';
 import type {
   RouterAbEd25519YaoRecoveryAuthorizationAdapter,

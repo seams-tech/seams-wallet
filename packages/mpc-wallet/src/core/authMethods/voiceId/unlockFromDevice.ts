@@ -1,6 +1,6 @@
-import type { VoiceIdWalletSessionChallenge } from '@shared/authorization/voiceIdDeviceAssertion';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { VoiceIdWalletSessionChallenge } from '@protocol/authorization/voiceIdDeviceAssertion';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type { VoiceIdUnlockCapture } from './contracts';
 import type { VoiceIdHttpClient, VoiceIdVerifiedSession } from './httpClient';
 

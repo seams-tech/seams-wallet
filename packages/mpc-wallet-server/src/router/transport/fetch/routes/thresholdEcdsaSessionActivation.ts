@@ -1,4 +1,4 @@
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type { FetchRouterApiContext } from '../createFetchRouter';
 import { json, jsonFailure } from '../../../framework/http';
 import {
@@ -8,8 +8,8 @@ import {
 import {
   parseRouterAbEcdsaPostRegistrationSessionActivationRequestV1,
   type RouterAbEcdsaPostRegistrationSessionActivationRequestV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { WALLET_SESSION_FAILURE_CODES } from '@shared/utils/walletSessionFailure';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { WALLET_SESSION_FAILURE_CODES } from '@protocol/walletSessionFailure';
 import {
   walletSessionFailure,
   walletSessionFailureStatus,
@@ -21,10 +21,10 @@ import {
   parseEcdsaAuthorizationSessionId,
   type PrincipalId,
   type EcdsaAuthorizationSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/authorization/capabilityKinds';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   buildWalletSessionCapabilitySubjectsV1,
   projectActiveWalletSession,
@@ -35,7 +35,7 @@ import { resolveWalletAuthMethodIdForAuthority } from '../../../../core/signingL
 import {
   sameRouterAbMpcMaterialActivationRef,
   routerAbMpcMaterialActivationRefToWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 
 type VerifiedOwnerWalletSessionProof = Extract<
   VerifiedOwnerProof,

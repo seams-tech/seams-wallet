@@ -1,19 +1,19 @@
 // Durable ECDSA client presignatures: the sealed row, its parsing and sealing, and pool cleanup.
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import {
   canonicalRouterAbMpcMaterialActivationRefBytes,
   routerAbMpcMaterialActivationRefToWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseEcdsaCiphertextB64u,
   parseEcdsaCiphertextDigest,
   parseEcdsaIv12B64u,
   parseEcdsaMaterialSealingKeyId,
   type EcdsaMaterialSealingKeyId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import { sha256Bytes } from '@shared/utils/digests';
-import { routerAbEcdsaDerivationNormalSigningScopeCanonicalBytesV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import { routerAbEcdsaDerivationNormalSigningScopeCanonicalBytesV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseEcdsaClientVerifyingPublicKey33B64u,
   parseEcdsaRoleLocalPersistedMaterialRef,

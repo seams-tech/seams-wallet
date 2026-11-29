@@ -391,60 +391,60 @@ import {
 import {
   parseWalletSessionAuthorizationId,
   parseWalletSessionMintId,
-} from '@shared/authorization/capabilityKinds';
-import { isActiveEd25519WalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/capabilityKinds';
+import { isActiveEd25519WalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   activeWalletSessionV1RecordsEqual,
   type ActiveWalletSessionV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+} from '@protocol/device-linking';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import {
   isWalletCustodySeedBinding,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
-import { buildThresholdEd25519Participants2pV1 } from '@shared/threshold/participants';
-import { signingRootScopeFromRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/passkey-custody';
+import { buildThresholdEd25519Participants2pV1 } from '@protocol/threshold/participants';
+import { signingRootScopeFromRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { base58Encode } from '@shared/utils/base58';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256HexUtf8 } from '@shared/utils/digests';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import {
   mpcMaterialActivationRefsEqual,
   parseThresholdEd25519SessionId,
   parseWalletId,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
-import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@shared/utils/emailOtpDomain';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
-import { NEAR_ED25519_YAO_KEY_VERSION_V1 } from '@shared/utils/registrationSignerPlan';
+} from '@protocol/domainIds';
+import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
+import { NEAR_ED25519_YAO_KEY_VERSION_V1 } from '@protocol/registration/registrationSignerPlan';
 import type {
   RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   RouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import { requirePersistedSignerAuthMethod, WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
-import { parseSignerSlot, type SignerSlot } from '@shared/utils/signerSlot';
-import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@shared/utils/signingSessionSeal';
+import { requirePersistedSignerAuthMethod, WALLET_AUTH_METHODS } from '@protocol/signerDomain';
+import { parseSignerSlot, type SignerSlot } from '@protocol/signerSlot';
+import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@protocol/signingSessionSeal';
 import {
   isEmailOtpWalletAuthAuthority,
   parseWalletAuthAuthorityRef,
   walletAuthAuthorityRef,
   type EmailOtpWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   type ActiveEmailOtpWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletAuthMethodRecord';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 import {
   createBrowserActiveEcdsaWalletSessionAuthorizationResolver,
   createBrowserCanonicalWalletSessionStatusReader,

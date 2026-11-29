@@ -12,9 +12,8 @@
       "../node_modules/@types"
     ],
     "paths": {
-      "@shared/*": [
-        "../packages/shared-ts/src/*"
-      ]
+      "@protocol/*": ["../packages/mpc-wallet/src/protocol/*"],
+      "@shared/*": ["../packages/shared-ts/src/*"]
     }
   },
   "include": [

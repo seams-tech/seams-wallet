@@ -1,21 +1,21 @@
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import {
   parseSignedPolicyWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import { isPlainObject } from '@shared/utils/validation';
-import { parseEmailOtpDeviceFactorBlinds } from '@shared/utils/emailOtpDomain';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+import { parseEmailOtpDeviceFactorBlinds } from '@protocol/emailOtpDomain';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   isPasskeyWalletAuthAuthority,
   parseWalletAuthAuthority,
   parseWalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { WebAuthnAuthenticationCredential } from '../../../../core/types';
 import type {
   RouterAbEd25519YaoOperationStepUpGrantCommandV1,

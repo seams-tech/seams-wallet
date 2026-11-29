@@ -1,4 +1,4 @@
-import { EMAIL_OTP_CHANNEL } from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_CHANNEL } from '@protocol/emailOtpDomain';
 import { failure } from '@shared/utils/failure';
 import type { EmailOtpChallengeRecord } from '../../../../core/EmailOtpStores';
 import { maskEmail } from './d1EmailOtpRecords';

@@ -1,5 +1,5 @@
-import { parseNonNegativeSafeInteger } from '@shared/device-linking/wireFields';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
+import { parseNonNegativeSafeInteger } from '@protocol/device-linking/wireFields';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';

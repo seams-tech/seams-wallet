@@ -18,17 +18,17 @@ import type {
   RegistrationSignerRequest,
   RegistrationSignerPlan,
   RegistrationSignerBranchKey,
-} from '@shared/utils/registrationSignerPlan';
-import type { RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
-import { type PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+} from '@protocol/registration/registrationSignerPlan';
+import type { RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
+import { type PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import {
   normalizeRegistrationSignerPlan,
   registrationSignerPlanFromSelection,
-} from '@shared/utils/registrationSignerPlan';
-import { type WalletAuthMethodId, type WalletAuthorityId } from '@shared/utils/domainIds';
-import { type DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/registration/registrationSignerPlan';
+import { type WalletAuthMethodId, type WalletAuthorityId } from '@protocol/domainIds';
+import { type DeviceId } from '@protocol/authorization/capabilityKinds';
 import { type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   thresholdEcdsaChainTargetFromValue,
   type ThresholdEcdsaChainTarget,
@@ -38,19 +38,19 @@ import type {
   RouterAbEd25519YaoActivationResultV1,
   RouterAbEd25519YaoBytes32V1,
   RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   RouterAbEcdsaDerivationPublicCapabilityV1,
   RouterAbEcdsaRegistrationActivationReceiptV1,
   RouterAbEcdsaRegistrationRequestV1,
   RouterAbEcdsaStrictForwardedRegistrationResponseV1,
   RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { RouterAbEcdsaPendingActivationV1 } from '../router/domains/ecdsa/routerAbEcdsaStrictRegistration';
 import type { WalletEd25519SignerRecord } from './WalletStore';
-import { type WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { WalletAddAuthMethodFinalizeSuccess } from '@shared/utils/registrationContracts';
+import { type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { WalletAddAuthMethodFinalizeSuccess } from '@protocol/registration/registrationContracts';
 
 export type StoredAddSignerIntent = {
   kind: 'add_signer_intent_allocated';

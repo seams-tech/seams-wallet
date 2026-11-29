@@ -1,30 +1,30 @@
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
-import type { RouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
+import type { RouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import type {
   PasskeyWalletAuthAuthority,
   WalletAuthAuthority,
   WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { WebAuthnAuthenticationCredential } from '../../../../core/types';
 import { thresholdEd25519AuthorityScopeFromWalletAuthAuthority } from '../../../../core/ThresholdService/validation';
-import type { WalletRegistrationEd25519YaoBootstrapSession } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationEd25519YaoBootstrapSession } from '@protocol/registration/registrationContracts';
 import type { RouterAbEd25519YaoActiveCapabilityDescriptorV1 } from '../recovery/routerAbEd25519YaoRecovery';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   WalletSessionAlreadyCommittedResponseV1,
   WalletSessionRejectionV1,
-} from '@shared/authorization/walletSessionIssuance';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/walletSessionIssuance';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type {
   RouterAbEd25519OperationStepUpMaterialRecoveryRequest,
   RouterAbEd25519OperationStepUpMaterialRecoveryResponse,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { VerifiedOwnerProof } from '../../../../authorization/factorEvidence';
 
 export type RouterAbEd25519YaoSessionPolicyV1 = {

@@ -1,11 +1,11 @@
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import {
   parseGoogleProviderSubject,
   parseOrgId,
   parseVerifiedGoogleEmail,
-} from '@shared/utils/domainIds';
-import { createServerAllocatedWalletId } from '@shared/utils/registrationIds';
+} from '@protocol/domainIds';
+import { createServerAllocatedWalletId } from '@protocol/registration/registrationIds';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';
 import type {

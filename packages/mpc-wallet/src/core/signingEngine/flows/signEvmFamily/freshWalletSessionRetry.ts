@@ -3,7 +3,7 @@ import {
   SIGNING_SESSION_EXPIRY_DETECTION_SOURCES,
   SigningEventPhase,
 } from '@/core/types/sdkSentEvents';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import type { EvmSignedResult } from '../../chains/evm/evmAdapter';
 import type { TempoSignedResult } from '../../chains/tempo/tempoAdapter';
 import type { SigningSessionCoordinator } from '../../session/SigningSessionCoordinator';

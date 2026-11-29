@@ -1,6 +1,6 @@
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import type { Variant } from '@shared/utils/variant';
-import type { SpeakToSignNetwork } from '@shared/speakToSign/spokenRequest';
+import type { SpeakToSignNetwork } from '@protocol/speakToSign/spokenRequest';
 
 export type { SpeakToSignNetwork };
 

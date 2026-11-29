@@ -2,17 +2,17 @@ import type {
   LinkedDeviceListRequestV1,
   LinkedDeviceRevokeRequestV1,
   LinkedDeviceRevokeResultV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   parseLinkedDeviceListRequestV1,
   parseLinkedDeviceRevokeRequestV1,
-} from '@shared/device-linking/deviceManagement';
+} from '@protocol/device-linking/deviceManagement';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parseWalletAuthMethodId,
   parseWebAuthnRpId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { sha256Bytes } from '@shared/utils/digests';
 import type {

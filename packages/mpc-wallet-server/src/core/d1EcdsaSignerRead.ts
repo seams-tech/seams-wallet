@@ -3,9 +3,9 @@ import { isPlainObject } from '@shared/utils/validation';
 import {
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { EcdsaMaterialReadSnapshot } from './ecdsaMaterialReadSnapshot';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { D1WalletStoreScope } from './d1WalletStore';
 import { parseWalletEcdsaSignerRecord, type WalletEcdsaSignerRecord } from './WalletStore';
 import { parseD1JsonColumn } from '../storage/d1Sql';

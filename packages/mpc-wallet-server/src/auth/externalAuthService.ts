@@ -6,9 +6,9 @@ import type {
   ExternalIdentityProof,
   ExternalAuthPurpose,
   ExternalAuthAttempt,
-} from '@shared/auth/externalAuth';
-import { externalAuthFailure } from '@shared/auth/externalAuth';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/external-auth/externalAuth';
+import { externalAuthFailure } from '@protocol/external-auth/externalAuth';
+import type { WalletId } from '@protocol/domainIds';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import type { D1WalletStore } from '../core/d1WalletStore';

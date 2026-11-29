@@ -1,9 +1,9 @@
 import type { WalletIframeExactSessionState } from './exactSessionState';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import {
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 
 const walletId = parseWalletId('wallet-id');
 const walletSessionId = parseWalletSessionId('wallet-session-id');

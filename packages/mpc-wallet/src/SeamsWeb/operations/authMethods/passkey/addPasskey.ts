@@ -7,14 +7,14 @@ import {
 import {
   computeAddAuthMethodIntentDigestB64u,
   type WalletId,
-} from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   parseWebAuthnRpId,
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { toError } from '@shared/utils/errors';
 import { resolveManagedRuntimeScopeBootstrap } from '@/core/config/managedRuntimeScope';
@@ -42,7 +42,7 @@ import { requestAddAuthMethodEmailOtpChallenge } from '@/core/rpcClients/relayer
 import { readUnlockedWalletEd25519ExportRootCapabilityV1 } from '@/core/signingEngine/walletCustody/unlockedEd25519ExportRootCapability';
 import type { WalletCustodyCeremonyTransportPort } from '@/core/signingEngine/walletCustody/ceremonyStepRunner';
 import { requestWalletCustodyCeremonyOperation } from '@/core/signingEngine/walletCustody/ceremonyStepRunner';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import { copyWalletCustodyEcdsaContinuityToAuthMethod } from '@/core/indexedDB/seamsWalletDB/walletCustodyEcdsaContinuity';
 import { addAuthMethodSourcePasskeyAllowCredentials } from '../sourcePasskeyProof';
 export type AddPasskeyAuthorization =

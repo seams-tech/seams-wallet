@@ -1,8 +1,8 @@
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseEmailOtpChallengeId,
   parseEmailOtpProviderUserId,
@@ -10,25 +10,25 @@ import {
   type EmailOtpChallengeId,
   type WalletId,
   type WalletRecoveryOperationId,
-} from '@shared/utils/domainIds';
-import type { DeviceId } from '@shared/authorization/capabilityKinds';
-import type { WalletAuthMethodId, WalletAuthorityId } from '@shared/utils/domainIds';
-import type { ActiveEmailOtpWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/domainIds';
+import type { DeviceId } from '@protocol/authorization/capabilityKinds';
+import type { WalletAuthMethodId, WalletAuthorityId } from '@protocol/domainIds';
+import type { ActiveEmailOtpWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import {
   parseWalletRecoveryEcdsaPossessionProofV1,
   type WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import { parseEmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/challengeDelivery';
 import type { EmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/publicTypes';
-import type { ActiveRecoveredWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import type { ActiveRecoveredWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   parseWalletRecoveryCommittedProjectionV1,
   type WalletRecoveryCommittedProjectionExpectationV1,
-} from '@shared/wallet-recovery/walletRecoveryCommittedProjection';
+} from '@protocol/wallet-recovery/walletRecoveryCommittedProjection';
 import { buildRelayerJsonPostRequestInit, normalizeRelayerBaseUrl } from './relayerHttp';
 import type { WalletRecoveryAttemptFailure } from './walletRecoveryPrepare';
 

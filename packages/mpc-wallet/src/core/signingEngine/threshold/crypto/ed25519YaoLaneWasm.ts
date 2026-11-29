@@ -1,7 +1,7 @@
 import type {
   RouterAbEd25519YaoApplicationBindingFactsV1,
   RouterAbEd25519YaoActivationAdmissionReceiptV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   executeWorkerOperation,
   type WorkerOperationContext,

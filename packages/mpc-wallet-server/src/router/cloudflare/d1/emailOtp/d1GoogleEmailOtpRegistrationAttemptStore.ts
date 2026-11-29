@@ -1,7 +1,7 @@
 import { completeGoogleRegistration } from './d1GoogleRegistrationCompletion';
 import type { D1DatabaseLike } from '../../../../storage/tenantRoute';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   registrationAttemptMatchesReplacementScope,

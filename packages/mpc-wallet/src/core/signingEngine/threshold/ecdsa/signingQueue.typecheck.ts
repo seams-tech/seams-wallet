@@ -1,5 +1,5 @@
 import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   resolveThresholdEcdsaSigningQueueKey,
   type ThresholdEcdsaSigningQueueByKey,

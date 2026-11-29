@@ -12,14 +12,14 @@ import {
   type CommittedAuthorityPackagesV1,
   type CommittedEcdsaSignerPackageV1,
   type OrdinarySignerMaterialRecipientRequestV1,
-} from '@shared/device-linking';
-import { computeWalletSessionOperationCredentialDigestB64u } from '@shared/device-linking/digests';
+} from '@protocol/device-linking';
+import { computeWalletSessionOperationCredentialDigestB64u } from '@protocol/device-linking/digests';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseRouterAbEd25519YaoActivationPublicReceiptV1 } from '@shared/utils/routerAbEd25519Yao';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseRouterAbEd25519YaoActivationPublicReceiptV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import { isPlainObject } from '@shared/utils/validation';
 import type { WalletAuthoritySignerMaterialRecordV1 } from '@/core/indexedDB';
 import {

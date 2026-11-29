@@ -11,6 +11,7 @@
       "@seams/mpc-wallet/voiceid": ["../../packages/mpc-wallet/src/voiceid.ts"],
       "@seams/wallet-connect/client": ["../../packages/wallet-connect/src/client.ts"],
       "@seams/wallet-connect/react": ["../../packages/wallet-connect/src/react/index.ts"],
+      "@protocol/*": ["../../packages/mpc-wallet/src/protocol/*"],
       "@shared/*": ["../../packages/shared-ts/src/*"]
     }
   },

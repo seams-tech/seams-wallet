@@ -1,14 +1,14 @@
 import {
   buildFullOwnerPermissionsV1,
   type CanonicalDelegatedWalletPermissionSetV1,
-} from '../../../packages/shared-ts/src/authorization/delegatedAuthority';
+} from '../../../packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
 import {
   buildActiveWalletAuthorityV1,
   computeWalletAuthorityDigestB64u,
   computeWalletSignerActivationSetDigestB64u,
   buildWalletSignerActivationSetV1,
   type ActiveWalletAuthorityV1,
-} from '../../../packages/shared-ts/src/authorization/walletAuthority';
+} from '../../../packages/mpc-wallet/src/protocol/authorization/walletAuthority';
 import {
   buildActiveWalletSessionQuota,
   buildWalletSessionAuthorizationV2,
@@ -24,14 +24,14 @@ import {
   parseTenantId,
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
-} from '../../../packages/shared-ts/src/authorization/capabilityKinds';
+} from '../../../packages/mpc-wallet/src/protocol/authorization/capabilityKinds';
 import { base64UrlEncode } from '../../../packages/shared-ts/src/utils/base64';
 import { parseDigestB64u } from '../../../packages/shared-ts/src/utils/canonicalPrimitives';
 import {
   buildWalletAuthMethodRecordV2,
   type ActiveEmailOtpWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
-} from '../../../packages/shared-ts/src/utils/walletAuthMethodRecord';
+} from '../../../packages/mpc-wallet/src/protocol/walletAuthMethodRecord';
 import {
   parseLinkedDeviceEnrollmentId,
   parseLinkDeviceSessionId,
@@ -42,24 +42,24 @@ import {
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
   type MpcMaterialActivationRef,
-} from '../../../packages/shared-ts/src/utils/domainIds';
-import { parseExactAdministeredSignerManifestV1 } from '../../../packages/shared-ts/src/device-linking/delegatedActivationPlan';
+} from '../../../packages/mpc-wallet/src/protocol/domainIds';
+import { parseExactAdministeredSignerManifestV1 } from '../../../packages/mpc-wallet/src/protocol/device-linking/delegatedActivationPlan';
 import type {
   ExactAdministeredEcdsaSignerV1,
   ExactAdministeredEd25519SignerV1,
-} from '../../../packages/shared-ts/src/device-linking/delegatedActivationPlan';
-import { parseWalletSessionOperationCredentialV1 } from '../../../packages/shared-ts/src/device-linking/activeWalletSession';
+} from '../../../packages/mpc-wallet/src/protocol/device-linking/delegatedActivationPlan';
+import { parseWalletSessionOperationCredentialV1 } from '../../../packages/mpc-wallet/src/protocol/device-linking/activeWalletSession';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '../../../packages/shared-ts/src/device-linking/contracts';
+} from '../../../packages/mpc-wallet/src/protocol/device-linking/contracts';
 import type { WalletSelectionRecordV1 } from '../../../packages/mpc-wallet/src/core/indexedDB/passkeyClientDB.types';
 import {
   buildEmailOtpWalletAuthAuthority,
   walletAuthAuthorityRef,
   type EmailOtpWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '../../../packages/shared-ts/src/utils/walletAuthAuthority';
+} from '../../../packages/mpc-wallet/src/protocol/walletAuthAuthority';
 import { buildMpcMaterialActivationRefFixture } from './ecdsaMaterialRef.fixtures';
 
 const MANAGEMENT_DIGEST = parseDigestB64u(base64UrlEncode(new Uint8Array(32).fill(33)));

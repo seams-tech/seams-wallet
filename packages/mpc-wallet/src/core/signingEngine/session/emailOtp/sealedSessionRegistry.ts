@@ -19,7 +19,7 @@ import {
   persistEmailOtpEcdsaSigningSessionForRefresh,
   type EmailOtpEcdsaPublicationPorts,
 } from './ecdsaPublication';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 
 export class EmailOtpSealedSessionRegistry {
   constructor(

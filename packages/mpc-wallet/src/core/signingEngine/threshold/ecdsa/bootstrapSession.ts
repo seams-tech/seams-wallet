@@ -11,7 +11,7 @@ import type {
   EvmFamilyEcdsaKeyIdentity,
   EvmFamilyEcdsaActivationLanePolicy,
 } from '../../session/identity/evmFamilyEcdsaIdentity';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   adoptStrictEcdsaCredentialFreePostRegistrationSession,
   adoptStrictEcdsaPostRegistrationSession,
@@ -23,18 +23,18 @@ import {
 import { bytesToHex } from '../../chains/evm/bytes';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import type { PersistedEcdsaRoleLocalMaterial } from '../../session/material/ecdsaRoleLocalMaterialResolver';
-import { computeEcdsaDerivationRoleLocalRelayerKeyId } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { computeEcdsaDerivationRoleLocalRelayerKeyId } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type {
   MpcWalletSigningQuotaId,
   EcdsaAuthorizationSessionId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { parseWalletSessionMintId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
+import { parseWalletSessionMintId } from '@protocol/authorization/capabilityKinds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 type BootstrapEcdsaSessionBaseArgs = {

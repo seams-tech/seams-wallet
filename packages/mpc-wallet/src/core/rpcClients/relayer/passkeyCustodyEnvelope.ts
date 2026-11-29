@@ -6,7 +6,7 @@ import {
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 
 /**
  * Fetching a wallet's custody envelope from a device that has none.

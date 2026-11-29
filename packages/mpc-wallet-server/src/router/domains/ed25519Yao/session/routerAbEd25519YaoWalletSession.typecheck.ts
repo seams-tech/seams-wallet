@@ -1,5 +1,5 @@
-import type { PasskeyWalletAuthAuthority, WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { PasskeyWalletAuthAuthority, WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type { VerifiedOwnerProof } from '../../../../authorization/factorEvidence';
 import type { WebAuthnAuthenticationCredential } from '../../../../core/types';
 import type {

@@ -3,8 +3,8 @@ import { toAccountId } from '@/core/types/accountIds';
 import {
   nearEd25519SigningKeyIdFromString,
   type NearEd25519SigningKeyId,
-} from '@shared/utils/registrationIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+} from '@protocol/registration/registrationIds';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import type { SigningSessionSealedStoreRecord } from '../persistence/sealedSessionRecords';
 import type {
   EcdsaLaneCandidate,
@@ -21,8 +21,8 @@ import {
   type ResolvedEvmFamilyEcdsaKey,
   type VerifiedEcdsaPublicFacts,
 } from '../identity/evmFamilyEcdsaIdentity';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import {
   thresholdEcdsaChainTargetKey,
   toWalletId,
@@ -46,7 +46,7 @@ import {
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   ExactEvmFamilyWalletSessionAuthorization,
   CanonicalEvmFamilyEcdsaSigningCapability,
@@ -58,7 +58,7 @@ import {
 } from '../material/nearEd25519YaoSigningPreparation';
 import { materialActivationKey } from '../sealedRecovery/materialActivationKey';
 import type { Ed25519YaoPublicCapabilityLaneReferenceV1 } from '../../threshold/ed25519/yaoPublicCapabilityReferences';
-import type { DelegatedWalletAuthorityV1 } from '@shared/authorization/delegatedAuthority';
+import type { DelegatedWalletAuthorityV1 } from '@protocol/authorization/delegatedAuthority';
 import type {
   ActiveWalletAuthorityEcdsaLaneProjectionV1,
   ActiveWalletAuthorityEcdsaRuntimeV1,

@@ -1,5 +1,5 @@
 import type { SigningSessionStatus } from '@/core/types/seams';
-import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@protocol/signerDomain';
 import type { WarmSessionStatusResult } from '../../uiConfirm/uiConfirm.types';
 import {
   normalizeWarmSessionReadPorts,

@@ -21,17 +21,17 @@ import {
   parseMpcCapabilityRuntimeRef,
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
-import { parseWalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import { parseRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/domainIds';
+import { parseWalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { parseRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { errorLogSummary, safeErrorMessage } from '@shared/utils/errors';
 import {
   parseWalletRecoveryEcdsaPossessionChallengeV1,
   parseWalletRecoveryEcdsaPossessionProofV1,
   type WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
-import { parseWalletCustodyEvmFamilyPublicFacts } from '@shared/passkey-custody';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
+import { parseWalletCustodyEvmFamilyPublicFacts } from '@protocol/passkey-custody';
 import {
   EcdsaDerivationClientCustomRequestType,
   EcdsaDerivationClientCustomResponseType,
@@ -107,7 +107,7 @@ import {
   type RouterAbEcdsaStableClientProofFinalizationV2,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   WasmFinalizeThresholdEcdsaDerivationRoleLocalClientBootstrapRequest,
   WasmPrepareThresholdEcdsaDerivationRoleLocalClientBootstrapRequest,

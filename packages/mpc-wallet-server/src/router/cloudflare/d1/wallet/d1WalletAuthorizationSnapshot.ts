@@ -1,4 +1,4 @@
-import { parseNonNegativeSafeInteger } from '@shared/device-linking/wireFields';
+import { parseNonNegativeSafeInteger } from '@protocol/device-linking/wireFields';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import { requireCanonicalString } from '@shared/utils/validation';
 import { prepareD1TenantStatement, type D1TenantScope } from '../../../../core/d1TenantStore';

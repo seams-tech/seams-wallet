@@ -7,20 +7,20 @@ import {
 import {
   walletAuthAuthorityRef,
   type PasskeyWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthAuthority';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   parsePrincipalId,
   parseWalletSessionMintId,
   parseAuthFactorId,
-} from '@shared/authorization/capabilityKinds';
-import { DEFAULT_WALLET_SESSION_TTL_MS } from '@shared/threshold/sessionPolicy';
+} from '@protocol/authorization/capabilityKinds';
+import { DEFAULT_WALLET_SESSION_TTL_MS } from '@protocol/threshold/sessionPolicy';
 import {
   parseWalletId,
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseSessionOrigin,
   parseVerifiedOwnerProofId,

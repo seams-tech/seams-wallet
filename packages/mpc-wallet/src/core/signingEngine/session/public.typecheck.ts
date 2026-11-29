@@ -2,14 +2,14 @@ import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget'
 import type { ConnectEd25519SessionArgs } from './passkey/public';
 import type { RouterAbEd25519NormalSigningState } from '../threshold/ed25519/routerAbNormalSigningState';
 import type { Ed25519AuthorityScope } from '../threshold/sessionPolicy';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
-import { buildPasskeyWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { WebAuthnRpId } from '@protocol/domainIds';
+import { buildPasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import {
   buildEmailOtpAuthContextForCanonicalWallet,
   type EmailOtpAuthUse,
 } from './identity/laneIdentity';
 import type { ExactEd25519SigningLaneIdentity } from './identity/exactSigningLaneIdentity';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 
 declare const walletId: WalletId;
 declare const routerAbNormalSigning: RouterAbEd25519NormalSigningState;

@@ -2,12 +2,12 @@ import type {
   EmailOtpWalletAuthAuthority,
   PasskeyWalletAuthAuthority,
   VoiceIdWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   isVoiceIdWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   assertMatchingVerifiedEcdsaPublicFacts,
   type EvmFamilyEcdsaKeyIdentity,
@@ -22,7 +22,7 @@ import {
   buildPersistedEcdsaRoleLocalMaterial,
   type PersistedEcdsaRoleLocalMaterial,
 } from '../../session/material/ecdsaRoleLocalMaterialResolver';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import {
   thresholdEcdsaChainTargetsEqual,
   type ThresholdEcdsaChainTarget,
@@ -34,8 +34,8 @@ import type { ExactEvmFamilyWalletSessionAuthorization } from '../../session/mat
 import type {
   RouterAbEcdsaDerivationNormalSigningStateV1,
   RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { CanonicalEvmFamilyEcdsaSigningCapability } from '../../session/material/ecdsaSigningCapability';
 import type {
   ActiveEcdsaCapabilityRuntimeResolution,

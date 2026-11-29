@@ -1,7 +1,7 @@
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import { isPlainObject, requireNonEmptyString } from '@shared/utils/validation';
 import { ED25519_SIGNER_ACTIVATION_ID_PATH } from '../../../../core/d1WalletStore';
 import { isD1DatabaseLike, parseD1JsonColumn } from '../../../../storage/d1Sql';

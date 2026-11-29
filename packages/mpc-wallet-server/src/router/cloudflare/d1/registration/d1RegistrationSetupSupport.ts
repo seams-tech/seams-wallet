@@ -1,5 +1,5 @@
-import { type RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import { type RegistrationIntentV1 } from '@shared/utils/registrationIntent';
+import { type RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import { type RegistrationIntentV1 } from '@protocol/registration/registrationIntent';
 import {
   findRegistrationSignerPlanEvmFamilyEcdsaBranch,
   findRegistrationSignerPlanNearEd25519Branch,
@@ -7,7 +7,7 @@ import {
   type RegistrationEvmFamilyEcdsaSignerPlan,
   type RegistrationNearEd25519SignerPlan,
   type RegistrationSignerPlan,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import {
   buildStoredWalletRegistrationPreparedContext,
   type StoredWalletRegistrationPreparedContext,

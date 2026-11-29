@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { computeWalletOwnerAdminChallengeDigest } from '@shared/authorization/walletOwnerOperation';
+import { computeWalletOwnerAdminChallengeDigest } from '@protocol/authorization/walletOwnerOperation';
 import { buildWalletServiceHtml } from '@/plugins/plugin-utils';
 import { setupBasicPasskeyTest } from '../setup';
 import { injectImportMap } from '../setup/bootstrap';
@@ -15,7 +15,7 @@ const ISSUED_AT_MS = 1_700_000_000_000;
 const SEED_SOURCE = `
 import { configureIndexedDB, IndexedDBManager } from './packages/mpc-wallet/src/core/indexedDB';
 import { pendingWalletRecoveryCodeBackupRepository } from './packages/mpc-wallet/src/core/indexedDB/seamsWalletDB/pendingWalletRecoveryCodeBackup';
-import { issueWalletRecoveryCodes, zeroizeIssuedWalletRecoveryCodes } from './packages/shared-ts/src/wallet-recovery/recoveryCodes';
+import { issueWalletRecoveryCodes, zeroizeIssuedWalletRecoveryCodes } from './packages/mpc-wallet/src/protocol/wallet-recovery/recoveryCodes';
 import { buildEmailOtpEcdsaWalletSessionFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
 
 export async function seed(walletId, issuedAtMs) {

@@ -4,7 +4,7 @@ import {
   parseWalletCustodyEnvelopeOwnershipWireV1,
   type PasskeyCustodyEnvelopeRecord,
   type RecoveryReplacementEnvelopePayload,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { requireRecord } from '@shared/utils/validation';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 

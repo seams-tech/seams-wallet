@@ -3,7 +3,7 @@ import {
   buildThresholdEd25519Participants2pV1,
   parseThresholdEd25519ParticipantsV1,
   type ThresholdEd25519ParticipantV1,
-} from '@shared/threshold/participants';
+} from '@protocol/threshold/participants';
 import { toTrimmedString } from '@shared/utils/validation';
 import { ensureEd25519Prefix } from '@shared/utils/near';
 import type { ThresholdEd25519KeyMaterial } from './nearAccountData.types';

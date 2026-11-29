@@ -1,7 +1,7 @@
 import {
   buildFullOwnerPermissionsV1,
   buildSigningOnlyDelegatedWalletAuthorityV1,
-} from '../../../packages/shared-ts/src/authorization/delegatedAuthority';
+} from '../../../packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
 import { isPlainObject } from '../../../packages/shared-ts/src/utils/validation';
 import type { RouterApiServiceBag } from '../../../packages/mpc-wallet-server/src/router/framework/authServicePort';
 import type { RouterApiOptions } from '../../../packages/mpc-wallet-server/src/router/framework/routerApi';

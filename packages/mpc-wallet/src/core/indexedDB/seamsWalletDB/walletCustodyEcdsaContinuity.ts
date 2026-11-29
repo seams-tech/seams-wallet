@@ -7,33 +7,33 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseEcdsaCapabilityManifestId,
   parseEcdsaCapabilityManifestRevision,
   parseEvmFamilyEcdsaSignerId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
   parseRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import {
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { buildEcdsaRoleLocalPublicFacts } from '@/core/signingEngine/session/persistence/ecdsaRoleLocalRecords';
 import {
   buildVerifiedEcdsaPublicFacts,
@@ -56,7 +56,7 @@ import {
   buildPreparedEvmFamilySigner,
 } from '@/core/signingEngine/session/material/ecdsaCapabilityManifest';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
-import type { WalletCustodyEvmFamilyPublicFacts } from '@shared/passkey-custody';
+import type { WalletCustodyEvmFamilyPublicFacts } from '@protocol/passkey-custody';
 import { seamsWalletDB } from '../singletons';
 import { SeamsWalletRepositories } from './repositories';
 import {

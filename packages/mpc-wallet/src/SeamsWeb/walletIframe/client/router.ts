@@ -9,8 +9,8 @@ import { parseAuthMethodAvailability } from '@/core/authMethods/availabilityType
 import { createIframePlacementCommands } from './placementCommands';
 import { createIframeSpeakToSignCommands } from './speakToSignCommands';
 import type { WalletRegistrationCommand } from '@/SeamsWeb/publicApi/createPublicApi';
-import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { AuthCapability } from '@/SeamsWeb/publicApi/types';
 import type {
   SigningEngineResolveExactKeyExportLaneInput as ResolveExactKeyExportLaneInput,
@@ -118,7 +118,7 @@ import {
   parseExactEcdsaSigningLaneIdentity,
   parseExactEd25519ExportMaterialIdentity,
 } from '@/core/signingEngine/session/identity/exactSigningLaneIdentity';
-import { parseMpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { parseMpcMaterialActivationRef } from '@protocol/domainIds';
 import type {
   LinkDeviceResult,
   LinkedDeviceTargetFactorActivationV1,
@@ -135,7 +135,7 @@ import {
   type LinkedDeviceListResultV1,
   type LinkedDeviceRevokeResultV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type { SyncAccountResult } from '@/SeamsWeb/operations/recovery/syncAccount';
 import type { SigningEngineExportKeypairWithUIInput as ExportKeypairWithUIInput } from '@/core/signingEngine/flows/recovery/public';
 import type {
@@ -243,15 +243,15 @@ import {
 } from '@shared/utils/validation';
 import { toError } from '@shared/utils/errors';
 import { secureRandomBase36 } from '@shared/utils/secureRandomId';
-import { walletIdFromString } from '@shared/utils/registrationIds';
-import { type WalletRegistrationAuthMethod } from '@shared/utils/registrationAuthMethodInput';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
+import { type WalletRegistrationAuthMethod } from '@protocol/registration/registrationAuthMethodInput';
 import { joinNormalizedUrl, stripTrailingSlashes } from '@shared/utils/normalize';
 import { needsExplicitActivation } from '@/utils/deviceDetection';
 import { type ConfirmationConfig } from '@/core/types/signer-worker';
 import type { SignNEP413MessageResult } from '@/SeamsWeb/operations/near/signNEP413';
 import type { LoginUnlockRequest } from '@/core/types/login.types';
 import { buildPMUnlockPayload } from '../shared/unlockOptions';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import {
   exactSessionIdentitiesMatch,
   parseWalletIframeExactSessionLockResult,
@@ -3462,7 +3462,7 @@ export class WalletIframeRouter {
   async requestWalletCustodyEmailOtpChallenge(payload: {
     walletId: string;
     providerSubjectId: string;
-    operation: import('@shared/authorization/walletOwnerOperation').WalletOwnerAdminOperation;
+    operation: import('@protocol/authorization/walletOwnerOperation').WalletOwnerAdminOperation;
     payload: Record<string, unknown>;
     requestOrigin?: string;
   }): Promise<WalletCustodyEmailOtpChallengeResult> {

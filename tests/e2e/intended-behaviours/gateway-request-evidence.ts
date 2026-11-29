@@ -1,6 +1,6 @@
 import type { BrowserContext, Request, Response } from '@playwright/test';
 import { isPlainObject } from '../../../packages/shared-ts/src/utils/validation';
-import { parseEcdsaServerTiming } from '../../../packages/shared-ts/src/utils/ecdsaServerTiming';
+import { parseEcdsaServerTiming } from '../../../packages/mpc-wallet/src/protocol/router-ab/ecdsaServerTiming';
 
 type RequestOutcome =
   | { kind: 'pending' }

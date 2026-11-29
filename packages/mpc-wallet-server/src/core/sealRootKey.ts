@@ -1,5 +1,5 @@
 import { base64UrlDecode } from '@shared/utils/encoders';
-import { encodeSigningSessionHkdfTuple } from '@shared/utils/signingSessionSeal';
+import { encodeSigningSessionHkdfTuple } from '@protocol/signingSessionSeal';
 
 /**
  * Derives 32 bytes from the seal root under a context. Each context gives an

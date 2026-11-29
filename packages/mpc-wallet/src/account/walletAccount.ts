@@ -4,8 +4,8 @@ import {
   parseWalletAuthMethodId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/domainIds';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 
 // The signed-in account, as the wallet's document sees it. The document is on the account
 // origin, so it reads the login session of the account frame. The app page cannot read it.

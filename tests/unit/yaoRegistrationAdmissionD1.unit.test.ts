@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from '@shared/tenant-root/tenantRootIdentity';
-import { ROUTER_AB_ED25519_YAO_REGISTRATION_ADMISSION_PATH_V1 } from '@shared/utils/routerAbEd25519Yao';
+import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from '../../packages/host/src/tenant-root/tenantRootIdentity';
+import { ROUTER_AB_ED25519_YAO_REGISTRATION_ADMISSION_PATH_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import { openSignerD1 } from '../fixtures/signer-d1.mjs';
 import { buildNearRegistrationAuthorityFixture } from './helpers/nearRegistration.fixtures';
 import { isD1DatabaseLike } from '../../packages/mpc-wallet-server/src/storage/d1Sql';

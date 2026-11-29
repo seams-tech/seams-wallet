@@ -3,13 +3,13 @@ import {
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_RELOCATION_OPERATION,
   EMAIL_OTP_CHANNEL,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { readWalletRelocationOwner } from '../d1/wallet/d1WalletRelocationOwner';
 import { walletRelocationEmailOtpBinding } from '../d1/wallet/d1WalletRelocationEmailOtp';
 import type { WalletRelocationEmailOtpServices } from '../d1/wallet/d1WalletRelocationEmailOtp';
 import { isPlainObject, requireCanonicalString } from '@shared/utils/validation';
-import type { TenantId } from '@shared/authorization/capabilityKinds';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import type { TenantId } from '@protocol/authorization/capabilityKinds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import type { SessionOrigin } from '../../../authorization/domain';
 import type { AuthorizationService } from '../../../authorization/service';
 import type { D1TenantScope } from '../../../core/d1TenantStore';

@@ -1,6 +1,6 @@
 import { reconcileWalletPlacement } from '../../../packages/mpc-wallet/src/SeamsWeb/walletIframe/host/reconcileWalletPlacement';
 import { parseWalletPlacement } from '../../../packages/mpc-wallet/src/SeamsWeb/publicApi/placement';
-import { parseWalletId } from '../../../packages/shared-ts/src/utils/domainIds';
+import { parseWalletId } from '../../../packages/mpc-wallet/src/protocol/domainIds';
 import { configureIndexedDB } from '../../../packages/mpc-wallet/src/core/indexedDB';
 import type { SeamsWalletTransactionContext } from '../../../packages/mpc-wallet/src/core/indexedDB/seamsWalletDB/manager';
 import { seamsWalletDB } from '../../../packages/mpc-wallet/src/core/indexedDB/singletons';

@@ -20,8 +20,8 @@ import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy'
 import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type WalletUnlockSelection = ExclusiveUnion<

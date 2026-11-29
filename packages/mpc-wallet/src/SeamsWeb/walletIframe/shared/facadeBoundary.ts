@@ -5,7 +5,7 @@ import type {
   NearProvisioningStateChangedEvent,
   SdkLifecycleEvent,
 } from '@/core/types/sdkSentEvents';
-import { parseMpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { parseMpcMaterialActivationRef } from '@protocol/domainIds';
 import { resolveAppearanceTheme, resolveThemePalette } from '@/core/config/configHelpers';
 import {
   thresholdEcdsaChainTargetsEqual,

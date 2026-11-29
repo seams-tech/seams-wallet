@@ -1,7 +1,7 @@
 import type { AccountId } from '@/core/types/accountIds';
 import type { SigningSessionRetention } from '@/core/types/seams';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import type {
   ThresholdEcdsaSessionStoreSource,
   ThresholdEd25519SessionStoreSource,
@@ -24,22 +24,22 @@ import {
   parseThresholdEcdsaSessionId,
   parseThresholdEd25519SessionId,
   type DomainIdParseResult,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   ThresholdEcdsaSessionId,
   ThresholdEd25519SessionId,
   EmailOtpChallengeId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
   type AuthorizationParseResult,
   type MpcWalletSigningQuotaId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/authorization/capabilityKinds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../material/ecdsaSigningCapability';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type {
@@ -47,7 +47,7 @@ export type {
   ThresholdEcdsaSessionId,
   ThresholdEd25519SessionId,
   ThresholdSessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 export type Brand<TValue, TBrand extends string> = TValue & { readonly __brand: TBrand };
 

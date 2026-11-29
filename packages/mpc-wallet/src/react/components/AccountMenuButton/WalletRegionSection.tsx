@@ -3,7 +3,7 @@ import { walletText } from '@/core/ui/messages';
 import type { WalletLocale } from '@/core/ui/locale';
 import React, { Component } from 'react';
 import { base64UrlEncode } from '@shared/utils/base64';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { ExclusiveUnion, Variant } from '@shared/utils/variant';
 import {
   parseWalletMoveId,

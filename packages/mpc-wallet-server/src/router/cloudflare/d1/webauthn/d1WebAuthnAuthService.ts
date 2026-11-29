@@ -3,7 +3,7 @@ import {
   WalletLifecycleLocator,
   type WalletLifecycleRoutingPublisher,
 } from '../../../../authorization/lifecycleRouting';
-import { parseWebAuthnRpId, type WalletId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId, type WalletId } from '@protocol/domainIds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { toOptionalTrimmedString } from '@shared/utils/validation';

@@ -24,18 +24,12 @@ import {
 } from '@/core/signingEngine/session/passkey/ed25519YaoLocalMaterial';
 import { buildThresholdEd25519WebAuthnPrfSecretSource } from '@/core/signingEngine/threshold/ed25519/walletSession';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
-import { signingRootScopeFromRuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
-import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
-import {
-  walletAuthAuthorityRef,
-  type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { type ActivePasskeyWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+import { signingRootScopeFromRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
+import { walletAuthAuthorityRef, type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { type ActivePasskeyWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 
 export async function resolveBrowserExactPasskeyWalletAuthAuthorityRef(args: {
   readonly walletId: WalletId;
@@ -76,7 +70,7 @@ export type PasskeyEd25519MaterialAccess =
   | {
       readonly kind: 'owner_operation';
       readonly authMethod: ActivePasskeyWalletAuthMethodRecordV2;
-      readonly authority: import('@shared/authorization/walletAuthority').ActiveWalletAuthorityV1;
+      readonly authority: import('@protocol/authorization/walletAuthority').ActiveWalletAuthorityV1;
       readonly assertCurrent: () => void;
     };
 

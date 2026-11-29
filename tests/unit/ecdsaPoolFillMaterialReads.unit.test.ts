@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseRouterAbEcdsaDerivationNormalSigningScopeV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseRouterAbEcdsaDerivationNormalSigningScopeV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { RouterApiWalletSessionExactOperationContext } from '../../packages/mpc-wallet-server/src/router/framework/authServicePort';
 import type { FetchRouterApiContext } from '../../packages/mpc-wallet-server/src/router/transport/fetch/fetchRouter.types';
 import { authorizeEcdsaPoolFill } from '../../packages/mpc-wallet-server/src/router/transport/fetch/routes/thresholdEcdsaPoolFill';

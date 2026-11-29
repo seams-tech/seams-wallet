@@ -30,9 +30,9 @@ import type {
   RecoveryReplacementEnvelopePayload,
   WalletCustodyEnvelopeFactor,
   WalletCustodyEvmFamilyPublicFacts,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 
 type NearRecoveryEntry = Extract<
   WalletRecoveryPreparationKeyManifestEntry,

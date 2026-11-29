@@ -98,7 +98,7 @@ import {
   normalizeResolveExactKeyExportLaneResult,
   resolveRuntimeAppearance,
 } from '@/SeamsWeb/walletIframe/shared/facadeBoundary';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 function reportWalletRecoveryStartupResult(result: WalletRecoveryResumeResult): void {
   switch (result.kind) {
     case 'completed':

@@ -1,6 +1,6 @@
 import { recordRegistrationPromiseTiming, recordRegistrationServerTiming } from '../../../framework/registrationTiming';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
-import { deriveSigningRootId } from '@shared/threshold/signingRootScope';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
+import { deriveSigningRootId } from '@protocol/threshold/signingRootScope';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import type { Variant } from '@shared/utils/variant';
 import {

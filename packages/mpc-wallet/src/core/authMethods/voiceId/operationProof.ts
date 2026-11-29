@@ -4,11 +4,11 @@ import {
   type VoiceIdOperationAssertion,
   type VoiceIdOperationKind,
   type VoiceIdOperationStatement,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify } from '@shared/utils/digests';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { readAuthMethodEnabled } from '../availability';
 import type { VoiceIdOperationChallenge, VoiceIdOperationPreparation } from './boundary';
 import type { VoiceIdOperationCapture } from './contracts';

@@ -6,12 +6,12 @@ import {
   parseUnixMs,
   type EnvelopeCiphertextB64u,
   type EnvelopeNonceB64u,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseWalletRecoveryEnvelopeEntry,
   type WalletRecoveryEnvelopeEntry,
-} from '@shared/wallet-recovery';
-import type { DigestB64u } from '@shared/utils';
+} from '@protocol/wallet-recovery';
+import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { requireArray } from '@shared/utils/validation';
 import {
   wireLiteral,
@@ -21,30 +21,30 @@ import {
   type ParsesExactly,
   type WireParser,
 } from '@shared/utils/wireSchema';
-import { parseRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+import { parseRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   RouterAbEd25519YaoApplicationBindingFactsV1,
   RouterAbEd25519YaoLifecycleScopeV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import type { WalletRecoveryPreparationNearRecoveryBasisV1 } from '@shared/wallet-recovery/walletRecoveryPreparation';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import type { WalletRecoveryPreparationNearRecoveryBasisV1 } from '@protocol/wallet-recovery/walletRecoveryPreparation';
 import {
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
   parseRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseWalletRecoveryEcdsaPossessionChallengeV1,
   type WalletRecoveryEcdsaPossessionChallengeV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import {
   parseEcdsaServerGeneration,
   type EcdsaServerGeneration,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
@@ -58,13 +58,13 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletRecoveryOperationId,
-} from '@shared/utils/domainIds';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/domainIds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
   PASSKEY_PRF_FIRST_SALT_V1,
   PASSKEY_PRF_SECOND_SALT_V1,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   ecdsaClientRootPublicKey33B64uFromString,
   parseSdkEcdsaDerivationSigningRootId,
@@ -74,18 +74,18 @@ import {
   type EcdsaThresholdKeyId,
   type SigningRootId,
   type SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
-import { thresholdEcdsaChainTargetKey } from '@shared/utils/thresholdEcdsaChainTarget';
-import { requireEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+import { thresholdEcdsaChainTargetKey } from '@protocol/router-ab/thresholdEcdsaChainTarget';
+import { requireEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import {
   parseWalletRecoveryTargetV1,
   type WalletRecoveryTargetV1,
-} from '@shared/wallet-recovery/walletRecoveryTarget';
+} from '@protocol/wallet-recovery/walletRecoveryTarget';
 
 /**
  * Preparing an admitted wallet recovery.

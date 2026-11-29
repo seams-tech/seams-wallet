@@ -1,5 +1,5 @@
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import { encodeSigningSessionHkdfTuple } from '@shared/utils/signingSessionSeal';
+import { encodeSigningSessionHkdfTuple } from '@protocol/signingSessionSeal';
 import { decryptUnderOprfOutput, encryptUnderOprfOutput } from '../oprf/outputCipher';
 
 /**

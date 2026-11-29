@@ -1,7 +1,7 @@
-import { readEmailOtpFactorEvaluation } from '@shared/utils/emailOtpDomain';
+import { readEmailOtpFactorEvaluation } from '@protocol/emailOtpDomain';
 import { isPlainObject, stripTrailingSlashes, toTrimmedString } from '@shared/utils/validation';
 import { errorMessage } from '@shared/utils/errors';
-import { ROUTER_AB_ED25519_WALLET_SESSION_PATH } from '@shared/utils/signingSessionSeal';
+import { ROUTER_AB_ED25519_WALLET_SESSION_PATH } from '@protocol/signingSessionSeal';
 import {
   normalizeThresholdRuntimePolicyScope,
   type Ed25519SessionPolicy,
@@ -26,17 +26,17 @@ import type {
 import type {
   RouterAbEd25519OperationStepUpMaterialRecoveryRequest,
   RouterAbEd25519OperationStepUpMaterialRecoveryResponse,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   buildWalletSessionAuthorizationHeaders,
   buildRelayerJsonPostRequestInit,
 } from '@/core/rpcClients/relayer/relayerHttp';
-import type { PasskeyWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { PasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionAuthorizationId,
@@ -44,16 +44,16 @@ import {
   type MpcWalletSigningQuotaId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseWalletSessionOperationCredentialV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import {
   parseWalletSessionAlreadyCommittedResponseV1,
   type WalletSessionAlreadyCommittedResponseV1,
   type WalletSessionRejectionV1,
-} from '@shared/authorization';
+} from '@protocol/authorization';
 
 const ED25519_WALLET_SESSION_MINT_TIMEOUT_MS = 15_000;
 

@@ -1,9 +1,9 @@
 import { IndexedDBManager } from '@/core/indexedDB';
 import { requireRecord } from '@shared/utils/validation';
 import { base64UrlEncode, base64UrlDecode } from '@shared/utils/base64';
-import { parseVoiceIdDevicePublicKeyB64u } from '@shared/authorization/voiceIdDeviceAssertion';
+import { parseVoiceIdDevicePublicKeyB64u } from '@protocol/authorization/voiceIdDeviceAssertion';
 import { sha256DigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletId, WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletId, WalletAuthMethodId } from '@protocol/domainIds';
 
 export type BrowserVoiceDevice = Readonly<{
   kind: 'browser_voiceid_device_v1';

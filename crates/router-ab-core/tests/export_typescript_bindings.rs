@@ -35,7 +35,8 @@ fn repo_root() -> PathBuf {
 }
 
 fn generated_schema_path() -> PathBuf {
-    repo_root().join("packages/shared-ts/src/utils/generated/routerAbEd25519YaoCore.ts")
+    repo_root()
+        .join("packages/mpc-wallet/src/protocol/router-ab/generated/routerAbEd25519YaoCore.ts")
 }
 
 fn push_decl<T: TS + 'static>(out: &mut String, cfg: &Config) {

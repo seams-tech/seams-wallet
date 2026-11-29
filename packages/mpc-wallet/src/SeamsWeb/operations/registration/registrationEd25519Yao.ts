@@ -4,17 +4,17 @@ import { recordNearRegistrationSessionTiming } from './registrationTiming';
 import {
   ROUTER_AB_ED25519_YAO_REGISTRATION_ADMISSION_PATH_V1,
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   RouterAbEd25519YaoClientV1,
   RouterAbEd25519YaoHttpActivationTransportV1,
 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
 import type { RouterAbEd25519YaoHttpTransportConfigV1 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
-import { parseThresholdEd25519SessionId, type WebAuthnRpId } from '@shared/utils/domainIds';
+import { parseThresholdEd25519SessionId, type WebAuthnRpId } from '@protocol/domainIds';
 import type { ThresholdEd25519SessionId } from '@/core/signingEngine/session/operationState/types';
-import type { RegistrationIntentV1, WalletId } from '@shared/utils/registrationIntent';
-import type { RegistrationAuthMethodInput } from '@shared/utils/registrationAuthMethodInput';
-import { parseNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import type { RegistrationIntentV1, WalletId } from '@protocol/registration/registrationIntent';
+import type { RegistrationAuthMethodInput } from '@protocol/registration/registrationAuthMethodInput';
+import { parseNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import {
   type WalletRegistrationRespondEd25519DeferredWork,
   type WalletRegistrationEd25519YaoPublicResult,
@@ -30,7 +30,7 @@ import {
   buildPasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   buildEmailOtpRouterAbEd25519WalletSessionState,
   type ResolvedRouterAbEd25519WalletSessionState,
@@ -41,12 +41,12 @@ import {
   normalizeRuntimePolicyScope,
   sameRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import type {
   RegistrationEstablishedEd25519SessionProjectionV2,
   RegistrationEstablishedSessionV2,
-} from '@shared/utils/registrationEstablishedSession';
-import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@shared/utils/signingSessionSeal';
+} from '@protocol/registration/registrationEstablishedSession';
+import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@protocol/signingSessionSeal';
 import { assertNever } from './registrationTiming';
 
 export async function prewarmPasskeyNearRegistration(

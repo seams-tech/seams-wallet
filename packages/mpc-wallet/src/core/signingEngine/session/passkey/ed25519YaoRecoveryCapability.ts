@@ -1,29 +1,29 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
 import {
   parseThresholdEd25519SessionId,
   type MpcMaterialActivationRef,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import { requireRecord, requireTrimmedString } from '@shared/utils/validation';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   type MpcWalletSigningQuotaId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 
 export type ParsedYaoRecoverySessionBaseV1 = {
   readonly thresholdSessionId: string;

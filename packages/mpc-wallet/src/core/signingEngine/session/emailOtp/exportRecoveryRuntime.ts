@@ -1,5 +1,5 @@
 import type { Variant } from '@shared/utils/variant';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { AccountId } from '@/core/types/accountIds';
 import type {
   ThresholdEcdsaChainTarget,
@@ -11,7 +11,7 @@ import type { VerifiedEcdsaPublicFacts } from '@/core/signingEngine/session/iden
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
 import type { EmailOtpSigningSessionAuthLane } from '../../stepUpConfirmation/otpPrompt/authLane';
 import type { ResolvedWalletCustodyEd25519ExportV1 } from './ed25519ExportContext';
-import type { EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { EmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import { buildEmailOtpSigningSessionRoutePlan } from './routePlan';
 import {
   exportEd25519YaoSeedWithFreshEmailOtpLane,

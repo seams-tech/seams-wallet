@@ -1,8 +1,8 @@
-import { parseLinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
-import { requireVisibleIdentifier } from '@shared/utils/routerAbEd25519YaoDigests';
+import { parseLinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
+import { requireVisibleIdentifier } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import { requireRecord } from '@shared/utils/validation';
-import type { RouterAbEd25519YaoRecoveryAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
+import type { RouterAbEd25519YaoRecoveryAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 
 export class WalletLifecycleLocator {
   readonly #validated = true;

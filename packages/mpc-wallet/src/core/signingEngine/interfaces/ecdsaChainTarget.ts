@@ -6,14 +6,14 @@ import type {
   SeamsNearChainNetwork,
   SeamsTempoChainNetwork,
 } from '@/core/types/seams';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import type {
   EvmEip155ChainTarget,
   TempoChainTarget,
   ThresholdEcdsaChainTarget,
 } from '@/core/platform/types';
 
-export type { WalletId } from '@shared/utils/domainIds';
+export type { WalletId } from '@protocol/domainIds';
 export type {
   EvmEip155ChainTarget,
   TempoChainTarget,

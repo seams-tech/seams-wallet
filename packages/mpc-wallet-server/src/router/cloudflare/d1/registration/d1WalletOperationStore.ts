@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { VersionedJsonRecordPutResult } from '../../../framework/versionedJsonRecordStore';
 import type { D1PreparedStatementLike, D1ResultLike } from '../../../../storage/tenantRoute';
 import {

@@ -3,8 +3,8 @@ import type {
   RouterAbEd25519YaoActivationExecuteRequestV1,
   RouterAbEd25519YaoBytes32V1,
   RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import type { RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import type { RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
 import type { Variant } from '@shared/utils/variant';
 import type { WalletEd25519YaoActiveCapabilityRecord } from '../../../../core/WalletStore';
 import {

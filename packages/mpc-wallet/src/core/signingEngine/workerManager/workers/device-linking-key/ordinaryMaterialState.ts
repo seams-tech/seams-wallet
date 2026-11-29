@@ -4,15 +4,15 @@ import type {
   CommittedAuthorityPackagesV1,
   CommittedEcdsaSignerPackageV1,
   OrdinarySignerMaterialRecipientRequirementV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { alphabetizeStringify } from '@shared/utils/digests';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { sameRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { sameRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   sameRouterAbEd25519YaoActivationBindingV1,
   sameRouterAbEd25519YaoActivationKeysetV1,
   sameRouterAbEd25519YaoByteSequence,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   DeviceLinkingOrdinarySignerMaterialRecipientPreparationV1,
   DeviceLinkingOrdinarySignerMaterialRecipientInputTupleV1,

@@ -26,10 +26,10 @@ const bundle = await build({
       export { AuthorizationService } from './packages/mpc-wallet-server/src/authorization/service';
       export { CloudflareD1AuthorizationStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/authorization/d1AuthorizationStore';
       export { buildEcdsaSigningRequestFixture } from './tests/unit/helpers/ecdsaSigningRequest.fixtures';
-      export { buildRouterAbEcdsaDerivationEvmDigestSigningRequestV1, ROUTER_AB_ECDSA_DERIVATION_OPERATION_STEP_UP_PATH } from './packages/shared-ts/src/utils/routerAbEcdsaDerivation';
+      export { buildRouterAbEcdsaDerivationEvmDigestSigningRequestV1, ROUTER_AB_ECDSA_DERIVATION_OPERATION_STEP_UP_PATH } from './packages/mpc-wallet/src/protocol/router-ab/routerAbEcdsaDerivation';
       export { buildRouterAbEcdsaOwnerOperationStepUpPreparation } from './packages/mpc-wallet-server/src/router/domains/signingOperations/routerAbEcdsaDerivationNormalSigningRoute';
-      export { buildPasskeyWalletAuthAuthority, buildEmailOtpWalletAuthAuthority } from './packages/shared-ts/src/utils/walletAuthAuthority';
-      export { parseTenantId } from './packages/shared-ts/src/authorization/capabilityKinds';
+      export { buildPasskeyWalletAuthAuthority, buildEmailOtpWalletAuthAuthority } from './packages/mpc-wallet/src/protocol/walletAuthAuthority';
+      export { parseTenantId } from './packages/mpc-wallet/src/protocol/authorization/capabilityKinds';
     `,
   },
 });

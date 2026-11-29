@@ -10,14 +10,14 @@ import {
   voiceIdWalletSessionChallengeBytes,
   type VoiceIdOperationStatement,
   type VoiceIdWalletSessionChallenge,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { sha256DigestB64u, sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   verifyVoiceIdOperationAssertion,
   verifyVoiceIdWalletSessionAssertion,

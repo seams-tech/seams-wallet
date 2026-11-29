@@ -1,5 +1,5 @@
-import { SIGNER_AUTH_METHODS, SIGNER_SOURCES } from '@shared/utils/signerDomain';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { SIGNER_AUTH_METHODS, SIGNER_SOURCES } from '@protocol/signerDomain';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { DurableRecordStore } from '@/core/platform';
 import type {
   ThresholdEcdsaEmailOtpAuthContext,

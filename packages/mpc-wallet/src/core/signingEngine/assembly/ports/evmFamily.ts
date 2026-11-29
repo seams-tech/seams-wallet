@@ -9,8 +9,8 @@ import { authorizeEvmFamilyEcdsaSigningCapability } from '../../session/material
 import {
   isEmailOtpWalletAuthAuthority,
   walletAuthAuthoritiesMatch,
-} from '@shared/utils/walletAuthAuthority';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthAuthority';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import { thresholdEcdsaChainTargetsEqual } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../../session/material/ecdsaSigningCapability';
 import { browserExactWalletSessionReadPorts } from './emailOtp';

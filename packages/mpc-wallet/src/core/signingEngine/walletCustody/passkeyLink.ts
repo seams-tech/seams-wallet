@@ -6,14 +6,14 @@ import {
   parseEnvelopeRevision,
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { base64UrlDecode } from '@shared/utils/base64';
 import {
   parsePasskeyEnvelopeId,
   parseWebAuthnCredentialIdB64u,
   type WalletAuthMethodId,
   type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import {
   finalizeWalletAddAuthMethod,

@@ -2,7 +2,7 @@ import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import {
   ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND,
   type RouterAbEd25519NormalSigningState,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 
 function assertNeverNormalSigning(value: never): never {
   throw new Error(`Unexpected Router A/B normal-signing config branch: ${String(value)}`);

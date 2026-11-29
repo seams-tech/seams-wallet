@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { buildRouterAbEd25519YaoRegistrationCapabilityRecordV1 } from '../../../packages/mpc-wallet-server/src/router/domains/ed25519Yao/recovery/routerAbEd25519YaoRecovery';
 import {
   buildYaoEd25519WalletSignerRecord,

@@ -10,7 +10,7 @@ import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
   parseSdkEcdsaDerivationThresholdKeyId,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 
 export type {
   EcdsaThresholdKeyId,

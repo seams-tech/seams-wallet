@@ -6,21 +6,21 @@ import {
   parseCapabilityOperationId,
   parsePrincipalId,
   parseTenantId,
-} from '../../../packages/shared-ts/src/authorization/capabilityKinds';
-import { buildCapabilityOperationEnvelope } from '../../../packages/shared-ts/src/authorization/operationFingerprint';
-import { requireParsed } from '../../../packages/shared-ts/src/passkey-custody/primitives';
+} from '../../../packages/mpc-wallet/src/protocol/authorization/capabilityKinds';
+import { buildCapabilityOperationEnvelope } from '../../../packages/mpc-wallet/src/protocol/authorization/operationFingerprint';
+import { requireParsed } from '../../../packages/mpc-wallet/src/protocol/passkey-custody/primitives';
 import { base64UrlEncode } from '../../../packages/shared-ts/src/utils/base64';
 import { parseDigestB64u } from '../../../packages/shared-ts/src/utils/canonicalPrimitives';
 import {
   parseWalletAuthMethodId,
   parseWalletId,
-} from '../../../packages/shared-ts/src/utils/domainIds';
+} from '../../../packages/mpc-wallet/src/protocol/domainIds';
 import {
   buildEmailOtpWalletAuthAuthority,
   buildPasskeyWalletAuthAuthority,
   buildVoiceIdWalletAuthAuthority,
   walletAuthAuthorityRef,
-} from '../../../packages/shared-ts/src/utils/walletAuthAuthority';
+} from '../../../packages/mpc-wallet/src/protocol/walletAuthAuthority';
 import { parseSessionOrigin } from '../../../packages/mpc-wallet-server/src/authorization/domain';
 import { verifyEcdsaOperationStepUpFactor } from '../../../packages/mpc-wallet-server/src/router/transport/fetch/routes/ecdsaOperationStepUpFactor';
 import {

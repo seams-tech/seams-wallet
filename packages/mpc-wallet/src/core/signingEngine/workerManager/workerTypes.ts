@@ -1,4 +1,4 @@
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import {
   NearSignerWorkerCustomRequestType,
   type ThresholdEd25519ComputeNep413SigningDigestRequest,
@@ -22,14 +22,14 @@ import {
 } from '@/core/types/signer-worker';
 import type { MultichainWorkerKind } from '@/core/walletRuntimePaths/multichainWorkers';
 import type { ThresholdEcdsaChainTarget } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type { Variant } from '@shared/utils/variant';
 import type {
   PasskeyCustodyEnvelopeRecord,
   WalletCustodyCeremonyCommitPayload,
   WalletCustodyEvmFamilyActivationCompletion,
   WalletCustodyEvmFamilyPublicFacts,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import type {
   EcdsaRoleLocalPersistedMaterialRef,
   SigningSessionSealKeyVersion,
@@ -40,7 +40,7 @@ import type {
   EcdsaClientPresignReservationResult,
 } from './ecdsaPresignLifecycle';
 import type { ThresholdRuntimePolicyScope } from '../threshold/sessionPolicy';
-import type { WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
+import type { WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 import type {
   EmailOtpChallengeDelivery,
   EmailOtpUnlockSignerSelection,
@@ -98,25 +98,25 @@ import {
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoBytes32V1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type { ExactWalletSessionAuthorization } from '../session/persistence/walletSessionAuthorizationProjection';
-import type { WalletRegistrationEd25519YaoSignerRuntimeBootstrap } from '@shared/utils/registrationContracts';
-import type { WalletRecoverySetRotationWorkerResultV1 } from '@shared/wallet-recovery/walletRecoveryRotation';
+import type { WalletRegistrationEd25519YaoSignerRuntimeBootstrap } from '@protocol/registration/registrationContracts';
+import type { WalletRecoverySetRotationWorkerResultV1 } from '@protocol/wallet-recovery/walletRecoveryRotation';
 import type {
   RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   RouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
   RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
   RouterAbEcdsaDerivationPublicCapabilityV1,
   RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { LoadedWalletCustodyEd25519MaterialV1 } from '../walletCustody/ed25519SeedMaterial';
 import type { WalletCustodyCacheEnvelopeV1 } from '../walletCustody/openCustodyCache';
 import type { RouterAbNormalSigningPrepareRequestV2Wire } from '@/core/rpcClients/relayer/routerAbNormalSigning';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+} from '@protocol/device-linking';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 
 export type EmailOtpAuthoritySelector =
   | { readonly kind: 'wallet' }

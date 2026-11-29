@@ -2,7 +2,7 @@ import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActiveVoiceIdWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 
 declare const activeVoiceId: ActiveVoiceIdWalletAuthMethodRecordV2;
 declare const activeEmailOtp: ActiveEmailOtpWalletAuthMethodRecordV2;

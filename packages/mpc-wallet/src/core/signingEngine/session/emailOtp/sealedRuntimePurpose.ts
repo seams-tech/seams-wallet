@@ -1,5 +1,5 @@
 import type { ThresholdEcdsaChainTarget } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 
 // A threshold-session id addresses runtime protocol state. Exact material
 // selection uses the activation reference carried by the Ed25519 branch.

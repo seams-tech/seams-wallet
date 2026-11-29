@@ -10,7 +10,7 @@ import {
   walletRecoveryGoogleEmailOtpAttemptKey,
   type WalletRecoveryGoogleEmailOtpAttemptRecord,
 } from './d1WalletRecoveryGoogleEmailOtpRecords';
-import type { WalletRecoveryOperationId } from '@shared/utils/domainIds';
+import type { WalletRecoveryOperationId } from '@protocol/domainIds';
 
 function encodeAttempt(record: WalletRecoveryGoogleEmailOtpAttemptRecord): VersionedJsonObject {
   return record as unknown as VersionedJsonObject;

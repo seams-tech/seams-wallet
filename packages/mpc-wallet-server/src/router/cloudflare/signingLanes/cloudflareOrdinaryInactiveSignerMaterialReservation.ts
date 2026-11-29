@@ -24,18 +24,18 @@ import {
   mpcMaterialActivationRefsEqual,
   parseWalletId,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   routerAbMpcMaterialActivationRefFromWire,
   routerAbMpcMaterialActivationRefToWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseLinkedDeviceEcdsaSourceContributionBindingV1,
   parseLinkedDeviceEcdsaSourcePreservingActivationReceiptV1,
   type LinkedDeviceEd25519SourceContributionPreparationV1,
   type LinkedDeviceEcdsaSourceDerivationV1,
-} from '@shared/device-linking/sourceContribution';
-import type { RouterAbEcdsaDerivationNormalSigningStateV1 } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/device-linking/sourceContribution';
+import type { RouterAbEcdsaDerivationNormalSigningStateV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import type { DeviceLinkingEd25519SourcePreservingRouterPortV1 } from '../../transport/fetch/routes/deviceLinking';
 import type { OrdinaryInactiveSignerMaterialActivationPortV1 } from '../d1/deviceLinking/d1LinkedDeviceAuthorityInstallService';

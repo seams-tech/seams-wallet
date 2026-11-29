@@ -1,7 +1,7 @@
 import {
   AUTHORIZATION_EVIDENCE_KINDS,
   type AuthorizationEvidenceRequirement,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { VerifiedAuthorizationEvidenceSet } from './domain';
 import { evaluateAuthorizationEvidenceRequirement } from './capabilityPolicy';
 

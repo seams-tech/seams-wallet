@@ -20,7 +20,7 @@ import {
 import { readNearIdentity, VoiceIdNearSigningEvidence } from './voiceid-near-signing';
 import { VoiceIdArcRpc } from './voiceid-arc-rpc';
 import type {} from '../../intended-app/src/voiceIdHelpers';
-import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@shared/threshold/sessionPolicy';
+import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@protocol/threshold/sessionPolicy';
 
 test.use({ ...voiceIdBrowserAudio, video: 'off', trace: 'off' });
 test.setTimeout(240_000);

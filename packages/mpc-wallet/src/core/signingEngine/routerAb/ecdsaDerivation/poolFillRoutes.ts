@@ -4,8 +4,8 @@ import {
   ROUTER_AB_ECDSA_DERIVATION_PRESIGNATURE_POOL_FILL_INIT_PATH,
   ROUTER_AB_ECDSA_DERIVATION_PRESIGNATURE_POOL_FILL_STEP_PATH,
   type RouterAbEcdsaDerivationNormalSigningScopeV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbEcdsaDerivationPoolFillAuthorization } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPoolFillAuthorization } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { fetchRouterAbEcdsaDerivationJson } from './httpRequest';
 import { emitEcdsaPresignServerTiming } from '../../session/operationState/trace';
 import type { RouterAbOwnerNormalSigningCredential } from '../../../rpcClients/relayer/routerAbNormalSigning';

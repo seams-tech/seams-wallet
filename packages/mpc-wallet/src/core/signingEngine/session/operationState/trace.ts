@@ -1,5 +1,5 @@
 import type { SelectedSigningSessionPlanningLane, SigningLaneSummary } from './types';
-import { parseEcdsaServerTiming } from '@shared/utils/ecdsaServerTiming';
+import { parseEcdsaServerTiming } from '@protocol/router-ab/ecdsaServerTiming';
 import { summarizeSigningLane } from './types';
 import type { SigningPlannerDecisionTraceEvent } from '../planning/planner';
 

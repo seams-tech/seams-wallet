@@ -1,18 +1,18 @@
 import type {
   ActivateInstalledAuthorityResultV1,
   WalletSessionOperationCredentialV1,
-} from '../../packages/shared-ts/src/device-linking/contracts';
+} from '../../packages/mpc-wallet/src/protocol/device-linking/contracts';
 import type { DeviceLinkingAuthorityInstallationPortV1 } from '../../packages/mpc-wallet/src/SeamsWeb/operations/devices/deviceLinkingAuthorityInstallation';
 import type { DeviceLinkingOrdinaryMaterialSealerV1 } from '../../packages/mpc-wallet/src/core/signingEngine/workerManager/deviceLinkingPorts';
 import type { DeviceLinkingOrdinaryMaterialStateV1 } from '../../packages/mpc-wallet/src/core/signingEngine/workerManager/workers/device-linking-key/ordinaryMaterialState';
 import type {
   LinkedDeviceEd25519SourceContributionPreparationV1,
   LinkedDeviceEd25519SourceContributionV1,
-} from '../../packages/shared-ts/src/device-linking/sourceContribution';
+} from '../../packages/mpc-wallet/src/protocol/device-linking/sourceContribution';
 import type {
   RouterAbEd25519YaoActivationBindingV1,
   RouterAbEd25519YaoCeremonyBindingV1,
-} from '../../packages/shared-ts/src/utils/routerAbEd25519Yao';
+} from '../../packages/mpc-wallet/src/protocol/router-ab/routerAbEd25519Yao';
 
 declare const installation: DeviceLinkingAuthorityInstallationPortV1;
 declare const activation: ActivateInstalledAuthorityResultV1;

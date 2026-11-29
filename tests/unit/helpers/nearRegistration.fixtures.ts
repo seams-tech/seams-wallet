@@ -1,24 +1,24 @@
 import { createHash } from 'node:crypto';
-import type { RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
-import { deriveWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+import type { RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
+import { deriveWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import {
   parseWalletAuthMethodId,
   parseWalletId,
   parseWebAuthnRpId,
   type DomainIdParseResult,
-} from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   parseRouterAbEd25519YaoRegistrationActivationResultV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   parseRouterAbEd25519YaoRecoveryAdmissionRequestV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   registrationIntentGrantFromString,
   type RegistrationIntentV1,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import { buildMpcMaterialActivationRefFixture } from './ecdsaMaterialRef.fixtures';
 import {
   InMemoryRouterAbEd25519YaoRegistrationIntentAuthorizationAdapter,
@@ -212,7 +212,7 @@ export function buildNearRecoveryAdmissionFixture(
 }
 
 export async function replaceNearFixtureAuthority(
-  authority: import('@shared/authorization/walletAuthority').ActiveCombinedWalletAuthorityV1,
+  authority: import('@protocol/authorization/walletAuthority').ActiveCombinedWalletAuthorityV1,
   change: 'revocation_epoch' | 'ecdsa_material',
 ) {
   const {
@@ -220,9 +220,9 @@ export async function replaceNearFixtureAuthority(
     buildWalletSignerActivationSetV1,
     computeWalletAuthorityDigestB64u,
     computeWalletSignerActivationSetDigestB64u,
-  } = await import('@shared/authorization/walletAuthority');
+  } = await import('@protocol/authorization/walletAuthority');
   const { parseExactAdministeredSignerManifestV1 } =
-    await import('@shared/device-linking/delegatedActivationPlan');
+    await import('@protocol/device-linking/delegatedActivationPlan');
   const manifest = parseExactAdministeredSignerManifestV1({
     kind: 'exact_administered_signer_manifest_v1',
     keyFamilies: ['ed25519', 'ecdsa_secp256k1'],

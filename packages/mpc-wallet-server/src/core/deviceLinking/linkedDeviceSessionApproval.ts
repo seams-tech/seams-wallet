@@ -5,23 +5,23 @@ import {
   sameDelegatedWalletAuthorityV1,
   validateDelegatedWalletAuthorityAttenuationV1,
   type DelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import type {
   LinkedDeviceApprovalV1,
   LinkedDeviceEd25519SourceContributionPreparationV1,
   LinkedDeviceEcdsaSourceContributionPreparationV1,
   LinkedDeviceOrdinaryMaterialSourceContributionV1,
-} from '@shared/device-linking/contracts';
-import { assertLinkedDeviceOrdinaryMaterialSourceContributionMatchesContextV1 } from '@shared/device-linking/sourceContribution';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+} from '@protocol/device-linking/contracts';
+import { assertLinkedDeviceOrdinaryMaterialSourceContributionMatchesContextV1 } from '@protocol/device-linking/sourceContribution';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import {
   routerAbMpcMaterialActivationRefFromWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   sameRouterAbEd25519YaoByteSequence,
   type RouterAbEd25519YaoCeremonyBindingV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import { type LinkedDeviceSessionRecordV1, parseDeviceIdValue } from './linkedDeviceSessionRecord';
 
 export function validateApprovalMatchesSession(

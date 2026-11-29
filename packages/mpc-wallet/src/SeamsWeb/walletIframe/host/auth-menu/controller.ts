@@ -16,9 +16,9 @@ import {
   buildNearWalletRegistrationSignerSetSelection,
   resolvePasskeyRegistrationAccountProvisioning,
 } from '@/SeamsWeb/operations/registration/registrationSignerSet';
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
-import { parseWebAuthnRpId } from '@shared/utils/domainIds';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
+import { parseWebAuthnRpId } from '@protocol/domainIds';
 import {
   walletIframeRequestIdFromBoundary,
   type WalletIframeRequestId,
@@ -32,7 +32,7 @@ import {
 } from './passkey';
 import type { AuthMenuGoogleSignInResult } from './googleViewModels';
 import { defaultLoginAccount, loginAccountOptions, passkeyRecentWalletId } from './account-options';
-import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 import type { LinkDeviceFlowEvent, RegistrationFlowEvent } from '@/core/types/sdkSentEvents';
 import type {
   StartDevice2LinkingTargetV1,
@@ -53,7 +53,7 @@ import type {
   HostedRecoveryPrepared,
   HostedRecoveryTargetKind,
 } from '../recovery-port';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 
 type GetWalletRuntime = () => WalletHostRuntime;
 

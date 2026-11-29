@@ -1,5 +1,5 @@
-import type { WalletId, WalletAuthMethodId, WalletAuthorityId } from '@shared/utils/domainIds';
-import type { WalletSessionId } from '@shared/authorization/capabilityKinds';
+import type { WalletId, WalletAuthMethodId, WalletAuthorityId } from '@protocol/domainIds';
+import type { WalletSessionId } from '@protocol/authorization/capabilityKinds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { Variant } from '@shared/utils/variant';
 import type { ConfirmedVoiceChange } from './ownerConfirmation';
@@ -9,7 +9,7 @@ import type {
   VoiceIdOperationAssertion,
   VoiceIdOperationStatement,
   VoiceIdWalletSessionChallenge,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 export type VoiceEnrollmentScope = Readonly<{
   walletId: WalletId;
   authorityId: WalletAuthorityId;

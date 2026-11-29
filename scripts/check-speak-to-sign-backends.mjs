@@ -11,20 +11,16 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sources = [
-  'packages/mpc-wallet/src',
-  'packages/mpc-wallet-server/src',
-  'packages/shared-ts/src',
-];
+const sources = ['packages/mpc-wallet/src', 'packages/mpc-wallet-server/src'];
 const aliases = [
   ['@/', 'packages/mpc-wallet/src/'],
-  ['@shared/', 'packages/shared-ts/src/'],
+  ['@protocol/', 'packages/mpc-wallet/src/protocol/'],
 ];
 
 const serverBackends = 'packages/mpc-wallet-server/src/router/domains/speakToSign/backends/';
 const sdkBackends = 'packages/mpc-wallet/src/core/transactionFeatures/verifiers/';
-const evidenceKinds = 'packages/shared-ts/src/speakToSign/evidence/';
-const evidenceChecker = 'packages/shared-ts/src/speakToSign/evidence.ts';
+const evidenceKinds = 'packages/mpc-wallet/src/protocol/speakToSign/evidence/';
+const evidenceChecker = 'packages/mpc-wallet/src/protocol/speakToSign/evidence.ts';
 
 /** The libraries of each backend, and the paths that may import them. */
 const libraries = [
@@ -66,7 +62,7 @@ const summaryImports = new Map([
     'packages/mpc-wallet/src/core/transactionFeatures/hostOperations.ts',
     '@seams/voice-sign/summary',
   ],
-  ['packages/shared-ts/src/speakToSign/spokenSummary.ts', '@seams/voice-verdict'],
+  ['packages/mpc-wallet/src/protocol/speakToSign/spokenSummary.ts', '@seams/voice-verdict'],
 ]);
 
 /** Each backend module, and the one selector of its side that may import it from outside. */

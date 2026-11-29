@@ -1,4 +1,4 @@
-import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@shared/utils/routerAbEd25519Yao';
+import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import { intendedTest as test } from './harness';
 import { assertResumedNearRegistration } from './registration-near-resume';
 

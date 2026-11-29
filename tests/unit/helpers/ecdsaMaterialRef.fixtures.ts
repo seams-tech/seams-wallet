@@ -8,7 +8,7 @@ import {
   parseMpcSigningWorkerRef,
   type DomainIdParseResult,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 function unwrapDomainId<T>(result: DomainIdParseResult<T>): T {
   if (!result.ok) throw new Error(result.error.message);

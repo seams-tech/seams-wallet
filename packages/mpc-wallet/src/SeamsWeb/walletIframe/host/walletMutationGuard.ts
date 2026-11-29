@@ -1,4 +1,4 @@
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import { IndexedDBManager, walletSessionAuthorizations } from '@/core/indexedDB';
 import { assertCurrentWalletOwnershipGeneration } from '@/core/indexedDB/seamsWalletDB/walletOwnershipGeneration';
 import type { ParentToChildEnvelope } from '../shared/messages';

@@ -1,4 +1,4 @@
-import type { SignerKind } from '@shared/utils/signerDomain';
+import type { SignerKind } from '@protocol/signerDomain';
 import type { ParentToChildType } from '../shared/messages';
 
 type CanonicalWalletSignerErrorCode = (typeof CANONICAL_WALLET_SIGNER_ERROR_CODES)[number];

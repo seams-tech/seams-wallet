@@ -2,14 +2,14 @@
 // `SpokenRequestV1::MarketBet`. A bet moves value, as a transfer does: Wallet core signs the
 // token's `ft_transfer_call` to the market, and the market contract checks the verdict that the
 // call carries. Its limits, its sentence, its request and its call are the `market_bet` entry of
-// `SPOKEN_KINDS` (`@shared/speakToSign/spokenKinds`), which the co-signer also reads.
+// `SPOKEN_KINDS` (`@protocol/speakToSign/spokenKinds`), which the co-signer also reads.
 
-import type { SpokenTypedFields } from '@shared/speakToSign/spokenKinds';
+import type { SpokenTypedFields } from '@protocol/speakToSign/spokenKinds';
 import {
   BET_OUTCOMES,
   USDC_UNITS_PER_HUNDREDTH,
   type BetOutcome,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 import { parseSpeakableHundredths } from './spokenTransfer';
 
 export { BET_OUTCOMES, type BetOutcome };

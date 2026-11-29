@@ -1,8 +1,8 @@
 import {
   parseWalletAuthMethodRecordV2,
   type ActiveVoiceIdWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthMethodRecord';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import { requireRecord } from '@shared/utils/validation';

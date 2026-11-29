@@ -9,8 +9,8 @@ import {
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { signingRootScopeFromRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { signingRootScopeFromRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   buildPasskeyWalletAuthAuthority,
   parseEmailOtpWalletAuthAuthority,
@@ -18,7 +18,7 @@ import {
   type EmailOtpWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { RawSealedSessionRecord } from '../persistence/sealedSessionRecords';
 import type { ThresholdEcdsaSessionStoreSource } from '../identity/laneIdentity';
 import {

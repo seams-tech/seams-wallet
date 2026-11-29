@@ -1,6 +1,6 @@
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { RouterAbEcdsaOperationStepUpPreparationV1Wire } from '@shared/utils/routerAbEcdsaDerivation';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { RouterAbEcdsaOperationStepUpPreparationV1Wire } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import { failure } from '@shared/utils/failure';
 import { isPlainObject } from '@shared/utils/validation';
 import type {

@@ -1,8 +1,9 @@
-import type { SignerAuthMethod, SignerKind, SignerSource } from '@shared/utils';
-import { normalizeFiniteNumber, toTrimmedString } from '@shared/utils';
+import type { SignerAuthMethod, SignerKind, SignerSource } from '@protocol/signerDomain';
+import { normalizeFiniteNumber } from '@shared/utils/normalize';
+import { toTrimmedString } from '@shared/utils/validation';
 import type { AccountSignerRecord, SignerMutationOptions } from './passkeyClientDB.types';
 
-export type { SignerAuthMethod, SignerKind, SignerSource } from '@shared/utils';
+export type { SignerAuthMethod, SignerKind, SignerSource } from '@protocol/signerDomain';
 
 export const SIGNER_MATERIAL_FINGERPRINT_METADATA_KEY = 'signerMaterialFingerprint';
 

@@ -165,6 +165,8 @@ function resolveModule(fromFile, specifier) {
   let base;
   if (specifier.startsWith('.')) base = path.join(path.dirname(fromFile), specifier);
   else if (specifier.startsWith('@/')) base = `packages/mpc-wallet/src/${specifier.slice(2)}`;
+  else if (specifier.startsWith('@protocol/'))
+    base = `packages/mpc-wallet/src/protocol/${specifier.slice(10)}`;
   else if (specifier.startsWith('@shared/')) base = `packages/shared-ts/src/${specifier.slice(8)}`;
   else return null;
   base = base.replace(/\.(js|mjs|ts|tsx)$/, '');

@@ -4,16 +4,16 @@ import {
   parseWalletSessionId,
   type MpcWalletSigningQuotaId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseActiveWalletSessionV1,
   parseWalletSessionOperationCredentialV1,
-} from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/activeWalletSession';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
-import type { RegistrationEstablishedSessionV2 } from '@shared/utils/registrationEstablishedSession';
+} from '@protocol/device-linking/contracts';
+import type { RegistrationEstablishedSessionV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
   buildWalletSessionAuthorizationHeaders,
   buildRelayerJsonPostRequestInit,

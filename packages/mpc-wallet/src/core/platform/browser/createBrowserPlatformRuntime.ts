@@ -1,10 +1,10 @@
 import { IndexedDBManager } from '../../indexedDB';
 import { base64UrlDecode } from '@shared/utils/base64';
-import type { WalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
+import type { WalletAddAuthMethodRegistrationOptions } from '@protocol/registration/addAuthMethodRegistration';
 import {
   PASSKEY_PRF_FIRST_SALT_V1,
   PASSKEY_PRF_SECOND_SALT_V1,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import { errorMessage } from '@shared/utils/errors';
 import {
   finalizeEcdsaClientBootstrapCommandWasm,

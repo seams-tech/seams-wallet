@@ -5,7 +5,7 @@ import {
   type Route,
   type TestInfo,
 } from '@playwright/test';
-import { parseQrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking/parsers';
+import { parseQrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking/parsers';
 import type { Variant } from '@shared/utils/variant';
 import type {
   IntendedActionResult,

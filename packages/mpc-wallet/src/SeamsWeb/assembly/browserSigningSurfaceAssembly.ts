@@ -2,7 +2,7 @@ import { walletSessionImmutableIdentityMatches } from '@/core/signingEngine/sess
 import {
   activeWalletSessionV1RecordsEqual,
   walletSessionPreservesCapabilities,
-} from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/activeWalletSession';
 import type { RuntimePorts } from '@/core/platform';
 import { IndexedDBManager, walletSessionAuthorizations } from '@/core/indexedDB';
 import type { OwnerLaneScope } from '@/core/signingEngine/session/identity/signingLaneAuthBinding';
@@ -83,17 +83,17 @@ import type {
   ThresholdEcdsaChainTarget,
   WalletSessionRef,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { WALLET_AUTH_METHODS, type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { WALLET_AUTH_METHODS, type SignerAuthMethod } from '@protocol/signerDomain';
 import {
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type { EmailOtpTransactionSigningChallenge } from '@/core/signingEngine/session/emailOtp/publicTypes';
 import type { RestorePersistedSessionForSigningInput } from '@/core/signingEngine/session/sealedRecovery/sealedRecovery.types';
 import { readOwnerWalletExecutionLaneProjectionV1 } from '@/core/rpcClients/relayer/ownerWalletExecutionLanePreflight';
@@ -117,7 +117,7 @@ import {
   type CurrentEcdsaSealedSessionRecord,
   type CurrentSealedSessionRecord,
 } from '@/core/signingEngine/session/persistence/sealedSessionRecords';
-import type { ActiveWalletSessionV1 } from '@shared/device-linking/contracts';
+import type { ActiveWalletSessionV1 } from '@protocol/device-linking/contracts';
 
 type SigningEnginePorts = ReturnType<typeof createSigningEnginePorts>;
 

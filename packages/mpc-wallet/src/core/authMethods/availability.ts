@@ -1,6 +1,6 @@
 import { IndexedDBManager } from '@/core/indexedDB';
 import { SEAMS_WALLET_STORES as stores } from '@/core/indexedDB/schemaNames';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 import { requireRecord } from '@shared/utils/validation';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 

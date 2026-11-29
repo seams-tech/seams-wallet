@@ -2,7 +2,7 @@
 // (seams-tech/speak-to-sign) other than the transfer, and the general `Transaction`: any actions
 // for any receiver, with a spoken summary. Everything that is particular to a typed kind (its
 // limits, its sentence, its request and its call) is its entry of `SPOKEN_KINDS`
-// (`@shared/speakToSign/spokenKinds`). This file adds the general transaction, and gives core one
+// (`@protocol/speakToSign/spokenKinds`). This file adds the general transaction, and gives core one
 // function for each step. The crate's golden vectors check the ports.
 
 import { functionCall, transfer } from '@/core/types/actionBuilders';
@@ -18,7 +18,7 @@ import {
   type SpokenCall,
   type SpokenCallVerdict,
   type SpokenTypedFields,
-} from '@shared/speakToSign/spokenKinds';
+} from '@protocol/speakToSign/spokenKinds';
 import {
   NOTE_RATINGS,
   sha256,
@@ -26,14 +26,14 @@ import {
   utf8,
   type NoteRating,
   type SpokenRequest,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 import {
   MAX_SUMMARY_BYTES,
   MAX_SUMMARY_WORDS,
   renderSummary,
   summaryRefusal,
   type SummaryRefusal,
-} from '@shared/speakToSign/spokenSummary';
+} from '@protocol/speakToSign/spokenSummary';
 import { isValidAccountId } from '@shared/utils/near';
 import type { SpeakToSignNetwork } from './plugins';
 import { spokenDigests, type RenderedTransfer, type SpokenDigests } from './spokenTransfer';

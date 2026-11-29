@@ -1,7 +1,7 @@
 import type { AuthenticatorPort } from '@/core/platform';
-import type { LinkedDeviceWebAuthnRegistrationV1 } from '@shared/device-linking';
+import type { LinkedDeviceWebAuthnRegistrationV1 } from '@protocol/device-linking';
 import { base64UrlDecode } from '@shared/utils/base64';
-import { parseWebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
+import { parseWebAuthnCredentialIdB64u } from '@protocol/domainIds';
 import type { DeviceLinkingTargetCredentialPortV1 } from './deviceLinkingPorts';
 
 function requiredCredentialId(

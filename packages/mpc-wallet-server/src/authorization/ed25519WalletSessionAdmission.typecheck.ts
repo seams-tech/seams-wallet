@@ -1,5 +1,5 @@
 import type { AuthorizedOperationInput } from './domain';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type {
   Ed25519WalletSessionAdmissionInput,
   Ed25519WalletSessionAdmissionResult,

@@ -1,5 +1,5 @@
 import type { LinkedDeviceBootstrapStore } from '../../../../core/deviceLinking/linkedDeviceBootstrap';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import type { D1DatabaseLike } from '../../../../storage/tenantRoute';
 import type {
   DeviceLinkingAuthDeniedV1,

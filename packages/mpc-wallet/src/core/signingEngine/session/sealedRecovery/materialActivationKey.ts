@@ -1,5 +1,5 @@
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { SigningSessionSealAuthMethod } from '@shared/utils/signingSessionSeal';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { SigningSessionSealAuthMethod } from '@protocol/signingSessionSeal';
 
 export type Ed25519DurableMaterialLocator = {
   readonly kind: 'ed25519_durable_material';

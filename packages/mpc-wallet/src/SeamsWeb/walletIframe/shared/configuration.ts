@@ -2,7 +2,7 @@ import type { ExclusiveUnion, Variant } from '@shared/utils/variant';
 import { parseWalletAuthMethodPlugins } from '@/core/authMethods/plugins';
 import { parseWalletApprovalPlugins } from '@/core/transactionFeatures/plugins';
 import { normalizeWalletLocale } from '@/core/ui/locale';
-import { parseWebAuthnRpId, type WebAuthnRpId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId, type WebAuthnRpId } from '@protocol/domainIds';
 import type { AppearanceConfig, SeamsClientConfig, SeamsConfigsReadonly } from '@/core/types/seams';
 import { THRESHOLD_ECDSA_PRESIGN_POOL_LIMITS } from '@/core/config/configBuilder';
 import { isNearChainNetwork, isSeamsChainNetwork } from '@/core/config/chains';

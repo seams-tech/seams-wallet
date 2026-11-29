@@ -1,6 +1,6 @@
 import { normalizeInteger, normalizeOptionalNonEmptyString } from '@shared/utils/normalize';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import type { Ed25519DurableMaterialLocator } from '../sealedRecovery/materialActivationKey';
 import {
   signingSessionSealsRepository,

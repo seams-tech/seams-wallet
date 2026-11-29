@@ -1,4 +1,4 @@
-import type { WalletId, WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletId, WalletAuthMethodId } from '@protocol/domainIds';
 import type { AuthMethodActivationResult, AuthMethodUnlockSuccess } from '../hostPlugin';
 import type { ReadonlyExclusiveUnion, Variant } from '@shared/utils/variant';
 import type { ConfirmedVoiceChange } from './ownerConfirmation';

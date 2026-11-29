@@ -35,22 +35,22 @@ import type {
   LinkedDeviceWalletSessionCredentialDeliveryBindingV1,
   LinkedDeviceWalletSessionCredentialDeliveryV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type {
   LinkedDeviceEd25519ExportRootPackageV1,
   LinkedDeviceEd25519ExportRootRecipientV1,
   LinkedDeviceEd25519ExportRootSubmissionV1,
-} from '@shared/device-linking/ed25519ExportRoot';
+} from '@protocol/device-linking/ed25519ExportRoot';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { ExactAdministeredSignerManifestV1 } from '@shared/device-linking/delegatedActivationPlan';
-import type { LinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { WalletAuthorityId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/capabilityKinds';
+import type { ExactAdministeredSignerManifestV1 } from '@protocol/device-linking/delegatedActivationPlan';
+import type { LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { WalletAuthorityId } from '@protocol/domainIds';
 import type { DeviceLinkingOrdinaryMaterialWorkerPortV1 } from './deviceLinkingOrdinaryMaterialWorker';
 import type { DeviceLinkingAuthorityInstallationPortV1 } from './deviceLinkingAuthorityInstallation';
 export type {

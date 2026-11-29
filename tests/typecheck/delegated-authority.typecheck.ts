@@ -4,12 +4,12 @@ import {
   parseDelegatedWalletPermissionSetV1,
   type CanonicalDelegatedWalletPermissionSetV1,
   type DelegatedWalletAuthorityV1,
-} from '../../packages/shared-ts/src/authorization/delegatedAuthority';
+} from '../../packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
 import type {
   ExactAdministeredEd25519SignerV1,
   ExactAdministeredEcdsaSignerV1,
   ExactAdministeredSignerManifestV1,
-} from '../../packages/shared-ts/src/device-linking/delegatedActivationPlan';
+} from '../../packages/mpc-wallet/src/protocol/device-linking/delegatedActivationPlan';
 
 declare const ed25519: ExactAdministeredEd25519SignerV1;
 declare const ecdsa: ExactAdministeredEcdsaSignerV1;

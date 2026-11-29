@@ -1,22 +1,22 @@
-import { type WalletAuthMethodId } from '@shared/utils/domainIds';
+import { type WalletAuthMethodId } from '@protocol/domainIds';
 import {
   type AddAuthMethodIntentV1,
   type AddSignerIntentV1,
   type WebAuthnRpId,
   type WalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import {
   type ActiveEmailOtpWalletAuthMethodRecordV2,
   type WalletAuthMethodRevocationProof,
-} from '@shared/utils/walletAuthMethodRecord';
-import { type RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/walletAuthMethodRecord';
+import { type RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
 import {
   buildEmailOtpWalletAuthAuthority,
   emailOtpProviderOfSubject,
   buildPasskeyWalletAuthAuthority,
   type EmailOtpWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   StoredWalletAddAuthMethodCeremony,
   StoredWalletAddSignerCeremony,
@@ -25,7 +25,7 @@ import type {
   WalletAddAuthMethodStartRequest,
   WalletAddSignerStartRequest,
 } from '../../../../core/registrationContracts';
-import type { WalletRegistrationFinalizeAuthMethod } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationFinalizeAuthMethod } from '@protocol/registration/registrationContracts';
 import type { WalletAuthMethodV2Store } from '../../../../core/d1WalletAuthMethodStore';
 import { webAuthnCredentialIdB64uFromCredential } from '../../../auth/webAuthnCredentialCodecs';
 import { sha256HexUtf8 } from '@shared/utils/digests';
@@ -34,7 +34,7 @@ import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import type { EmailOtpWalletEnrollmentRecord } from '../../../../core/EmailOtpStores';
 import type {
   EmailOtpExistingChallengeVerifyInput,
@@ -43,7 +43,7 @@ import type {
 } from '../emailOtp/d1EmailOtpChallengeVerifier';
 import type { D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import { hashEmailOtpOperationBinding } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 
 type StartWalletAddSignerInput = WalletAddSignerStartRequest;
 type StartWalletAddAuthMethodInput = WalletAddAuthMethodStartRequest;

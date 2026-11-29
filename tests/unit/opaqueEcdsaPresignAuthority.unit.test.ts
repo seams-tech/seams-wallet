@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { parseRootShareEpoch } from '@shared/utils/domainIds';
+import { parseRootShareEpoch } from '@protocol/domainIds';
 import {
   FIXED_ECDSA_PRESIGN_PROTOCOL_ID,
   type EcdsaClientPresignPoolIdentity,

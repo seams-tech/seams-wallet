@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
         '@wallet-preview/core/signingEngine/uiConfirm/ui/confirm-ui': `${walletDistRoot}/esm/sdk/tx-confirm-ui.js`,
         '@wallet-preview': `${walletDistRoot}/esm`,
         '@': `${walletDistRoot}/../src`,
+        '@protocol': `${walletDistRoot}/../src/protocol`,
         '@shared': `${walletDistRoot}/../../shared-ts/src`,
       },
     },

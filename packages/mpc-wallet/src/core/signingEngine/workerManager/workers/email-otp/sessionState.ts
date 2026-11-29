@@ -2,10 +2,7 @@
  * State the worker holds between requests: warm ECDSA and Ed25519 Yao factors, active Yao
  * clients, and the signing-session seal that persists warm factors outside the worker.
  */
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import type { Variant } from '@shared/utils/variant';
 import { asRecordOrArray, requirePositiveSafeInteger } from '@shared/utils/validation';
@@ -18,7 +15,7 @@ import {
 import {
   parseWalletSessionOperationCredentialV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { zeroizeBytes } from '@/core/signingEngine/session/emailOtp/zeroize';
 import type {
   EmailOtpEcdsaSessionBootstrapHandleBinding,
@@ -35,7 +32,7 @@ import type {
   RouterAbEd25519YaoActiveClientV1,
   RouterAbEd25519YaoClientSigningShareV1,
 } from '../../../threshold/ed25519/yaoClient';
-import type { RouterAbEcdsaPostRegistrationSessionActivationResponseV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaPostRegistrationSessionActivationResponseV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   blindNewSigningSessionSealInput,
   blindSealedSigningSessionSecret,

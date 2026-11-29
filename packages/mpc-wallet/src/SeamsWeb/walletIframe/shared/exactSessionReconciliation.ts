@@ -1,11 +1,11 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import {
   parseWalletSessionOperationCredentialV1,
   type ActiveWalletSessionV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
-import { activeWalletSessionV1RecordsEqual } from '@shared/device-linking/activeWalletSession';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/device-linking';
+import { activeWalletSessionV1RecordsEqual } from '@protocol/device-linking/activeWalletSession';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 import type { WalletSessionAuthorizationExactActiveReadResult } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type {

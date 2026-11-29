@@ -1,18 +1,15 @@
-import type { WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
+import type { WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import { normalizeThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import {
   parseWalletAuthorityV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
-import {
-  parseMpcMaterialActivationRef,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/authorization/walletAuthority';
+import { parseMpcMaterialActivationRef, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   parseWalletAuthMethodRecordV2,
   type ActiveEmailOtpWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 
 type EmailOtpUnlockEd25519Identity = {
   readonly materialActivation: MpcMaterialActivationRef;

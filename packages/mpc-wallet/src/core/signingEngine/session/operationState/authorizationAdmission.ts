@@ -1,5 +1,5 @@
-import type { RouterAbOwnerOperationAuthorizationDecisionV1Wire as RouterAbEcdsaOwnerOperationAuthorizationDecisionV1Wire } from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbEd25519OwnerOperationAuthorizationDecisionV1Wire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbOwnerOperationAuthorizationDecisionV1Wire as RouterAbEcdsaOwnerOperationAuthorizationDecisionV1Wire } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbEd25519OwnerOperationAuthorizationDecisionV1Wire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type RouterAbOwnerOperationAuthorizationDecisionV1Wire =

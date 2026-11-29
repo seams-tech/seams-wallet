@@ -2,7 +2,7 @@ import { KeyExportEventPhase } from '@/core/types/sdkSentEvents';
 import type { ThemeMode, WalletAuthCurve } from '@/core/types/seams';
 import type { VerifiedEcdsaPublicFacts } from '../../session/identity/evmFamilyEcdsaIdentity';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
-import { activeWalletSessionV1RecordsEqual } from '@shared/device-linking/activeWalletSession';
+import { activeWalletSessionV1RecordsEqual } from '@protocol/device-linking/activeWalletSession';
 import {
   thresholdEcdsaChainTargetKey,
   walletSessionRefFromSession,
@@ -30,7 +30,7 @@ import {
   exportVoiceIdEcdsaDerivationKey,
 } from './ecdsaDerivationExport';
 import type { VoiceIdOperationConfirm } from '@/core/authMethods/voiceId/operationProof';
-import type { VoiceIdOperationAssertion } from '@shared/authorization/voiceIdDeviceAssertion';
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   buildEcdsaExportActivation,
@@ -51,7 +51,7 @@ import {
   type KeyExportEventCallback,
   type KeyExportUiOptions,
 } from './keyExportFlow';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import { resolveThresholdEcdsaSigningQueueKey } from '../../threshold/ecdsa/signingQueue';
 import {
   issueEcdsaOperationStepUpAuthorization,
@@ -66,21 +66,21 @@ import {
   type EmailOtpWalletAuthAuthority as CanonicalEmailOtpWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
   type VoiceIdWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import { sameWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthAuthority';
+import { sameWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { PersistedEcdsaRoleLocalMaterial } from '../../session/material/ecdsaRoleLocalMaterialResolver';
 import type {
   RouterAbEcdsaDerivationNormalSigningStateV1,
   RouterAbEcdsaOperationStepUpAuthorizationV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { sameRouterAbEcdsaDerivationNormalSigningStateV1 } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { sameRouterAbEcdsaDerivationNormalSigningStateV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   resolveActiveWalletAuthorityEcdsaRuntimeV1,
   type ActiveWalletAuthorityEcdsaRuntimeV1,
 } from '../../session/material/activeWalletAuthorityEcdsaRuntime';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExactWalletSessionReadPorts } from '../../session/identity/exactWalletSessionCredential';
 
 type ExportedKeySchemes = Array<'secp256k1'>;

@@ -2,15 +2,15 @@
 // request of a verdict from the intent, so the caller of the sign path supplies no digest of
 // the request and no sentence.
 
-import type { SpokenEvidenceKind } from '@shared/speakToSign/evidence';
+import type { SpokenEvidenceKind } from '@protocol/speakToSign/evidence';
 import {
   renderSpokenFields,
   spokenFieldsRefusal,
   spokenVerifyRequest,
   type SpokenFieldsRefusal,
   type SpokenTypedFields,
-} from '@shared/speakToSign/spokenKinds';
-import { spokenRequestBorsh, type SpokenRequest } from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenKinds';
+import { spokenRequestBorsh, type SpokenRequest } from '@protocol/speakToSign/spokenRequest';
 import type { SpeakToSignNetwork } from './plugins';
 import {
   messageActionRefusal,

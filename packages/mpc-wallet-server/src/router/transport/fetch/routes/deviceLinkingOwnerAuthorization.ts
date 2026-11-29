@@ -2,15 +2,15 @@ import type {
   LinkedDeviceOwnerAuthorizationRequestV1,
   LinkedDeviceOwnerAuthorizationSourceV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import { parseLinkedDeviceOwnerAuthorizationRequestV1 } from '@shared/device-linking/parsers';
+} from '@protocol/device-linking';
+import { parseLinkedDeviceOwnerAuthorizationRequestV1 } from '@protocol/device-linking/parsers';
 import type {
   PrincipalId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { parseProviderSubject } from '@shared/utils/domainIds';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/capabilityKinds';
+import { parseProviderSubject } from '@protocol/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import {
   buildEmailOtpWalletAuthAuthority,
   emailOtpProviderOfSubject,
@@ -19,18 +19,18 @@ import {
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { ThresholdEd25519AuthorityScope } from '../../../../core/types';
 import { thresholdEd25519AuthorityScopeFromWalletAuthAuthority } from '../../../../core/ThresholdService/validation';
 import {
   buildDelegatedWalletAuthorityV1,
   type DelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import {
   buildWalletSessionCapabilitySubjectsV1,
   walletSessionCapabilitySubjectsV1Equal,
 } from '../../../../authorization/domain';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import type {
   RouterApiAuthorizationSessionService,
@@ -43,7 +43,7 @@ import { json, jsonFailure, readJson } from '../../../framework/http';
 import type { WalletExecutionLaneAuthSource } from '../../../../core/signingLanes/WalletExecutionLaneProjection';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { ExactAdministeredSignerManifestV1 } from '@shared/device-linking/delegatedActivationPlan';
+import type { ExactAdministeredSignerManifestV1 } from '@protocol/device-linking/delegatedActivationPlan';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 export const LINKED_DEVICE_OWNER_AUTHORIZATION_PATH_V1 =

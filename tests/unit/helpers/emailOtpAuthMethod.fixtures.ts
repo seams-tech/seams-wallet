@@ -2,12 +2,12 @@ import type { LocalWalletAuthMethodRecord } from '@/core/indexedDB';
 import {
   parseWalletAuthorityId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   buildWalletAuthMethodRecordV2,
   type ActiveEmailOtpWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { buildEmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthMethodRecord';
+import { buildEmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 
 function requireWalletAuthorityId(value: string): WalletAuthorityId {
   const parsed = parseWalletAuthorityId(value);

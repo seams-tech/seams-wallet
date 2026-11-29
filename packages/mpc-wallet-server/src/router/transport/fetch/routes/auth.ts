@@ -3,7 +3,7 @@ import {
   buildDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   sameDelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import { json, jsonFailure, readJson } from '../../../framework/http';
 import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import { resolveThresholdRuntimePolicyScope } from '../../../auth/commonRouterUtils';

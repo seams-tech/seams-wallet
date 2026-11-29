@@ -9,7 +9,7 @@ import {
 } from '@/SeamsWeb/walletIframe/shared/messages';
 import type { GoogleEmailOtpWalletAuthLoginFlow } from '@/SeamsWeb/publicApi/types';
 import { walletIframeRequestIdFromBoundary } from '@/core/types/walletIframeIdentity';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import { expectKnownFault } from '../knownFault';
 
 /**

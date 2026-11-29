@@ -8,20 +8,17 @@ import type {
 import type { RouterAbNormalSigningAuthorizationIdentity } from '../../../core/routerAbSigning/RouterAbNormalSigningRuntime';
 import type { RouterAbNormalSigningRuntime } from '../../../core/routerAbSigning/RouterAbNormalSigningRuntime';
 import type { ThresholdEd25519AuthorityScope } from '../../../core/types';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { WalletSessionFailureCode } from '@shared/utils/walletSessionFailure';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { WalletSessionFailureCode } from '@protocol/walletSessionFailure';
 import { walletSessionFailureStatus } from '../../auth/walletSessionFailure';
-import type { AuthorizationParseResult } from '@shared/authorization/capabilityKinds';
+import type { AuthorizationParseResult } from '@protocol/authorization/capabilityKinds';
 import type {
   AuthorizedOperation,
   AuthorizedOperationReplayResponse,
   OwnerOperationStepUpReason,
 } from '../../../authorization/domain';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import {
-  parseMpcMaterialActivationId,
-  type MpcMaterialActivationId,
-} from '@shared/utils/domainIds';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseMpcMaterialActivationId, type MpcMaterialActivationId } from '@protocol/domainIds';
 
 export type RouterAbSigningWorkerJsonResult =
   | {

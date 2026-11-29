@@ -12,7 +12,7 @@ import {
   parseCapabilityInstanceRef,
   parseMpcMaterialOwnerRef,
   type CapabilityInstanceRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseCanonicalEcdsaServerActivationRequest,
   parseEcdsaCapabilityManifestId,
@@ -27,27 +27,27 @@ import {
   type EcdsaCapabilityManifestId,
   type EcdsaCapabilityManifestRevision,
   type EcdsaMaterialSealingKeyId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import { alphabetizeStringify, sha256Bytes } from '@shared/utils/digests';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseRouterAbEcdsaRegistrationActivationReceiptV1,
   requireRouterAbEcdsaDerivationNormalSigningStateV1,
   sameRouterAbEcdsaDerivationNormalSigningStateV1,
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import {
   parseWalletAuthAuthorityRef,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import { thresholdEcdsaChainTargetFromRequest } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { buildEcdsaRoleLocalPublicFacts } from '@/core/signingEngine/session/persistence/ecdsaRoleLocalRecords';
 import type { EcdsaRoleLocalPublicFacts } from '@/core/platform';

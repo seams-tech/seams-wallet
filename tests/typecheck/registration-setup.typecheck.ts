@@ -1,5 +1,5 @@
 import type { registrationSetupRepository } from '../../packages/mpc-wallet/src/core/indexedDB/seamsWalletDB/registrationSetup';
-import type { WalletId } from '../../packages/shared-ts/src/utils/domainIds';
+import type { WalletId } from '../../packages/mpc-wallet/src/protocol/domainIds';
 import type { Variant } from '../../packages/shared-ts/src/utils/variant';
 import type {
   WalletRegistrationSetupReservation,

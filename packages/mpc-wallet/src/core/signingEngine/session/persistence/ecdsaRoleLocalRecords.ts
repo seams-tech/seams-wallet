@@ -1,5 +1,5 @@
 import { base64UrlDecode } from '@shared/utils/base64';
-import { parseRouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import { parseRouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   thresholdEcdsaChainTargetKey,
   thresholdEcdsaChainTargetsEqual,
@@ -26,7 +26,7 @@ import type {
 import type {
   DerivationClientSharePublicKey33B64u,
   EcdsaDerivationRelayerPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 
 function assertNever(value: never): never {
   throw new Error(`Unhandled ECDSA role-local branch: ${String(value)}`);

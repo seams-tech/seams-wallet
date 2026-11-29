@@ -1,4 +1,4 @@
-import type { CapabilityOperationEnvelope } from '@shared/authorization/operationFingerprint';
+import type { CapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
 import type { Variant } from '@shared/utils/variant';
 import type { AuthorizedOperation, AuthorizedOperationInput } from './domain';
 import type {

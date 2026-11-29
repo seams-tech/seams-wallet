@@ -6,7 +6,7 @@ import {
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthorityRef,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActivePasskeyWalletAuthMethodRecordV2,
@@ -14,8 +14,8 @@ import type {
   EmailOtpWalletAuthMethodRecordV2,
   PasskeyWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { parseSignerSlot, type SignerSlot } from '@shared/utils/signerSlot';
+} from '@protocol/walletAuthMethodRecord';
+import { parseSignerSlot, type SignerSlot } from '@protocol/signerSlot';
 import type { LocalWalletAuthMethodRecord } from '@/core/indexedDB/passkeyClientDB.types';
 import { toRpId } from './evmFamilyEcdsaIdentity';
 import type { OwnerLaneScope } from './signingLaneAuthBinding';

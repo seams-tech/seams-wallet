@@ -17,12 +17,12 @@ import {
   parseWebAuthnRpId,
   type WalletAuthMethodId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
-import { type WalletId } from '@shared/utils/registrationIntent';
+} from '@protocol/domainIds';
+import { type WalletId } from '@protocol/registration/registrationIntent';
 import {
   buildWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import { IndexedDBManager, type LocalWalletAuthMethodRecord } from '@/core/indexedDB';
 
 /** The finalize fields this projection is built from, whichever route returned them. */

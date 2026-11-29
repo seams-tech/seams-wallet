@@ -44,13 +44,13 @@ export {
 } from './core/authMethods/voiceId/contracts';
 export { requireRecord, isFiniteNumber, isPlainObject } from '@shared/utils/validation';
 export { walletVoiceCaptureConfig } from './core/authMethods/voiceId/captureConfig';
-export { type WalletId } from '@shared/utils/domainIds';
+export { type WalletId } from '@protocol/domainIds';
 export {
   voiceIdWalletSessionChallengeBytes,
   parseVoiceIdDeviceAssertion,
   voiceIdOperationStatementBytes,
   parseVoiceIdOperationAssertion,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 export { base64UrlEncode } from '@shared/utils/base64';
 export {
   createBrowserVoiceDevice,

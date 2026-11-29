@@ -3,7 +3,7 @@ import {
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
   type TenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   IssuedWalletSessionAuthorizationV2,
   IssuedHostedWalletSeamsSessionExchangeV2,

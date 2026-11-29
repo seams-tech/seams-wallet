@@ -22,13 +22,13 @@ import {
   type RouterAbEd25519YaoRecoveryStatusRequestV1,
   type RouterAbEd25519YaoRecoveryStatusV1,
   type RouterAbEd25519YaoWarmRecoveryBootstrapRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   createRouterAbTraceContextV1,
   parseRouterAbTraceContextV1,
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import { json, readJson } from '../../../framework/http';
 import {
   InMemoryRouterAbEd25519YaoRecoveryService,

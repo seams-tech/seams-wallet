@@ -4,10 +4,10 @@ import {
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
   type WalletEmailOtpLoginOperation,
   type WalletUnlockBackend,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 
-export type { WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
+export type { WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 
 export function parseWalletUnlockBackend(raw: unknown): WalletUnlockBackend | null {
   const value = toOptionalTrimmedString(raw)?.toLowerCase() || '';

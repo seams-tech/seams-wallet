@@ -1,21 +1,21 @@
 import type {
   LinkedDeviceOwnerAuthorizationSourceV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   buildWalletSessionLinkedDeviceOwnerAuthorizationV1,
   parseQrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/parsers';
+} from '@protocol/device-linking/parsers';
 import {
   buildFullOwnerDelegatedWalletAuthorityV1,
   hasDelegatedWalletPermissionV1,
   validateDelegatedWalletAuthorityAttenuationV1,
   type DelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import {
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
@@ -23,21 +23,21 @@ import {
   parseLinkedDeviceEnrollmentId,
   parseLinkedDeviceId,
   parseLinkDeviceSessionId,
-} from '@shared/signing-lanes/ids';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/signing-lanes/ids';
+import type { WalletId } from '@protocol/domainIds';
 import {
   mpcMaterialActivationRefsEqual,
   parseProviderSubject,
   parseEcdsaRelayerKeyId,
   type WalletAuthMethodId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
-import { parseSecp256k1CompressedPublicKeyB64u } from '@shared/passkey-custody/primitives';
-import { deriveRouterAbEd25519YaoApplicationBindingDigestV1 } from '@shared/utils/routerAbEd25519YaoDigests';
-import { parseRouterAbEd25519YaoActivationBindingV1 } from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import type { ActiveLaneProtocolSourceV1 } from '@shared/signing-lanes/rotation';
+} from '@protocol/domainIds';
+import { parseSecp256k1CompressedPublicKeyB64u } from '@protocol/passkey-custody/primitives';
+import { deriveRouterAbEd25519YaoApplicationBindingDigestV1 } from '@protocol/router-ab/routerAbEd25519YaoDigests';
+import { parseRouterAbEd25519YaoActivationBindingV1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import type { ActiveLaneProtocolSourceV1 } from '@protocol/signing-lanes/rotation';
 import type {
   ActiveOwnerWalletExecutionLaneProjection,
   WalletExecutionLaneProjectionSource,
@@ -54,8 +54,8 @@ import {
   buildPasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import { walletAuthorityDigestsMatchV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/walletAuthAuthority';
+import { walletAuthorityDigestsMatchV1 } from '@protocol/authorization/walletAuthority';
 import { LinkedDeviceSourceFamilyUnavailableErrorV1 } from './d1LinkedDeviceVerifiedLinkSourceReader';
 import type {
   InstalledLinkedDeviceEcdsaAuthorityProjectionV1,
@@ -100,7 +100,7 @@ import { computeLinkedDevicePublicKeyDigestV1 } from '../../../../core/deviceLin
 import type {
   ExactAdministeredSignerManifestV1,
   ExactAdministeredSignerV1,
-} from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/delegatedActivationPlan';
 
 const ENROLLMENT_ID_DOMAIN_V1 = 'seams/linked-device/enrollment-identity/v1';
 

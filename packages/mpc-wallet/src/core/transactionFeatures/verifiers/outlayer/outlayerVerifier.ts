@@ -4,8 +4,8 @@
 
 import { sealAudio } from '@seams/voice-verdict';
 import type { PhraseReceipt } from '@/core/transactionFeatures/phraseSurface';
-import { concat, sha256, utf8, type SpeakToSignNetwork } from '@shared/speakToSign/spokenRequest';
-import { SPEAK_TO_SIGN_VERIFIERS } from '@shared/speakToSign/evidence/voiceVerdictV2';
+import { concat, sha256, utf8, type SpeakToSignNetwork } from '@protocol/speakToSign/spokenRequest';
+import { SPEAK_TO_SIGN_VERIFIERS } from '@protocol/speakToSign/evidence/voiceVerdictV2';
 import { base64Decode, base64Encode, base64UrlEncode } from '@shared/utils/base64';
 import { isPlainObject } from '@shared/utils/validation';
 import { intentVerifyRequest } from '../../spokenIntent';

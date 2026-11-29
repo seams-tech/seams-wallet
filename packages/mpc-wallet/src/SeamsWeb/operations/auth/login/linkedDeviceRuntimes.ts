@@ -2,19 +2,19 @@ import { scheduleLinkedDevicePresignaturePrefill } from '../scheduleLinkedDevice
 import type { LoginResult } from '@/core/types/seams';
 import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import { toAccountId } from '@/core/types/accountIds';
-import { isWalletCustodySeedBinding } from '@shared/passkey-custody/custodySecretBinding';
+import { isWalletCustodySeedBinding } from '@protocol/passkey-custody/custodySecretBinding';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import { isObject } from '@shared/utils/validation';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import {
   mpcMaterialActivationRefsEqual,
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionAuthorizationId,
@@ -22,24 +22,21 @@ import {
   type MpcWalletSigningQuotaId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
   parseRouterAbEd25519YaoWarmRecoveryBootstrapRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   parseRouterAbEd25519NormalSigningState,
   type RouterAbEd25519NormalSigningState,
-} from '@shared/utils/signingSessionSeal';
-import {
-  walletAuthAuthorityRef,
-  type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/signingSessionSeal';
+import { walletAuthAuthorityRef, type WalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { walletSessionAuthorizations } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import { type PasskeyWalletUnlockEd25519Session } from '@/core/rpcClients/near/rpcCalls';
-import type { WalletRegistrationEd25519YaoSignerRuntimeBootstrap } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationEd25519YaoSignerRuntimeBootstrap } from '@protocol/registration/registrationContracts';
 import {
   ROUTER_AB_ED25519_YAO_ACTIVE_CLIENT_KIND_V1,
   RouterAbEd25519YaoClientV1,
@@ -50,7 +47,7 @@ import {
   publishEd25519YaoPublicCapabilityReferenceAndLane,
   type Ed25519YaoPublicCapabilityLaneReferenceV1,
 } from '@/core/signingEngine/threshold/ed25519/yaoPublicCapabilityReferences';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
 import { type ThresholdRuntimePolicyScope } from '@/core/signingEngine/threshold/sessionPolicy';
 import {
   establishUnlockedWalletEd25519ExportRootCapabilityV1 as establishUnlockedExportRootCapabilityV1,

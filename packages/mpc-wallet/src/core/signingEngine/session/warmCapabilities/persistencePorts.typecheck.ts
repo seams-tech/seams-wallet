@@ -9,8 +9,8 @@ import type { ThresholdEcdsaSessionId } from '../operationState/types';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { SealedSigningSessionEcdsaRestoreMetadata } from '@shared/utils/signingSessionSeal';
+} from '@protocol/authorization/capabilityKinds';
+import type { SealedSigningSessionEcdsaRestoreMetadata } from '@protocol/signingSessionSeal';
 
 declare const walletId: WalletId;
 declare const accountId: AccountId;

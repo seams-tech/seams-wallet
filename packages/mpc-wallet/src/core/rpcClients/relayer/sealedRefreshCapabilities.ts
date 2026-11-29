@@ -3,7 +3,7 @@ import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import {
   SIGNING_SESSION_SEAL_ALG,
   type WellKnownSigningSessionSealCapabilities,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 
 type SealedRefreshMode = 'none' | 'sealed_refresh_v1';
 

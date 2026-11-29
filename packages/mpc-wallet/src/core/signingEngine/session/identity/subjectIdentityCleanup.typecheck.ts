@@ -12,7 +12,7 @@ import {
   exactEcdsaSigningLaneIdentity,
   type ExactEcdsaSigningLaneIdentity,
 } from './exactSigningLaneIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 
 const walletId = toWalletId('wallet.testnet');
 const chainTarget = thresholdEcdsaChainTargetFromChainFamily({

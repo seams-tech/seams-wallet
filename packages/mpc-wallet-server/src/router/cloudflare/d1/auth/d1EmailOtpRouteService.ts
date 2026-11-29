@@ -1,4 +1,4 @@
-import { WALLET_EMAIL_OTP_ACTIONS } from '@shared/utils/emailOtpDomain';
+import { WALLET_EMAIL_OTP_ACTIONS } from '@protocol/emailOtpDomain';
 import {
   createEmailStatementService,
   type EmailStatementService,

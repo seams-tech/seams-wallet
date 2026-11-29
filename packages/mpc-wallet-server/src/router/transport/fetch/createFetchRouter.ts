@@ -66,13 +66,13 @@ import {
 import {
   EVM_ECDSA_MPC_OPERATION_KINDS,
   NEAR_ED25519_MPC_OPERATION_KINDS,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { base64UrlEncode } from '@shared/utils/base64';
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { routerAbEcdsaDerivationActiveStateId } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { routerAbEcdsaDerivationActiveStateId } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { DEFAULT_SESSION_COOKIE_NAME } from '../../framework/routerApi';
 import {
   attachRouterApiRouteSurface,

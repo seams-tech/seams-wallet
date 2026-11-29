@@ -4,16 +4,16 @@ import type {
   LinkedDeviceEcdsaSourceContributionPreparationV1,
   LinkedDeviceEcdsaSourceContributionV1,
   LinkedDeviceEcdsaSourceDerivationV1,
-} from '@shared/device-linking/sourceContribution';
-import type { LinkedDeviceOwnerAuthorizationSourceV1 } from '@shared/device-linking/contracts';
-import { parseLinkedDeviceEd25519SourcePreservingReservationV1 } from '@shared/device-linking/sourceContribution';
-import type { MpcMaterialActivationRef, WalletKeyId } from '@shared/utils/domainIds';
-import { mpcMaterialActivationRefsEqual, parseWalletKeyId } from '@shared/utils/domainIds';
-import { deriveEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+} from '@protocol/device-linking/sourceContribution';
+import type { LinkedDeviceOwnerAuthorizationSourceV1 } from '@protocol/device-linking/contracts';
+import { parseLinkedDeviceEd25519SourcePreservingReservationV1 } from '@protocol/device-linking/sourceContribution';
+import type { MpcMaterialActivationRef, WalletKeyId } from '@protocol/domainIds';
+import { mpcMaterialActivationRefsEqual, parseWalletKeyId } from '@protocol/domainIds';
+import { deriveEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseEcdsaThresholdKeyId } from '../session/keyMaterialBrands';
-import { deriveRouterAbEd25519YaoApplicationBindingDigestV1 } from '@shared/utils/routerAbEd25519YaoDigests';
+import { deriveRouterAbEd25519YaoApplicationBindingDigestV1 } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import type { ActiveEcdsaCapabilityManifest } from '../session/material/ecdsaCapabilityManifest';
 import type { LinkedEcdsaHolderRuntimeV1 } from '../session/material/linkedEcdsaHolderRuntime';
 import { prepareLinkedDeviceEcdsaSourceContributionWasm } from '../threshold/crypto/ecdsaDerivationClientWasm';

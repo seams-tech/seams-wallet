@@ -1,10 +1,10 @@
 import { buildCorsOrigins, normalizeCorsOrigin } from '../../core/SessionService';
 import type { RouterApiOptions } from './routerApi';
-import { LINKED_DEVICE_REQUEST_PROOF_HEADER_V1 } from '@shared/device-linking';
-import { ROUTER_AB_ED25519_YAO_RECOVERY_CHALLENGE_ID_HEADER_V1 } from '@shared/utils/routerAbEd25519Yao';
-import { ROUTER_AB_TRACE_ID_HEADER_V1 } from '@shared/utils/routerAbTraceContext';
+import { LINKED_DEVICE_REQUEST_PROOF_HEADER_V1 } from '@protocol/device-linking';
+import { ROUTER_AB_ED25519_YAO_RECOVERY_CHALLENGE_ID_HEADER_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { ROUTER_AB_TRACE_ID_HEADER_V1 } from '@protocol/router-ab/routerAbTraceContext';
 import { failure } from '@shared/utils/failure';
-import { WALLET_MANAGEMENT_PROTOCOL_HEADER } from '@shared/utils/walletManagementProtocol';
+import { WALLET_MANAGEMENT_PROTOCOL_HEADER } from '@protocol/walletManagementProtocol';
 
 const CORS_ALLOW_METHODS = 'GET,POST,PUT,PATCH,DELETE,OPTIONS';
 // Chromium caps the preflight cache at 7200 s; Firefox allows longer.

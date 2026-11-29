@@ -49,7 +49,7 @@ import type {
   WarmSessionMaterialWriter,
   WarmSessionMaterialWriteDiagnostics,
 } from '../session/passkey/warmSessionMaterialWriter';
-import type { ThresholdSessionId } from '@shared/utils/domainIds';
+import type { ThresholdSessionId } from '@protocol/domainIds';
 import type { DurableRecordStore } from '@/core/platform';
 import type { NearOperationStepUpPreparationPort } from '../interfaces/operationStepUpPreparation';
 import type { NearImplicitAccountFundingPort } from '../interfaces/implicitAccountFunding';

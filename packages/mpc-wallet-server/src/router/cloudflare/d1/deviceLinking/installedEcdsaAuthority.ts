@@ -1,6 +1,6 @@
 import { base64UrlEncode } from '@shared/utils/base64';
-import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   InstalledLinkedDeviceEcdsaAuthorityProjectionV1,
   StoredInstallationRow,

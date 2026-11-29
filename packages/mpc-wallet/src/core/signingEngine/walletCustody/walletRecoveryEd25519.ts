@@ -11,22 +11,22 @@ import {
   type RouterAbEd25519YaoActivationExecuteRequestV1,
   type RouterAbEd25519YaoRecoveryActivationReceiptV1,
   type RouterAbEd25519YaoRecoveryAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   buildMpcMaterialActivationRef,
   parseMpcLifecycleBindingRef,
   parseMpcMaterialActivationId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   routerAbMpcMaterialActivationRefFromWire,
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import {
   deriveWalletRecoveryKeyLifecycleId,
   parseRecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import type { WalletRecoveryPreparationKeyManifestEntry } from '@/core/rpcClients/relayer/walletRecoveryPrepare';
 import type { RouterAbEd25519YaoRecoveryTransportV1 } from '../threshold/ed25519/yaoClient';
 

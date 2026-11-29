@@ -1,13 +1,10 @@
 import {
   parseSdkEcdsaDerivationThresholdKeyId,
   type EcdsaThresholdKeyId,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { parseNonEmptyBrand, type Brand } from '@shared/threshold/keyMaterialBrands';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { parseNonEmptyBrand, type Brand } from '@protocol/threshold/keyMaterialBrands';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import {
-  parseMpcMaterialActivationRef,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { parseMpcMaterialActivationRef, type MpcMaterialActivationRef } from '@protocol/domainIds';
 
 export type { EcdsaThresholdKeyId };
 export {
@@ -21,7 +18,7 @@ export {
   type EcdsaKeyHandle,
   type EcdsaRelayerKeyId,
   type SigningSessionSealKeyVersion,
-} from '@shared/threshold/keyMaterialBrands';
+} from '@protocol/threshold/keyMaterialBrands';
 
 export type EcdsaClientVerifyingPublicKey33B64u = Brand<
   string,

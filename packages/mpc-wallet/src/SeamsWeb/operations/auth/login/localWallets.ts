@@ -5,7 +5,7 @@ import type {
 } from '@/core/types/seams';
 import type { RecentUnlocksWebContext } from '@/SeamsWeb/signingSurface/types';
 import { readEmailOtpProviderSubjectForWalletV1 } from '@/core/signingEngine/threshold/ed25519/yaoPublicCapabilityReferences';
-import { parseVerifiedEmailAddress } from '@shared/utils/domainIds';
+import { parseVerifiedEmailAddress } from '@protocol/domainIds';
 import { IndexedDBManager } from '@/core/indexedDB';
 import type { ClientUserData } from '@/core/accountData/near/nearAccountData.types';
 import type {
@@ -13,7 +13,7 @@ import type {
   WalletSelectionRecordV1,
 } from '@/core/indexedDB/passkeyClientDB.types';
 import { type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import { resolveLinkedDeviceNearUnlockSubject } from './authority';
 import { assertNeverLoginState } from './identity';
 

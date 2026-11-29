@@ -1,10 +1,10 @@
 import type {
   LinkedDeviceRevokeRequestV1,
   LinkedDeviceRevokeResultV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import { computeWalletAuthMethodRevokeOperationFingerprintV1 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import { computeWalletAuthMethodRevokeOperationFingerprintV1 } from '@protocol/walletAuthMethodRecord';
 import {
   MAX_FRESH_REVOCATION_PROOF_AGE_MS_V1,
   type LinkedDeviceManagementServiceV1,

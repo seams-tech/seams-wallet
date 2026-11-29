@@ -15,13 +15,13 @@ import {
   type RouterAbEd25519YaoActivationResultV1,
   type RouterAbEd25519YaoBytes32V1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   createRouterAbTraceContextV1,
   parseRouterAbTraceContextV1,
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import type { Variant } from '@shared/utils/variant';
 import { json, readJson } from '../../../framework/http';
 import { recordRegistrationPromiseTiming } from '../../../framework/registrationTiming';

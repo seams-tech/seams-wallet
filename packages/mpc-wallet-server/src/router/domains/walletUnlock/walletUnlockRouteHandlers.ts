@@ -1,10 +1,10 @@
-import { EMAIL_OTP_CHANNEL } from '@shared/utils/emailOtpDomain';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import { EMAIL_OTP_CHANNEL } from '@protocol/emailOtpDomain';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import {
   parseAuthFactorId,
   parsePrincipalId,
   type TenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { sha256Utf8DigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import {
@@ -22,7 +22,7 @@ import {
   parseWebAuthnRpId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   buildVerifiedWalletSessionEmailOtpFactorResult,
   buildVerifiedWalletSessionPasskeyFactorResult,
@@ -32,18 +32,18 @@ import {
   walletAuthAuthorityRef,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   ActiveWalletAuthorityV1,
   WalletAuthorityProvenanceV1,
-} from '@shared/authorization/walletAuthority';
-import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/authorization/walletAuthority';
+import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   DirectV2IssueResult,
   IssuedWalletSessionAuthorizationV2,
 } from '../../../authorization/domain';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
-import type { WalletRegistrationEd25519YaoBootstrapSession } from '@shared/utils/registrationContracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
+import type { WalletRegistrationEd25519YaoBootstrapSession } from '@protocol/registration/registrationContracts';
 import { thresholdEd25519StatusCode } from '../../../threshold/statusCodes';
 import type {
   RouterApiWalletRegistrationService,
@@ -63,9 +63,9 @@ import type {
   RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
   RouterAbEcdsaRegistrationActivationReceiptV1,
   RouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { WalletEcdsaSignerRecord } from '../../../core/WalletStore';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import { failure } from '@shared/utils/failure';
 import type { WalletUnlockKeyManifestV1 } from '../passkeyCustody/walletRecoveryKeyManifest';
 import type {

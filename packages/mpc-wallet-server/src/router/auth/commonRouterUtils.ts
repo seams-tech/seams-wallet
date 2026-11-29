@@ -22,7 +22,7 @@ import { keyRefusalCode, readPublishableKeyRequest } from '../../../../host/src/
 import {
   normalizeRuntimePolicyScope,
   normalizeRuntimePolicyScopeFields,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   walletSessionFailure,
   walletSessionFailureMessage,
@@ -242,7 +242,7 @@ export async function validateRouterAbEd25519WalletSessionInputs(input: {
     { readonly keyFamily: 'ed25519' }
   >['operationKind'];
   /** The material the request names; the session must admit exactly this activation. */
-  materialActivation: import('@shared/utils/routerAbNormalSigningIdentity').RouterAbMpcMaterialActivationRefWire;
+  materialActivation: import('@protocol/router-ab/routerAbNormalSigningIdentity').RouterAbMpcMaterialActivationRefWire;
 }): Promise<ThresholdEd25519SessionInputs> {
   const authorizationSessions = input.authorizationSessions;
   if (!authorizationSessions) {
@@ -382,7 +382,7 @@ export async function validateEcdsaPreprocessingSession(input: {
 }
 
 export async function validateRouterAbEcdsaDerivationWalletSessionInputs(input: {
-  materialActivation: import('@shared/utils/routerAbNormalSigningIdentity').RouterAbMpcMaterialActivationRefWire;
+  materialActivation: import('@protocol/router-ab/routerAbNormalSigningIdentity').RouterAbMpcMaterialActivationRefWire;
   headers: Record<string, string | string[] | undefined>;
   authorizationSessions: RouterApiAuthorizationSessionService | null | undefined;
   nowMs?: () => number;

@@ -144,7 +144,7 @@ export type {
   LinkedDeviceRevokeResultV1,
   LinkedDeviceSummaryV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 export {
   LinkDeviceEventPhase,
   DeviceLinkingError,

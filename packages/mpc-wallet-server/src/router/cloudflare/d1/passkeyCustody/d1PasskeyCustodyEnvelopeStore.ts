@@ -9,18 +9,18 @@ import {
   type PasskeyDeviceEnvelopeIndexRecord,
   type PasskeyCustodyEnvelopeRecord,
   type WalletCustodyEnvelopeOwnership,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseWalletCredentialActivityRecordV1,
   type WalletCredentialActivityRecordV1,
-} from '@shared/passkey-custody/credentialActivity';
+} from '@protocol/passkey-custody/credentialActivity';
 import type {
   PasskeyEnvelopeId,
   WalletId,
   WebAuthnCredentialIdB64u,
   WebAuthnRpId,
   WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type { VersionedJsonObject } from '../../../framework/versionedJsonRecordStore';
 import type {
   D1DatabaseLike,

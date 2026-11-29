@@ -1,6 +1,6 @@
 import { IndexedDBManager, walletSessionAuthorizations } from '@/core/indexedDB';
 import type { WalletAuthenticationState } from '@/core/types/seams';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { WalletMoveStatus, WalletPlacement } from '@/SeamsWeb/publicApi/placement';
 import { observeWalletOwnershipGeneration } from '@/core/indexedDB/seamsWalletDB/walletOwnershipGeneration';
 

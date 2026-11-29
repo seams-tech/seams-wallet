@@ -6,8 +6,8 @@ import {
   type DomainIdParseResult,
   type MpcCapabilityRuntimeRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   buildBlockedMpcCapabilityHydrationPlan,
   buildReauthorizePublicAnchorHydrationPlan,

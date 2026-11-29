@@ -1,10 +1,10 @@
-import type { TenantRootIdentityV1 } from '../../packages/shared-ts/src/tenant-root/tenantRootIdentity';
+import type { TenantRootIdentityV1 } from '../../packages/host/src/tenant-root/tenantRootIdentity';
 import {
   TENANT_ROOT_RESTORE_ROLE_IMPORT_KEY_ISSUE_OPERATION_KIND_V1,
   type TenantRootOperationRecordInputV1,
   type TenantRootOperationRecordV1,
   type TenantRootRestoreRoleImportKeyIssueOperationInputV1,
-} from '../../packages/shared-ts/src/tenant-root/tenantRootOperationRecord';
+} from '../../packages/host/src/tenant-root/tenantRootOperationRecord';
 
 declare const identity: TenantRootIdentityV1;
 

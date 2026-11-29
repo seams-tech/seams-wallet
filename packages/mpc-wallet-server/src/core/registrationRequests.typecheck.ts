@@ -1,4 +1,4 @@
-import { allocateWalletAuthMethodId } from '@shared/utils/domainIds';
+import { allocateWalletAuthMethodId } from '@protocol/domainIds';
 import type {
   CreateAddAuthMethodIntentRequest,
   CreateAddSignerIntentRequest,
@@ -10,20 +10,20 @@ import type {
   WalletRegistrationStartResponse,
   WalletRegistrationStartRequest,
 } from './registrationContracts';
-import type { CreateRegistrationIntentRequest } from '@shared/utils/registrationContracts';
+import type { CreateRegistrationIntentRequest } from '@protocol/registration/registrationContracts';
 import {
   addAuthMethodIntentGrantFromString,
   registrationIntentGrantFromString,
   type AddAuthMethodIntentV1,
   type RegistrationIntentV1,
-} from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
-import { implicitNearAccountProvisioning } from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
+import { implicitNearAccountProvisioning } from '@protocol/registration/registrationSignerPlan';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 const materialActivation = {
   kind: 'mpc_material_activation_ref' as const,
@@ -207,7 +207,7 @@ const invalidCreateAddAuthMethodIntentRequest: CreateAddAuthMethodIntentRequest 
 void invalidCreateAddAuthMethodIntentRequest;
 
 declare const ecdsaPrepare: WalletRegistrationEcdsaPreparePayload;
-declare const yaoAdmissionReceipt: import('@shared/utils/routerAbEd25519Yao').RouterAbEd25519YaoActivationAdmissionReceiptV1<'registration'>;
+declare const yaoAdmissionReceipt: import('@protocol/router-ab/routerAbEd25519Yao').RouterAbEd25519YaoActivationAdmissionReceiptV1<'registration'>;
 
 const yaoAdmissionRequest = {
   scope: {

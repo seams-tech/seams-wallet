@@ -8,20 +8,20 @@ import {
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlDecode } from '@shared/utils/base64';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   sameRouterAbEcdsaDerivationNormalSigningScopeV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   sameEcdsaSourceSigner,
   sameEcdsaTarget,
   type LinkedDeviceEcdsaSourceContributionBindingV1,
   type LinkedDeviceEcdsaSourceDerivationV1,
   type LinkedDeviceEcdsaSourcePreservingActivationReceiptV1,
-} from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/sourceContribution';
 import {
   isActiveEcdsaWalletAuthorityV1,
   isCombinedWalletSignerActivationSetV1,
@@ -29,23 +29,23 @@ import {
   type ActiveCombinedWalletAuthorityV1,
   type ActiveEcdsaWalletAuthorityV1,
   type WalletEcdsaSignerActivationV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import type {
   WalletAuthorityLinkedSignerMaterialRecordV1,
   WalletAuthoritySignerMaterialRecordV1,
 } from '@/core/indexedDB/passkeyClientDB.types';
-import type { WalletCapabilitySubjectV1 } from '@shared/device-linking/contracts';
+import type { WalletCapabilitySubjectV1 } from '@protocol/device-linking/contracts';
 import type {
   EmailOtpWalletAuthAuthority,
   PasskeyWalletAuthAuthority,
   WalletAuthAuthority,
   WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   buildBaseEvmFamilyEcdsaKeyIdentity,
   buildPasskeyEcdsaAuthBinding,
@@ -67,9 +67,9 @@ import {
 } from './linkedEcdsaHolderRuntime';
 import { bytesToHex } from '@/core/signingEngine/chains/evm/bytes';
 import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { computeEcdsaDerivationRoleLocalRelayerKeyId } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { computeEcdsaDerivationRoleLocalRelayerKeyId } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type { ExactWalletSessionReadPorts } from '../identity/exactWalletSessionCredential';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 type ActiveWalletAuthorityEcdsaAuth =

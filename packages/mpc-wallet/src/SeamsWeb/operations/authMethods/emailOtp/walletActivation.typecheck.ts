@@ -2,9 +2,9 @@ import type {
   EmailOtpWalletPostUnlockActivation,
   EmailOtpWalletPostUnlockActivationDeps,
 } from './walletActivation';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 
 declare const deps: EmailOtpWalletPostUnlockActivationDeps;
 declare const signer: NearEd25519SignerBinding;

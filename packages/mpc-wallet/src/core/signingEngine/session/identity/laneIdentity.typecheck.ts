@@ -4,7 +4,7 @@ import type {
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { SelectedEcdsaLaneInput } from './laneIdentity';
 import { toRpId, type EvmFamilyEcdsaKeyIdentity } from './evmFamilyEcdsaIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExactEvmFamilyWalletSessionAuthorization } from '../material/ecdsaSigningCapability';
 
 declare const walletId: WalletId;

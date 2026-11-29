@@ -1,12 +1,12 @@
 import { reviewAdmissionForBinding } from '../../uiConfirm/transactionReviewAdmission';
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import {
   parsePasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { DelegateActionInput } from '@/core/types/delegate';
 import {
   createSigningFlowEvent,
@@ -34,7 +34,7 @@ import {
   SIGNER_AUTH_METHODS,
   type SensitiveOperationPolicy,
   type SignerAuthMethod,
-} from '@shared/utils/signerDomain';
+} from '@protocol/signerDomain';
 import {
   SigningAuthPlanKind,
   type SigningAuthPlan,
@@ -52,7 +52,7 @@ import {
 } from '../../chains/near/tokenTransfers';
 import { signNearWithUiConfirm } from './nearSigningFlow';
 import { resolveThresholdEd25519CommitQueueKey } from '../../threshold/ed25519/commitQueue';
-import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@protocol/domainIds';
 import {
   type Ed25519LaneCandidate,
   type SelectedEd25519Lane,
@@ -66,7 +66,7 @@ import {
   exactSigningLaneIdentityKey,
   nearEd25519SignerBindingFromBoundaryFields,
 } from '../../session/identity/exactSigningLaneIdentity';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   AvailableSigningLanes,
@@ -104,7 +104,7 @@ import {
   decideWalletSessionQuotaAdmissionFailure,
   waitForWalletSessionQuotaAdmissionRetry,
 } from '../../session/operationState/authorizationAdmission';
-import type { RouterAbEd25519OwnerOperationAuthorizationDecisionV1Wire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbEd25519OwnerOperationAuthorizationDecisionV1Wire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {} from '../../threshold/sessionPolicy';
 import { signingAuthPlanFromSigningSessionPlan } from '../shared/signingConfirmation';
 import { resolveNearSigningSessionAuthContext } from './shared/signingSessionAuthMode';

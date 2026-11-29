@@ -3,7 +3,7 @@ import {
   SigningAuthPlanKind,
   type SigningAuthPlan,
 } from '@/core/signingEngine/stepUpConfirmation/types';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import type { SigningSessionPlan } from '../../session/operationState/types';
 import { SigningOperationIntent, SigningSessionPlanKind } from '../../session/operationState/types';
 import { signingLaneAuthMethod } from '../../session/identity/signingLaneAuthBinding';
@@ -26,8 +26,8 @@ import {
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthAuthority';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { CanonicalEvmFamilyEcdsaSigningCapability } from '../../session/material/ecdsaSigningCapability';
 import type {
   EcdsaCommittedLane,

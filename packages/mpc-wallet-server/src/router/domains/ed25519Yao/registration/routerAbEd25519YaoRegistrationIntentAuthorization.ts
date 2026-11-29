@@ -1,22 +1,22 @@
 import {
   type RouterAbEd25519YaoActivationBindingV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { deriveRouterAbEd25519YaoStableContextBindingV1 } from '@shared/utils/routerAbEd25519YaoDigests';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { deriveRouterAbEd25519YaoStableContextBindingV1 } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import {
   type AddSignerIntentGrant,
   type AddSignerIntentV1,
   type RegistrationIntentGrant,
   type RegistrationIntentV1,
-} from '@shared/utils/registrationIntent';
-import { computeAddSignerNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIntent';
+import { computeAddSignerNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import {
   findRegistrationSignerPlanNearEd25519Branch,
   registrationNearEd25519BranchKey,
   registrationSignerPlanFromSelection,
-} from '@shared/utils/registrationSignerPlan';
-import { deriveSigningRootId } from '@shared/threshold/signingRootScope';
-import { sameRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/registration/registrationSignerPlan';
+import { deriveSigningRootId } from '@protocol/threshold/signingRootScope';
+import { sameRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { failure } from '@shared/utils/failure';
 import type {
   RouterAbEd25519YaoRegistrationAuthorizationAdapter,

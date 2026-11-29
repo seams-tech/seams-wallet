@@ -6,7 +6,7 @@ import {
   parseWalletEcdsaSignerRows,
 } from './d1EcdsaSignerRead';
 import { toOptionalTrimmedString, isPlainObject } from '@shared/utils/validation';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import { D1_BATCH_CAS_GUARD_SQL, parseD1JsonColumn } from '../storage/d1Sql';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../storage/tenantRoute';
 import type { WalletId, WalletRegistrationEcdsaWalletKey } from './registrationContracts';
@@ -14,29 +14,29 @@ import {
   thresholdEcdsaChainTargetKey,
   type ThresholdEcdsaChainTarget,
 } from './thresholdEcdsaChainTarget';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
-import type { EcdsaClientRootPublicKey33B64u } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
+import type { EcdsaClientRootPublicKey33B64u } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import {
   normalizeRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseRouterAbEd25519YaoRecoveryActivationResultV1,
   parseRouterAbEd25519YaoRecoveryAdmissionRequestV1,
   parseRouterAbEd25519YaoRegistrationActivationResultV1,
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   RouterAbEcdsaDerivationPublicCapabilityV1,
   RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { sameRouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { sameRouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   WalletEcdsaPendingSessionActivationRecord,
   WalletEcdsaPostRegistrationPublicRequest,
@@ -53,7 +53,7 @@ import {
   parseWalletEcdsaPendingSessionActivationRecord,
   parseWalletEcdsaSignerRecord,
 } from './WalletStore';
-import { equalBytes } from '@shared/utils/routerAbEd25519YaoDigests';
+import { equalBytes } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import {
   requireD1TenantScope,
   type D1TenantScope,

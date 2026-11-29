@@ -7,7 +7,7 @@ import {
   type CanonicalThresholdEcdsaWarmSessionContext,
   type WalletUnlockSelection,
 } from '@/core/signingEngine/session/passkey/unlockEcdsaWarmupPlanner';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import { reconcileCanonicalEcdsaActivationWasm } from '@/core/signingEngine/threshold/crypto/ecdsaDerivationClientWasm';
 import { type WalletUnlockSubject, type WalletUnlockSubjectSet } from '../walletUnlockSubject';
 

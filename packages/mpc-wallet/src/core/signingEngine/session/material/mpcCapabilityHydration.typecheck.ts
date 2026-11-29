@@ -1,4 +1,4 @@
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import type {
   CapabilityInstanceRef,
   MpcCapabilityRuntimeRef,
@@ -12,9 +12,9 @@ import type {
   MpcSigningWorkerRef,
   WalletAuthorityBindingDigest,
   WalletId,
-} from '@shared/utils/domainIds';
-import { buildMpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/domainIds';
+import { buildMpcMaterialActivationRef } from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { EcdsaCapabilityManifestLookup } from '@/core/indexedDB/seamsWalletDB/ecdsaCapabilityManifestLookups';
 import { resolveEcdsaCapabilityHydration } from './ecdsaCapabilityHydration';
 import {

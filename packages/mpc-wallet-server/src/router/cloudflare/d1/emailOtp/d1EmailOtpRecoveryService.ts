@@ -5,7 +5,7 @@ import {
   WALLET_EMAIL_OTP_ACTIONS,
   isWalletEmailOtpLoginOperation,
   type WalletEmailOtpLoginOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { failedVerification, failure } from '@shared/utils/failure';
 import {
   validateSecp256k1PublicKey33,

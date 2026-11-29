@@ -21,11 +21,11 @@
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
-import type { RegistrationIntentV1 } from '@shared/utils/registrationIntent';
+import type { RegistrationIntentV1 } from '@protocol/registration/registrationIntent';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import type { SignedSetupPayloadB64u } from '../../../core/threeRouteRegistrationContracts';
 
 /* Minting and verification are separate capabilities on purpose: setup only

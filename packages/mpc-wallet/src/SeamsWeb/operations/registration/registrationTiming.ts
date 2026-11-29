@@ -20,11 +20,11 @@ import type { EmailOtpYaoPrewarmOutcome } from '@/core/signingEngine/workerManag
 import type {
   RegistrationSignerPlan,
   RegistrationSignerPlanBranch,
-} from '@shared/utils/registrationSignerPlan';
-import type { RegistrationAuthMethodInput } from '@shared/utils/registrationAuthMethodInput';
-import type { WalletRegistrationRouteDiagnostics } from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationSignerPlan';
+import type { RegistrationAuthMethodInput } from '@protocol/registration/registrationAuthMethodInput';
+import type { WalletRegistrationRouteDiagnostics } from '@protocol/registration/registrationContracts';
 import { type PasskeyRegistrationAuthorityDiagnostics } from '@/SeamsWeb/operations/authMethods/passkey/registrationAuthority';
-import { type RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
+import { type RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
 export const REGISTRATION_TIMING_LABEL = '[Registration] wallet timing summary';
 
 /**

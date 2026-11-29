@@ -3,7 +3,7 @@ import {
   type LinkedDeviceSessionRecordV1,
 } from '../../../../core/deviceLinking/linkedDeviceSessionRecord';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseWalletAuthorityId, type WalletAuthorityId } from '@shared/utils/domainIds';
+import { parseWalletAuthorityId, type WalletAuthorityId } from '@protocol/domainIds';
 import { requireCanonicalString } from '@shared/utils/validation';
 
 export type D1LinkedDeviceSessionRowV1 = {

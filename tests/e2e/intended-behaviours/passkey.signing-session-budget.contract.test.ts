@@ -3,7 +3,7 @@ import { isPlainObject } from '../../../packages/shared-ts/src/utils/validation'
 import {
   DEFAULT_TENANT_WALLET_SESSION_MAX_REMAINING_USES,
   DEFAULT_TENANT_WALLET_SESSION_MAX_TTL_MS,
-} from '../../../packages/shared-ts/src/threshold/sessionPolicy';
+} from '../../../packages/mpc-wallet/src/protocol/threshold/sessionPolicy';
 import { intendedTest as test, type IntendedBehaviourHarness } from './harness';
 
 const DAY_MS = 24 * 60 * 60_000;

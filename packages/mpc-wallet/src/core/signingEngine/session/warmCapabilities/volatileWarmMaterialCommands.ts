@@ -4,7 +4,7 @@ import type {
   ClearVolatileWarmSessionMaterialCommand,
   VolatileWarmSessionScope,
 } from '../../uiConfirm/uiConfirm.types';
-import { parseThresholdSessionId, type ThresholdSessionId } from '@shared/utils/domainIds';
+import { parseThresholdSessionId, type ThresholdSessionId } from '@protocol/domainIds';
 import { asRecordOrArray } from '@shared/utils/validation';
 
 function parseVolatileWarmSessionScope(value: unknown): VolatileWarmSessionScope | null {

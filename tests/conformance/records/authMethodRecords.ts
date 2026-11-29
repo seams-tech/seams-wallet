@@ -1,15 +1,15 @@
-import { buildFullOwnerPermissionsV1 } from '@shared/authorization/delegatedAuthority';
-import { parseVoiceIdDevicePublicKeyB64u } from '@shared/authorization/voiceIdDeviceAssertion';
-import { requireParsed } from '@shared/passkey-custody/primitives';
+import { buildFullOwnerPermissionsV1 } from '@protocol/authorization/delegatedAuthority';
+import { parseVoiceIdDevicePublicKeyB64u } from '@protocol/authorization/voiceIdDeviceAssertion';
+import { requireParsed } from '@protocol/passkey-custody/primitives';
 import { base64UrlEncode } from '@shared/utils/base64';
 import { sha256DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { allocateWalletAuthMethodId, parseWebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
-import { buildEmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import { allocateWalletAuthMethodId, parseWebAuthnCredentialIdB64u } from '@protocol/domainIds';
+import { buildEmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import {
   buildWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import type { LocalWalletAuthMethodRecord } from '@/core/indexedDB';
 import { buildLinkedDeviceManagementAuthorityFixture } from '../../unit/helpers/linkedDeviceManagement.fixtures';
 

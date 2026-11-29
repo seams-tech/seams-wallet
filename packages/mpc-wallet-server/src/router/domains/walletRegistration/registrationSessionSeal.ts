@@ -1,5 +1,5 @@
-import type { RegistrationEstablishedSessionProjectionV2 } from '@shared/utils/registrationEstablishedSession';
-import type { SigningSessionSealEvaluation } from '@shared/utils/signingSessionSeal';
+import type { RegistrationEstablishedSessionProjectionV2 } from '@protocol/registration/registrationEstablishedSession';
+import type { SigningSessionSealEvaluation } from '@protocol/signingSessionSeal';
 import { isPlainObject } from '@shared/utils/validation';
 import type {
   SigningSessionSealEvaluateRequest,

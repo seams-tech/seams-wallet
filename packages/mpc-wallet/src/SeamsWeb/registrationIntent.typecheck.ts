@@ -2,22 +2,22 @@ import {
   type AddAuthMethodIntentV1,
   type AddSignerIntentV1,
   type RegistrationIntentV1,
-} from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   implicitNearAccountProvisioning,
   type AddSignerSelection,
   type ThresholdEcdsaAddSignerSpec,
   type ThresholdEd25519AddSignerSpec,
   type ThresholdEd25519RegistrationSpec,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import {
   allocateWalletAuthMethodId,
   parseWalletAuthMethodId,
   parseWebAuthnRpId,
-} from '@shared/utils/domainIds';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/domainIds';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import type {
   FinalizeWalletAddSignerArgs,
   WalletAddSignerFinalizeResponse,

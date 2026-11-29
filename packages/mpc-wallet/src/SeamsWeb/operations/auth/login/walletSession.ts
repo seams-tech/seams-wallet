@@ -11,7 +11,7 @@ import type {
 } from '@/core/types/seams';
 import type { WalletSessionWebContext } from '@/SeamsWeb/signingSurface/types';
 import { type AccountId } from '@/core/types/accountIds';
-import { parseWalletId, type WalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletAuthMethodId } from '@protocol/domainIds';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { WalletSessionAuthorizationUpgradeRequiredError } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import { getNearAccountProjection } from '@/core/accountData/near/accountProjection';

@@ -15,7 +15,7 @@ import { useWalletIframeLifecycle } from './useWalletIframeLifecycle';
 import { getOrCreateSeamsManager } from './seamsManagerSingleton';
 import { createBoundWallet } from '../boundWallet';
 import { useTransactionReviewOwner } from '../transactionReview/TransactionReviewHost';
-import { buildNoCurrentWalletAuthMethod } from '@shared/utils/walletCapabilityBindings';
+import { buildNoCurrentWalletAuthMethod } from '@protocol/walletCapabilityBindings';
 import type {
   SeamsContextType,
   SeamsContextValue,

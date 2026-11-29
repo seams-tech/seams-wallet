@@ -6,7 +6,7 @@ import type {
 import type { NearProvisioningState, NearProvisioningWriteV1 } from '@/core/types/seams';
 import type { NearClient } from '@/core/rpcClients/near/NearClient';
 import type { AccountId } from '@/core/types/accountIds';
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import type { RegistrationAccountLifecycleDeps } from '@/core/signingEngine/interfaces/operationDeps';
 import {
   getAllUsers,

@@ -4,17 +4,21 @@
 
 import { expect, test } from '@playwright/test';
 import { verdictMessage } from '@seams/sayso-verdict';
-import { evidenceChecker, VERDICT_KEYS, type ExpectedEvidence } from '@shared/speakToSign/evidence';
+import {
+  evidenceChecker,
+  VERDICT_KEYS,
+  type ExpectedEvidence,
+} from '@protocol/speakToSign/evidence';
 import {
   SAYSO_VERDICT_KEYS,
   saysoIntent,
   saysoIntentFields,
-} from '@shared/speakToSign/evidence/saysoVerdictV1';
+} from '@protocol/speakToSign/evidence/saysoVerdictV1';
 import {
   spokenRequestBorsh,
   spokenRequestDigest,
   type SpokenRequest,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 import type { NormalizedRouterLogger } from '../../packages/mpc-wallet-server/src/router/framework/logger';
 import type { SpeakToSignBackendCall } from '../../packages/mpc-wallet-server/src/router/domains/speakToSign/backend';
 import {

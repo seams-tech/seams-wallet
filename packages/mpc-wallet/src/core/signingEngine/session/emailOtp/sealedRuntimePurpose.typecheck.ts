@@ -1,4 +1,4 @@
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type {
   WarmSessionLanePurpose,
   WarmSessionMaterialOperationTarget,

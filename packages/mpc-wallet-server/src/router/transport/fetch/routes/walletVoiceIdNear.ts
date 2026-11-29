@@ -4,8 +4,8 @@ import type { RouterAbEd25519YaoActiveCapabilityDescriptorV1 } from '../../../do
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import type { WalletCapabilitySubjectV1 } from '@shared/device-linking/contracts';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { WalletCapabilitySubjectV1 } from '@protocol/device-linking/contracts';
 
 export type VoiceIdNearInstallation =
   | { readonly kind: 'unavailable' }

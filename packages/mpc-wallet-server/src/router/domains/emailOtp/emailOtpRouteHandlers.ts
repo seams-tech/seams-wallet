@@ -1,7 +1,7 @@
 import type {
   EmailOtpDeviceFactorBlindV1,
   EmailOtpFactorEvaluationV1,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { isPlainObject, toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';
 import type { RouterApiEmailOtpRouteService } from '../../framework/authServicePort';

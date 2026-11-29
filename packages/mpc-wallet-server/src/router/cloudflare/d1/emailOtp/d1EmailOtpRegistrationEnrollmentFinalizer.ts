@@ -1,9 +1,9 @@
 import {
   EMAIL_OTP_INITIAL_ENROLLMENT_VERSION,
   emailOtpDeviceEnrollmentId,
-} from '@shared/utils/emailOtpDomain';
-import type { WalletId } from '@shared/utils/registrationIntent';
-import type { RegistrationAuthority } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/emailOtpDomain';
+import type { WalletId } from '@protocol/registration/registrationIntent';
+import type { RegistrationAuthority } from '@protocol/registration/registrationAuthMethodInput';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import { failure } from '@shared/utils/failure';
 import {

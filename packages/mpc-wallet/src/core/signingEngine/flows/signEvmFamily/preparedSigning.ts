@@ -66,7 +66,7 @@ import {
   type EvmFamilyEcdsaSigningSelectionDeps,
   type ReadyEvmFamilyEcdsaSigningSelection,
 } from './ecdsaSelection';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { EvmFamilySigningTarget } from './types';
 import type { OwnerLaneScope } from '../../session/identity/signingLaneAuthBinding';
 import {

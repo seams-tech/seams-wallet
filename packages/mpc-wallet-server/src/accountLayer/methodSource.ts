@@ -3,9 +3,9 @@ import {
   parseWalletAuthMethodId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { hasExactKeys } from '@shared/utils/exactKeys';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { verifyMethodRequest } from '../../../auth/src/proofs/tokens';
 import { json, readJson } from '../router/framework/http';
 import type { FetchRouterApiContext } from '../router/transport/fetch/createFetchRouter';

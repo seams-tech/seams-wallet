@@ -36,6 +36,7 @@
       "@/core/runtime": ["./src/core/runtime/index.ts"],
       "@/core/runtime/*": ["./src/core/runtime/*"],
       "@/*": ["./src/*"],
+      "@protocol/*": ["./src/protocol/*"],
       "@shared/*": ["../shared-ts/src/*"],
       "@server": ["../mpc-wallet-server/src/index.ts"],
       "@server/*": ["../mpc-wallet-server/src/*"],

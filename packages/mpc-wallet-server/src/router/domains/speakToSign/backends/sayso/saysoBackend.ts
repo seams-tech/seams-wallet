@@ -3,8 +3,8 @@
 // the speaker and the audio and signs the transcript; Wallet core and the co-signer decide the
 // words. The browser never holds the key, and the audio goes as a plain WAV.
 
-import { saysoIntent, saysoUserId } from '@shared/speakToSign/evidence/saysoVerdictV1';
-import type { SpeakToSignNetwork } from '@shared/speakToSign/spokenRequest';
+import { saysoIntent, saysoUserId } from '@protocol/speakToSign/evidence/saysoVerdictV1';
+import type { SpeakToSignNetwork } from '@protocol/speakToSign/spokenRequest';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject } from '@shared/utils/validation';
 import type {

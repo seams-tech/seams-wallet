@@ -1,10 +1,10 @@
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
-import { parseSigningLaneRecord, parseWalletKeyRecord } from '@shared/signing-lanes/recordParsers';
-import type { OwnerWalletExecutionLaneProjectionV1 } from '@shared/signing-lanes';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import {
-  parseMpcMaterialActivationRef,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+  parseSigningLaneRecord,
+  parseWalletKeyRecord,
+} from '@protocol/signing-lanes/recordParsers';
+import type { OwnerWalletExecutionLaneProjectionV1 } from '@protocol/signing-lanes';
+import { parseMpcMaterialActivationRef, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   buildWalletSessionAuthorizationHeaders,

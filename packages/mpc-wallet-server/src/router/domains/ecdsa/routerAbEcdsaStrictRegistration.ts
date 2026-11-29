@@ -21,13 +21,13 @@ import {
   type RouterAbEcdsaRegistrationRequestV1,
   type RouterAbEcdsaStrictForwardedRegistrationResponseV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbNormalSigningAuthorizationWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbNormalSigningAuthorizationWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { CorrelationId } from '@shared/utils/canonicalPrimitives';
 import {
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 
 type JsonObject = Record<string, unknown>;
 declare const routerAbEcdsaPendingActivationJsonBrand: unique symbol;

@@ -163,6 +163,7 @@ const aliasConfig = {
   '@/core/runtime': path.resolve(SDK_ROOT_ABS, 'src/core/runtime'),
   '@/core/runtime/*': path.resolve(SDK_ROOT_ABS, 'src/core/runtime/*'),
   '@/*': path.resolve(SDK_ROOT_ABS, 'src/*'),
+  '@protocol/*': path.resolve(SDK_ROOT_ABS, 'src/protocol/*'),
   '@shared/*': path.resolve(SDK_ROOT_ABS, '../shared-ts/src/*'),
 };
 

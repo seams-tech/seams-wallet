@@ -11,13 +11,13 @@ import {
   spokenTextDigest,
   utf8,
   type SpokenRequest,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 import { verdictMessage as voiceVerdictMessage } from '@seams/voice-verdict';
 import {
   parseCosignerVoiceRefusal,
   type CosignerVoiceRefusal,
-} from '@shared/speakToSign/voiceVerdict';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/speakToSign/voiceVerdict';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   checkSigningRequestVoiceVerdict,
   splitVoiceVerdict,

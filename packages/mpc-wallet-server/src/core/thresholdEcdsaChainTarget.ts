@@ -1,7 +1,7 @@
 import {
   thresholdEcdsaChainTargetKey,
   type ThresholdEcdsaChainTargetWire,
-} from '@shared/utils/thresholdEcdsaChainTarget';
+} from '@protocol/router-ab/thresholdEcdsaChainTarget';
 
 export { thresholdEcdsaChainTargetKey };
 export type ThresholdEcdsaChainTarget = ThresholdEcdsaChainTargetWire;

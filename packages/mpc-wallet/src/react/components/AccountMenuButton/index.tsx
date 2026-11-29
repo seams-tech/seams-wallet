@@ -36,8 +36,8 @@ import {
 import type { NearProvisioningState } from '@/core/types/seams';
 import { accountMenuCapabilitiesForLoginState } from '../../context/reactLoginStateBuilders';
 import type { StoredAccountOption } from '../../types';
-import { parseVerifiedEmailAddress } from '@shared/utils/domainIds';
-import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { parseVerifiedEmailAddress } from '@protocol/domainIds';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 import { WalletSettingsLayout, WalletSettingsHeader } from './WalletSettingsLayout';
 import { AccountsSection } from './AccountsSection';
 import { AddEvmAccount, useEvmAccountSetup } from './AddEvmAccount';

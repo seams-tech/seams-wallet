@@ -3,7 +3,7 @@ import {
   type ActiveEcdsaMaterialActivationV1,
   type ActiveEd25519MaterialActivationV1,
 } from '../../packages/mpc-wallet-server/src/router/domains/tenantRoot/tenantRootIdentityResolution';
-import type { TenantRootIdentityV1 } from '../../packages/shared-ts/src/tenant-root/tenantRootIdentity';
+import type { TenantRootIdentityV1 } from '../../packages/host/src/tenant-root/tenantRootIdentity';
 import type { WalletConsoleTenantRootActiveLineageResponseV1 } from '@seams/host/cloud-host';
 
 import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 as publicBuilder } from '../../packages/mpc-wallet-server/src/cloud-host';

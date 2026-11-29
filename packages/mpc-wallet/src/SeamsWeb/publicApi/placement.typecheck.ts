@@ -6,7 +6,7 @@ import type {
 } from './placement';
 import type { SeamsWeb } from '../SeamsWeb';
 import type { Variant } from '@shared/utils/variant';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 
 declare const wallet: SeamsWeb;
 declare const walletId: WalletId;

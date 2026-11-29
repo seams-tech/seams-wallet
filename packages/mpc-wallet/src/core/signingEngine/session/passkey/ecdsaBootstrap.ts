@@ -19,7 +19,7 @@ import type {
 } from '../identity/laneIdentity';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import type { ThresholdEcdsaDerivationRouteAuth } from '@/core/rpcClients/relayer/thresholdEcdsa';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { SigningOperationIntent } from '../operationState/types';
 import type {
   ThresholdEcdsaChainTarget,
@@ -32,9 +32,9 @@ import {
   type EvmFamilyEcdsaKeyIdentity,
   type EvmFamilyEcdsaActivationLanePolicy,
 } from '../identity/evmFamilyEcdsaIdentity';
-import { SIGNER_AUTH_METHODS, SIGNER_SOURCES } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, SIGNER_SOURCES } from '@protocol/signerDomain';
 import type { ThresholdEcdsaBootstrapSignerAuth } from '../warmCapabilities/ecdsaBootstrapPersistence';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { PersistedEcdsaRoleLocalMaterial } from '../material/ecdsaRoleLocalMaterialResolver';
 import {
   isEcdsaCredentialFreeSessionActivationAuthorization,
@@ -47,7 +47,7 @@ import {
   validateExactWalletSessionAuthorityIdentity,
   type ExactWalletSessionAuthorityIdentity,
 } from '../persistence/walletSessionAuthorizationProjection';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 type ExistingEcdsaBootstrapKeyIntent = {

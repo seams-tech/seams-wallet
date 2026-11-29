@@ -15,11 +15,11 @@ import type {
   EvmFamilyEcdsaPasskeyStepUpAuthorization,
 } from './stepUpAuthorization';
 import type { EvmFamilySigningAuthSideEffect } from './freshAuthRetryPolicy';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
 import type { ReadySecp256k1SigningMaterial } from './readySecp256k1Material';
 import type { PreparedEcdsaOperationStepUp } from '../../threshold/ecdsa/operationStepUp';
 import type { HydratedEcdsaSignerMaterial } from '../../session/identity/evmFamilyEcdsaIdentity';
-import type { SignerAuthMethod } from '@shared/utils/signerDomain';
+import type { SignerAuthMethod } from '@protocol/signerDomain';
 import { requirePositiveSafeInteger } from '@shared/utils/validation';
 
 type EvmFamilyEmailOtpStepUpRuntime = {

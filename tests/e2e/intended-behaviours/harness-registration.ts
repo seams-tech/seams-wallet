@@ -1,5 +1,5 @@
 import { expect, type Request, type Response, type Route } from '@playwright/test';
-import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@shared/utils/routerAbEd25519Yao';
+import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import { randomUUID } from 'node:crypto';
 import type { IntendedYaoFaultModeV1 } from './harness-core';
 import {

@@ -1,5 +1,5 @@
 import { toAccountId } from '@/core/types/accountIds';
-import { parseExternalWalletAuthentication, parseExternalWalletSettings } from '@shared/auth/externalAuth';
+import { parseExternalWalletAuthentication, parseExternalWalletSettings } from '@protocol/external-auth/externalAuth';
 import {
   thresholdEcdsaChainTargetFromRequest,
   type ThresholdEcdsaChainTarget,
@@ -26,29 +26,29 @@ import {
   parseWalletId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
-import { activeWalletSessionV1RecordsEqual } from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/contracts';
+import { activeWalletSessionV1RecordsEqual } from '@protocol/device-linking/activeWalletSession';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 import type { WalletSessionAuthorizationExactActiveReadResult } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { ExactWalletSessionStatus } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
-import { parseNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
-import { isWalletAuthMethod, type WalletAuthMethod } from '@shared/utils/signerDomain';
+import { parseNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
+import { parseSignerSlot } from '@protocol/signerSlot';
+import { isWalletAuthMethod, type WalletAuthMethod } from '@protocol/signerDomain';
 import {
   walletAuthMethodBindingFromRaw,
   type WalletAuthMethodBinding,
-} from '@shared/utils/walletCapabilityBindings';
-import { parseWalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletCapabilityBindings';
+import { parseWalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import { requireArray, requireRecordCopy, requireNonEmptyString } from '@shared/utils/validation';
 
 type WalletIframeExactSessionIdentityBase = {

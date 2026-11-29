@@ -53,7 +53,7 @@ const bundle = await build({
       export { buildPasskeyRegistrationAuthorityFixture } from './tests/unit/helpers/nearRegistration.fixtures';
       export { buildNearRegistrationSignerFixture } from './tests/unit/helpers/nearRegistrationSigner.fixtures';
       export { buildLinkedDeviceManagementAuthorityFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
-      export { buildFullOwnerPermissionsV1 } from './packages/shared-ts/src/authorization/delegatedAuthority';
+      export { buildFullOwnerPermissionsV1 } from './packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
       export { AuthorizationService } from './packages/mpc-wallet-server/src/authorization/service';
       export { capabilityPolicyPort } from './packages/mpc-wallet-server/src/authorization/capabilityPolicy';
       export { CloudflareD1AuthorizationStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/authorization/d1AuthorizationStore';

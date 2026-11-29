@@ -6,7 +6,7 @@ import {
   parseWalletAuthorityStorageRow,
   parseWalletSelectionStorageRow,
 } from '@/core/indexedDB/seamsWalletDB/repositories';
-import type { WalletId, WalletAuthMethodId, WalletAuthorityId } from '@shared/utils/domainIds';
+import type { WalletId, WalletAuthMethodId, WalletAuthorityId } from '@protocol/domainIds';
 import { isPlainObject } from '@shared/utils/validation';
 import { deviceKey, readBrowserVoiceDevice, type BrowserVoiceDevice } from './deviceStore';
 import {
@@ -17,7 +17,7 @@ import {
   buildDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   sameDelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 
 import type {
   VoiceEnrollmentScope,

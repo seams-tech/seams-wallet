@@ -1,9 +1,9 @@
 import {
   type WalletSessionFailureCode,
-} from '@shared/utils/walletSessionFailure';
+} from '@protocol/walletSessionFailure';
 import { failure } from '@shared/utils/failure';
 
-export type { WalletSessionFailureCode } from '@shared/utils/walletSessionFailure';
+export type { WalletSessionFailureCode } from '@protocol/walletSessionFailure';
 
 export type WalletSessionBoundaryFailure = {
   readonly ok: false;

@@ -10,7 +10,7 @@ import type { ExactEvmFamilyWalletSessionAuthorization } from '../material/ecdsa
 import { exactSigningLaneWalletId } from '../identity/exactSigningLaneIdentity';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 import type { WalletSessionAuthorizationExactActiveReadResult } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
-import type { WalletAuthMethodId, WalletAuthorityId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletAuthorityId } from '@protocol/domainIds';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 
 type ResolvedSelectedWalletAuthority = Extract<

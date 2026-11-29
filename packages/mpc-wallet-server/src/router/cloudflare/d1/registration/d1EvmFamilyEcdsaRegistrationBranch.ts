@@ -5,12 +5,12 @@ import {
   parseSdkEcdsaDerivationSigningRootId,
   parseSdkEcdsaDerivationSigningRootVersion,
   parseSdkEcdsaDerivationThresholdKeyId,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { DEFAULT_WALLET_SESSION_REMAINING_USES } from '@shared/threshold/sessionPolicy';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { DEFAULT_WALLET_SESSION_REMAINING_USES } from '@protocol/threshold/sessionPolicy';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import { parseRootShareEpoch } from '@shared/utils/domainIds';
-import { buildRouterAbEcdsaDerivationActiveStateIdV1 } from '@shared/utils/routerAbEcdsaDerivation';
-import type { WalletId } from '@shared/utils/registrationIntent';
+import { parseRootShareEpoch } from '@protocol/domainIds';
+import { buildRouterAbEcdsaDerivationActiveStateIdV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import { failure } from '@shared/utils/failure';
 import type { ThresholdEcdsaChainTarget, ThresholdRuntimePolicyScope } from '../../../../core/types';
 import type {

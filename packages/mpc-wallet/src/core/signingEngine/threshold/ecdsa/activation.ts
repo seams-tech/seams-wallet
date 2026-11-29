@@ -34,13 +34,13 @@ import {
   type RouterAbEcdsaOperationStepUpPreparationV1Wire,
   type RouterAbEcdsaOperationStepUpUnsealV1Wire,
   parseRouterAbEcdsaOperationStepUpPreparationV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   MpcWalletSigningQuotaId,
   EcdsaAuthorizationSessionId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { PersistedEcdsaRoleLocalMaterial } from '../../session/material/ecdsaRoleLocalMaterialResolver';
 import type { EcdsaPreauthorizedSessionActivation } from './postRegistrationSessionActivation';
@@ -76,8 +76,8 @@ export type ThresholdEcdsaSessionBootstrapResult = {
     expiresAtMs: number;
     remainingUses: number;
     runtimePolicyScope: ThresholdRuntimePolicyScope;
-    walletSession: import('@shared/device-linking/contracts').ActiveWalletSessionV1;
-    operationCredential: import('@shared/device-linking/contracts').WalletSessionOperationCredentialV1;
+    walletSession: import('@protocol/device-linking/contracts').ActiveWalletSessionV1;
+    operationCredential: import('@protocol/device-linking/contracts').WalletSessionOperationCredentialV1;
     clientVerifyingShareB64u: string;
   };
 };

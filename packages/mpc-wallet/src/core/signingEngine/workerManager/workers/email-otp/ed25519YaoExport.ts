@@ -2,19 +2,19 @@
  * Ed25519 Yao seed export: authorizes the export for its exact lane and opens the custody the
  * Router asks for.
  */
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
   type PasskeyCustodyEnvelopeRecord,
   custodyEnvelopeBindingJsonV1,
-} from '@shared/passkey-custody';
-import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@shared/utils/emailOtpDomain';
-import { parseRouterAbEd25519YaoExportAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/passkey-custody';
+import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@protocol/emailOtpDomain';
+import { parseRouterAbEd25519YaoExportAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   sameRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import { zeroizeBytes } from '@/core/signingEngine/session/emailOtp/zeroize';
 import {
   openOrRebindWalletCustodyEd25519V1,
@@ -34,7 +34,7 @@ import {
   deriveRouterAbEd25519YaoExportAuthorizationDigestV1,
   deriveRouterAbEd25519YaoExportConfirmationDigestV1,
   deriveRouterAbEd25519YaoRuntimePolicyBindingV1,
-} from '@shared/utils/routerAbEd25519YaoDigests';
+} from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import type { ThresholdRuntimePolicyScope } from '@/core/signingEngine/threshold/sessionPolicy';
 import { assertNeverEmailOtpWorker } from './payloadParsing';
 import { getEmailOtpYaoClient } from './crypto';

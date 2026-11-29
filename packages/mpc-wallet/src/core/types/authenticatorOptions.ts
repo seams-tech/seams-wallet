@@ -2,6 +2,6 @@ import {
   cloneAuthenticatorOptions,
   type AuthenticatorOptions,
   type OriginPolicyInput,
-} from '@shared/utils/authenticatorOptions';
+} from '@protocol/authenticatorOptions';
 
 export { cloneAuthenticatorOptions, type AuthenticatorOptions, type OriginPolicyInput };

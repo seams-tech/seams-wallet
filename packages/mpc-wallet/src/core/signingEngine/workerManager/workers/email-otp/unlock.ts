@@ -4,20 +4,20 @@
  */
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import type { Variant } from '@shared/utils/variant';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import { toOptionalTrimmedNonEmptyString } from '@shared/utils/validation';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import {
   parseActiveWalletSessionV1,
   parseWalletSessionOperationCredentialV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+} from '@protocol/device-linking';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import { bindEmailOtpEcdsaSessionPolicyToUnlockChallenge } from '@/core/signingEngine/session/emailOtp/ecdsaUnlockChallengeBinding';
 import type { EmailOtpVerifiedAuthorityProjection } from '@/core/signingEngine/session/emailOtp/publicTypes';
 import { zeroizeBytes } from '@/core/signingEngine/session/emailOtp/zeroize';
@@ -32,13 +32,13 @@ import type {
   EmailOtpWorkerProgressCode,
 } from '@/core/signingEngine/workerManager/workerTypes';
 import type { RouterAbEd25519YaoActiveClientMetadataV1 } from '../../../threshold/ed25519/yaoClient';
-import type { WalletRegistrationEd25519YaoBootstrapSession } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationEd25519YaoBootstrapSession } from '@protocol/registration/registrationContracts';
 import {
   parseRouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   parseRouterAbEcdsaPostRegistrationSessionActivationResponseV1,
   type RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { ExactWalletSessionAuthorization } from '../../../session/persistence/walletSessionAuthorizationProjection';
 import {
   secp256k1_private_key_32_to_public_key_33,

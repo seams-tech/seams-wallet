@@ -10,11 +10,11 @@ import {
   createProjectEnvironmentWalletSessionLimits,
   UNAVAILABLE_WALLET_SESSION_LIMITS,
 } from './router/cloudflare/runtime/projectEnvironmentWalletSessionLimits';
-import { parseTenantId } from '@shared/authorization/capabilityKinds';
+import { parseTenantId } from '@protocol/authorization/capabilityKinds';
 import { parseSessionOrigin } from './authorization/domain';
 import { WalletPlacementRoutes } from './router/cloudflare/runtime/walletPlacementRoutes';
 import type { WalletLifecycleRoutingPublisher } from './authorization/lifecycleRouting';
-import { decodeTenantRootIdentityWireV1 } from '@shared/tenant-root';
+import { decodeTenantRootIdentityWireV1 } from '../../host/src/tenant-root';
 import { resolveRuntimeTenantRootLineage } from './cloud-host';
 import { parseD1JsonColumn, type D1DatabaseLike, type D1Row } from './cloud-host';
 import { withCors } from './cloud-host';
@@ -106,7 +106,7 @@ import {
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
 } from './cloud-host';
 import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from './cloud-host';
-import { BACKEND_EVIDENCE_KIND } from '@shared/speakToSign/evidence';
+import { BACKEND_EVIDENCE_KIND } from '@protocol/speakToSign/evidence';
 import {
   createSpeakToSignBackend,
   type SaySoServiceBinding,

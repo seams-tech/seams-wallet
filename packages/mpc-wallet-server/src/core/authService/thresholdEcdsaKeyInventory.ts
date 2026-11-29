@@ -6,9 +6,9 @@ import {
 } from '../thresholdEcdsaChainTarget';
 import type { NormalizedLogger } from '../logger';
 import type { WalletEcdsaSignerRecord } from '../WalletStore';
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 
 export type ThresholdEcdsaKeyInventoryDiagnostics = {
   userId: string;

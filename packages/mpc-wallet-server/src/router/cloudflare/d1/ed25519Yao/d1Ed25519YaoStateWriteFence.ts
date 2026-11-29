@@ -1,6 +1,6 @@
 import type { RouterAbEd25519YaoProductRegistrationSharedStateV1 } from '../../../domains/ed25519Yao/capabilityLifecycle/routerAbEd25519YaoProductRegistrationPartitioning';
-import { parseRouterAbEd25519YaoRecoveryAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseRouterAbEd25519YaoRecoveryAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import type { D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import type { VersionedJsonObject } from '../../../framework/versionedJsonRecordStore';
 import type { CloudflareD1VersionedJsonRecordStoreOptions } from '../versionedJson/d1VersionedJsonRecordStore';

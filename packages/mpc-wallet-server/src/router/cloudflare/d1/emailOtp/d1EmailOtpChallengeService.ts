@@ -4,7 +4,7 @@ import {
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { failure } from '@shared/utils/failure';
 import type { RouterApiEmailOtpRouteService } from '../../../framework/authServicePort';
 import { maskEmail, parseEmailOtpLoginOperation } from './d1EmailOtpRecords';

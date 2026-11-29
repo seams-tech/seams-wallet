@@ -11,22 +11,22 @@ import {
   parseCapabilityOperationId,
   parsePrincipalId,
   parseTenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   sameDelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import {
   buildCapabilityOperationEnvelope,
   computeCapabilityOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/operationFingerprint';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   computeWalletOwnerAdminChallengeDigest,
   type WalletOwnerAdminOperation,
-} from '@shared/authorization/walletOwnerOperation';
-import { requireParsed } from '@shared/passkey-custody/primitives';
+} from '@protocol/authorization/walletOwnerOperation';
+import { requireParsed } from '@protocol/passkey-custody/primitives';
 import { sha256Utf8DigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import {
@@ -35,15 +35,15 @@ import {
   parseWalletId,
   parseWebAuthnCredentialIdB64u,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@shared/utils/emailOtpDomain';
+} from '@protocol/domainIds';
+import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   buildPasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   parseSessionOrigin,
   parseVerifiedOwnerProofId,

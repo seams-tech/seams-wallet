@@ -1,12 +1,12 @@
-import { ROUTER_AB_ECDSA_PRESIGN_CEREMONY_MAX_LIFETIME_MS } from '@shared/utils/routerAbEcdsaDerivation';
+import { ROUTER_AB_ECDSA_PRESIGN_CEREMONY_MAX_LIFETIME_MS } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
-import { WALLET_SESSION_FAILURE_CODES } from '@shared/utils/walletSessionFailure';
+import { WALLET_SESSION_FAILURE_CODES } from '@protocol/walletSessionFailure';
 import {
   parseRouterAbEcdsaDerivationNormalSigningScopeV1,
   sameRouterAbEcdsaDerivationNormalSigningScopeV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaDerivationNormalSigningScopeV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   ThresholdEcdsaSigningRootMetadata,
   RouterAbEcdsaDerivationPoolFillInitRequest,
@@ -14,11 +14,11 @@ import type {
   RouterAbEcdsaDerivationPoolFillStepRequest,
   RouterAbEcdsaDerivationPoolFillStepResponse,
 } from '../../types';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import {
   signingRootScopeFromRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   startRouterAbEcdsaPresignSession,
   stepRouterAbEcdsaPresignSession,

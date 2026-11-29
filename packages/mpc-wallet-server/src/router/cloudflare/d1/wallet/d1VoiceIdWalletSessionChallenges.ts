@@ -1,9 +1,9 @@
-import { parseWalletSessionMintId, type WalletSessionMintId } from '@shared/authorization/capabilityKinds';
+import { parseWalletSessionMintId, type WalletSessionMintId } from '@protocol/authorization/capabilityKinds';
 import {
   buildVoiceIdWalletSessionChallenge,
   parseVoiceIdWalletSessionChallenge,
   type VoiceIdWalletSessionChallenge,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';

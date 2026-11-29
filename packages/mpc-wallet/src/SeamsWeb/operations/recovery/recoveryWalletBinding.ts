@@ -4,12 +4,12 @@ import {
   parseWebAuthnCredentialIdB64u,
   type WalletId,
   type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   nearEd25519SigningKeyIdFromString,
   walletIdFromString,
   type NearEd25519SigningKeyId,
-} from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIds';
 import { isObject } from '@shared/utils/validation';
 
 export type RecoveryResolvedWalletBinding = {

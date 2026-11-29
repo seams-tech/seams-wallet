@@ -1,5 +1,5 @@
-import { parseLinkedDeviceListResultV1, type OwnerDeviceSummaryV1 } from '@shared/device-linking';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import { parseLinkedDeviceListResultV1, type OwnerDeviceSummaryV1 } from '@protocol/device-linking';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { decodeCBOR } from '@levischuck/tiny-cbor';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';

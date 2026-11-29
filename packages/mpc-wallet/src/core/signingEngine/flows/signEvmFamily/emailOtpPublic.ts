@@ -6,7 +6,7 @@ import type { WorkerOperationContext } from '../../workerManager/executeWorkerOp
 import type {
   WalletEmailOtpChannel,
   WalletEmailOtpLoginOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type {
   ThresholdEcdsaChainTarget,

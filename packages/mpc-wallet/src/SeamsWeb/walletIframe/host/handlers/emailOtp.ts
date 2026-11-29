@@ -1,7 +1,7 @@
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';
 import { respondOkResult, withProgress } from './shared';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import type { WalletOwnerAdminOperation } from '@shared/authorization/walletOwnerOperation';
+import type { WalletOwnerAdminOperation } from '@protocol/authorization/walletOwnerOperation';
 import type {
   GoogleEmailOtpWalletAuthFlow,
   GoogleEmailOtpWalletAuthRegistrationCompleted,

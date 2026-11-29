@@ -3,7 +3,7 @@
 // AI). The app gives no summary, so it cannot put words in the owner's mouth; the voice verifier
 // then checks that the summary fits the note. This file has the route's settings and its body.
 
-import { MAX_NOTE_CHARS } from '@shared/speakToSign/spokenKinds';
+import { MAX_NOTE_CHARS } from '@protocol/speakToSign/spokenKinds';
 import { DEFAULT_SUMMARY_MODEL, writeSummary, type WrittenSummary } from '@seams/voice-sign/server';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 

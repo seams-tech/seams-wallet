@@ -8,17 +8,17 @@ import {
   isPasskeyWalletAuthAuthority,
   isVoiceIdWalletAuthAuthority,
   type PasskeyWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { RouterAbEd25519NormalSigningState } from './routerAbNormalSigningState';
-import type { ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { ThresholdEd25519SessionId } from '@protocol/domainIds';
 import { SigningSessionIds } from '../../session/operationState/types';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { WalletSessionCommittedIdentityV1 } from '@shared/authorization';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+} from '@protocol/authorization/capabilityKinds';
+import type { WalletSessionCommittedIdentityV1 } from '@protocol/authorization';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import {
   buildThresholdEd25519WebAuthnPrfSecretSource,
   localPrfFirstForEd25519WalletSessionMintAuthorization,

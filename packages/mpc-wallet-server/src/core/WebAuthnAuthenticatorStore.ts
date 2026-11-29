@@ -1,4 +1,4 @@
-import { type WebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+import { type WebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 
 export type WebAuthnAuthenticatorRecord = {
   version: 'webauthn_authenticator_v1';

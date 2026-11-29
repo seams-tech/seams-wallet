@@ -2,7 +2,7 @@ import type { SigningSessionStatus } from '@/core/types/seams';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   createSigningSessionExpiredEvent,
   type SdkLifecycleEvent,

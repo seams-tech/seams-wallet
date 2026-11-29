@@ -27,10 +27,10 @@ import type {
   LocalAuthorityInstallationReceiptV1,
   QrLinkedDeviceSessionPayloadV5,
   VerifiedLinkInputV1,
-} from '@shared/device-linking/contracts';
-import { isLinkSessionTerminalFailureV1 } from '@shared/device-linking/contracts';
-import type { LinkedDeviceActivationCleanupReceiptV1 } from '@shared/device-linking/walletSessionCredentialDelivery';
-import type { CommittedAuthorityPackagesV1 } from '@shared/device-linking/committedSignerPackages';
+} from '@protocol/device-linking/contracts';
+import { isLinkSessionTerminalFailureV1 } from '@protocol/device-linking/contracts';
+import type { LinkedDeviceActivationCleanupReceiptV1 } from '@protocol/device-linking/walletSessionCredentialDelivery';
+import type { CommittedAuthorityPackagesV1 } from '@protocol/device-linking/committedSignerPackages';
 import {
   parseLinkedDeviceApprovalDeliveryV1,
   parseLinkedDeviceApprovalV1,
@@ -45,27 +45,27 @@ import {
   parseLinkedDeviceTargetPreparationV1,
   parseLinkedDeviceTargetPreparationRequestV1,
   parseQrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/parsers';
-import { parseActiveWalletSessionV1 } from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/parsers';
+import { parseActiveWalletSessionV1 } from '@protocol/device-linking/activeWalletSession';
 import {
   parseLocalAuthorityActivationFinalAckV1,
   parseLocalAuthorityInstallationReceiptV1,
-} from '@shared/device-linking/authorityActivation';
+} from '@protocol/device-linking/authorityActivation';
 import {
   parseLinkedDeviceEd25519ExportRootRecipientV1,
   parseLinkedDeviceEd25519ExportRootSubmissionV1,
-} from '@shared/device-linking/ed25519ExportRoot';
+} from '@protocol/device-linking/ed25519ExportRoot';
 import type { LinkedDeviceEd25519ExportRootPortV1 } from '../../../../core/deviceLinking/linkedDeviceEd25519ExportRoot';
 import {
   parseLinkedDeviceEd25519SourcePreservingReservationV1,
   parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1,
   type LinkedDeviceEd25519SourceContributionPreparationV1,
-} from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/sourceContribution';
 import {
   parseRouterAbEd25519YaoRegistrationActivationExecuteRequestV1,
   sameRouterAbEd25519YaoActivationBindingV1,
   type RouterAbEd25519YaoActivationExecuteRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   ActivateInstalledAuthorityResultV1 as D1ActivateInstalledAuthorityResultV1,
   CommitPendingAuthorityResultV1,
@@ -94,7 +94,7 @@ import { findRouteDefinitionById } from '../../../framework/routeDefinitions';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256Bytes } from '@shared/utils/digests';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import { requireRecord } from '@shared/utils/validation';
 
 const DEVICE_LINKING_BASE = '/wallet/device-linking/v1/sessions';

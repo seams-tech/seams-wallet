@@ -1,5 +1,5 @@
 import { assertString, requireArray, requireRecord } from '@shared/utils/validation';
-import { ROUTER_AB_TRACE_ID_HEADER_V1 } from '@shared/utils/routerAbTraceContext';
+import { ROUTER_AB_TRACE_ID_HEADER_V1 } from '@protocol/router-ab/routerAbTraceContext';
 
 export const LOCAL_INTENDED_YAO_FAULT_HEADER_V1 = 'x-seams-intended-yao-fault-v1';
 export const LOCAL_INTENDED_YAO_FAULT_TOKEN_HEADER_V1 = 'x-seams-intended-yao-fault-token-v1';

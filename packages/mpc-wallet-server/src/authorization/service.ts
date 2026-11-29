@@ -10,8 +10,8 @@ import type { EcdsaMaterialRead } from '../core/d1EcdsaSignerRead';
 import type { EcdsaMaterialReadSnapshot } from '../core/ecdsaMaterialReadSnapshot';
 import type { Ed25519SignerRead } from '../core/d1Ed25519SignerRead';
 import type { D1PreparedStatementLike } from '../storage/tenantRoute';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import type {
   ActiveWalletSessionQuota,
   AuthorizedOperation,
@@ -67,7 +67,7 @@ import {
   type TenantId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
@@ -83,19 +83,19 @@ import type {
   AuthorizationEvidenceRequirementEvaluation,
   ParseAuthorizationEvidenceRequirementResult,
 } from './capabilityPolicy';
-import type { AuthorizationEvidenceRequirement } from '@shared/authorization/capabilityKinds';
+import type { AuthorizationEvidenceRequirement } from '@protocol/authorization/capabilityKinds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   grantWalletSessionBudget,
   UNREADABLE_TENANT_WALLET_SESSION_LIMITS,
   type WalletSessionBudget,
   type WalletSessionBudgetProfile,
   type WalletSessionLimits,
-} from '@shared/threshold/walletSessionBudget';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking/activeWalletSession';
-import type { CapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
+} from '@protocol/threshold/walletSessionBudget';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking/activeWalletSession';
+import type { CapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
 
 export type EcdsaWalletSessionAdmissionRead = {
   readonly snapshot: WalletSessionAdmissionSnapshotV2;
@@ -327,7 +327,7 @@ type IssueWalletSessionAuthorizationV2InputBase = {
   readonly tenantId: TenantId;
   readonly principalId: PrincipalId;
   readonly walletId: WalletId;
-  readonly authority: import('@shared/authorization/walletAuthority').ActiveWalletAuthorityV1;
+  readonly authority: import('@protocol/authorization/walletAuthority').ActiveWalletAuthorityV1;
   readonly walletAuthMethodId: WalletAuthMethodId;
   readonly mintId: WalletSessionMintId;
   /**

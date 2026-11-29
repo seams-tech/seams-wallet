@@ -6,17 +6,17 @@ import {
   type WalletEcdsaSignerActivationV1,
   type WalletEd25519SignerActivationV1,
   type WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import type {
   ActiveWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import type {
   MpcMaterialActivationRef,
   WalletAuthMethodId,
   WalletAuthorityId,
   WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 export type WalletAuthorityOperationV1 =
   | {

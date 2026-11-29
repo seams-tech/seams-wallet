@@ -6,7 +6,7 @@ import type { AppearanceConfig } from '@/core/types/seams';
 import type { SdkLifecycleEvent, SdkLifecycleEventListener } from '@/core/types/sdkSentEvents';
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
 import type { WalletSessionId } from '@/core/types/sdkSentEvents';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import { setEmbeddedBase } from '@/core/walletRuntimePaths';
 import { resolvePrimaryNearRpcUrl } from '@/core/config/chains';
 import { walletHostExecutionFingerprint } from '../shared/configuration';

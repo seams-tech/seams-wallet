@@ -8,26 +8,26 @@ import {
   parseEnvelopeRevision,
   parsePasskeyCustodyEnvelopeRecord,
   type VoiceIdSeedEnvelope,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseDigestB64u,
   sha256DigestB64u,
   type DigestB64u,
 } from '@shared/utils/canonicalPrimitives';
 import { base64UrlDecode } from '@shared/utils/base64';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import {
   parseWalletAuthMethodId,
   parseWalletId,
   type PasskeyEnvelopeId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseVoiceIdDevicePublicKeyB64u,
   type VoiceIdDevicePublicKeyB64u,
-} from '@shared/authorization/voiceIdDeviceAssertion';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { rejectUnknownFields } from '@shared/utils/exactRecord';
 import { requireRecord } from '@shared/utils/validation';
 import { parseResealedEnvelopeResult } from '@/core/signingEngine/walletCustody/resealedEnvelopeResult';

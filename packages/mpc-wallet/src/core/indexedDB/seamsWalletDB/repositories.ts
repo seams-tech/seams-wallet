@@ -1,5 +1,5 @@
-import { walletSessionPreservesCapabilities } from '@shared/device-linking/activeWalletSession';
-import { parseEd25519PublicKeyB64u } from '@shared/passkey-custody/primitives';
+import { walletSessionPreservesCapabilities } from '@protocol/device-linking/activeWalletSession';
+import { parseEd25519PublicKeyB64u } from '@protocol/passkey-custody/primitives';
 import { toTrimmedString } from '@shared/utils/validation';
 import { buildNearProfileId } from '../../accountData/near/profileId';
 import { toAccountId } from '../../types/accountIds';
@@ -22,10 +22,10 @@ import {
   type WalletId,
   type WalletKeyId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import { sameDelegatedWalletAuthorityV1 } from '@shared/authorization/delegatedAuthority';
-import { parseLocalAuthorityInstallationReceiptV1 } from '@shared/device-linking';
-import { SIGNER_KINDS } from '@shared/utils/signerDomain';
+} from '@protocol/domainIds';
+import { sameDelegatedWalletAuthorityV1 } from '@protocol/authorization/delegatedAuthority';
+import { parseLocalAuthorityInstallationReceiptV1 } from '@protocol/device-linking';
+import { SIGNER_KINDS } from '@protocol/signerDomain';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
   parseWalletAuthMethodRecordV2,
@@ -35,8 +35,8 @@ import {
   type PendingWalletAuthMethodRecordV2,
   type VoiceIdWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthMethodRecord';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   extendEcdsaWalletAuthorityWithEd25519,
   isActiveEcdsaWalletAuthorityV1,
@@ -51,13 +51,13 @@ import {
   type PendingWalletAuthorityV1,
   type WalletAuthorityV1,
   type WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   sameWalletCustodyEnvelopeOwnership,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
@@ -65,7 +65,7 @@ import {
   parseEmailOtpWalletAuthAuthority,
   walletAuthAuthoritiesMatch,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { KeyMaterialKind, KeyMaterialRecord } from '../keyMaterial.types';
 import {
   buildEnvelopeAAD,
@@ -154,7 +154,7 @@ import {
   toStoredExactWalletSessionAuthorizationRowV6,
   type ActiveWalletSessionV1,
 } from './walletSessionAuthorizationStore';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import {
   persistPreparedImportedWalletCustodyEcdsaContinuityInTransaction,
   type PreparedImportedWalletCustodyEcdsaContinuity,

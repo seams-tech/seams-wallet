@@ -1,7 +1,7 @@
 import {
   sameWalletCustodyEnvelopeOwnership,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   buildFullOwnerPermissionsV1,
   buildActiveWalletAuthorityV1,
@@ -11,8 +11,8 @@ import {
   sameVerifiedActiveWalletAuthorityV1,
   type ActiveWalletAuthorityV1,
   type WalletSignerActivationSetV1,
-} from '@shared/authorization';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/authorization';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseWalletId,
   parseWalletAuthorityBindingDigest,
@@ -24,21 +24,21 @@ import {
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
   type WalletRecoveryOperationId,
-} from '@shared/utils/domainIds';
-import { unknownWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/domainIds';
+import { unknownWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import {
   buildWalletAuthMethodRecordV2,
   sameWalletAuthMethodRecordV2,
   type ActivePasskeyWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthMethodRecord';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   consumeReservedRecoveryCode,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
-import type { WalletRecoveryEnvelopeSetRecord } from '@shared/wallet-recovery';
-import type { DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
+import type { WalletRecoveryEnvelopeSetRecord } from '@protocol/wallet-recovery';
+import type { DeviceId } from '@protocol/authorization/capabilityKinds';
 import type { CloudflareD1PasskeyCustodyEnvelopeStore } from '../../cloudflare/d1/passkeyCustody/d1PasskeyCustodyEnvelopeStore';
 import type { PasskeyCustodyEnvelopeLocator } from '../../cloudflare/d1/passkeyCustody/d1PasskeyCustodyEnvelopeStore';
 import type {
@@ -61,7 +61,7 @@ import {
   verifyWalletRecoveryKeyActivationsV1,
   type WalletRecoveryKeyManifestV1,
 } from './walletRecoveryKeyManifest';
-import type { WalletRecoveryEcdsaPossessionProofV1 } from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+import type { WalletRecoveryEcdsaPossessionProofV1 } from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import type { WebAuthnCredentialBindingRecord } from '../../../core/WebAuthnCredentialBindingStore';
 
 type ContinuityAnchorRead =

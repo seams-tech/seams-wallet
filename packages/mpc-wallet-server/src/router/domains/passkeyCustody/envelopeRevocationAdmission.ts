@@ -1,4 +1,4 @@
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 
 /**
  * Whether one custody envelope may be revoked.

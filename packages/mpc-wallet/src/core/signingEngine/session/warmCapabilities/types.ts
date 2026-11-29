@@ -3,7 +3,7 @@ import type {
   MpcWalletSigningQuotaId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { SigningSessionStatus } from '@/core/types/seams';
 import type { ActiveEcdsaCapabilityManifest } from '../material/ecdsaCapabilityManifest';
 import type { ExactEcdsaSealedRuntime } from '../material/ecdsaSealedRuntime';
@@ -34,8 +34,8 @@ import type {
 } from '../identity/exactSigningLaneIdentity';
 import type { ExactNearEd25519WalletSessionAuthorization } from '../material/nearEd25519YaoSigningPreparation';
 import type { ExactEd25519SealedSessionRuntime } from './ed25519SealedSessionRuntime';
-import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@shared/utils/domainIds';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@protocol/domainIds';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 
 export type WarmSessionMaterialWriteDiagnosticBucket =
   | 'worker_ready'

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { ExternalWalletSettings } from '@shared/auth/externalAuth';
+import type { ExternalWalletSettings } from '@protocol/external-auth/externalAuth';
 import { AccountMenuDialogFrame } from './AccountMenuDialog';
 import { AccountMenuDeviceDetails } from './AccountMenuDeviceDetails';
 import { WalletText, useWalletLocale } from '@/react/context/WalletLocale';

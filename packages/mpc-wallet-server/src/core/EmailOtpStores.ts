@@ -3,14 +3,14 @@ import type {
   WalletEmailOtpChannel,
   WalletEmailOtpLoginOperation,
   WalletEmailOtpOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import {
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
   WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
   WALLET_EMAIL_OTP_RELOCATION_OPERATION,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 export type EmailOtpChannel = WalletEmailOtpChannel;
 export type EmailOtpGrantAction = typeof WALLET_EMAIL_OTP_ACTIONS.unseal;
 export type EmailOtpChallengeAction =

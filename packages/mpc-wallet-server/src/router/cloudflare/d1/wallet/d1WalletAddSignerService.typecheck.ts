@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import type { D1WalletAddSignerFinalizePreparedV1 } from './d1WalletAddSignerFinalizeRecord';
 import type { WalletAddSignerEcdsaActivationRequest } from '../../../../core/registrationContracts';
 

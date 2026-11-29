@@ -5,8 +5,8 @@ import {
   parseWalletRecoveryEnvelopeSetRecord,
   type WalletRecoveryEnvelopeSetRecord,
   type WalletRecoverySetRotationWireV1,
-} from '@shared/wallet-recovery/walletRecoveryEnvelopeSet';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
+import type { WalletId } from '@protocol/domainIds';
 import type {
   CloudflareD1WalletCustodyCommitStore,
   WalletRecoveryCodeLocatorRecord,

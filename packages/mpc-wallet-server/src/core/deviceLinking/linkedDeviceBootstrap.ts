@@ -1,4 +1,4 @@
-import type { LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+import type { LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import type { LinkedDeviceSessionRecordV1 } from './linkedDeviceSessionRecord';
 
 export type LinkedDeviceBootstrapResult =

@@ -5,11 +5,11 @@ import {
 import {
   encodeTenantRootIdentityV1,
   type TenantRootIdentityV1,
-} from '@shared/tenant-root/tenantRootIdentity';
+} from '../../../../../host/src/tenant-root/tenantRootIdentity';
 import {
   hasControlCharacters,
   TENANT_ROOT_IDENTITY_MAX_IDENTIFIER_BYTES_V1,
-} from '@shared/tenant-root/tenantRootIdentifier';
+} from '../../../../../host/src/tenant-root/tenantRootIdentifier';
 
 const GRANT_DOMAIN = new TextEncoder().encode('tenant_root_creation_grant_v1');
 const GRANT_OPERATION = new TextEncoder().encode('tenant_root_authorize_create_v1');

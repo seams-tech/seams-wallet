@@ -1,5 +1,5 @@
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import type {
   WalletEcdsaSignerKey,
   WalletEcdsaSignerRecord,

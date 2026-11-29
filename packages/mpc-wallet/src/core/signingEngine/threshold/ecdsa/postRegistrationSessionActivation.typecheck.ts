@@ -6,7 +6,7 @@ import type {
 import type {
   RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
   RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { ExactWalletSessionAuthorization } from '../../session/persistence/walletSessionAuthorizationProjection';
 
 declare const validInput: ActivateStrictEcdsaPostRegistrationSessionInput;

@@ -6,7 +6,7 @@ import type {
 import {
   parseWalletRegistrationRouteDiagnostics,
   type WalletRegistrationFinalizeAuthMethod,
-} from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationContracts';
 import { parseSessionOrigin } from '../../../../authorization/domain';
 import type { RegistrationActivationWrite } from '../../../domains/walletRegistration/walletRegistrationReservation';
 import type {
@@ -19,21 +19,21 @@ import type {
   RegistrationEstablishedSessionV2,
   RegistrationEstablishedSessionResultV2,
   RegistrationEstablishedSessionProjectionV2,
-} from '@shared/utils/registrationEstablishedSession';
+} from '@protocol/registration/registrationEstablishedSession';
 import {
   parseWalletSessionMintId,
   type WalletSessionMintId,
-} from '@shared/authorization/capabilityKinds';
-import { parseWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/capabilityKinds';
+import { parseWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   parseWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
-import { parseWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import { parseWalletId, parseWalletAuthMethodId } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthAuthority';
+import { parseWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import { parseWalletId, parseWalletAuthMethodId } from '@protocol/domainIds';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { parseWalletCustodyRegistrationOutcome } from '@shared/passkey-custody';
+import { parseWalletCustodyRegistrationOutcome } from '@protocol/passkey-custody';
 
 export type WalletRegistrationNearProvisioningFinalizeResponse =
   | WalletRegistrationFinalizeResponse

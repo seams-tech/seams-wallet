@@ -13,10 +13,10 @@ import {
   routerAbMpcMaterialActivationRefToWire,
   routerAbMpcMaterialActivationRefFromWire,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import { SigningSessionIds } from '../../session/operationState/types';
-import type { RouterAbNormalSigningAuthorizationWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbNormalSigningAuthorizationWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { ThresholdEcdsaExplicitKeyExportBootstrapResult } from '../../session/passkey/ecdsaSessionProvision';
 import type { EcdsaExplicitExportOperationAuthorization } from '../../threshold/ecdsa/activation';
 import {
@@ -25,7 +25,7 @@ import {
   type EcdsaRoleLocalMaterialResolution,
   type PersistedEcdsaRoleLocalMaterial,
 } from '../../session/material/ecdsaRoleLocalMaterialResolver';
-import { WALLET_SESSION_FAILURE_CODES } from '@shared/utils/walletSessionFailure';
+import { WALLET_SESSION_FAILURE_CODES } from '@protocol/walletSessionFailure';
 import {
   WalletSessionFailureError,
   walletSessionFailureFromCode,
@@ -36,7 +36,7 @@ import {
   type RouterAbEcdsaSigningWorkerExportShareBindingV1,
   type RouterAbEcdsaDerivationExplicitExportRequestV1,
   type RouterAbEcdsaOperationStepUpExportTopologyV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { RouterAbEcdsaExplicitExportRequestFactsV1 } from '../../workerManager/ecdsaClientWorkerChannels';
 import type { WalletSessionOperationCredentialV1 } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { ActiveWalletAuthorityEcdsaRuntimeV1 } from '../../session/material/activeWalletAuthorityEcdsaRuntime';

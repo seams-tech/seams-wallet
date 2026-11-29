@@ -11,6 +11,7 @@
       "@seams/wallet-connect/client": ["../packages/wallet-connect/src/client.ts"],
       "@build-paths": ["../packages/mpc-wallet/build-paths.ts"],
       "@/*": ["../packages/mpc-wallet/src/*"],
+      "@protocol/*": ["../packages/mpc-wallet/src/protocol/*"],
       "@shared/*": ["../packages/shared-ts/src/*"]
     }
   },

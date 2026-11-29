@@ -1,4 +1,4 @@
-import { type MpcMaterialActivationRef, type WalletId } from '@shared/utils/domainIds';
+import { type MpcMaterialActivationRef, type WalletId } from '@protocol/domainIds';
 import { D1WalletStore } from '../../../../../core/d1WalletStore';
 import type { D1WalletStoreScope } from '../../../../../core/d1WalletStore';
 import type { D1DatabaseLike } from '../../../../../storage/tenantRoute';

@@ -3,7 +3,7 @@ import type { AuthMethodSessionInstaller } from './hostPlugin';
 import {
   buildVoiceIdWalletAuthAuthority,
   walletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 
 export async function resolveAuthMethodSessionIdentity(
   unlocked: Parameters<AuthMethodSessionInstaller>[0],

@@ -3,11 +3,11 @@ import { extractBearerCredential, resolveSourceIpFromFetchHeaders } from '@share
 import { emitRouterApiWebhookEvent } from '../../../framework/routerApiWebhooks';
 import type { FetchRouterApiContext } from '../createFetchRouter';
 import { json, readJson } from '../../../framework/http';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import {
   handleWalletUnlockChallengeRoute,
   handleWalletUnlockVerifyRoute,
@@ -25,12 +25,12 @@ import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaPostRegistrationSessionActivationRequestV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import { routerApiEmailOtpRouteService } from '../../../framework/authServicePort';
 import {
   handleEmailOtpDevOutboxRoute,
@@ -45,13 +45,13 @@ import {
   parseWalletId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_EXPORT_OPERATION,
   parseEmailOtpDeviceFactorBlinds,
   type WalletEmailOtpLoginOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import { parseWalletUnlockRequestedCapabilitiesRequest } from '../../../domains/walletUnlock/walletUnlockRequestedCapabilitiesValidation';
 import { parseWalletEmailOtpLoginOperation } from '../../../domains/emailOtp/emailOtpRequestValidation';
 import {
@@ -67,9 +67,9 @@ import {
   type MpcWalletSigningQuotaId,
   type TenantId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { parseWebAuthnCredentialIdB64u, parseWebAuthnRpId } from '@shared/utils/domainIds';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/authorization/capabilityKinds';
+import { parseWebAuthnCredentialIdB64u, parseWebAuthnRpId } from '@protocol/domainIds';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   parseHostedWalletSeamsSessionExchangeCode,
   parseHostedWalletSeamsSessionExchangeNonce,
@@ -79,9 +79,9 @@ import {
   type ExactWalletSessionStatusV2,
   type SessionOrigin,
 } from '../../../../authorization/domain';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import { base58Encode } from '@shared/utils/base58';
 
 const HOSTED_WALLET_EXCHANGE_TTL_MS = 5 * 60 * 1000;

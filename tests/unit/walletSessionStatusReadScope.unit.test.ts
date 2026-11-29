@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { buildFullOwnerPermissionsV1 } from '@shared/authorization/delegatedAuthority';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking/activeWalletSession';
+import { buildFullOwnerPermissionsV1 } from '@protocol/authorization/delegatedAuthority';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking/activeWalletSession';
 import { prepareRouterAbNormalSigningV2 } from '@/core/rpcClients/relayer/routerAbNormalSigning';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import { buildLinkedDeviceManagementAuthorityFixture } from './helpers/linkedDeviceManagement.fixtures';

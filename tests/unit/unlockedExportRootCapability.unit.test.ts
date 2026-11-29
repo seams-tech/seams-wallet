@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { PasskeyCustodyEnvelopeRecord } from '../../packages/shared-ts/src/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '../../packages/mpc-wallet/src/protocol/passkey-custody';
 import type { WalletCustodyCeremonyTransportPort } from '../../packages/mpc-wallet/src/core/signingEngine/walletCustody/ceremonyStepRunner';
 import {
   destroyUnlockedWalletEd25519ExportRootCapabilitiesV1,

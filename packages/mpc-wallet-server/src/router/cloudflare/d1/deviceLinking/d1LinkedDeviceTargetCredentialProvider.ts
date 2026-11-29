@@ -7,18 +7,18 @@ import type {
   LinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1,
   VerifiedTargetFactorV1,
   VerifiedLinkInputV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   parseLinkedDeviceTargetCredentialRegistrationV1,
   parseLinkedDeviceTargetCredentialRegistrationResultV1,
   parseLinkedDeviceTargetPreparationV1,
-} from '@shared/device-linking/parsers';
-import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/parsers';
+import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@protocol/device-linking/sourceContribution';
 import {
   assertLinkedDeviceTargetCredentialRegistrationMatchesPreparationV1,
   computeLinkedDevicePasskeyTargetConfigurationDigestV1,
   computeLinkedDeviceTargetPreparationDigestV1,
-} from '@shared/device-linking/digests';
+} from '@protocol/device-linking/digests';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { errorMessage } from '@shared/utils/errors';
 import {
@@ -26,13 +26,13 @@ import {
   sha256Utf8DigestB64u,
   type DigestB64u,
 } from '@shared/utils/canonicalPrimitives';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   hasControlCharacter,
   mpcMaterialActivationRefsEqual,
   parseWebAuthnCredentialIdB64u,
   type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { verifyWebAuthnRegistrationCredentialForIntent } from '../../../../core/authService/webauthn';
 import { parseClientDataJsonBase64url } from '../../../../core/authService/webauthnOidcHelpers';
@@ -59,8 +59,8 @@ import {
   type VerifiedLinkSourceReaderV1,
 } from './d1LinkedDeviceVerifiedLinkBuilder';
 import { linkedDeviceX25519RecipientPublicKeyB64uV1 } from './d1LinkedDeviceSourceContributionPreparationPlanner';
-import type { ExactAdministeredSignerV1 } from '@shared/device-linking/delegatedActivationPlan';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { ExactAdministeredSignerV1 } from '@protocol/device-linking/delegatedActivationPlan';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
@@ -73,8 +73,8 @@ type VerifiedLinkedDeviceWebAuthnCredentialV1 = {
 /** The consumed-grant projection an email OTP completion is committed under. */
 export type VerifiedLinkedDeviceEmailOtpGrantV1 = {
   readonly grantId: string;
-  readonly targetEmail: import('@shared/utils/domainIds').VerifiedEmailAddress;
-  readonly enrollment: import('@shared/device-linking/contracts').LinkedDeviceEmailOtpEnrollmentSelectionV1;
+  readonly targetEmail: import('@protocol/domainIds').VerifiedEmailAddress;
+  readonly enrollment: import('@protocol/device-linking/contracts').LinkedDeviceEmailOtpEnrollmentSelectionV1;
   readonly providerUserId: string;
   readonly authorityDigestB64u: DigestB64u;
   readonly descriptorCredentialIdB64u: WebAuthnCredentialIdB64u;

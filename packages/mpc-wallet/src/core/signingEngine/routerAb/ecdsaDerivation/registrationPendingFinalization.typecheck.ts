@@ -2,8 +2,8 @@ import type {
   RouterAbEcdsaRegistrationRequestFactsV1,
   RouterAbEcdsaRegistrationRequestV1,
   RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   buildWalletCustodyRouterAbEcdsaRegistrationPendingFinalizationV1,
   decodeRouterAbEcdsaRegistrationPendingFinalizationV1,

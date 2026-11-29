@@ -1,4 +1,4 @@
-import type { RegistrationAuthority } from '../../packages/shared-ts/src/utils/registrationAuthMethodInput';
+import type { RegistrationAuthority } from '../../packages/mpc-wallet/src/protocol/registration/registrationAuthMethodInput';
 import type {
   CloudflareD1WalletRegistrationCommitStore,
   D1WalletRegistrationCommitStore,

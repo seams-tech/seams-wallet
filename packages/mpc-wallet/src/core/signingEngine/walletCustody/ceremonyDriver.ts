@@ -1,6 +1,6 @@
 import { isRegistrationBenchmarkDiagnosticsEnabled } from '@/core/diagnostics/registration';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import type { WalletCustodyCeremonyCommitPayload } from '@shared/passkey-custody';
+import type { WalletCustodyCeremonyCommitPayload } from '@protocol/passkey-custody';
 import type { WalletCustodyCeremonyWorkerOperationMap } from '../workerManager/workerTypes';
 
 /**

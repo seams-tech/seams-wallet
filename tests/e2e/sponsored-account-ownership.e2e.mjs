@@ -24,7 +24,7 @@ await build({
     loader: 'ts',
     contents: `
       export { createSponsoredNamedNearAccountForOptions } from './packages/mpc-wallet-server/src/router/cloudflare/d1/near/d1SponsoredNearAccount';
-      export { parseWalletId } from './packages/shared-ts/src/utils/domainIds';
+      export { parseWalletId } from './packages/mpc-wallet/src/protocol/domainIds';
       export { base58Encode } from './packages/shared-ts/src/utils/base58';
     `,
   },

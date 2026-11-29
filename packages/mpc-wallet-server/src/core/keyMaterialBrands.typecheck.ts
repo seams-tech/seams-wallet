@@ -13,11 +13,11 @@ import {
   parseEcdsaRelayerKeyId,
   parseSigningSessionSealKeyVersion,
 } from './keyMaterialBrands';
-import { parseWebAuthnRpId, type WebAuthnRpId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId, type WebAuthnRpId } from '@protocol/domainIds';
 import {
   parseNearEd25519SigningKeyId,
   type NearEd25519SigningKeyId,
-} from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIds';
 
 const seal = parseSigningSessionSealKeyVersion('signing-session-seal-kek-test-r1');
 const ecdsaVerifier = parseEcdsaClientVerifyingShareB64u('ecdsa-client-verifier');

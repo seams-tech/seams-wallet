@@ -1,6 +1,6 @@
 import type { ThresholdRuntimePolicyScope } from './types';
 import { isObject, toOptionalTrimmedString } from '@shared/utils/validation';
-import { normalizeRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { normalizeRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { prepareD1TenantStatement, type D1TenantScope } from './d1TenantStore';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../storage/tenantRoute';
 

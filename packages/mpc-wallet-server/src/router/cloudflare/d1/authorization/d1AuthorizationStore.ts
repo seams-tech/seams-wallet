@@ -5,7 +5,7 @@ import type {
   PutVerifiedEvidenceSetResult,
 } from '../../../../authorization/service';
 import type { D1RegistrationCommitBatch } from '../registration/d1WalletRegistrationCommitStore';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   EcdsaWalletSessionAdmissionInput,
   EcdsaWalletSessionAdmissionResult,
@@ -22,8 +22,8 @@ import {
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { type AuthorizedOperationId, type TenantId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/domainIds';
+import { type AuthorizedOperationId, type TenantId } from '@protocol/authorization/capabilityKinds';
 import type {
   AuthorizedOperation,
   AuthorizedOperationInput,
@@ -49,7 +49,7 @@ import type {
   VerifiedAuthorizationEvidenceSet,
   VerifiedOwnerProof,
 } from '../../../../authorization/domain';
-import { type CapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
+import { type CapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
 import type {
   AuthorizedOperationAdmissionRejection,
   AuthorizedOperationMaterialScope,

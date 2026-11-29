@@ -1,4 +1,4 @@
-import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, type SignerAuthMethod } from '@protocol/signerDomain';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import {
   signingLaneAuthMethod,
@@ -51,7 +51,7 @@ import {
   isEmailOtpWalletAuthAuthority,
   isVoiceIdWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 
 type EcdsaLaneCapability = 'sign' | 'export_keys';
 

@@ -2,7 +2,7 @@ import {
   CAPABILITY_KINDS,
   EVM_ECDSA_MPC_OPERATION_KINDS,
   NEAR_ED25519_MPC_OPERATION_KINDS,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildPreparedOwnerWalletExecution,
   computeOwnerLaneParticipantBindingDigestV1,
@@ -11,22 +11,22 @@ import {
   type PreparedOwnerWalletExecution,
   type SigningLaneRecord,
   type WalletKeyRecord,
-} from '@shared/signing-lanes';
+} from '@protocol/signing-lanes';
 import { type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
   type WalletId,
   type WalletKeyId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import type {
   ExactAdministeredEcdsaSignerV1,
   ExactAdministeredEd25519SignerV1,
-} from '@shared/device-linking/delegatedActivationPlan';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/device-linking/delegatedActivationPlan';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type {
   AuthorizedOperation,
   WalletSessionAuthorizationV2,
@@ -36,7 +36,7 @@ import {
   buildWalletSessionCapabilitySubjectsV1,
   walletSessionCapabilitySubjectsV1Equal,
 } from '../../../authorization/domain';
-import type { PrincipalId, TenantId } from '@shared/authorization/capabilityKinds';
+import type { PrincipalId, TenantId } from '@protocol/authorization/capabilityKinds';
 
 type ClaimedAuthorizedOperation = AuthorizedOperation & {
   readonly lifecycle: 'claimed';

@@ -1,7 +1,7 @@
 import type { ActionArgs, TransactionInput } from '@/core/types/actions';
 import type { SignDelegateActionResult, SignTransactionResult } from '@/core/types/seams';
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { Variant } from '@shared/utils/variant';
 import type { SpokenMessageAction } from './spokenMessage';
 import type { PhraseChoice, PhraseRequest, PhraseView } from './phraseSurface';

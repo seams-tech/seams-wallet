@@ -7,7 +7,7 @@ import {
   type Page,
 } from '@playwright/test';
 import type { IntendedBehaviourHarness } from './harness';
-import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@shared/threshold/sessionPolicy';
+import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@protocol/threshold/sessionPolicy';
 
 class NearRegistrationGate {
   private releaseGate: () => void = ignoreRelease;

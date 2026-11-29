@@ -1,5 +1,5 @@
 import { requireRecord } from '@shared/utils/validation';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import {
   buildWalletSessionAuthorizationHeaders,
   buildRelayerJsonPostRequestInit,
@@ -15,13 +15,13 @@ import {
   type RouterAbEcdsaOperationStepUpPreparationV1Wire,
   type RouterAbEcdsaOperationStepUpAuthorizationRequestV1Wire,
   type RouterAbEcdsaOperationStepUpAuthorizationResponseV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
-import type { EvmEcdsaMpcOperationKind } from '@shared/authorization/capabilityKinds';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
+import type { EvmEcdsaMpcOperationKind } from '@protocol/authorization/capabilityKinds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import { walletSessionFailureErrorFromPayload } from '@/core/signingEngine/session/lifecycle/walletSessionFailure';
-import { WALLET_SESSION_FAILURE_CODES } from '@shared/utils/walletSessionFailure';
+import { WALLET_SESSION_FAILURE_CODES } from '@protocol/walletSessionFailure';
 
 export type PreparedEcdsaOperationStepUp = {
   readonly operation: RouterAbEcdsaOperationStepUpPreparationV1Wire;

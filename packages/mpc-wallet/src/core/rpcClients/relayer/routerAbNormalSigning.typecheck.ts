@@ -5,8 +5,8 @@ import type {
 import type {
   RouterAbEcdsaDerivationEvmDigestSigningFinalizeCoreRequestV1Wire,
   RouterAbEcdsaDerivationEvmDigestSigningFinalizeRequestV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RootShareEpoch } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RootShareEpoch } from '@protocol/domainIds';
 
 declare const rootShareEpoch: RootShareEpoch;
 

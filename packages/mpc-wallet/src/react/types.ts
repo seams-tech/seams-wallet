@@ -15,7 +15,7 @@ import type { AppearanceConfigInput, ThemeMode, WalletAuthMethod } from '../core
 import type {
   CurrentWalletAuthMethod,
   WalletAuthMethodBinding,
-} from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletCapabilityBindings';
 import type { ConfirmationConfig, ConfirmationBehavior } from '../core/types/signer-worker';
 import type { ActionArgs } from '../core/types/actions';
 import type { DelegateActionHooksOptions } from '../core/types/sdkSentEvents';
@@ -23,7 +23,7 @@ import type { DelegateActionInput } from '../core/types/delegate';
 import type { WasmSignedDelegate } from '../core/types/signer-worker';
 import type { ActionResult, WalletSession, LoginAndCreateSessionResult } from '../core/types/seams';
 import type { StartDevice2LinkingFlowArgs } from '../core/types/linkDevice';
-import type { QrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking';
+import type { QrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking';
 import type {
   NearAccountRef,
   WalletSessionRef,
@@ -64,7 +64,7 @@ export type LoginState =
       | {
           access: 'external';
           currentAuthMethod: { kind: 'none' };
-          externalSettings: import('@shared/auth/externalAuth').ExternalWalletSettings;
+          externalSettings: import('@protocol/external-auth/externalAuth').ExternalWalletSettings;
         }
     ));
 

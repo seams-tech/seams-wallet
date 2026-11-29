@@ -36,8 +36,8 @@ import {
   type WalletId,
   type WalletRecoveryOperationId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/domainIds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   isHostWithinRpId,
   originHostnameOrEmpty,
@@ -45,19 +45,19 @@ import {
 import type {
   ActiveWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import {
   PASSKEY_PRF_FIRST_SALT_V1,
   PASSKEY_PRF_SECOND_SALT_V1,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   finalizeRecoveredWalletCredentialV1,
   resolveCommittedRecoveryReplayV1,
   type WalletRecoveryFinalizationResult,
 } from '../../../domains/passkeyCustody/walletRecoveryFinalization';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import {
   buildWebAuthnRecoveryContinuityAnchorRecord,
   type WebAuthnRecoveryRegistrationChallengeRecord,
@@ -78,29 +78,29 @@ import {
 import type {
   WalletRecoveryEnvelopeSetRecord,
   WalletRecoverySetRotationWireV1,
-} from '@shared/wallet-recovery/walletRecoveryEnvelopeSet';
-import { deriveRecoveryCodeLocatorV1FromBytes } from '@shared/wallet-recovery/recoveryCodeLocator';
+} from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
+import { deriveRecoveryCodeLocatorV1FromBytes } from '@protocol/wallet-recovery/recoveryCodeLocator';
 import {
   buildWalletRecoveryBackupAcknowledgementV1,
   walletRecoveryBackupIsOutstanding,
-} from '@shared/wallet-recovery/recoveryCodes';
-import type { RecoveryCodeReservationId } from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodes';
+import type { RecoveryCodeReservationId } from '@protocol/wallet-recovery/recoveryCodeReservation';
 import type {
   WalletRecoveryEcdsaPossessionChallengeV1,
   WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import type { D1WalletStore } from '../../../../core/d1WalletStore';
 import type { D1WalletAuthorityStore } from '../wallet/d1WalletAuthorityStore';
 import {
   isActiveRecoveredWalletAuthorityV1,
   walletAuthorityDigestsMatchV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+} from '@protocol/authorization/walletAuthority';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import {
   buildWalletRecoveryCommittedProjectionV1,
   type WalletRecoveryCommittedProjectionV1,
-} from '@shared/wallet-recovery/walletRecoveryCommittedProjection';
+} from '@protocol/wallet-recovery/walletRecoveryCommittedProjection';
 import { failure } from '@shared/utils/failure';
 import {
   projectWalletUnlockKeyManifestV1,

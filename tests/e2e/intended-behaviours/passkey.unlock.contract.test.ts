@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROUTER_AB_ECDSA_DERIVATION_OPERATION_STEP_UP_PATH } from '../../../packages/shared-ts/src/utils/routerAbEcdsaDerivation';
+import { ROUTER_AB_ECDSA_DERIVATION_OPERATION_STEP_UP_PATH } from '../../../packages/mpc-wallet/src/protocol/router-ab/routerAbEcdsaDerivation';
 import { isPlainObject } from '../../../packages/shared-ts/src/utils/validation';
 import { WalletSessionStatusEvidence } from './walletSessionStatusEvidence';
 import { intendedTest as test, type IntendedBehaviourHarness } from './harness';

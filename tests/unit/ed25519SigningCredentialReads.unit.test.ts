@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { Ed25519SignerRead } from '../../packages/mpc-wallet-server/src/core/d1Ed25519SignerRead';
 import { D1Ed25519AdmissionPolicyRead } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/signingAdmission/d1RouterAbNormalSigningAdmissionStore';
 import type { RouterAbNormalSigningAdmissionInput } from '../../packages/mpc-wallet-server/src/router/domains/signingOperations/routerAbNormalSigningAdmission';

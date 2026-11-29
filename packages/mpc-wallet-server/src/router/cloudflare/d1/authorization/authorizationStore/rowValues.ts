@@ -1,4 +1,4 @@
-import { type AuthorizationParseResult } from '@shared/authorization/capabilityKinds';
+import { type AuthorizationParseResult } from '@protocol/authorization/capabilityKinds';
 import { d1ChangedRows } from '../../../../../storage/d1Sql';
 
 export function requiredText(value: unknown, label: string): string {

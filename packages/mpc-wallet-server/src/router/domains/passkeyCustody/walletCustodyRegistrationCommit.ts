@@ -11,7 +11,7 @@ import {
   parseWalletCustodyEnvelopeOwnershipWireV1,
   type PasskeyCustodyEnvelopeRecord,
   type WalletCustodyCeremonyCommitPayload,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   buildWalletCustodySeedRecoveryEntry,
   buildWalletRecoveryEnvelopeSetRecord,
@@ -19,11 +19,11 @@ import {
   parseDerivedWalletRecoveryKeyId,
   WALLET_RECOVERY_CODE_COUNT,
   type WalletRecoveryEnvelopeSetRecord,
-} from '@shared/wallet-recovery';
-import { buildWalletRecoveryBackupAcknowledgementV1 } from '@shared/wallet-recovery/recoveryCodes';
-import { parseRecoveryCodeLocatorV1 } from '@shared/wallet-recovery/recoveryCodeLocator';
+} from '@protocol/wallet-recovery';
+import { buildWalletRecoveryBackupAcknowledgementV1 } from '@protocol/wallet-recovery/recoveryCodes';
+import { parseRecoveryCodeLocatorV1 } from '@protocol/wallet-recovery/recoveryCodeLocator';
 import { isPlainObject } from '@shared/utils/validation';
-import { parsePasskeyEnvelopeId, parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parsePasskeyEnvelopeId, parseWalletId, type WalletId } from '@protocol/domainIds';
 
 export type { WalletCustodyCeremonyCommitPayload };
 import type {

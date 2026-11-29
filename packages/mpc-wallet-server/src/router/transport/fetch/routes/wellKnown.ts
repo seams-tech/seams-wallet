@@ -9,7 +9,7 @@ import { resolveRorRpId } from '../../../framework/ror/provider';
 import {
   ROUTER_AB_PUBLIC_KEYSET_PATH,
   ROUTER_AB_PUBLIC_KEYSET_WELL_KNOWN_PATH,
-} from '@shared/utils/routerAbPublicKeyset';
+} from '@protocol/router-ab/routerAbPublicKeyset';
 
 export async function handleWellKnown(ctx: FetchRouterApiContext): Promise<Response | null> {
   if (ctx.method !== 'GET') return null;

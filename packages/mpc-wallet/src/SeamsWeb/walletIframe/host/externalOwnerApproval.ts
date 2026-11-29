@@ -5,8 +5,8 @@ import { TouchIdPrompt } from '@/core/signingEngine/stepUpConfirmation/passkeyPr
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import { passkeyCredentialIdB64uFromAuthentication } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
 import type { WalletCustodyFactorProof } from '@/core/rpcClients/relayer/walletRecoveryRotate';
-import type { ExternalOwnerChallenge } from '@shared/auth/externalAuth';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { ExternalOwnerChallenge } from '@protocol/external-auth/externalAuth';
+import type { WalletId } from '@protocol/domainIds';
 
 type OwnerApprovalContext = {
   readonly configs: Pick<SeamsConfigsReadonly, 'ui'>;

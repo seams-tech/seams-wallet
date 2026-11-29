@@ -15,31 +15,31 @@ import {
   type WalletSessionOperationCredentialV1,
 } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { ExactWalletSessionStatus } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import { activeWalletSessionV1RecordsEqual } from '@shared/device-linking/activeWalletSession';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import { activeWalletSessionV1RecordsEqual } from '@protocol/device-linking/activeWalletSession';
 import {
   mpcMaterialActivationRefsEqual,
   parseThresholdEd25519SessionId,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
   parseRouterAbEd25519YaoWarmRecoveryBootstrapRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { type EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { type EmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import {
   normalizeRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+} from '@protocol/threshold/signingRootScope';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import { base64UrlEncode } from '@shared/utils/base64';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import type { Ed25519YaoClientRootEnvelopeRecordV1 } from '@/core/signingEngine/session/passkey/passkeyCustodySessionCache';
-import type { ActiveEmailOtpWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { ActiveEmailOtpWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 type EmailOtpEd25519LaneAuth = Extract<SigningLaneAuthBinding, { kind: 'email_otp' }>;
 type ExactEmailOtpWalletSessionStatus = Extract<

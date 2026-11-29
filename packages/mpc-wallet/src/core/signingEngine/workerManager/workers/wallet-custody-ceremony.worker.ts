@@ -1,4 +1,4 @@
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import init, {
   wallet_custody_ceremony_establish_v1,
   wallet_custody_ceremony_join_v1,
@@ -26,7 +26,7 @@ import initEd25519YaoClient, {
 } from '../../../../../../../crates/router-ab-ed25519-yao-client/pkg/router_ab_ed25519_yao_client.js';
 import { resolveWasmUrl } from '@/core/walletRuntimePaths/wasm-loader';
 import { errorLogSummary, safeErrorMessage } from '@shared/utils/errors';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import {
   buildMethodBoundEnvelopeOwnership,
   custodyEnvelopeBindingJsonV1,
@@ -35,7 +35,7 @@ import {
   parsePasskeyCustodyEnvelopeRecord,
   parseWalletCustodyEvmFamilyActivationCompletion,
   parseWalletCustodyEvmFamilyCommitPayload,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import type {
   UnlockedEd25519ExportRootLinkingCapabilityV1,

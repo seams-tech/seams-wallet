@@ -1,4 +1,4 @@
-import type { SensitiveOperationPolicy, SignerAuthMethod } from '@shared/utils/signerDomain';
+import type { SensitiveOperationPolicy, SignerAuthMethod } from '@protocol/signerDomain';
 import type {
   SigningPlannerDecisionTraceEvent,
   SigningSessionReadiness,

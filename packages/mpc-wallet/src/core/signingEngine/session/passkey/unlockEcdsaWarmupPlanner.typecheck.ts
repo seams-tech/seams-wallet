@@ -10,7 +10,7 @@ import {
   type WalletUnlockSelection,
 } from './unlockEcdsaWarmupPlanner';
 import type { AccountSignerRecord } from '@/core/indexedDB/passkeyClientDB.types';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 
 declare const chainTarget: ThresholdEcdsaChainTarget;
 declare const walletKey: EvmFamilyEcdsaWalletKey;

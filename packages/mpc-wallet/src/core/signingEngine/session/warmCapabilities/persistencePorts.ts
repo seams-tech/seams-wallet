@@ -7,7 +7,7 @@ import type { ThresholdEcdsaSessionId } from '../operationState/types';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 type EmailOtpWarmSessionMaterial = ExclusiveUnion<

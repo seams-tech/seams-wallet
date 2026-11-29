@@ -21,7 +21,7 @@ import {
   type IntRange,
 } from './configHelpers';
 import { normalizeWalletHostVariant } from '../browser/walletIframe/hostVariant';
-import { parseWalletSessionBudgetSetting } from '@shared/threshold/walletSessionBudget';
+import { parseWalletSessionBudgetSetting } from '@protocol/threshold/walletSessionBudget';
 
 export const THRESHOLD_ECDSA_PRESIGN_POOL_LIMITS = {
   targetDepth: { min: 1, max: 64 } satisfies IntRange,

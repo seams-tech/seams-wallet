@@ -16,7 +16,7 @@ import {
 } from '@/SeamsWeb/publicApi/placement';
 import type { WalletHostManagementRequestV1 } from '@/SeamsWeb/operations/devices/walletHostOwnerAuthority';
 import type { Variant } from '@shared/utils/variant';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 
 type Context = WalletPlacementSession & {
   readonly signingEngine: BrowserSigningSurface;

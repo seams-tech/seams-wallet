@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { requireParsed } from '../../../packages/shared-ts/src/passkey-custody/primitives';
-import { parseWalletId } from '../../../packages/shared-ts/src/utils/domainIds';
-import { buildEmailOtpWalletAuthAuthority } from '../../../packages/shared-ts/src/utils/walletAuthAuthority';
+import { requireParsed } from '../../../packages/mpc-wallet/src/protocol/passkey-custody/primitives';
+import { parseWalletId } from '../../../packages/mpc-wallet/src/protocol/domainIds';
+import { buildEmailOtpWalletAuthAuthority } from '../../../packages/mpc-wallet/src/protocol/walletAuthAuthority';
 import { APP_ORIGIN, recordedCalls, routerWith } from './routeHarness';
 
 // The Email OTP factor release, the registration factor and the export grant. The wire is the

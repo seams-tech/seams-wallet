@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { normalizeAddSignerSelection } from '../../packages/shared-ts/src/utils/registrationSignerPlan';
+import { normalizeAddSignerSelection } from '../../packages/mpc-wallet/src/protocol/registration/registrationSignerPlan';
 
 const options = {
   normalizeEcdsaChainTarget: () => null,

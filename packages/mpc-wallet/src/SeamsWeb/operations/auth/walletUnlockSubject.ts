@@ -2,8 +2,8 @@ import { toAccountId } from '@/core/types/accountIds';
 import { IndexedDBManager } from '@/core/indexedDB';
 import type { AccountSignerRecord, LastProfileState } from '@/core/indexedDB/passkeyClientDB.types';
 import { toWalletId, type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { parseNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import { parseNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import {
   resolveEvmFamilyEcdsaWalletUnlockSubjects,
   type WalletUnlockCapabilitySubjectResolutionFailure,

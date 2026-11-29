@@ -2,12 +2,12 @@ import { parseAccountProof } from '../../../accountLayer/accountRegistrationProo
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import {
   recordRegistrationServerTiming,
   registrationServerTimingHeaders,
 } from '../../framework/registrationTiming';
-import { parseRegistrationSetupOperationId } from '@shared/utils/registrationSetupOperation';
+import { parseRegistrationSetupOperationId } from '@protocol/registration/registrationSetupOperation';
 import type {
   WalletRegistrationNearProvisioningResponseV2,
   WalletRegistrationNearAdmissionResponseV2,
@@ -15,11 +15,11 @@ import type {
   WalletRegistrationActivateResponseV2,
   WalletRegistrationRespondResponseV2,
 } from '../../../core/threeRouteRegistrationContracts';
-import type { RouterAbEcdsaRegistrationRequestV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaRegistrationRequestV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseRouterAbEd25519YaoRegistrationActivationExecuteRequestV1,
   type RouterAbEd25519YaoActivationExecuteRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type { WalletRegistrationAuthorityInput } from '../../../core/registrationContracts';
 import {
   extractRouterApiEnvironmentId,
@@ -65,7 +65,7 @@ import type {
   EmailOtpWalletRegistrationFinalizeAuthMethod,
   PasskeyWalletRegistrationFinalizeAuthMethod,
   WalletRegistrationEd25519YaoActivationReference,
-} from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationContracts';
 import type { ThresholdEcdsaChainTarget } from '../../../core/thresholdEcdsaChainTarget';
 import { thresholdEcdsaChainTargetFromValue } from '../../../core/thresholdEcdsaChainTarget';
 import {
@@ -97,27 +97,27 @@ import type { RouteErrorBody } from '../../framework/routeResponses';
 import { routeError, routeJson } from '../../framework/routeResponses';
 import { isPlainObject, toOptionalTrimmedString } from '@shared/utils/validation';
 import { base58Encode, base64UrlDecode } from '@shared/utils/encoders';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import {
   EVM_ECDSA_MPC_OPERATION_KINDS,
   NEAR_ED25519_MPC_OPERATION_KINDS,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import { parsePasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+} from '@protocol/authorization/capabilityKinds';
+import { parsePasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import {
   parseRouterAbEcdsaRegistrationActivationRequestV1,
   parseRouterAbEcdsaRegistrationRequestV1,
   type RouterAbPublicDigest32V1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbPublicKeysetV2 } from '@shared/utils/routerAbPublicKeyset';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbPublicKeysetV2 } from '@protocol/router-ab/routerAbPublicKeyset';
 import type {
   WalletRegistrationActivateInput,
   WalletRegistrationSetupRequest,
 } from './walletRegistrationInputs';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import { ecdsaClientRootPublicKey33B64uFromString } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { ecdsaClientRootPublicKey33B64uFromString } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import { normalizeCorsOrigin } from '../../../core/SessionService';
-import { computeWalletEcdsaKeyFactsInventoryChallengeDigestB64u } from '@shared/utils/ecdsaKeyFactsInventory';
+import { computeWalletEcdsaKeyFactsInventoryChallengeDigestB64u } from '@protocol/router-ab/ecdsaKeyFactsInventory';
 import {
   deriveImplicitNearAccountIdFromEd25519PublicKey,
   parseImplicitNearAccountId,
@@ -130,8 +130,8 @@ import {
   computeAddSignerIntentDigestB64u,
   type AddSignerIntentV1,
   type AddAuthMethodIntentV1,
-} from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   normalizeAddSignerSelection,
   normalizeRegistrationSignerPlan,
@@ -139,29 +139,29 @@ import {
   type AddSignerSelection,
   type RegistrationSignerPlan,
   type RegistrationSignerSetSelection,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import {
   normalizeAddAuthMethodInput,
   normalizeEmailOtpRegistrationProof,
   normalizeRegistrationAuthMethodInput,
   type RegisterWalletInput,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import {
   parseAccountMethodId,
   parseWalletAuthMethodId,
   parseWalletId,
   parseWebAuthnRpId,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseRouterAbTraceContextV1,
   ROUTER_AB_TRACE_ID_HEADER_V1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
+} from '@protocol/router-ab/routerAbTraceContext';
 import {
   parseHostedWalletSessionOperationCredentialToken,
   parsePrimaryWalletSessionOperationCredentialToken,

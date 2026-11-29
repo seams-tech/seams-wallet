@@ -1,7 +1,7 @@
 import {
   buildExactAdministeredSignerManifestV1,
   type ExactAdministeredSignerManifestV1,
-} from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/delegatedActivationPlan';
 import type {
   LinkedDeviceApprovalV1,
   LinkedDeviceTargetCredentialRegistrationV1,
@@ -9,13 +9,13 @@ import type {
   VerifiedLinkInputV1,
   VerifiedSourceAuthorityV1,
   VerifiedTargetFactorV1,
-} from '@shared/device-linking/contracts';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/device-linking/contracts';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   buildDelegatedWalletAuthorityV1,
   validateDelegatedWalletAuthorityAttenuationV1,
-} from '@shared/authorization/delegatedAuthority';
-import { walletAuthorityDigestsMatchV1 } from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/delegatedAuthority';
+import { walletAuthorityDigestsMatchV1 } from '@protocol/authorization/walletAuthority';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
@@ -24,11 +24,11 @@ import type {
   ActiveWalletAuthMethodRecordV2,
   PasskeyWalletAuthMethodDraftV1,
   EmailOtpWalletAuthMethodDraftV1,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
-import { parseWebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
-import { parseDeviceId } from '@shared/authorization/capabilityKinds';
-import type { PrincipalId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/walletAuthMethodRecord';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
+import { parseWebAuthnCredentialIdB64u } from '@protocol/domainIds';
+import { parseDeviceId } from '@protocol/authorization/capabilityKinds';
+import type { PrincipalId } from '@protocol/authorization/capabilityKinds';
 import {
   sourceKeyManifestDigestForFamilyV1,
   type LinkedDeviceSessionRecordV1,

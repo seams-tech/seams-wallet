@@ -1,10 +1,10 @@
 import type { NamedNearAccountId } from '@shared/utils/near';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import {
   buildNamedNearAccountBinding,
   buildNearEd25519SignerBinding,
   buildWalletIdentity,
-} from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletCapabilityBindings';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type {
   ExactEd25519SigningLaneIdentity,
@@ -15,7 +15,7 @@ import type { NearPasskeyOperationStepUpPlan } from '@/core/signingEngine/interf
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { ThresholdEd25519SessionId } from '@/core/signingEngine/session/operationState/types';
 
 declare const walletId: WalletId;

@@ -4,15 +4,15 @@ import type {
   LinkedDeviceTargetFactorV1,
   LinkSessionStateV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import { parseVerifiedEmailAddress } from '@shared/utils/domainIds';
+} from '@protocol/device-linking';
+import { parseVerifiedEmailAddress } from '@protocol/domainIds';
 import type {
   LinkedDeviceEnrollmentId,
   LinkedDeviceId,
   LinkDeviceSessionId,
-} from '@shared/signing-lanes/ids';
-import type { VerifiedEmailAddress } from '@shared/utils/domainIds';
-import type { WalletId } from '@shared/utils/domainIds';
+} from '@protocol/signing-lanes/ids';
+import type { VerifiedEmailAddress } from '@protocol/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 
 export { LinkDeviceEventPhase } from './sdkSentEvents';
@@ -180,5 +180,5 @@ export interface ScanAndLinkDeviceOptionsDevice1 {
   confirmerText?: { title?: string; body?: string };
 }
 
-export type { LinkDevicePublicKeyB64u } from '@shared/device-linking';
-export type { LinkedDeviceTargetFactorV1 } from '@shared/device-linking';
+export type { LinkDevicePublicKeyB64u } from '@protocol/device-linking';
+export type { LinkedDeviceTargetFactorV1 } from '@protocol/device-linking';

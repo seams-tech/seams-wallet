@@ -1,11 +1,14 @@
-import type { WalletSessionAuthorizationId, TenantId } from '@shared/authorization/capabilityKinds';
-import type { WalletId, WalletAuthorityId, WalletAuthMethodId } from '@shared/utils/domainIds';
+import type {
+  WalletSessionAuthorizationId,
+  TenantId,
+} from '@protocol/authorization/capabilityKinds';
+import type { WalletId, WalletAuthorityId, WalletAuthMethodId } from '@protocol/domainIds';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import {
   buildDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   sameDelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import {
   parseSessionOrigin,
   buildWalletSessionCapabilitySubjectsV1,

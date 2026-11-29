@@ -1,21 +1,21 @@
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import type {
   CapabilityInstanceRef,
   MpcMaterialActivationId,
   MpcMaterialOwnerRef,
   WalletAuthorityBindingDigest,
   WalletId,
-} from '@shared/utils/domainIds';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type {
   SigningRootId,
   SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type {
   RouterAbEcdsaDerivationNormalSigningStateV1,
   RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type { CorrelationId, DigestB64u, IsoTimestamp } from '@shared/utils/canonicalPrimitives';
 import type {
   CanonicalEcdsaServerActivationRequest,
@@ -28,10 +28,10 @@ import type {
   EcdsaPendingCiphertextDigest,
   EcdsaServerGeneration,
   EvmFamilyEcdsaSignerId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
 import type { EcdsaRoleLocalPublicFacts } from '@/core/platform';
-import type { EvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+import type { EvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import type { ParticipantId, VerifiedEcdsaPublicFacts } from '../identity/evmFamilyEcdsaIdentity';
 import type {
   EcdsaClientVerifyingPublicKey33B64u,

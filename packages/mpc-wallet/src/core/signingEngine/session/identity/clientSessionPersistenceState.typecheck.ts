@@ -1,5 +1,5 @@
 import { ClientWalletSessionExpiryInvalidator } from '../availability/clientSessionExpiryInvalidator';
-import type { WalletSessionId } from '@shared/authorization/capabilityKinds';
+import type { WalletSessionId } from '@protocol/authorization/capabilityKinds';
 import {
   parseWalletSessionAuthorizationBoundary,
   type ActiveWalletSessionAuthorizationState,

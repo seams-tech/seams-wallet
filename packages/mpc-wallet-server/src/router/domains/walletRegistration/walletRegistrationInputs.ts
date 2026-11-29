@@ -1,15 +1,15 @@
 import type { CorrelationId } from '@shared/utils/canonicalPrimitives';
-import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
-import type { RegistrationEstablishedSessionProjectionV2 } from '@shared/utils/registrationEstablishedSession';
+import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
+import type { RegistrationEstablishedSessionProjectionV2 } from '@protocol/registration/registrationEstablishedSession';
 import type {
   RegisterWalletInput,
   RegistrationAuthMethodInput,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import type {
   RouterAbEcdsaRegistrationRequestV1,
   RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbEd25519YaoActivationExecuteRequestV1 } from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbEd25519YaoActivationExecuteRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   WalletRegistrationAuthorityInput,
   WalletRegistrationFinalizeSignerWork,
@@ -21,13 +21,13 @@ import type {
 } from './walletRegistrationSetupPayload';
 
 export type WalletRegistrationSetupRequest = {
-  readonly completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  readonly completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   readonly registrationOperationId: string;
   readonly wallet?: RegisterWalletInput;
   readonly signerSelection: RegistrationSignerSetSelection;
   readonly authMethod: RegistrationAuthMethodInput;
   /** The app's budget for the Wallet Session that registration gives. Absent: none. */
-  readonly walletSessionBudget?: import('@shared/threshold/walletSessionBudget').WalletSessionBudget;
+  readonly walletSessionBudget?: import('@protocol/threshold/walletSessionBudget').WalletSessionBudget;
 };
 
 export type WalletRegistrationSetupInput = {

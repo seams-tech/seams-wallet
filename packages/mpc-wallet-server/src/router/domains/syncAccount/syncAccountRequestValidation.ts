@@ -2,7 +2,7 @@ import { isPlainObject, toOptionalTrimmedString } from '@shared/utils/validation
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import { parseWebAuthnAuthenticationCredential } from '../../auth/webAuthnCredentialCodecs';
 import type { PasskeyVerifyRequest } from '../../auth/authRequestValidation';
 

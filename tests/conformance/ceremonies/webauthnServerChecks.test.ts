@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { parseWebAuthnRpId, type WebAuthnRpId } from '@shared/utils/domainIds';
-import { unknownWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+import { parseWebAuthnRpId, type WebAuthnRpId } from '@protocol/domainIds';
+import { unknownWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import {
   verifyWebAuthnAuthenticationLiteWithStore,
   verifyWebAuthnRegistrationCredentialForIntent,

@@ -1,4 +1,4 @@
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import type {
   GoogleEmailOtpRegistrationAttemptRecord,

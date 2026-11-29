@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { parseVerifiedEmailAddress } from '@shared/utils/domainIds';
+import { parseVerifiedEmailAddress } from '@protocol/domainIds';
 import { injectImportMap } from '../setup/bootstrap';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import { buildActiveEmailOtpAuthMethodFixture } from './helpers/emailOtpAuthMethod.fixtures';

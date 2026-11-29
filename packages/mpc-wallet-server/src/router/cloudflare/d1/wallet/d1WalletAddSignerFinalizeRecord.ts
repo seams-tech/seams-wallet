@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import { isPlainObject } from '@shared/utils/validation';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';

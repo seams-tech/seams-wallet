@@ -8,7 +8,7 @@ import {
   type LinkedDeviceWalletSessionCredentialDeliveryBindingV1,
   type WalletSessionOperationCredentialV1,
   type LinkDevicePublicKeyB64u,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
@@ -18,7 +18,7 @@ import {
   type MpcWalletSigningQuotaId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -26,8 +26,8 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+} from '@protocol/domainIds';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject, requireCanonicalString } from '@shared/utils/validation';
 import {

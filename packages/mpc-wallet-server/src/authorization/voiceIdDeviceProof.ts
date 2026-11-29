@@ -7,14 +7,14 @@ import {
   type VoiceIdOperationKind,
   type VoiceIdOperationStatement,
   type VoiceIdWalletSessionChallenge,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import { verifyDeviceKeySignature } from '../../../auth/src/proofs/deviceKey';
 import { sha256DigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   WalletAuthMethodId,
   WalletAuthorityId,
   WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 export type RegisteredVoiceIdDeviceKey = Readonly<{
   walletId: WalletId;

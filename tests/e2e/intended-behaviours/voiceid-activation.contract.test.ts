@@ -4,21 +4,21 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type TestInfo } from '@playwright/test';
-import { buildFullOwnerPermissionsV1 } from '@shared/authorization/delegatedAuthority';
-import { parseTenantId } from '@shared/authorization/capabilityKinds';
-import { DEFAULT_TENANT_WALLET_SESSION_LIMITS } from '@shared/threshold/walletSessionBudget';
+import { buildFullOwnerPermissionsV1 } from '@protocol/authorization/delegatedAuthority';
+import { parseTenantId } from '@protocol/authorization/capabilityKinds';
+import { DEFAULT_TENANT_WALLET_SESSION_LIMITS } from '@protocol/threshold/walletSessionBudget';
 import {
   parseVoiceIdDeviceAssertion,
   parseVoiceIdDevicePublicKeyB64u,
   voiceIdWalletSessionChallengeBytes,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { sha256DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { allocateWalletAuthMethodId, parsePasskeyEnvelopeId } from '@shared/utils/domainIds';
+import { allocateWalletAuthMethodId, parsePasskeyEnvelopeId } from '@protocol/domainIds';
 import {
   custodyEnvelopeBindingJsonV1,
   type VoiceIdSeedEnvelope,
-} from '@shared/passkey-custody/custodyEnvelope';
+} from '@protocol/passkey-custody/custodyEnvelope';
 import { D1WalletAuthMethodStore, prepareD1WalletAuthMethodV2PutStatement } from '@server/core/d1WalletAuthMethodStore';
 import { VoiceIdHttpClient, type VoiceIdVerifiedSession } from '@/core/authMethods/voiceId/httpClient';
 import { verifyVoiceIdChallengeWithDevice } from '@/core/authMethods/voiceId/unlockFromDevice';
@@ -31,7 +31,7 @@ import type {
   VoiceIdUnlockCapture,
 } from '@/core/authMethods/voiceId/contracts';
 import { VoiceIdActivationStore, type VoiceIdActivationStoragePort } from '@/core/authMethods/voiceId/activationStore';
-import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type { UnlockedWalletEd25519ExportRootCapabilityV1 } from '@/core/signingEngine/workerManager/workerTypes';
 import { AuthorizationService } from '@server/authorization/service';
 import { capabilityPolicyPort } from '@server/authorization/capabilityPolicy';

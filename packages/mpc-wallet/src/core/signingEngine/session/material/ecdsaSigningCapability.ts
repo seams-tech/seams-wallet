@@ -1,13 +1,10 @@
 import type { ActiveEcdsaCapabilityManifest } from './ecdsaCapabilityManifest';
 import type { PersistedEcdsaRoleLocalMaterial } from './ecdsaRoleLocalMaterialResolver';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 import type {
   ExactEcdsaCapabilityRuntime,
@@ -19,7 +16,7 @@ import type {
   ActiveWalletSessionQuotaStatusV1,
   WalletSessionStatusReadScope,
 } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
@@ -27,7 +24,7 @@ import {
   walletAuthAuthoritiesMatch,
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   thresholdEcdsaChainTargetsEqual,
   type ThresholdEcdsaChainTarget,
@@ -38,7 +35,7 @@ import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActivePasskeyWalletAuthMethodRecordV2,
   ActiveWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 
 type ExactEvmFamilyWalletSessionAuthorizationBase = {
   readonly kind: 'exact_evm_family_wallet_session_authorization_v1';

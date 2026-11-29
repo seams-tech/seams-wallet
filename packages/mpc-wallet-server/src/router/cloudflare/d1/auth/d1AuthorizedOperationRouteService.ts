@@ -1,4 +1,4 @@
-import { parseTenantId } from '@shared/authorization/capabilityKinds';
+import { parseTenantId } from '@protocol/authorization/capabilityKinds';
 import type { AuthorizationService } from '../../../../authorization/service';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import type { RouterApiServiceBag } from '../../../framework/authServicePort';

@@ -9,12 +9,12 @@ import {
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoApplicationBindingFactsV1,
   type RouterAbEd25519YaoReissueAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { RouterAbEd25519YaoRecoveryTransportV1 } from '../threshold/ed25519/yaoClient';
 
 /**

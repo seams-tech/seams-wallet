@@ -1,7 +1,7 @@
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { hasExactKeys } from '@shared/utils/exactKeys';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   parsePasskeyEnvelopeId,
   parseWalletAuthMethodId,
@@ -17,14 +17,14 @@ import {
   type WalletRecoveryOperationId,
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
-import { parseEnvelopeRevision, type EnvelopeRevision } from '@shared/passkey-custody';
-import { parseWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import { parseWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/domainIds';
+import { parseEnvelopeRevision, type EnvelopeRevision } from '@protocol/passkey-custody';
+import { parseWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import { parseWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import type {
   WebAuthnRecoveryContinuityAnchorRecord,
   WebAuthnRecoveryContinuityEnvelopeAnchorRecord,

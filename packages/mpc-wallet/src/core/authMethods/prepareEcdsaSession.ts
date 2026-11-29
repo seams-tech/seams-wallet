@@ -3,7 +3,7 @@ import { IndexedDbEcdsaCapabilityManifestStore } from '@/core/indexedDB/seamsWal
 import { copyWalletCustodyEcdsaContinuityToAuthMethod } from '@/core/indexedDB/seamsWalletDB/walletCustodyEcdsaContinuity';
 import { openEcdsaRoleLocalSigningMaterialWasm } from '@/core/signingEngine/threshold/crypto/ecdsaDerivationClientWasm';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import type { AuthMethodSessionInstaller } from './hostPlugin';
 import type { resolveAuthMethodSessionIdentity } from './sessionIdentity';
 

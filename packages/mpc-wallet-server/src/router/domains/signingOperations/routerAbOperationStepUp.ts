@@ -4,7 +4,7 @@ import { resolveWalletSessionOperationCredentialAdmission } from '../../auth/com
 import { extractBearerCredential } from '@shared/utils/requestHeaders';
 import { jsonFailure } from '../../framework/http';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import type {
   RouterApiAuthorizedOperationService,
   RouterApiAuthorizationSessionService,
@@ -18,12 +18,12 @@ import {
   walletAuthAuthorityRef,
   type WalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   parsePrincipalId,
   type PrincipalId,
   type TenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseSessionOrigin,
   type AuthorizedOperation,
@@ -34,9 +34,9 @@ import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { Ed25519OperationKind } from './ed25519AuthorizedOperationReceipt';
-import { parseProviderSubject, type WalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseProviderSubject, type WalletAuthMethodId } from '@protocol/domainIds';
 import {
   type RouterAbJsonRouteResult,
   routerAbStepUpError,

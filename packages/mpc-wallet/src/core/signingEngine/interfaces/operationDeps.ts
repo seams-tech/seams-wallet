@@ -32,8 +32,8 @@ import type { SignerWorkerManagerContext } from '../workerManager/SignerWorkerMa
 import type { NearEd25519YaoPreparedMaterialBoundary } from './near';
 import type { SigningLaneAuthBinding } from '../session/identity/signingLaneAuthBinding';
 import type { ExactEd25519SigningLaneIdentity } from '../session/identity/exactSigningLaneIdentity';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 import type { ThresholdEd25519SessionId } from '../session/operationState/types';
 import type {
   ExactEcdsaWalletSessionAuthorizationResolver,

@@ -3,13 +3,13 @@ import type { WebAuthnAuthenticationCredential } from '@/core/types';
 import type {
   ActiveWalletAuthorityV1,
   WalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
-import type { ActiveWalletSessionV1, WalletCapabilitySubjectV1 } from '@shared/device-linking';
+} from '@protocol/authorization/walletAuthority';
+import type { ActiveWalletSessionV1, WalletCapabilitySubjectV1 } from '@protocol/device-linking';
 import {
   mpcMaterialActivationRefsEqual,
   parseWalletId,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseEmailOtpWalletAuthAuthority,
   parseWalletAuthAuthorityRef,
@@ -19,13 +19,13 @@ import {
   type PasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActivePasskeyWalletAuthMethodRecordV2,
   ActiveWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import { IndexedDBManager } from '@/core/indexedDB';
 import {
   IndexedDbEd25519YaoPublicCapabilityReferenceStore,
@@ -43,7 +43,7 @@ import {
 } from '@/core/indexedDB/linkedAuthoritySignerMaterial';
 import { parseSignerSlot } from '@/core/signingEngine/webauthnAuth/device/signerSlot';
 import { type WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import {
   buildEmailOtpWalletAuthMethodBinding,
   buildVoiceIdWalletAuthMethodBinding,
@@ -52,7 +52,7 @@ import {
   buildWalletIdentity,
   parseRpId,
   type WalletAuthMethodBinding,
-} from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletCapabilityBindings';
 import { passkeyPrfFirstB64uFromCredential } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { type WalletUnlockSubject, type WalletUnlockSubjectSet } from '../walletUnlockSubject';

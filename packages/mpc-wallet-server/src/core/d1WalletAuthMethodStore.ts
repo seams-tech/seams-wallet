@@ -4,7 +4,7 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parseWalletAuthMethodRecordV2,
@@ -13,8 +13,8 @@ import {
   type ActiveVoiceIdWalletAuthMethodRecordV2,
   type WalletAuthMethodRecord as SharedWalletAuthMethodRecord,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/walletAuthMethodRecord';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { toOptionalTrimmedString, isPlainObject } from '@shared/utils/validation';
 import { D1_BATCH_CAS_GUARD_SQL, parseD1JsonColumn } from '../storage/d1Sql';
 import type {

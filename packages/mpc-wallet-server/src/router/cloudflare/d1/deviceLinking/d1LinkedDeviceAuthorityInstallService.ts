@@ -1,10 +1,10 @@
 import { admitD1EstablishedWalletHome } from '../registration/d1WalletExecutionAuthority';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import {
   reservePasskeyCredential,
   type PasskeyCredentialClaims,
 } from '../../../../core/passkeyCredentialClaims';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { isPlainObject } from '@shared/utils/validation';
 import { EcdsaMaterialReadSnapshot } from '../../../../core/ecdsaMaterialReadSnapshot';
 import {
@@ -23,7 +23,7 @@ import type {
   PendingWalletAuthorityV1,
   WalletAuthorityV1,
   WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   buildActiveWalletAuthorityV1,
   buildPendingWalletAuthorityV1,
@@ -31,7 +31,7 @@ import {
   computeWalletAuthorityDigestB64u,
   computeWalletSignerActivationSetDigestB64u,
   walletAuthorityDigestsMatchV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -41,9 +41,9 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   parsePrincipalId,
   parseWalletSessionMintId,
@@ -52,12 +52,12 @@ import {
   type TenantId,
   type WalletSessionAuthorizationId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildDelegatedWalletAuthorityV1,
   parseDelegatedWalletPermissionSetV1,
   validateDelegatedWalletAuthorityAttenuationV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import {
   computeCommittedSignerPackageSetDigestB64u,
   parseCommittedAuthorityPackagesV1,
@@ -65,7 +65,7 @@ import {
   type CommittedEcdsaSignerPackageV1,
   type CommittedEd25519SignerPackageV1,
   type CommittedSignerPackageSetV1,
-} from '@shared/device-linking/committedSignerPackages';
+} from '@protocol/device-linking/committedSignerPackages';
 import {
   buildAuthorityActiveSessionRecordV1,
   buildAuthorityPendingLocalInstallSessionRecordV1,
@@ -79,7 +79,7 @@ import type {
   LinkedDeviceOrdinaryMaterialSourceContributionV1,
   OrdinarySignerMaterialReservationPreparationV1 as SharedOrdinarySignerMaterialReservationPreparationV1,
   VerifiedLinkInputV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   buildLinkedDeviceWalletSessionCredentialDeliveryBindingV1,
   computeLinkedDeviceWalletSessionCredentialDeliveryAadDigestB64u,
@@ -93,15 +93,15 @@ import {
   type LinkedDeviceWalletSessionCredentialDeliveryBindingV1,
   type LinkedDeviceWalletSessionCredentialDeliveryV1,
   type LinkedDeviceActivationCleanupReceiptV1,
-} from '@shared/device-linking/walletSessionCredentialDelivery';
-import { type ExactAdministeredSignerV1 } from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/walletSessionCredentialDelivery';
+import { type ExactAdministeredSignerV1 } from '@protocol/device-linking/delegatedActivationPlan';
 import {
   buildWalletAuthMethodRecordV2,
   sameWalletAuthMethodRecordV2,
   type ActiveWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import { parseLinkDeviceSessionId, parseWalletKeyId } from '@shared/signing-lanes/ids';
+} from '@protocol/walletAuthMethodRecord';
+import { parseLinkDeviceSessionId, parseWalletKeyId } from '@protocol/signing-lanes/ids';
 import {
   OrdinaryInactiveSignerMaterialReservationServiceV1,
   type OrdinaryEcdsaSignerMaterialReservationPreparationV1,
@@ -113,10 +113,10 @@ import {
   parseLinkedDeviceEcdsaSourceContributionPackageV1,
   parseLinkedDeviceEcdsaSourceDerivationV1,
   parseLinkedDeviceOrdinaryMaterialSourceContributionV1,
-} from '@shared/device-linking/sourceContribution';
-import type { LinkedDeviceEcdsaSourcePreservingActivationReceiptV1 } from '@shared/device-linking/sourceContribution';
-import { parseLocalAuthorityActivationFinalAckV1 } from '@shared/device-linking/authorityActivation';
-import { computeWalletSessionInstallationReceiptDigestB64u } from '@shared/device-linking/digests';
+} from '@protocol/device-linking/sourceContribution';
+import type { LinkedDeviceEcdsaSourcePreservingActivationReceiptV1 } from '@protocol/device-linking/sourceContribution';
+import { parseLocalAuthorityActivationFinalAckV1 } from '@protocol/device-linking/authorityActivation';
+import { computeWalletSessionInstallationReceiptDigestB64u } from '@protocol/device-linking/digests';
 import type {
   D1DatabaseLike,
   D1PreparedStatementLike,
@@ -130,8 +130,8 @@ import {
   type RouterAbEd25519YaoActivationBindingV1,
   type RouterAbEd25519YaoApplicationBindingFactsV1,
   type RouterAbEd25519YaoCeremonyBindingV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { parseD1JsonColumn } from '../../../../storage/d1Sql';
 import {
   D1WalletAuthorityStore,
@@ -156,7 +156,7 @@ import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import { assertLinkedDeviceOrdinaryMaterialSourceContributionMatchesContextV1 } from '@shared/device-linking/sourceContribution';
+import { assertLinkedDeviceOrdinaryMaterialSourceContributionMatchesContextV1 } from '@protocol/device-linking/sourceContribution';
 import { linkedDeviceX25519RecipientPublicKeyB64uV1 } from './d1LinkedDeviceSourceContributionPreparationPlanner';
 import { computeLinkedDevicePublicKeyDigestV1 } from '../../../../core/deviceLinking/requestProof';
 import { prepareD1WebAuthnAuthenticatorInsertStatement } from '../webauthn/d1WebAuthnStore';
@@ -164,7 +164,7 @@ import {
   prepareD1WebAuthnCredentialBindingInsertStatement,
   type WebAuthnCredentialBindingRecord,
 } from '../../../../core/WebAuthnCredentialBindingStore';
-import { unknownWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+import { unknownWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import type { CloudflareD1EmailOtpRegistrationEnrollmentFinalizer } from '../emailOtp/d1EmailOtpRegistrationEnrollmentFinalizer';
 
 export type InstalledEcdsaCustodySnapshotV1 = {

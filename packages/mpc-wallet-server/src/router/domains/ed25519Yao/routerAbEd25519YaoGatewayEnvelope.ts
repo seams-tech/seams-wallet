@@ -6,14 +6,14 @@ import type {
   RouterAbEd25519YaoRecoveryAdmissionRequestV1,
   RouterAbEd25519YaoRegistrationAdmissionRequestV1,
   RouterAbEd25519YaoReissueAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type { TenantRootActiveLineageV1 } from '../tenantRoot/tenantRootCustodyLineage';
 import type { TenantRootIdentityV1 } from '../tenantRoot/tenantRootIdentityResolution';
-import type { TenantRootIdentityWireV1 } from '@shared/tenant-root/tenantRootIdentity';
-import { decodeTenantRootIdentityWireV1 } from '@shared/tenant-root/tenantRootIdentity';
+import type { TenantRootIdentityWireV1 } from '../../../../../host/src/tenant-root/tenantRootIdentity';
+import { decodeTenantRootIdentityWireV1 } from '../../../../../host/src/tenant-root/tenantRootIdentity';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { tenantRootIdentityDigestB64uV1 } from '../../cloudflare/runtime/tenantRootCreationGrant';
-import { deriveRouterAbEd25519YaoStableContextBindingV1 } from '@shared/utils/routerAbEd25519YaoDigests';
+import { deriveRouterAbEd25519YaoStableContextBindingV1 } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 
 export type RouterAbEd25519YaoResolvedTenantRootV1 = TenantRootActiveLineageV1 & {
   readonly identity: TenantRootIdentityV1;

@@ -21,7 +21,7 @@ import type { NearEd25519YaoSigningPreparation } from '@/core/signingEngine/sess
 import type { SigningSessionCoordinator } from '@/core/signingEngine/session/SigningSessionCoordinator';
 import type { AuthorizedRouterAbEd25519WalletSessionState } from '@/core/signingEngine/session/warmCapabilities/routerAbEd25519WalletSessionState';
 import type { Ed25519OperationStepUpProof } from '@/core/signingEngine/threshold/ed25519/walletSession';
-import type { ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { ThresholdEd25519SessionId } from '@protocol/domainIds';
 import { nearEd25519SignerBindingFromBoundaryFields } from '@/core/signingEngine/session/identity/exactSigningLaneIdentity';
 import { planSigningSession } from '@/core/signingEngine/session/planning/planner';
 import { parseSigningOperationFingerprintDigest } from '@/core/signingEngine/session/planning/operationFingerprint';

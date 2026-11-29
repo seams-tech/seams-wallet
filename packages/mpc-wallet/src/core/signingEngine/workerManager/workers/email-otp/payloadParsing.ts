@@ -8,18 +8,18 @@ import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
   parseWalletAuthMethodId,
-} from '@shared/utils/domainIds';
-import { requireEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+} from '@protocol/domainIds';
+import { requireEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   asRecord,
   requireTrimmedString,
   toOptionalTrimmedNonEmptyString,
 } from '@shared/utils/validation';
-import { EMAIL_OTP_CHANNEL, type WalletEmailOtpChannel } from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_CHANNEL, type WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 import {
   parseWalletSessionOperationCredentialV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import type {
   EmailOtpEcdsaSessionBootstrapHandleBinding,
   EmailOtpEcdsaSessionHandleBinding,

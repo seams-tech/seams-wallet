@@ -5,23 +5,23 @@ import type {
   ThresholdEcdsaChainTarget,
   WalletId,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { SignerAuthMethod, SignerKind, SignerSource } from '@shared/utils';
+import type { SignerAuthMethod, SignerKind, SignerSource } from '@protocol/signerDomain';
 import type {
   EmailOtpWalletAuthMethodRecordV2,
   PasskeyWalletAuthMethodRecordV2,
   VoiceIdWalletAuthMethodRecordV2,
   WalletAuthMethodRecord,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthMethodRecord';
+import type { EmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import type { LinkedDeviceEcdsaSourcePreservingActivationReceiptV1 } from '@shared/device-linking/sourceContribution';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import type { LinkedDeviceEcdsaSourcePreservingActivationReceiptV1 } from '@protocol/device-linking/sourceContribution';
 import type {
   RouterAbEd25519YaoActivationPublicReceiptV1,
   RouterAbEd25519YaoApplicationBindingFactsV1,
   RouterAbEd25519YaoCeremonyBindingV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type { EcdsaThresholdKeyId } from '../signingEngine/session/keyMaterialBrands';
 import type { NonceDurableLeaseLifecycle } from '../signingEngine/nonce/nonceTypes';
 import type {
@@ -30,8 +30,8 @@ import type {
   WalletAuthMethodId,
   WalletAuthorityId,
   WalletKeyId,
-} from '@shared/utils/domainIds';
-export type { LocalAuthorityInstallationReceiptV1 } from '@shared/device-linking/contracts';
+} from '@protocol/domainIds';
+export type { LocalAuthorityInstallationReceiptV1 } from '@protocol/device-linking/contracts';
 
 export interface PasskeyCredentialRecord {
   id: string;

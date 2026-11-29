@@ -4,7 +4,7 @@ import {
   emailOtpFactorOprfInfo,
   type EmailOtpDeviceFactorBlindV1,
   type EmailOtpFactorEvaluationV1,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import {
   blindOprfInput,
   discardOprfBlind,

@@ -14,8 +14,8 @@ import type {
   HostedRecoveryPrepared,
   HostedRecoveryTargetKind,
 } from './recovery-port';
-import { parseWebAuthnRpId, type WebAuthnRpId } from '@shared/utils/domainIds';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import { parseWebAuthnRpId, type WebAuthnRpId } from '@protocol/domainIds';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import {
   finalizeWalletRecoveryGoogleEmailOtp,
   verifyWalletRecoveryEmailOtp,

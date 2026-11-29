@@ -1,4 +1,4 @@
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import { normalizeBoundedPositiveInteger } from '@shared/utils/normalize';
 
 type ThresholdCommitQueueErrorCode = 'commit_queue_overflow' | 'commit_queue_timeout' | 'cancelled';

@@ -1,8 +1,8 @@
-import { registrationIntentGrantFromString } from '@shared/utils/registrationIntent';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { registrationIntentGrantFromString } from '@protocol/registration/registrationIntent';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { buildMpcMaterialActivationRefFixture } from './helpers/ecdsaMaterialRef.fixtures';
 import { expect, test } from '@playwright/test';
-import { parseRouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
+import { parseRouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import { buildNearRegistrationAuthorityFixture } from './helpers/nearRegistration.fixtures';
 
 function bearer(credential: string): Request {

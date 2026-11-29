@@ -7,8 +7,8 @@ import {
   serializeLinkedDeviceEd25519ExportRootTransferBindingV1,
   type LinkedDeviceEd25519ExportRootPackageV1,
   type LinkedDeviceEd25519ExportRootRecipientV1,
-} from '@shared/device-linking/ed25519ExportRoot';
-import type { LinkedDeviceTargetFactorV1 } from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/ed25519ExportRoot';
+import type { LinkedDeviceTargetFactorV1 } from '@protocol/device-linking/contracts';
 import {
   buildActiveEnvelopeLifecycle,
   buildPasskeyCustodyEnvelopeRecord,
@@ -19,16 +19,16 @@ import {
   parseEnvelopeRevision,
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import type {
   LinkedDeviceEnrollmentId,
   LinkedDeviceId,
   LinkDeviceSessionId,
   WalletKeyId,
-} from '@shared/signing-lanes/ids';
+} from '@protocol/signing-lanes/ids';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { Ed25519PublicKeyB64u } from '@shared/passkey-custody/primitives';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { Ed25519PublicKeyB64u } from '@protocol/passkey-custody/primitives';
+import type { WalletId } from '@protocol/domainIds';
 import type { WalletCustodyCeremonyTransportPort } from '@/core/signingEngine/walletCustody/ceremonyStepRunner';
 import type { UnlockedEd25519ExportRootLinkingCapabilityV1 } from '@/core/signingEngine/workerManager/workerTypes';
 import type { WalletCustodyCeremonyWorkerOperationMap } from '@/core/signingEngine/workerManager/workerTypes';

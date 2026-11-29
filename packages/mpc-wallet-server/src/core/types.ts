@@ -1,18 +1,18 @@
 // Platform-agnostic types for server functionality
-import { AuthenticatorOptions, OriginPolicyInput } from '@shared/utils/authenticatorOptions';
+import { AuthenticatorOptions, OriginPolicyInput } from '@protocol/authenticatorOptions';
 import type { InitInput } from '../../../../wasm/near_signer/pkg/wasm_signer_worker.js';
-import type { Ed25519AuthorityScope } from '@shared/threshold/sessionPolicy';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { EcdsaDerivationRoleLocalPublicIdentity } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import type { RouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+import type { Ed25519AuthorityScope } from '@protocol/threshold/sessionPolicy';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { EcdsaDerivationRoleLocalPublicIdentity } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { RouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import type {
   RouterAbEcdsaDerivationNormalSigningScopeV1,
   RouterAbEcdsaDerivationNormalSigningStateV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
-import type { RootShareEpoch } from '@shared/utils/domainIds';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { WalletSessionId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { RootShareEpoch } from '@protocol/domainIds';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { WalletSessionId } from '@protocol/authorization/capabilityKinds';
 
 export interface ServerResponse {
   status: number;

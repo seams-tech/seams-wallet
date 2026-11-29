@@ -11,7 +11,7 @@ import {
   requireCanonicalString,
   type PlainSignedTransactionLike,
 } from '@shared/utils/validation';
-import type { WalletRegistrationAuthMethod } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletRegistrationAuthMethod } from '@protocol/registration/registrationAuthMethodInput';
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';
 import { respondOkResult, withProgress, withRegistrationProgress } from './shared';
 import { createSpeakToSignWalletIframeHandlers } from './speakToSign';

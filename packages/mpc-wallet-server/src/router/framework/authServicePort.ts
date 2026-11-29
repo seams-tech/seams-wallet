@@ -12,16 +12,16 @@ import type {
 import type { Ed25519SignerRead } from '../../core/d1Ed25519SignerRead';
 import type { EcdsaMaterialReadSnapshot } from '../../core/ecdsaMaterialReadSnapshot';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { TenantRootIdentityV1 } from '@shared/tenant-root/tenantRootIdentity';
+import type { TenantRootIdentityV1 } from '../../../../host/src/tenant-root/tenantRootIdentity';
 import type {
   AddAuthMethodIntentCallerV1,
   AddAuthMethodIntentGrant,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import type {
   ActiveEmailOtpWalletAuthMethodRecordV2,
   ActivePasskeyWalletAuthMethodRecordV2,
   ActiveWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import type {
   WalletRegistrationNearProvisioningResponseV2,
   WalletRegistrationNearAdmissionResponseV2,
@@ -38,7 +38,7 @@ import type {
 import type {
   WalletEmailOtpAction,
   WalletEmailOtpLoginOperation,
-} from '@shared/utils/emailOtpDomain';
+} from '@protocol/emailOtpDomain';
 import type {
   MpcMaterialActivationRef,
   OrgId,
@@ -48,24 +48,24 @@ import type {
   WalletId,
   WebAuthnCredentialIdB64u,
   WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   ActiveWalletAuthorityV1,
   WalletAuthorityProvenanceV1,
-} from '@shared/authorization/walletAuthority';
-import type { WebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbEd25519YaoExportAuthorizationIdentityV1 } from '@shared/utils/routerAbEd25519Yao';
-import type { RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
+} from '@protocol/authorization/walletAuthority';
+import type { WebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbEd25519YaoExportAuthorizationIdentityV1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import type { RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
 import type {
   EmailOtpWalletAuthAuthority,
   WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   WalletExecutionLaneAuthSource,
   WalletExecutionLaneProjectionResult,
 } from '../../core/signingLanes/WalletExecutionLaneProjection';
-import type { RouterAbMpcMaterialActivationRefWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import type { RouterAbMpcMaterialActivationRefWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   EmailOtpChannel,
   EmailOtpChallengeOperation,
@@ -116,14 +116,14 @@ import type {
   WalletRevokeAuthMethodRequest,
   WalletRevokeAuthMethodResponse,
 } from '../../core/registrationContracts';
-import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import type {
   DirectV2IssueResult,
   IssuedWalletSessionAuthorizationV2,
 } from '../../authorization/domain';
 import type { IssueWalletSessionAuthorizationV2Input } from '../../authorization/service';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 
 type WalletAuthMethodManagementSubject = Readonly<{
   kind: 'wallet_auth_method_management';
@@ -365,7 +365,7 @@ import type {
   RouterAbEcdsaDerivationActivationRefreshRequestV1,
   RouterAbEcdsaDerivationNormalSigningStateV1,
   RouterAbEcdsaPostRegistrationSessionActivationRequestV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type {
   AuthorizedOperation,
   AuthorizedOperationInput,
@@ -384,7 +384,7 @@ import type {
   VerifiedOwnerProofInput,
 } from '../../authorization/factorEvidence';
 import type { AuthorizedOperationMaterialScope } from '../../authorization/service';
-import type { PrincipalId, TenantId } from '@shared/authorization/capabilityKinds';
+import type { PrincipalId, TenantId } from '@protocol/authorization/capabilityKinds';
 
 export type EmailOtpChallengeDelivery =
   | {
@@ -1259,7 +1259,7 @@ export interface RouterApiWalletAuthMethodService {
     readonly subscriberUrl: string;
   }): Promise<MethodRemovalReply>;
   verifyActivePasskeyAuthority(
-    authority: import('@shared/utils/walletAuthAuthority').PasskeyWalletAuthAuthority,
+    authority: import('@protocol/walletAuthAuthority').PasskeyWalletAuthAuthority,
   ): Promise<
     { readonly ok: true } | { readonly ok: false; readonly code: string; readonly message: string }
   >;
@@ -1270,7 +1270,7 @@ export interface RouterApiWalletAuthMethodService {
   }): Promise<
     | {
         readonly ok: true;
-        readonly authority: import('@shared/utils/walletAuthAuthority').PasskeyWalletAuthAuthority;
+        readonly authority: import('@protocol/walletAuthAuthority').PasskeyWalletAuthAuthority;
         readonly walletAuthority: ActiveWalletAuthorityV1;
         readonly authMethod: ActivePasskeyWalletAuthMethodRecordV2;
       }
@@ -1635,13 +1635,13 @@ export interface RouterApiAuthorizedOperationService {
   >;
   readonly tenantId: TenantId;
   resolveRecordedPasskeyOwnerOperation(input: {
-    readonly authorizedOperationId: import('@shared/authorization/capabilityKinds').AuthorizedOperationId;
+    readonly authorizedOperationId: import('@protocol/authorization/capabilityKinds').AuthorizedOperationId;
     readonly walletId: WalletId;
     readonly requestOrigin: import('../../authorization/domain').SessionOrigin;
     readonly nowMs: number;
   }): Promise<{
     readonly operation: AuthorizedOperation;
-    readonly authority: import('@shared/utils/walletAuthAuthority').PasskeyWalletAuthAuthority;
+    readonly authority: import('@protocol/walletAuthAuthority').PasskeyWalletAuthAuthority;
     readonly expiresAtMs: number;
   } | null>;
   readPinnedOwnerWalletScope(input: {
@@ -1661,11 +1661,11 @@ export interface RouterApiAuthorizedOperationService {
   ): Promise<import('../../authorization/service').StoredWalletOperationEvidence | null>;
   readAuthorizedOperationById(input: {
     readonly tenantId: TenantId;
-    readonly authorizedOperationId: import('@shared/authorization/capabilityKinds').AuthorizedOperationId;
+    readonly authorizedOperationId: import('@protocol/authorization/capabilityKinds').AuthorizedOperationId;
   }): Promise<AuthorizedOperation | null>;
   readAuthorizedOperation(input: {
     readonly tenantId: TenantId;
-    readonly operationFingerprintDigest: import('@shared/authorization/operationFingerprint').CapabilityOperationFingerprintDigest;
+    readonly operationFingerprintDigest: import('@protocol/authorization/operationFingerprint').CapabilityOperationFingerprintDigest;
   }): Promise<AuthorizedOperation | null>;
   admitAuthorizedOperation(input: {
     readonly operation: AuthorizedOperationInput;

@@ -7,7 +7,13 @@
     "strict": true,
     "rootDir": ".."
   },
-  "include": ["src/**/*", "../shared-ts/src/**/*", "../host/src/**/*", "../auth/src/**/*"],
+  "include": [
+    "src/**/*",
+    "../mpc-wallet/src/protocol/**/*",
+    "../shared-ts/src/**/*",
+    "../host/src/**/*",
+    "../auth/src/**/*"
+  ],
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",

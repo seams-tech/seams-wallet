@@ -98,7 +98,7 @@ void [credentiallessStepUp, factorOnlyWithSession];
 
 
 import type { EmailOtpRoutePlan } from '../../packages/mpc-wallet/src/core/signingEngine/stepUpConfirmation/otpPrompt/authLane';
-import { WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION } from '../../packages/shared-ts/src/utils/emailOtpDomain';
+import { WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION } from '../../packages/mpc-wallet/src/protocol/emailOtpDomain';
 declare const emailOtpOperationStepUp: Variant<EmailOtpRoutePlan, 'routeFamily', 'operation_step_up'>;
 // @ts-expect-error An operation step-up must carry its exact session credential.
 const emailOtpStepUpWithoutCredential: EmailOtpRoutePlan = { routeFamily: 'operation_step_up', operation: WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION };

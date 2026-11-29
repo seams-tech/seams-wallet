@@ -11,7 +11,7 @@ import { requireBrowserCapabilityOperation } from './capabilitySelection';
 import {
   CAPABILITY_KINDS,
   NEAR_ED25519_MPC_OPERATION_KINDS,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   delegateRelayerAuthFromConfigs,
   sendDelegateAction as sendDelegateActionViaRelayerCore,

@@ -1,16 +1,16 @@
-import { parseSigningLaneRecord, parseWalletKeyRecord } from '@shared/signing-lanes/recordParsers';
-import { parseLaneShareEpoch, type LaneShareEpoch } from '@shared/signing-lanes/ids';
+import {
+  parseSigningLaneRecord,
+  parseWalletKeyRecord,
+} from '@protocol/signing-lanes/recordParsers';
+import { parseLaneShareEpoch, type LaneShareEpoch } from '@protocol/signing-lanes/ids';
 import type {
   ActiveSigningLaneReference,
   EvmFamilyWalletKeyRecord,
   OwnerLaneParticipantContinuityV1,
   SigningLaneRecord,
   WalletKeyRecord,
-} from '@shared/signing-lanes';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/signing-lanes';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   resolveEcdsaCapabilityHydration,
   type EcdsaCapabilityHydrationInput,
@@ -18,7 +18,7 @@ import {
 } from '../material/ecdsaCapabilityHydration';
 import type { MpcCapabilityHydrationPlan } from '../material/mpcCapabilityHydration';
 import type { EcdsaCapabilityManifestLookup } from '@/core/indexedDB/seamsWalletDB/ecdsaCapabilityManifestLookups';
-import { deriveEvmFamilySigningKeySlotId } from '@shared/signing-lanes/evmFamilySigningKeySlotId';
+import { deriveEvmFamilySigningKeySlotId } from '@protocol/signing-lanes/evmFamilySigningKeySlotId';
 
 type WalletExecutionLaneMaterialHydrationInput = {
   readonly keyFamily: 'ecdsa_secp256k1';

@@ -11,12 +11,12 @@ import {
   parsePrincipalId,
   parseTenantId,
   type AuthorizationParseResult,
-} from '@shared/authorization';
+} from '@protocol/authorization';
 import {
   buildPasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
-import { parseWebAuthnCredentialIdB64u } from '@shared/utils/domainIds';
+} from '@protocol/walletAuthAuthority';
+import { parseWebAuthnCredentialIdB64u } from '@protocol/domainIds';
 import {
   buildVerifiedWalletOperationPasskeyFactorResult,
   buildVerifiedWalletOperationFactorEvidenceSet,

@@ -2,23 +2,23 @@
  * Checks an unlock's exact Wallet Session and wallet custody projection, then restores ECDSA and
  * Ed25519 signing material from custody.
  */
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   parseWalletCustodyEvmFamilyActivationCompletion,
   isWalletCustodySeedBinding,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { asRecord } from '@shared/utils/validation';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   parseActiveWalletSessionV1,
   parseWalletSessionOperationCredentialV1,
   type ActiveWalletSessionV1,
   type WalletCapabilitySubjectV1,
   type WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { createRelayerExactWalletSessionStatusPort } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import {
   parseEmailOtpVerifiedAuthorityProjection,
@@ -45,16 +45,16 @@ import type {
   EmailOtpWalletUnlockMaterialRequest,
 } from '@/core/signingEngine/workerManager/workerTypes';
 import type { RouterAbEd25519YaoActiveClientMetadataV1 } from '../../../threshold/ed25519/yaoClient';
-import type { WalletRegistrationEd25519YaoBootstrapSession } from '@shared/utils/registrationContracts';
+import type { WalletRegistrationEd25519YaoBootstrapSession } from '@protocol/registration/registrationContracts';
 import {
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
   parseRouterAbEcdsaRegistrationActivationReceiptV1,
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { ExactWalletSessionAuthorization } from '../../../session/persistence/walletSessionAuthorizationProjection';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   wallet_custody_ceremony_join_v1,
   type WasmCeremonyEvmActivationPendingV1,

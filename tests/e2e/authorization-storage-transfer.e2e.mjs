@@ -115,11 +115,11 @@ const bundle = await build({
       export { reserveWalletCustodyRegistration } from './packages/mpc-wallet-server/src/router/domains/passkeyCustody/walletCustodyRegistrationCommit';
       export { CloudflareD1WalletCustodyCommitStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/passkeyCustody/d1WalletCustodyCommitStore';
       export { registrationCommitCompletionWrite } from './packages/mpc-wallet-server/src/router/cloudflare/d1/registration/registrationCompletionWrite';
-      export { buildPasskeyEnvelopeFactor } from './packages/shared-ts/src/passkey-custody/custodyEnvelope';
+      export { buildPasskeyEnvelopeFactor } from './packages/mpc-wallet/src/protocol/passkey-custody/custodyEnvelope';
       export { D1WalletOperationStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1WalletOperationStore';
       export { TracedD1Database } from './tests/r150-hosted/gateway/d1Trace';
       export { runRouterAbEd25519YaoRegistrationSideEffectV2, parseRouterAbEd25519YaoRegistrationSideEffectRecordV2 } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/registration/routerAbEd25519YaoRegistrationSideEffectBoundary';
-      export { parseRouterAbEd25519YaoRegistrationAdmissionRequestV1 } from './packages/shared-ts/src/utils/routerAbEd25519Yao';
+      export { parseRouterAbEd25519YaoRegistrationAdmissionRequestV1 } from './packages/mpc-wallet/src/protocol/router-ab/routerAbEd25519Yao';
       export { RouterAbEd25519YaoHttpRegistrationBackend } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/registration/routerAbEd25519YaoHttpRegistrationBackend';
       export { InMemoryRouterAbEd25519YaoRegistrationService } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/registration/routerAbEd25519YaoRegistration';
       export { buildNearRecoveryCacheFixture } from './tests/unit/helpers/nearRecovery.fixtures';
@@ -142,7 +142,7 @@ const bundle = await build({
       export { CloudflareD1EmailOtpGrantStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpGrantStore';
       export { CloudflareD1EmailOtpRecoveryService } from './packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecoveryService';
       export { emailOtpGrantRecord } from './packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecords';
-      export { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS } from './packages/shared-ts/src/utils/emailOtpDomain';
+      export { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS } from './packages/mpc-wallet/src/protocol/emailOtpDomain';
       export { emailOtpChallengeRecord } from './packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecords';
       export { prepareD1TenantStatement } from './packages/mpc-wallet-server/src/core/d1TenantStore';
       export { buildEmailOtpEnrollmentFixture } from './tests/unit/helpers/emailOtpAuthMethod.fixtures';
@@ -160,17 +160,17 @@ const bundle = await build({
       export { D1WalletAuthorityStore, prepareD1WalletAuthorityPutStatement } from './packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthorityStore';
       export { prepareD1WalletAuthMethodV2PutStatement } from './packages/mpc-wallet-server/src/core/d1WalletAuthMethodStore';
       export { buildLinkedDeviceManagementAuthorityFixture, buildEmailOtpEcdsaWalletSessionFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
-      export { buildFullOwnerPermissionsV1, buildSigningOnlyDelegatedWalletAuthorityV1 } from './packages/shared-ts/src/authorization/delegatedAuthority';
-      export { routerAbMpcMaterialActivationRefToWire } from './packages/shared-ts/src/utils/routerAbNormalSigningIdentity';
+      export { buildFullOwnerPermissionsV1, buildSigningOnlyDelegatedWalletAuthorityV1 } from './packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
+      export { routerAbMpcMaterialActivationRefToWire } from './packages/mpc-wallet/src/protocol/router-ab/routerAbNormalSigningIdentity';
       export { readWalletSessionSigningCandidate } from './packages/mpc-wallet-server/src/router/cloudflare/d1/auth/walletSessionCredentialReaders';
-      export { parseTenantId } from './packages/shared-ts/src/authorization/capabilityKinds';
+      export { parseTenantId } from './packages/mpc-wallet/src/protocol/authorization/capabilityKinds';
       export { createRouterAbEd25519YaoProductRegistrationPartitionedStateStoreFromD1V1 } from './packages/mpc-wallet-server/src/router/cloudflare/d1/ed25519Yao/d1Ed25519YaoProductRegistrationPartitionedStateStore';
       export { buildNearRegistrationActivationFixture, buildNearRegistrationAuthorityFixture, buildNearRecoveryAdmissionFixture } from './tests/unit/helpers/nearRegistration.fixtures';
       export { D1RegistrationCeremonyRecordStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1RegistrationCeremonyRecordStore';
       export { createRouterAbEd25519YaoProductRegistrationRequestScopedRuntimeV1 } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/capabilityLifecycle/routerAbEd25519YaoProductRegistrationRequestScopedRuntime';
       export { routerAbEd25519YaoRegistrationSigningRootIdV1 } from './packages/mpc-wallet-server/src/router/domains/ed25519Yao/routerAbEd25519YaoGatewayEnvelope';
-      export { registrationIntentGrantFromString } from './packages/shared-ts/src/utils/registrationIntent';
-      export { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from './packages/shared-ts/src/tenant-root/tenantRootIdentity';
+      export { registrationIntentGrantFromString } from './packages/mpc-wallet/src/protocol/registration/registrationIntent';
+      export { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from './packages/host/src/tenant-root/tenantRootIdentity';
       export { tenantRootIdentityDigestB64uV1 } from './packages/mpc-wallet-server/src/router/cloudflare/runtime/tenantRootCreationGrant';
     `,
   },

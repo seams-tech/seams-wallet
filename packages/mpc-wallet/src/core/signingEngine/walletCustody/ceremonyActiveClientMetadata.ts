@@ -4,8 +4,8 @@ import {
   type RouterAbEd25519YaoRecoveryActivationReceiptV1,
   type RouterAbEd25519YaoRecoveryAdmissionRequestV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { parseMpcMaterialActivationRef } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { parseMpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   ROUTER_AB_ED25519_YAO_ACTIVE_CLIENT_KIND_V1,
   type RouterAbEd25519YaoActiveClientMetadataV1,

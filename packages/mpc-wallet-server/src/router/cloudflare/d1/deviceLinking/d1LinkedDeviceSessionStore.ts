@@ -5,11 +5,11 @@ import {
 import {
   computeLinkedDeviceApprovalDigestV1,
   computeLinkedDeviceSessionClaimDigestV1,
-} from '@shared/device-linking/digests';
+} from '@protocol/device-linking/digests';
 import {
   parseLinkedDeviceApprovalV1 as parseSharedLinkedDeviceApprovalV1,
   parseLinkedDeviceSessionClaimV1 as parseSharedLinkedDeviceSessionClaimV1,
-} from '@shared/device-linking/parsers';
+} from '@protocol/device-linking/parsers';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import { d1ChangedRows, queryD1All, type D1Row } from '../../../../storage/d1Sql';
 import {
@@ -22,8 +22,8 @@ import type {
   LinkSessionStateV1,
   LinkedDeviceApprovalV1,
   LinkedDeviceSessionClaimV1,
-} from '@shared/device-linking/contracts';
-import { assertNeverLinkSessionStateV1 } from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
+import { assertNeverLinkSessionStateV1 } from '@protocol/device-linking/contracts';
 import type {
   LinkedDeviceSessionListCursorV1,
   LinkedDeviceSessionListPageV1,
@@ -45,10 +45,10 @@ import {
   type LinkedDeviceSessionMutationResultV1,
   type LinkedDeviceSessionRecordV1,
 } from '../../../../core/deviceLinking/linkedDeviceSessionRecord';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import { hasControlCharacter } from '@shared/utils/domainIds';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import { hasControlCharacter } from '@protocol/domainIds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthorityId, WalletId } from '@shared/utils/domainIds';
+import type { WalletAuthorityId, WalletId } from '@protocol/domainIds';
 import type { D1TenantScope } from '../../../../core/d1TenantStore';
 
 export type D1LinkedDeviceSessionScopeV1 = D1TenantScope;

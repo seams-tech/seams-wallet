@@ -1,10 +1,7 @@
 import type { ClientUserData } from '@/core/accountData/near/nearAccountData.types';
 import type { WalletSessionRef } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { Ed25519YaoPublicCapabilityReferenceV1 } from '@/core/signingEngine/threshold/ed25519/yaoPublicCapabilityReferences';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 
 export type WalletCustodyEd25519Projection = {
   identity: Ed25519YaoPublicCapabilityReferenceV1;

@@ -6,7 +6,7 @@ import {
   isSpeakToSignBackendId,
   SPEAK_TO_SIGN_BACKEND_IDS,
   type SpeakToSignBackendId,
-} from '@shared/speakToSign/backend';
+} from '@protocol/speakToSign/backend';
 import type { NormalizedRouterLogger } from '../../framework/logger';
 
 export type { SpeakToSignBackendId };

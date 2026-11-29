@@ -1,6 +1,6 @@
 import { D1WalletCeremonyActivity, ceremonySettled } from './d1WalletCeremonyActivity';
 import type { D1PreparedStatementLike } from '../../../../storage/tenantRoute';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import {
   collectChangedStateWallets,
   lifecycleWriteFenceStatements,

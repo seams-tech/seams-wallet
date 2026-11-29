@@ -2,14 +2,14 @@ import {
   encodeWalletSignerActivationSetV1,
   parseWalletSignerActivationSetV1,
   type WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import type {
   CommittedAuthorityPackagesV1,
   LinkIntegrityFailureV1,
   LocalAuthorityActivationFinalAckV1,
   VerifiedTargetFactorV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import {
@@ -17,7 +17,7 @@ import {
   parseLinkedDeviceEnrollmentId,
   type LinkDeviceSessionId,
   type LinkedDeviceEnrollmentId,
-} from '@shared/signing-lanes/ids';
+} from '@protocol/signing-lanes/ids';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -25,9 +25,9 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
-import { parseLocalAuthorityActivationFinalAckV1 } from '@shared/device-linking/authorityActivation';
+} from '@protocol/domainIds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
+import { parseLocalAuthorityActivationFinalAckV1 } from '@protocol/device-linking/authorityActivation';
 import type { DeviceLinkingWalletSessionAcknowledgementReplayPortV1 } from './deviceLinkingPorts';
 import type { DeviceLinkingDeliveryResumePortV1 } from './deviceLinkingAuthorityInstallation';
 

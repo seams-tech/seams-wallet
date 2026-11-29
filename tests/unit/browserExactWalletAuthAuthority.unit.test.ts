@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { resolveExactWalletAuthAuthority } from '@/SeamsWeb/assembly/browserSigningSurfaceAssembly';
-import { walletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { walletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWalletId,
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   PasskeyWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import type { LocalWalletAuthMethodRecord } from '@/core/indexedDB/passkeyClientDB.types';
 
 const noLocalAuthMethods = async (): Promise<readonly LocalWalletAuthMethodRecord[]> => [];

@@ -9,8 +9,8 @@ import type {
   LinkedDeviceSummaryV1,
   LinkedOwnerCredentialMetadataV1,
   OwnerDeviceSummaryV1,
-} from '@shared/device-linking';
-import type { WalletAuthMethodBinding } from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/device-linking';
+import type { WalletAuthMethodBinding } from '@protocol/walletCapabilityBindings';
 import { useSeams } from '../../context';
 import { AccountMenuDialogFrame } from './AccountMenuDialog';
 import './LinkedDevicesModal.css';

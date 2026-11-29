@@ -1,7 +1,7 @@
 // The stored linked-device session record: its shape and parser, the per-state builders and
 // fact checks, state transitions, expiry, equality checks and the store's mutation results.
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
-import { sameDelegatedWalletAuthorityV1 } from '@shared/authorization/delegatedAuthority';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
+import { sameDelegatedWalletAuthorityV1 } from '@protocol/authorization/delegatedAuthority';
 import type {
   LinkPrecommitFailureV1,
   LinkSessionStateV1,
@@ -10,15 +10,15 @@ import type {
   LinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1,
   LinkedDeviceApprovedTargetFactorV1,
   QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/contracts';
-import { assertNeverLinkSessionStateV1 } from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
+import { assertNeverLinkSessionStateV1 } from '@protocol/device-linking/contracts';
 import {
   parseLinkedDeviceApprovalV1,
   parseLinkedDeviceSessionClaimV1,
   parseLinkSessionStateV1,
   parseQrLinkedDeviceSessionPayloadV5 as parseSharedQrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking/parsers';
-import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/parsers';
+import { parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1 } from '@protocol/device-linking/sourceContribution';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   hasWhitespaceOrControlCharacters,
@@ -26,14 +26,14 @@ import {
   parseWalletAuthorityId,
   type DomainIdParseResult,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import { LINKED_DEVICE_CLOCK_SKEW_TOLERANCE_MS_V1 } from '@shared/device-linking/requestProof';
+} from '@protocol/domainIds';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import { LINKED_DEVICE_CLOCK_SKEW_TOLERANCE_MS_V1 } from '@protocol/device-linking/requestProof';
 import {
   parseExactAdministeredSignerManifestV1,
   type ExactAdministeredSignerV1,
   type ExactAdministeredSignerManifestV1,
-} from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/delegatedActivationPlan';
 import { requireRecordCopy } from '@shared/utils/validation';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 

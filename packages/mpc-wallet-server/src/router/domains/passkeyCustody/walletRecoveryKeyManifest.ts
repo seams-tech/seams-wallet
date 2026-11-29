@@ -1,16 +1,16 @@
 import { alphabetizeStringify } from '@shared/utils/digests';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
 import { parseDigestB64u, sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
-import { deriveEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
-import type { EcdsaClientRootPublicKey33B64u } from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import type { EcdsaServerGeneration } from '@shared/utils/ecdsaCapabilityActivation';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { WalletId } from '@shared/utils/domainIds';
+import { deriveEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
+import type { EcdsaClientRootPublicKey33B64u } from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { EcdsaServerGeneration } from '@protocol/router-ab/ecdsaCapabilityActivation';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { WalletId } from '@protocol/domainIds';
 import type { ThresholdEcdsaChainTarget } from '../../../core/thresholdEcdsaChainTarget';
 import type {
   RouterAbEd25519YaoApplicationBindingFactsV1,
   RouterAbEd25519YaoLifecycleScopeV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaDerivationPublicIdentityV1,
@@ -18,11 +18,11 @@ import {
   sameRouterAbServerIdentityV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   type WalletEcdsaSignerRecord,
   type WalletEd25519SignerRecord,
@@ -33,18 +33,18 @@ import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
   type WalletRecoveryKeySetId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
-import type { WalletRecoveryEcdsaPossessionChallengeV1 } from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
+import type { WalletRecoveryEcdsaPossessionChallengeV1 } from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import {
   parseWalletRecoveryEcdsaPossessionChallengeV1,
   walletRecoveryEcdsaPossessionChallengeDigestB64uV1,
   type WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { WalletRecoveryPreparationNearRecoveryBasisV1 } from '@shared/wallet-recovery/walletRecoveryPreparation';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { WalletRecoveryPreparationNearRecoveryBasisV1 } from '@protocol/wallet-recovery/walletRecoveryPreparation';
 import { verifySecp256k1Bip340SignatureAgainstPublicKey33 } from '../../../core/ThresholdService/evmCryptoWasm';
 
-export type { WalletRecoveryKeySetId } from '@shared/wallet-recovery/recoveryCodeReservation';
+export type { WalletRecoveryKeySetId } from '@protocol/wallet-recovery/recoveryCodeReservation';
 
 type WalletRecoveryKeyManifestEntryV1 =
   | {

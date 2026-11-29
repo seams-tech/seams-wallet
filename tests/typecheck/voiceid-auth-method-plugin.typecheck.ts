@@ -72,7 +72,7 @@ import type {
   WalletAuthMethodHostPlugin,
   AuthMethodSessionInstaller,
 } from '../../packages/mpc-wallet/src/core/authMethods/hostPlugin';
-import type { WalletId, WalletAuthMethodId } from '../../packages/shared-ts/src/utils/domainIds';
+import type { WalletId, WalletAuthMethodId } from '../../packages/mpc-wallet/src/protocol/domainIds';
 import type {
   SigningLaneAuthBinding,
   OwnerLaneScope,
@@ -142,7 +142,7 @@ void (voiceExportLane satisfies ConcreteEcdsaExportAvailableLane);
 
 
 import type { ExactEcdsaSealedRuntime } from '@/core/signingEngine/session/material/ecdsaSealedRuntime';
-import type { VoiceIdWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { VoiceIdWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 declare const voiceAuthority: VoiceIdWalletAuthAuthority;
 declare const sealedRuntime: ExactEcdsaSealedRuntime;
 const voiceSealedRuntime = {

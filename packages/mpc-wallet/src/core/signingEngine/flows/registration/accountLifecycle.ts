@@ -1,17 +1,17 @@
-import { SIGNER_AUTH_METHODS, SIGNER_KINDS, SIGNER_SOURCES } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, SIGNER_KINDS, SIGNER_SOURCES } from '@protocol/signerDomain';
 import type { NearProvisioningState, NearProvisioningWriteV1 } from '@/core/types/seams';
-import { type WalletId } from '@shared/utils/registrationIntent';
+import { type WalletId } from '@protocol/registration/registrationIntent';
 import {
   nearEd25519SigningKeyIdFromString,
   type NearEd25519SigningKeyId,
-} from '@shared/utils/registrationIds';
-import { NEAR_ED25519_YAO_KEY_VERSION_V1 } from '@shared/utils/registrationSignerPlan';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/registration/registrationIds';
+import { NEAR_ED25519_YAO_KEY_VERSION_V1 } from '@protocol/registration/registrationSignerPlan';
+import type { WebAuthnRpId } from '@protocol/domainIds';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { compactImplicitNearAccountId } from '@shared/utils/near';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { sha256HexUtf8 } from '@shared/utils/digests';
-import type { EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { EmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { NearClient } from '@/core/rpcClients/near/NearClient';
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
 import type { RegistrationPasskeyCredential } from '@/core/types';
@@ -40,7 +40,7 @@ import {
   parseNearAccountProjectionProfileId,
   type NearAccountProjectionProfileId,
 } from '@/core/accountData/near/profileId';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import type {
   ActivateAccountSignerInput,
   AccountSignerRecord,

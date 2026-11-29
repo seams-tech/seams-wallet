@@ -6,11 +6,11 @@ import {
   type AuthorizationEvidenceSetId,
   type PrincipalId,
   type TenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   computeCapabilityOperationFingerprintDigest,
   type CapabilityOperationEnvelope,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
@@ -18,9 +18,9 @@ import {
   type EmailOtpChallengeId,
   type WalletId,
   type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { alphabetizeStringify } from '@shared/utils/digests';
-import { type WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import { type WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type {
   OwnerOperationBinding,
   SessionOrigin,

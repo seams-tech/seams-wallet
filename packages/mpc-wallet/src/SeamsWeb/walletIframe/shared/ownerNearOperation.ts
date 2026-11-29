@@ -2,7 +2,7 @@ import {
   SigningSessionIds,
   type SigningOperationId,
 } from '@/core/signingEngine/session/operationState/types';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import { parseNearTransactionResult } from '@/core/signingEngine/nearTransactionSubmission';
 import {
   parseNearTransactionRejection,
@@ -14,11 +14,11 @@ import type { ActionResult } from '@/core/types/seams';
 import {
   parseExternalWalletAuthentication,
   type ExternalWalletAuthentication,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 import {
   parseThresholdEd25519NearTransaction,
   type ThresholdEd25519NearAction,
-} from '@shared/threshold/ed25519OperationFingerprint';
+} from '@protocol/threshold/ed25519OperationFingerprint';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 import type { ReadonlyExclusiveUnion, Variant } from '@shared/utils/variant';
 

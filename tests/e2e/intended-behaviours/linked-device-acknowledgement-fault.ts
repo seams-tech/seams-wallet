@@ -1,7 +1,7 @@
 import { expect, type BrowserContext, type Route, type TestInfo } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { LINKED_DEVICE_REQUEST_PROOF_HEADER_V1 } from '@shared/device-linking/requestProof';
+import { LINKED_DEVICE_REQUEST_PROOF_HEADER_V1 } from '@protocol/device-linking/requestProof';
 import { parseLinkedDeviceRequestProofV1 } from '@server/core/deviceLinking/requestProof';
 
 type Attempt = { readonly body: string; readonly proof: string; readonly status: number };

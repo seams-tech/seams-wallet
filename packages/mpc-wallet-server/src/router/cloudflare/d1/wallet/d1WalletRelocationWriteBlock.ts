@@ -1,7 +1,7 @@
 import { prepareD1TenantStatement, type D1TenantScope } from '../../../../core/d1TenantStore';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import type { D1DatabaseLike } from '../../../../storage/tenantRoute';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
 import { D1WalletCeremonyActivity } from '../ed25519Yao/d1WalletCeremonyActivity';
 import { D1WalletAuthorizationFreeze } from './d1WalletAuthorizationFreeze';
 import { D1WalletAuthorizationSnapshot } from './d1WalletAuthorizationSnapshot';

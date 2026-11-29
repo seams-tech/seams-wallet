@@ -16,11 +16,11 @@ import {
   toThresholdEcdsaPublicKeyB64u,
   type EvmFamilyEcdsaWalletKey,
 } from '../identity/evmFamilyEcdsaIdentity';
-import { SIGNER_AUTH_METHODS, SIGNER_KINDS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, SIGNER_KINDS } from '@protocol/signerDomain';
 import {
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 
 export type ThresholdEcdsaKeyIdentityInventoryEntry = {
   accountAddress: string;

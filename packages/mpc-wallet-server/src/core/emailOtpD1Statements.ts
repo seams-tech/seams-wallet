@@ -1,6 +1,6 @@
 // The Email OTP statements the Cloudflare D1 stores (router/cloudflare/d1/emailOtp) run. Each binds
 // the tenant scope first, through the caller's `prepare`, and the statement's own values after it.
-import { EMAIL_OTP_CHANNEL } from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_CHANNEL } from '@protocol/emailOtpDomain';
 import type { D1PreparedStatementLike } from '../storage/tenantRoute';
 import { D1_BATCH_CAS_GUARD_SQL } from '../storage/d1Sql';
 import { runtimePolicyScopeKey } from './EmailOtpRecords';

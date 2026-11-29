@@ -10,7 +10,7 @@ import {
 } from '@/core/types/sdkSentEvents';
 import type { NearSignedDelegateResponse, WasmSignedDelegate } from '@/core/types/signer-worker';
 import type { ThresholdEd25519KeyMaterial } from '@/core/accountData/near/nearAccountData.types';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import {
   ensureEd25519Prefix,
   toPublicKeyString,
@@ -29,7 +29,7 @@ import {
 import {
   parseThresholdEd25519NearAction,
   thresholdEd25519DelegateActionOperationFingerprint,
-} from '@shared/threshold/ed25519OperationFingerprint';
+} from '@protocol/threshold/ed25519OperationFingerprint';
 import {
   SigningOperationCommandKind,
   runSigningOperationCommand,

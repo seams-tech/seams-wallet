@@ -11,7 +11,7 @@ import {
   type WalletIframeSurfaceMeasurement,
 } from './messages';
 import { walletIframeRequestIdFromBoundary } from '@/core/types/walletIframeIdentity';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 
 const sessionId = hostedAuthMenuSessionIdFromBoundary('auth-menu-session-1');
 const externalRequestId = hostedAuthMenuExternalAuthRequestIdFromBoundary('external-1');

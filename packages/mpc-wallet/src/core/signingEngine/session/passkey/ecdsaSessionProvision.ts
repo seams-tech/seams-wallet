@@ -36,8 +36,8 @@ import type { SigningOperationIntent } from '../operationState/types';
 import type { EcdsaSessionIdentity } from '../warmCapabilities/ecdsaProvisionPlan';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import type { ThresholdEcdsaBackendBinding } from '../../interfaces/signing';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { EcdsaPreauthorizedSessionActivation } from '../../threshold/ecdsa/postRegistrationSessionActivation';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 

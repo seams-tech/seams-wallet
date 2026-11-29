@@ -12,7 +12,7 @@ import type {
   Ed25519WalletSessionResolutionInput,
   Ed25519WalletSessionResolutionResult,
 } from '../../../../../authorization/ed25519WalletSessionAdmission';
-import { type WalletId } from '@shared/utils/domainIds';
+import { type WalletId } from '@protocol/domainIds';
 import {
   CAPABILITY_KINDS,
   parseAuthorizationAuditEventId,
@@ -26,7 +26,7 @@ import {
   parseTenantId,
   type AuthorizedOperationId,
   type TenantId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import type {
   AuthorizedOperation,
@@ -44,7 +44,7 @@ import {
   computeCapabilityOperationFingerprintDigest,
   parseCapabilityOperationFingerprintDigest,
   type CapabilityOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 import type {
   AuthorizedOperationAdmissionRejection,
   AuthorizedOperationMaterialScope,

@@ -1,9 +1,9 @@
 import type { RegistrationPasskeyProof } from '@/SeamsWeb/operations/authMethods/passkey/registrationAuthority';
 import type { RegistrationEmailProof } from '@/SeamsWeb/operations/authMethods/emailOtp/registrationAuthority';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import { WALLET_REGISTRATION_SETUP_PATH } from './walletRegistrationSetupPrewarm';
-import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import {
   registrationSetupRepository,
   registrationSetupScopeDigest,
@@ -17,24 +17,24 @@ import type {
   RegistrationIntentV1,
   WalletId,
   WebAuthnRpId,
-} from '@shared/utils/registrationIntent';
-import type { ActiveWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/registration/registrationIntent';
+import type { ActiveWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 import type {
   RegistrationNearAccountProvisioning,
   RegistrationSignerRequest,
   RegistrationSignerSetSelection,
   ResolvedRegistrationNearAccount,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type {
   AddAuthMethodInput,
   WalletAddAuthMethodEmailOtpTargetV1,
   RegistrationAuthMethodInput,
   RegisterWalletInput,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import {
   addAuthMethodIntentGrantFromString,
   addSignerIntentGrantFromString,
@@ -43,28 +43,28 @@ import {
   parseAddSignerIntentV1,
   sameAddAuthMethodIntentV1,
   sameAddSignerIntentV1,
-} from '@shared/utils/registrationIntent';
-import { type WalletAuthMethodRevocationProof } from '@shared/utils/walletAuthMethodRecord';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIntent';
+import { type WalletAuthMethodRevocationProof } from '@protocol/walletAuthMethodRecord';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   normalizeRegistrationSignerPlan,
   registrationSignerSetSelectionFromPlan,
-} from '@shared/utils/registrationSignerPlan';
-import { normalizeRegistrationAuthMethodInput } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationSignerPlan';
+import { normalizeRegistrationAuthMethodInput } from '@protocol/registration/registrationAuthMethodInput';
 import {
   parseWalletAuthorityV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
   type WalletCustodyCeremonyCommitPayload,
   type WalletCustodyRegistrationOutcome,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/utils/near';
 import { parseDigestB64u, type CorrelationId } from '@shared/utils/canonicalPrimitives';
-import type { RegistrationEstablishedSessionResultV2 } from '@shared/utils/registrationEstablishedSession';
-import { parseRegistrationEstablishedSessionResultV2 } from '@shared/utils/registrationEstablishedSession';
+import type { RegistrationEstablishedSessionResultV2 } from '@protocol/registration/registrationEstablishedSession';
+import { parseRegistrationEstablishedSessionResultV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
   parseWebAuthnCredentialIdB64u,
   parseWebAuthnRpId,
@@ -73,8 +73,8 @@ import {
   type RootShareEpoch,
   type ThresholdEd25519SessionId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
-import { parseWebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/domainIds';
+import { parseWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import type { EcdsaKeyFactsInventoryWalletSessionCredential } from '@/core/types/sdkSentEvents';
 import {
   ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1,
@@ -85,7 +85,7 @@ import {
   type RouterAbEd25519YaoActivationExecuteRequestV1,
   type RouterAbEd25519YaoActivationResultV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import type {
   CreateAddAuthMethodIntentSuccess,
   CreateAddSignerIntentSuccess,
@@ -96,11 +96,11 @@ import type {
   WalletRegistrationEd25519YaoStart,
   WalletRegistrationFinalizeAuthMethod,
   WalletRegistrationRouteDiagnostics,
-} from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationContracts';
 import {
   parseWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   ROUTER_AB_ED25519_NORMAL_SIGNING_PATH,
   ROUTER_AB_ED25519_NORMAL_SIGNING_PREPARE_PATH,
@@ -108,7 +108,7 @@ import {
   readSigningSessionSealEvaluation,
   type RouterAbEd25519NormalSigningState,
   type SigningSessionSealEvaluation,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import {
   parseRouterAbEcdsaRegistrationPublicActivationReceiptV1,
   parseRouterAbEcdsaRegistrationRequestFactsV1,
@@ -122,7 +122,7 @@ import {
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbPublicDigest32V1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
 import {
   parseThresholdEcdsaKeyIdentityTargets,
@@ -145,7 +145,7 @@ import { parseThresholdEcdsaDerivationRoleLocalBootstrapValue } from './threshol
 import {
   WALLET_MANAGEMENT_PROTOCOL_HEADER,
   WALLET_MANAGEMENT_PROTOCOL_VERSION,
-} from '@shared/utils/walletManagementProtocol';
+} from '@protocol/walletManagementProtocol';
 import {
   buildBearerAuthorizationHeader,
   buildWalletSessionAuthorizationHeaders,
@@ -1565,7 +1565,7 @@ export type WalletAddAuthMethodAuthority =
 import {
   parseWalletAddAuthMethodRegistrationOptions,
   type WalletAddAuthMethodRegistrationOptions,
-} from '@shared/utils/addAuthMethodRegistration';
+} from '@protocol/registration/addAuthMethodRegistration';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 export type { WalletAddAuthMethodRegistrationOptions };
 

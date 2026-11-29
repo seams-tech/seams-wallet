@@ -20,8 +20,8 @@ import {
   custodyEnvelopeBindingJsonV1,
   parseEnvelopeRevision,
   parsePasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
-import { parsePasskeyEnvelopeId, type WalletAuthMethodId } from '@shared/utils/domainIds';
+} from '@protocol/passkey-custody';
+import { parsePasskeyEnvelopeId, type WalletAuthMethodId } from '@protocol/domainIds';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import {
   finalizeWalletAddAuthMethod,

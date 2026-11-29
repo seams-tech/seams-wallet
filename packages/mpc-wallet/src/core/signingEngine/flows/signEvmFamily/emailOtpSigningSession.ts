@@ -4,16 +4,13 @@ import {
   createSigningBoundaryTraceEvent,
   emitSigningBoundaryTrace,
 } from '../../session/operationState/trace';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import {
   isEmailOtpWalletAuthAuthority,
   walletAuthAuthoritiesMatch,
   type EmailOtpWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type { CanonicalEvmFamilyEcdsaSigningCapability } from '../../session/material/ecdsaSigningCapability';
 import type { WalletSessionRef } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { EvmFamilyChain, EvmFamilyLifecycleEventCallback } from './types';

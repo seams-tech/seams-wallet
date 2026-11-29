@@ -1,7 +1,7 @@
 import type { D1PreparedStatementLike } from '../../../storage/tenantRoute';
-import type { WalletCustodyRegistrationOutcome } from '@shared/passkey-custody';
-import type { WalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletCustodyRegistrationOutcome } from '@protocol/passkey-custody';
+import type { WalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { WalletId } from '@protocol/domainIds';
 import {
   admitWalletCustodyRegistrationCommit,
   type WalletCustodyRegistrationAdmissionOutcome,

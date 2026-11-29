@@ -23,8 +23,8 @@ import type { ThresholdEcdsaActivationRequest } from '@/core/signingEngine/sessi
 import type { ThresholdEcdsaEmailOtpExportActivationRequest } from '@/core/signingEngine/session/passkey/ecdsaSessionProvision';
 import type { EmailOtpEcdsaExplicitExportBootstrapResult } from '@/core/signingEngine/session/passkey/ecdsaBootstrap';
 import type { ExactWalletSessionAuthorization } from '../persistence/walletSessionAuthorizationProjection';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import type { WalletAuthorityId, WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type { WalletAuthorityId, WalletAuthMethodId } from '@protocol/domainIds';
 import type { EmailOtpWalletCustodyEd25519MaterialRequest } from '../../workerManager/workerTypes';
 import type { ImportWalletCustodyEcdsaContinuityInput } from '@/core/indexedDB/seamsWalletDB/walletCustodyEcdsaContinuity';
 import type { OwnerLaneScopeStores } from '../identity/ownerLaneScope';

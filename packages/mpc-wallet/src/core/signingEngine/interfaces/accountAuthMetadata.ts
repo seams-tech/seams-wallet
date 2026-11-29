@@ -1,4 +1,4 @@
-import { type SignerAuthMethod } from '@shared/utils/signerDomain';
+import { type SignerAuthMethod } from '@protocol/signerDomain';
 
 export type AccountAuthMetadata = {
   primaryAuthMethod: SignerAuthMethod;

@@ -3,16 +3,16 @@ import {
   parseLinkedDeviceWalletSessionCredentialDeliveryV1,
   parseLinkedDeviceWalletSessionCredentialDeliveryBindingV1,
   parseWalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { hasExactKeys } from '@shared/utils/exactKeys';
-import { parseLinkDeviceSessionId } from '@shared/signing-lanes/ids';
+import { parseLinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { resolveWorkerUrl } from '@/core/walletRuntimePaths';
 import {
   createDeviceLinkingOrdinaryMaterialWorkerPortV1,

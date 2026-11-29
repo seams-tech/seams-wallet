@@ -6,20 +6,20 @@ import type {
   ExternalAuthConfiguration,
   ExternalIdentity,
   ExternalAuthPurpose,
-} from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
 import {
   parseExternalWalletAuthentication,
   parseStoredExternalIdentity,
   serializeExternalIdentity,
-} from '@shared/auth/externalAuth';
-import type { WalletId, WalletAuthorityId } from '@shared/utils/domainIds';
+} from '@protocol/external-auth/externalAuth';
+import type { WalletId, WalletAuthorityId } from '@protocol/domainIds';
 import { requireCanonicalString } from '@shared/utils/validation';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
 import { prepareD1TenantStatement, type D1TenantScope } from '../core/d1TenantStore';
 import { d1ChangedRows, D1_BATCH_CAS_GUARD_SQL, type D1Row } from '../storage/d1Sql';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../storage/tenantRoute';
 import type { ReadonlyExclusiveUnion, Variant } from '@shared/utils/variant';
-import type { ActiveWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import type { ActiveWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 
 const SCOPE = 'namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4';
 const ACTIVE_HOME = `EXISTS (SELECT 1 FROM wallet_execution_generations home

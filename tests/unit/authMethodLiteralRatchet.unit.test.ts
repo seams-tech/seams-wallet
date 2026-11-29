@@ -12,6 +12,8 @@ import { expect, test } from '@playwright/test';
  * identity, step-up, custody and other.
  */
 const CLIENT_SOURCES = ['packages/mpc-wallet/src', 'packages/voiceid/src'];
+/** The contracts that the browser and the server share are not client code. */
+const PROTOCOL = path.join('packages', 'mpc-wallet', 'src', 'protocol');
 
 /** Counted on 2026-11-28. */
 const RECORDED = {
@@ -29,6 +31,7 @@ function sourceFiles(directory: string): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const entryPath = path.join(directory, entry.name);
+    if (entryPath.endsWith(PROTOCOL)) continue;
     if (entry.isDirectory()) files.push(...sourceFiles(entryPath));
     else if (/\.tsx?$/u.test(entry.name)) files.push(entryPath);
   }

@@ -1,5 +1,5 @@
 import type { RouterAbNormalSigningPrepareRequestV2BuildResult } from '@/core/rpcClients/relayer/routerAbNormalSigning';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
 import type {
   NearEd25519YaoOperationMaterial,

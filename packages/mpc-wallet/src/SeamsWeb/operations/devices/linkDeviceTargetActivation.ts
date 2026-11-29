@@ -10,13 +10,13 @@ import type {
   LinkedDeviceEmailOtpChallengeResultV1,
   ActiveWalletSessionV1,
   OrdinarySignerMaterialRecipientRequestV1,
-} from '@shared/device-linking';
-import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/device-linking';
+import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import { secureRandomId } from '@shared/utils/secureRandomId';
-import { emailOtpProviderOfSubject } from '@shared/utils/walletAuthAuthority';
+import { emailOtpProviderOfSubject } from '@protocol/walletAuthAuthority';
 import type { DeviceLinkingEd25519ExportRootRecipientHandleV1 } from './deviceLinkingEd25519ExportRoot';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
-import { parsePasskeyEnvelopeId, type PasskeyEnvelopeId } from '@shared/utils/domainIds';
+import type { WebAuthnRpId } from '@protocol/domainIds';
+import { parsePasskeyEnvelopeId, type PasskeyEnvelopeId } from '@protocol/domainIds';
 
 export type AwaitingTargetFactorStateV1 = Extract<
   LinkSessionStateV1,
@@ -73,7 +73,7 @@ export type EmailOtpTargetActivationBaseContextV1 = {
   readonly event: LinkSessionTransportEventV1;
   readonly state: AwaitingTargetEmailOtpStateV1;
   readonly runEpoch: number;
-  readonly deviceId: import('@shared/signing-lanes/ids').LinkedDeviceId;
+  readonly deviceId: import('@protocol/signing-lanes/ids').LinkedDeviceId;
   readonly preparation: EmailOtpTargetPreparationV1;
   readonly ordinarySignerMaterialRecipientRequests: readonly [
     OrdinarySignerMaterialRecipientRequestV1,

@@ -11,7 +11,7 @@ import {
   verify_secp256k1_recoverable_signature_against_public_key_33,
 } from '../../../../../wasm/evm_crypto/pkg/evm_crypto.js';
 import * as evmCryptoWasmModule from '../../../../../wasm/evm_crypto/pkg/evm_crypto.js';
-import type { Eip1559TxWasmJson } from '@shared/utils/eip1559TxWasmJson';
+import type { Eip1559TxWasmJson } from '@protocol/router-ab/eip1559TxWasmJson';
 
 type EvmCryptoWasmInitializer = (input: { readonly module_or_path: unknown }) => Promise<unknown>;
 

@@ -1,8 +1,8 @@
 import {
   decodeTenantRootIdentityWireV1,
   type TenantRootIdentityDecodeErrorV1,
-} from '@shared/tenant-root';
-import type { TenantRootIdentityFieldV1, TenantRootIdentityWireV1 } from '@shared/tenant-root';
+} from '../tenant-root';
+import type { TenantRootIdentityFieldV1, TenantRootIdentityWireV1 } from '../tenant-root';
 import type {
   RouterApiCredentialScope,
   RouterApiKeyAuthRequest,

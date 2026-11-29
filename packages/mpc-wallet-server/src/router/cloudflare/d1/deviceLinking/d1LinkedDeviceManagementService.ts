@@ -1,9 +1,9 @@
 import type {
   ActiveWalletAuthorityV1,
   WalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
-import type { TenantId } from '@shared/authorization/capabilityKinds';
-import type { WalletAuthorityId, WalletAuthMethodId } from '@shared/utils/domainIds';
+} from '@protocol/authorization/walletAuthority';
+import type { TenantId } from '@protocol/authorization/capabilityKinds';
+import type { WalletAuthorityId, WalletAuthMethodId } from '@protocol/domainIds';
 import type { AuthorizationService } from '../../../../authorization/service';
 import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import { LinkedDeviceManagementServiceV1 } from '../../../../core/deviceLinking/linkedDeviceManagement';

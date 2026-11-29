@@ -1,7 +1,7 @@
 import {
   parseRouterAbEd25519YaoRecoveryActivationResultV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   InMemoryRouterAbEd25519YaoRecoveryService,
   InMemoryRouterAbEd25519YaoRecoveryStateV1,

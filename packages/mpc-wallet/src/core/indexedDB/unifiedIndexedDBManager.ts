@@ -1,7 +1,7 @@
-import { SIGNER_KINDS } from '@shared/utils/signerDomain';
+import { SIGNER_KINDS } from '@protocol/signerDomain';
 import { RegistrationSetupRepository } from './seamsWalletDB/registrationSetup';
 import { toTrimmedString } from '@shared/utils/validation';
-import type { WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId } from '@protocol/domainIds';
 import type { AccountId } from '../types/accountIds';
 import type {
   AccountRef,

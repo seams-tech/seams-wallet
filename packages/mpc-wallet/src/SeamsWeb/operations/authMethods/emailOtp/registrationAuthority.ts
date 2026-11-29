@@ -1,8 +1,8 @@
-import { EMAIL_OTP_CHANNEL } from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_CHANNEL } from '@protocol/emailOtpDomain';
 import type {
   EmailOtpRegistrationAuthMethodInput,
   EmailOtpRegistrationProof,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import type { AccountEmailPurpose, AccountMethod, AccountProof } from '@/account/walletAccount';
 import type {
   EmailOtpOwnerConfirmationPurpose,

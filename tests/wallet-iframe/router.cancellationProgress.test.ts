@@ -6,7 +6,7 @@ import {
   registerWalletServiceRoute,
   waitFor,
 } from './harness';
-import { parseWebAuthnRpId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId } from '@protocol/domainIds';
 
 const WALLET_ORIGIN = 'https://wallet.example.localhost';
 const WALLET_SERVICE_ROUTE = '**://wallet.example.localhost/wallet-service*';

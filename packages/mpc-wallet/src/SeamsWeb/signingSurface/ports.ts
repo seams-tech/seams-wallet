@@ -1,5 +1,5 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type {
   AuthMethodSessionInstaller,
   AuthMethodUnlockSuccess,
@@ -7,16 +7,16 @@ import type {
 import type { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type { NonceCoordinator } from '@/core/signingEngine/nonce/NonceCoordinator';
 import type { EmailOtpAuthorityUnlockEd25519Request } from '@/core/signingEngine/session/emailOtp/walletUnlock';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import type { UnlockedWalletEd25519ExportRootCapabilityDestroyScopeV1 } from '@/core/signingEngine/workerManager/workerTypes';
 import type {
   NearProvisioningState,
   NearProvisioningWriteV1,
   WalletAuthenticationState,
 } from '@/core/types/seams';
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import type {
   ThresholdEcdsaChainTarget,
   WalletId as EcdsaWalletId,
@@ -31,7 +31,7 @@ import type {
   DiscoverPersistedSessionsForWalletResult,
 } from '@/core/signingEngine/session/public';
 import type { OwnerLaneScope } from '@/core/signingEngine/session/identity/signingLaneAuthBinding';
-import type { NearEd25519SignerBinding } from '@shared/utils/walletCapabilityBindings';
+import type { NearEd25519SignerBinding } from '@protocol/walletCapabilityBindings';
 import type {
   NearSignIntentRequest,
   NearSignIntentResult,
@@ -56,7 +56,7 @@ import type {
   Ed25519YaoPublicCapabilityReferenceV1,
 } from '@/core/signingEngine/threshold/ed25519/yaoPublicCapabilityReferences';
 import type { AccountId } from '@/core/types/accountIds';
-import type { MpcMaterialActivationRef, WalletAuthMethodId } from '@shared/utils/domainIds';
+import type { MpcMaterialActivationRef, WalletAuthMethodId } from '@protocol/domainIds';
 import type { ImportWalletCustodyEcdsaContinuityInput } from '@/core/indexedDB/seamsWalletDB/walletCustodyEcdsaContinuity';
 import type { EcdsaRoleLocalPersistedMaterialRef } from '@/core/signingEngine/session/keyMaterialBrands';
 import type {
@@ -120,13 +120,13 @@ import type {
   EmailOtpFactorEnrollmentV1,
 } from '@/core/signingEngine/workerManager/workerTypes';
 import type { RouterAbEd25519YaoActiveClientMetadataV1 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
-import type { RouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
+import type { RouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import type { WalletSessionEd25519ReissueBasisV1 } from '@/core/signingEngine/walletCustody/walletReissueEd25519';
-import type { RouterAbTraceContextV1 } from '@shared/utils/routerAbTraceContext';
+import type { RouterAbTraceContextV1 } from '@protocol/router-ab/routerAbTraceContext';
 import type {
   WalletCustodyCeremonyCommitPayload,
   WalletCustodyEvmFamilyPublicFacts,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import type {
   PreparedWalletRecovery,
   WalletRecoveryRegistrationOptions,

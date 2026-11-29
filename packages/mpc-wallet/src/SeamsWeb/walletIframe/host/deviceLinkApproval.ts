@@ -2,10 +2,10 @@ import {
   parseQrLinkedDeviceSessionPayloadV5,
   serializeQrLinkedDeviceSessionPayloadV5,
   type QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import type { DelegatedWalletPermissionV1 } from '@shared/authorization/delegatedAuthority';
+} from '@protocol/device-linking';
+import type { DelegatedWalletPermissionV1 } from '@protocol/authorization/delegatedAuthority';
 import { sha256Utf8DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { AppearanceConfig } from '@/core/types/seams';
 import type { DeviceCommands } from '@/SeamsWeb/publicApi/devices';
 import type { MountedConfirmUIHandle } from '@/core/signingEngine/uiConfirm/ui/confirm-ui-types';

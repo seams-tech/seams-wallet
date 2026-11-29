@@ -1,6 +1,6 @@
 import { buildRelayerJsonPostRequestInit, normalizeRelayerBaseUrl } from './relayerHttp';
-import { type WalletRecoverySetRotationWireV1 } from '@shared/wallet-recovery/walletRecoveryEnvelopeSet';
-import type { WalletOwnerAdminOperation } from '@shared/authorization/walletOwnerOperation';
+import { type WalletRecoverySetRotationWireV1 } from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
+import type { WalletOwnerAdminOperation } from '@protocol/authorization/walletOwnerOperation';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
 
 const WALLET_RECOVERY_ROTATE_PATH = '/wallets/recovery/rotate';

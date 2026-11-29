@@ -1,5 +1,5 @@
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
-import type { ExternalWalletAuthentication } from '@shared/auth/externalAuth';
+import type { ExternalWalletAuthentication } from '@protocol/external-auth/externalAuth';
 import type { OwnerNearOperation, OwnerNearRecovery } from '../SeamsWeb/publicApi/ownerNearOperation';
 import type { TransactionInput } from '@/core/types/actions';
 import type { ReviewedTransactionInput, TransactionReview } from './transactionReview/contract';

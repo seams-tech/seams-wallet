@@ -7,8 +7,8 @@ import {
 import type { WebAuthnAllowCredential } from '../../webauthnAuth/credentials/collectAuthenticationCredentialForChallengeB64u';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
 import { executeWalletOriginWebAuthn } from '../../webauthnAuth/walletOriginWebAuthn';
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   webAuthnPromptCoordinator,
   type RegistrationWebAuthnPromptOwner,

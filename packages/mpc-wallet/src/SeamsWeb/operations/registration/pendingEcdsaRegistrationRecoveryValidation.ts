@@ -18,12 +18,12 @@ import {
   type WalletRegistrationActivateResponseV2,
   type WalletRegistrationEcdsaWalletKey,
 } from '@/core/rpcClients/relayer/walletRegistration';
-import type { WalletCustodyEvmFamilyPublicFacts } from '@shared/passkey-custody';
+import type { WalletCustodyEvmFamilyPublicFacts } from '@protocol/passkey-custody';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
 import { sha256HexUtf8 } from '@shared/utils/digests';
-import { parseEmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
-import type { RegistrationEstablishedSessionResultV2 } from '@shared/utils/registrationEstablishedSession';
+import { parseEmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type { RegistrationEstablishedSessionResultV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
   sameRouterAbEcdsaDerivationNormalSigningStateV1,
   sameRouterAbEcdsaVerifiedClientActivationFactsV1,
@@ -31,8 +31,8 @@ import {
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   ThresholdEcdsaDerivationRoleLocalBootstrapValue,
   EcdsaDerivationRoleLocalPublicIdentity,

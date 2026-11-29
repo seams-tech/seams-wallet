@@ -1,14 +1,14 @@
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import {
   isActiveRecoveredWalletAuthorityV1,
   parseWalletAuthorityV1,
   type ActiveRecoveredWalletAuthorityV1,
   type WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   sameWalletEcdsaSignerActivationV1,
   sameWalletEd25519SignerActivationV1,
-} from '@shared/authorization/walletSignerActivationEquality';
+} from '@protocol/authorization/walletSignerActivationEquality';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -24,22 +24,22 @@ import {
   type WalletRecoveryOperationId,
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   parseWalletAuthMethodRecordV2,
   sameWalletAuthMethodRecordV2,
   type ActiveWalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   parseRecoveryCodeReservationId,
   type RecoveryCodeReservationId,
-} from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/wallet-recovery/recoveryCodeReservation';
 import {
   parseWalletRecoveryCommittedProjectionV1,
   type WalletRecoveryCommittedProjectionExpectationV1,
   type WalletRecoveryCommittedProjectionV1,
   type WalletRecoveryEmailOtpEnrollmentReferenceV1,
-} from '@shared/wallet-recovery/walletRecoveryCommittedProjection';
+} from '@protocol/wallet-recovery/walletRecoveryCommittedProjection';
 
 const RECORD_KIND = 'pending_wallet_recovery_commit_v1' as const;
 const RECORD_VERSION = 1 as const;

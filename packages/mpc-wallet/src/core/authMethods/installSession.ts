@@ -5,7 +5,7 @@ import { establishUnlockedWalletEd25519ExportRootCapabilityV1 as establishUnlock
 import { nearEd25519YaoOperationMaterialFacts } from '@/core/signingEngine/session/warmCapabilities/routerAbEd25519WalletSessionState';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { walletSessionAuthorizations } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
-import { nearEd25519SigningKeyIdFromString } from '@shared/utils/registrationIds';
+import { nearEd25519SigningKeyIdFromString } from '@protocol/registration/registrationIds';
 import { base58Encode } from '@shared/utils/base58';
 import { readAuthMethodEnabled } from './availability';
 import { resolveAuthMethodSessionIdentity } from './sessionIdentity';

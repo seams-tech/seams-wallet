@@ -2,15 +2,15 @@ import type {
   VoiceIdDeviceAssertion,
   VoiceIdOperationKind,
   VoiceIdWalletSessionChallenge,
-} from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/authorization/voiceIdDeviceAssertion';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { VoiceIdWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { VoiceIdWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { VerifiedVoiceIdOperationProof } from '../../../authorization/voiceIdDeviceProof';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
-import type { VoiceIdSeedEnvelope } from '@shared/passkey-custody/custodyEnvelope';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import type { VoiceIdSeedEnvelope } from '@protocol/passkey-custody/custodyEnvelope';
 import type { DirectV2IssueResult, IssuedWalletSessionAuthorizationV2 } from '../../../authorization/domain';
 import type { SessionOrigin } from '../../../authorization/domain';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 
 export type VoiceIdChallengeRequest = Readonly<{
   walletId: WalletId;

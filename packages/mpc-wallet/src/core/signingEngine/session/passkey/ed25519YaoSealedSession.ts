@@ -1,11 +1,11 @@
 import type { PasskeyEd25519SealRestoreMetadata } from '@/core/types/secure-confirm-worker';
 import type { NearResolvedEd25519SigningSessionState } from '../../interfaces/near';
 import type { HydrateSigningSessionInput } from '../warmCapabilities/public';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
 import type { RouterAbEd25519NormalSigningState } from '../../threshold/ed25519/routerAbNormalSigningState';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 
 export function buildPasskeyEd25519RestoreMetadata(args: {
   rpId: string;

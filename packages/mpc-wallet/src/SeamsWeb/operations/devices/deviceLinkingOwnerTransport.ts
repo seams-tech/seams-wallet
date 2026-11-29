@@ -3,10 +3,10 @@ import {
   parseLinkedDeviceOrdinaryMaterialSourceContributionPreparationTupleV1,
   parseLinkSessionProjectionV1,
   parseLinkedDeviceSessionClaimV1,
-} from '@shared/device-linking';
-import type { LinkedDeviceApprovalResultV1 } from '@shared/device-linking';
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import { parseLinkedDeviceEd25519ExportRootRecipientV1 } from '@shared/device-linking/ed25519ExportRoot';
+} from '@protocol/device-linking';
+import type { LinkedDeviceApprovalResultV1 } from '@protocol/device-linking';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import { parseLinkedDeviceEd25519ExportRootRecipientV1 } from '@protocol/device-linking/ed25519ExportRoot';
 import type {
   LinkSessionAuthenticationV1,
   LinkSessionSnapshotV1,

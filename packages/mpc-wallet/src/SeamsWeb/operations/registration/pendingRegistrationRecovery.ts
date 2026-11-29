@@ -1,10 +1,10 @@
 import { buildWalletSessionAuthorizationHeaders } from '../../../core/rpcClients/relayer/relayerHttp';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import type { JoinedWalletCustodyNearEd25519KeySetV1 } from '@/SeamsWeb/signingSurface/ports';
 import {
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
   parseRouterAbEd25519YaoWarmRecoveryBootstrapRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import { parseEd25519YaoRecoveryCapabilityV1 } from '@/core/signingEngine/session/passkey/ed25519YaoRecoveryCapability';
 import { walletCustodyActiveClientMetadataV1 } from '@/core/signingEngine/walletCustody/openCustodyCache';
 import { base64UrlEncode } from '@shared/utils/base64';
@@ -34,9 +34,9 @@ import {
 } from './registrationEd25519Yao';
 import { base58Encode } from '@shared/utils/base58';
 import { base64UrlDecode } from '@shared/utils/base64';
-import { mpcMaterialActivationRefsEqual, type WalletId } from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type WalletId } from '@protocol/domainIds';
 import { toAccountId } from '@/core/types/accountIds';
-import { parseEmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import { parseEmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type {
   PendingEcdsaRegistrationCommit,
   PendingEcdsaRegistrationKeyFamilies,

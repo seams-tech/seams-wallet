@@ -1,9 +1,9 @@
 import {
   parseLaneParticipantBindingDigestB64u,
   type SigningLaneReference,
-} from '@shared/signing-lanes';
-import type { WalletId } from '@shared/utils/domainIds';
-import type { LaneShareEpoch, SigningLaneId, WalletKeyId } from '@shared/signing-lanes';
+} from '@protocol/signing-lanes';
+import type { WalletId } from '@protocol/domainIds';
+import type { LaneShareEpoch, SigningLaneId, WalletKeyId } from '@protocol/signing-lanes';
 
 declare const walletId: WalletId;
 declare const walletKeyId: WalletKeyId;

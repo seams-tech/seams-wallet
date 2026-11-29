@@ -3,8 +3,8 @@ import type {
   ExternalAuthPurpose,
   ExternalAuthResult,
   ExternalIdentity,
-} from '@shared/auth/externalAuth';
-import { externalAuthFailure } from '@shared/auth/externalAuth';
+} from '@protocol/external-auth/externalAuth';
+import { externalAuthFailure } from '@protocol/external-auth/externalAuth';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 import type { Variant } from '@shared/utils/variant';

@@ -4,7 +4,7 @@ import type {
   WalletId,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { PersistThresholdEcdsaBootstrapForWalletTargetInput } from './public';
-import { SIGNER_AUTH_METHODS, SIGNER_SOURCES } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS, SIGNER_SOURCES } from '@protocol/signerDomain';
 
 declare const walletId: WalletId;
 declare const chainTarget: ThresholdEcdsaChainTarget;

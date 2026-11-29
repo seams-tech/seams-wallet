@@ -7,7 +7,7 @@ import {
   buildOwnerPasskeySigningLaneRecord,
   buildOwnerVoiceIdSigningLaneRecord,
   parseWalletKeyVersion,
-} from '@shared/signing-lanes/recordParsers';
+} from '@protocol/signing-lanes/recordParsers';
 import {
   deriveEvmFamilySigningKeySlotId,
   parseLaneShareEpoch,
@@ -15,17 +15,17 @@ import {
   parseWalletKeyId,
   type OwnerWalletExecutionLaneProjectionV1,
   type WalletKeyRecord,
-} from '@shared/signing-lanes';
+} from '@protocol/signing-lanes';
 import {
   buildOwnerLaneParticipantContinuityV1,
   computeOwnerLaneParticipantBindingDigestV1,
   parseWalletSignerId,
-} from '@shared/signing-lanes/ownerContinuity';
+} from '@protocol/signing-lanes/ownerContinuity';
 import {
   parseEd25519PublicKeyB64u,
   parseKeyCreationSignerSlot,
   parseSecp256k1CompressedPublicKeyB64u,
-} from '@shared/passkey-custody/primitives';
+} from '@protocol/passkey-custody/primitives';
 import { base64UrlEncode } from '@shared/utils/base64';
 import {
   parseDigestB64u,
@@ -37,33 +37,33 @@ import type {
   ProviderSubject,
   WalletAuthMethodId,
   WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   mpcMaterialActivationRefsEqual,
   parseEmailOtpProviderUserId,
   parseMpcSigningWorkerRef,
   parseWebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { alphabetizeStringify } from '@shared/utils/digests';
-import { type WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
-import { parseNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import { type WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
+import { parseNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import {
   routerAbMpcMaterialActivationRefFromWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaDerivationPublicIdentityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   sameRouterAbServerIdentityV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { base58Encode } from '@shared/utils/base58';
 import {
   walletAuthAuthorityRef,
   buildVoiceIdWalletAuthAuthority,
   type WalletAuthAuthority,
   type WalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   WalletEcdsaSignerRecord,
   WalletEd25519SignerRecord,

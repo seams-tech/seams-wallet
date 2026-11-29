@@ -1,5 +1,5 @@
 import type { CurrentEd25519SealedSessionRecord } from '@/core/signingEngine/session/persistence/sealedSessionRecords';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import {
   ed25519DurableMaterialLocator,
   type Ed25519DurableMaterialLocator,
@@ -15,21 +15,21 @@ import {
   normalizeRuntimePolicyScope,
   sameRuntimePolicyScope,
   signingRootScopeFromRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   ROUTER_AB_ED25519_YAO_WARM_RECOVERY_BOOTSTRAP_PATH_V1,
   parseRouterAbEd25519YaoWarmRecoveryBootstrapRequestV1,
   type RouterAbEd25519YaoWarmRecoveryBootstrapRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { isPlainObject, requireRecord, requireTrimmedString } from '@shared/utils/validation';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type { WalletSessionAuthorizationExactActiveReadResult } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 import {
@@ -40,7 +40,7 @@ import {
   type MpcMaterialActivationRef,
   type ThresholdEd25519SessionId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 export type PasskeyEd25519RecordRuntimePorts = {
   readonly readExactEd25519SealedSession: (
     locator: Ed25519DurableMaterialLocator,

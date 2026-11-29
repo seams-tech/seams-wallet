@@ -6,7 +6,7 @@ import {
   parseWalletSessionId,
   type MpcWalletSigningQuotaId,
   type WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   parseMpcMaterialActivationRef,
   parseWalletAuthMethodId,
@@ -15,7 +15,7 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { SEAMS_WALLET_INDEXES, SEAMS_WALLET_STORES } from '../schemaNames';
 import { seamsWalletDB } from '../singletons';
@@ -24,17 +24,17 @@ import type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
   WalletCapabilitySubjectV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   activeWalletSessionV1RecordsEqual,
   parseWalletSessionOperationCredentialV1,
-} from '@shared/device-linking/activeWalletSession';
+} from '@protocol/device-linking/activeWalletSession';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 export type {
   ActiveWalletSessionV1,
   WalletSessionOperationCredentialV1,
   WalletCapabilitySubjectV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 
 export const WALLET_SESSION_AUTHORIZATION_RECORD_VERSION_V6 =
   'wallet_session_authorization_v6' as const;

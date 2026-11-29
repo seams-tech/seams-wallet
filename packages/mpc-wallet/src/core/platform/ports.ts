@@ -6,7 +6,7 @@ import type { RpId } from '../signingEngine/session/identity/evmFamilyEcdsaIdent
 import type {
   DerivationClientSharePublicKey33B64u,
   EcdsaDerivationRelayerPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type {
   FinalizeEcdsaClientBootstrapCommand as GeneratedFinalizeEcdsaClientBootstrapCommand,
   FinalizeEcdsaClientBootstrapErrorCode as GeneratedFinalizeEcdsaClientBootstrapErrorCode,
@@ -40,7 +40,7 @@ import type {
 } from './ecdsaRoleLocalRecords';
 import type { EcdsaRoleLocalWorkerHandle } from '../signingEngine/session/keyMaterialBrands';
 import type { EcdsaBootstrapSecretSource } from './secretSources';
-import type { WalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
+import type { WalletAddAuthMethodRegistrationOptions } from '@protocol/registration/addAuthMethodRegistration';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 export type { CredentialIdB64u } from './ecdsaRoleLocalRecords';

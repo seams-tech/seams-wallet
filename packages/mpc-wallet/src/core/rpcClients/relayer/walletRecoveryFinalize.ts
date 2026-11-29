@@ -4,25 +4,25 @@ import { redactedPasskeyRegistrationCredential } from '@/core/signingEngine/weba
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   parseWalletRecoveryEcdsaPossessionProofV1,
   type WalletRecoveryEcdsaPossessionProofV1,
-} from '@shared/wallet-recovery/walletRecoveryEcdsaPossession';
+} from '@protocol/wallet-recovery/walletRecoveryEcdsaPossession';
 import type { WalletRecoveryAttemptFailure } from './walletRecoveryPrepare';
-import { parseDeviceId } from '@shared/authorization/capabilityKinds';
-import type { ActiveRecoveredWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
+import { parseDeviceId } from '@protocol/authorization/capabilityKinds';
+import type { ActiveRecoveredWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
 import {
   parseWalletAuthorityId,
   parseWalletAuthMethodId,
   parseWalletId,
   parseWalletRecoveryOperationId,
-} from '@shared/utils/domainIds';
-import type { ActivePasskeyWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/domainIds';
+import type { ActivePasskeyWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import {
   parseWalletRecoveryCommittedProjectionV1,
   type WalletRecoveryCommittedProjectionExpectationV1,
-} from '@shared/wallet-recovery/walletRecoveryCommittedProjection';
+} from '@protocol/wallet-recovery/walletRecoveryCommittedProjection';
 
 /**
  * Installing the replacement credential a recovery enrolled.

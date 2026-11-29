@@ -21,8 +21,8 @@ export {
   ROUTER_AB_PUBLIC_KEYSET_VERSION_V2,
   ROUTER_AB_PUBLIC_KEYSET_WELL_KNOWN_PATH,
   parseRouterAbPublicKeysetV2,
-} from '@shared/utils/routerAbPublicKeyset';
-export type { RouterAbPublicKeysetV2 } from '@shared/utils/routerAbPublicKeyset';
+} from '@protocol/router-ab/routerAbPublicKeyset';
+export type { RouterAbPublicKeysetV2 } from '@protocol/router-ab/routerAbPublicKeyset';
 export type {
   RouterAbNormalSigningAdmissionAdapter,
   RouterAbNormalSigningAdmissionFailure,

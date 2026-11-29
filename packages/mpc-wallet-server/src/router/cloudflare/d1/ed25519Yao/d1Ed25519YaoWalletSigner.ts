@@ -1,5 +1,5 @@
 import bs58 from 'bs58';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   buildWalletEd25519SignerId,
   type WalletEd25519SignerRecord,

@@ -6,7 +6,7 @@ import type {
   WarmSessionSealTransportInput,
   WarmSessionSealTransportState,
 } from './secure-confirm-worker';
-import type { SealedSigningSessionEcdsaRestoreMetadata } from '@shared/utils/signingSessionSeal';
+import type { SealedSigningSessionEcdsaRestoreMetadata } from '@protocol/signingSessionSeal';
 import { parseSigningSessionSealKeyVersion } from '@/core/signingEngine/session/keyMaterialBrands';
 
 declare const chainTarget: ThresholdEcdsaChainTarget;

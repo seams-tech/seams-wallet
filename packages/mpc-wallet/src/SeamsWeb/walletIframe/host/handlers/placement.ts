@@ -1,5 +1,5 @@
 import { parseWalletMoveId, parseWalletMoveRequest } from '@/SeamsWeb/publicApi/placement';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import { requireRecord } from '@shared/utils/validation';
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';
 import { respondOkResult } from './shared';

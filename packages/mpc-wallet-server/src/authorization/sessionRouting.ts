@@ -1,5 +1,5 @@
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
+import type { WalletId } from '@protocol/domainIds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';
 

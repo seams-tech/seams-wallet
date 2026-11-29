@@ -1,13 +1,10 @@
-import { parseWalletAuthMethodId } from '@shared/utils/domainIds';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
 import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { parseEcdsaThresholdKeyId } from '@/core/signingEngine/session/keyMaterialBrands';
 import { toAccountId } from '@/core/types/accountIds';
-import {
-  parseCapabilityInstanceRef,
-  parseWalletAuthorityBindingDigest,
-} from '@shared/utils/domainIds';
-import { parseNearEd25519SigningKeyId } from '@shared/utils/registrationIds';
-import { parseSignerSlot } from '@shared/utils/signerSlot';
+import { parseCapabilityInstanceRef, parseWalletAuthorityBindingDigest } from '@protocol/domainIds';
+import { parseNearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
+import { parseSignerSlot } from '@protocol/signerSlot';
 import {
   resolveWalletUnlockSubjectSet,
   type WalletUnlockSubject,

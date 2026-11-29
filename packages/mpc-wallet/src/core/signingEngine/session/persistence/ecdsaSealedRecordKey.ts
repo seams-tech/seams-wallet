@@ -2,8 +2,8 @@ import {
   thresholdEcdsaChainTargetKey,
   type ThresholdEcdsaChainTarget,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { SigningSessionSealAuthMethod } from '@shared/utils/signingSessionSeal';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { SigningSessionSealAuthMethod } from '@protocol/signingSessionSeal';
 
 type EcdsaSealedRecordKeyInput = {
   walletId: string;

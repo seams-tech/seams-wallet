@@ -1,4 +1,4 @@
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import type { WalletSessionLocatorPublication } from './sessionRouting';
 

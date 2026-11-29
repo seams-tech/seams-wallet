@@ -1,7 +1,4 @@
-import {
-  EMAIL_OTP_FACTOR_OPRF_KEY_INFO,
-  emailOtpFactorOprfInfo,
-} from '@shared/utils/emailOtpDomain';
+import { EMAIL_OTP_FACTOR_OPRF_KEY_INFO, emailOtpFactorOprfInfo } from '@protocol/emailOtpDomain';
 import { createOprfKeyring } from '../oprfKeyring';
 
 /**

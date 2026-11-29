@@ -6,10 +6,10 @@ import type {
   GoogleEmailOtpWalletAuthPromptCopy,
 } from '@/SeamsWeb/publicApi/types';
 import type { LinkedDeviceEmailOtpActivationStateV1 } from '@/core/types/linkDevice';
-import type { LinkedDeviceTargetFactorV1 } from '@shared/device-linking';
-import type { WalletRecoveryTargetV1 } from '@shared/wallet-recovery/walletRecoveryTarget';
+import type { LinkedDeviceTargetFactorV1 } from '@protocol/device-linking';
+import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 import type { EmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/publicTypes';
-import type { WalletAuthMethod } from '@shared/utils/signerDomain';
+import type { WalletAuthMethod } from '@protocol/signerDomain';
 import {
   getUserFriendlyErrorMessage,
   isPasskeyUserVerificationRequiredError,

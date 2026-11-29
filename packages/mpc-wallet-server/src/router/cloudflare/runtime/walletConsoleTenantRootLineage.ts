@@ -1,9 +1,9 @@
 import type { RouterApiProjectEnvironmentResolver } from '../../../../../host/src/credentials/ports';
-import { deriveSigningRootId, type RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { deriveSigningRootId, type RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   buildTenantRootIdentityFromAuthenticatedDeploymentV1,
   encodeTenantRootIdentityV1,
-} from '@shared/tenant-root';
+} from '../../../../../host/src/tenant-root';
 import { base64UrlEncode } from '@shared/utils/base64';
 import type { TenantRootRuntimeActiveLineageV1 } from '../../domains/tenantRoot/tenantRootCustodyLineage';
 import type { WalletConsoleTenantRootActiveLineageResolverV1 } from '../../../../../host/src/credentials/walletConsoleOps';

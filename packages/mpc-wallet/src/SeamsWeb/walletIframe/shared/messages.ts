@@ -23,8 +23,8 @@ import type {
   PMSpeakToSignNotePayload,
   PMSpeakToSignTransferPayload,
 } from './speakToSign';
-import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { SigningEngineResolveExactKeyExportLaneInput as ResolveExactKeyExportLaneInput } from '@/core/signingEngine/flows/recovery/public';
 import {
   parseDrawnWalletStepChrome,
@@ -42,7 +42,7 @@ import type { WalletAuthMethodPlugin } from '@/core/authMethods/plugins';
 // Typed RPC messages for the wallet service iframe channel (SeamsWeb-first)
 import { SignedTransaction } from '@/core/rpcClients/near/NearClient';
 import { TransactionInput } from '@/core/types';
-import type { QrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking';
+import type { QrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking';
 import type {
   LinkedDeviceEmailOtpActivationStateV1,
   StartDevice2LinkingTargetV1,
@@ -63,8 +63,8 @@ import type {
   WalletSessionRef,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { EmailOtpAuthPolicy } from '@/core/types/seams';
-import type { WalletOwnerAdminOperation } from '@shared/authorization/walletOwnerOperation';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
+import type { WalletOwnerAdminOperation } from '@protocol/authorization/walletOwnerOperation';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
 import type {
   RegistrationTimingSpanV1,
   SdkLifecycleEvent,
@@ -82,18 +82,18 @@ import type {
   RequestEmailCodeInput,
   WalletRecoveryRotationAuthorization,
 } from '@/SeamsWeb/publicApi/types';
-import type { WalletId } from '@shared/utils/registrationIntent';
+import type { WalletId } from '@protocol/registration/registrationIntent';
 import type {
   AddSignerSelection,
   RegistrationSignerSetSelection,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import type {
   EmailOtpRegistrationAuthMethodInput,
   PasskeyRegistrationAuthMethodInput,
   RegisterWalletInput,
   WalletRegistrationAuthMethod,
-} from '@shared/utils/registrationAuthMethodInput';
-import { parseWalletId } from '@shared/utils/domainIds';
+} from '@protocol/registration/registrationAuthMethodInput';
+import { parseWalletId } from '@protocol/domainIds';
 import type { PMUnlockPayload } from '@/core/types/login.types';
 import {
   walletIframeRequestIdFromBoundary,
@@ -1155,7 +1155,7 @@ export type PMRegistrationAuthMethodInput =
   | Extract<WalletRegistrationAuthMethod, { kind: 'account' }>;
 
 interface PMRegisterWalletPayload {
-  completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
+  completion: import('@protocol/registration/registrationIntent').RegistrationCompletion;
   authMethod: PMRegistrationAuthMethodInput;
   wallet: RegisterWalletInput;
   signerSelection: RegistrationSignerSetSelection;
@@ -1667,16 +1667,16 @@ export type ParentToChildEnvelope =
   | RpcEnvelope<'PM_REVOKE_AUTH_METHOD', PMRevokeAuthMethodPayload>
   | RpcEnvelope<'PM_UNLOCK', PMUnlockPayload>
   | RpcEnvelope<'PM_UNLOCK_ACCOUNT'>
-  | RpcEnvelope<'PM_EXTERNAL_AUTH', import('@shared/auth/externalAuth').ExternalAuthCommand>
+  | RpcEnvelope<'PM_EXTERNAL_AUTH', import('@protocol/external-auth/externalAuth').ExternalAuthCommand>
   | (RpcEnvelope<
       'PM_EXTERNAL_OWNER_AUTH',
       Extract<
-        import('@shared/auth/externalAuth').ExternalAuthCommand,
+        import('@protocol/external-auth/externalAuth').ExternalAuthCommand,
         { action: 'associate' | 'unlink' }
       >
     > & {
       payload: Extract<
-        import('@shared/auth/externalAuth').ExternalAuthCommand,
+        import('@protocol/external-auth/externalAuth').ExternalAuthCommand,
         { action: 'associate' | 'unlink' }
       >;
     })

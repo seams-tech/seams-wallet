@@ -1,7 +1,7 @@
 import {
   parseQrLinkedDeviceSessionTextV5,
   type QrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { validateQrLinkedDeviceSessionPayloadV5 } from '../SeamsWeb/operations/devices/scanDevice';
 import { DeviceLinkingError, DeviceLinkingErrorCode } from '@/core/types/linkDevice';
 import type { LinkDeviceFlowEvent } from '@/core/types/sdkSentEvents';

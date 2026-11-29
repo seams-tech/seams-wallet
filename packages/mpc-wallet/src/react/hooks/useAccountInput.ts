@@ -7,7 +7,7 @@ import {
   isWalletAuthMethod,
   type WalletAuthMethod,
   WALLET_AUTH_METHODS,
-} from '@shared/utils/signerDomain';
+} from '@protocol/signerDomain';
 import type { AccountInputState, StoredAccountOption, UseAccountInputReturn } from '../types';
 
 async function discoverRelayerAccountFromHealthz(relayUrl: string): Promise<string | null> {

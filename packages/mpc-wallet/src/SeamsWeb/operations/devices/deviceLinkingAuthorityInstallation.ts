@@ -8,13 +8,13 @@ import type {
   LocalAuthorityInstallationReceiptV1,
   WalletSessionOperationCredentialV1,
   VerifiedTargetFactorV1,
-} from '@shared/device-linking';
-import { assertLinkedDeviceWalletSessionCredentialDeliveryIntegrityV1 } from '@shared/device-linking';
-import { computeWalletSessionInstallationReceiptDigestB64u } from '@shared/device-linking/digests';
+} from '@protocol/device-linking';
+import { assertLinkedDeviceWalletSessionCredentialDeliveryIntegrityV1 } from '@protocol/device-linking';
+import { computeWalletSessionInstallationReceiptDigestB64u } from '@protocol/device-linking/digests';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { MpcMaterialActivationRef } from '@shared/utils/domainIds';
-import type { LinkDeviceSessionId } from '@shared/signing-lanes/ids';
-import { encodeWalletSignerActivationSetV1 } from '@shared/authorization/walletAuthority';
+import type { MpcMaterialActivationRef } from '@protocol/domainIds';
+import type { LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
+import { encodeWalletSignerActivationSetV1 } from '@protocol/authorization/walletAuthority';
 import type {
   LocalAuthorityActivationFinalizationInputV1,
   LocalWalletAuthMethodRecord,
@@ -28,7 +28,7 @@ import { base64UrlDecode } from '@shared/utils/base64';
 import {
   buildEmailOtpWalletAuthAuthority,
   emailOtpProviderOfSubject,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import type {
   DeviceLinkingAuthorityActivationTransportPortV1,
   DeviceLinkingKeyMaterialHandleV1,

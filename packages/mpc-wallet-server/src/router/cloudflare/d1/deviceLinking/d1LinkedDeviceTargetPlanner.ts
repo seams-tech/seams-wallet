@@ -1,34 +1,34 @@
-import { hasDelegatedWalletPermissionV1 } from '@shared/authorization/delegatedAuthority';
+import { hasDelegatedWalletPermissionV1 } from '@protocol/authorization/delegatedAuthority';
 import type {
   LinkedDeviceApprovalV1,
   LinkedDevicePasskeyCreationOptionsV1,
   LinkedDevicePasskeyTargetConfigurationV1,
   LinkedDeviceTargetPreparationV1,
   OrdinarySignerMaterialRecipientRequirementV1,
-} from '@shared/device-linking/contracts';
-import { buildLinkedDeviceTargetPreparationV1 } from '@shared/device-linking/parsers';
-import { computeLinkedDevicePasskeyTargetConfigurationDigestV1 } from '@shared/device-linking/digests';
+} from '@protocol/device-linking/contracts';
+import { buildLinkedDeviceTargetPreparationV1 } from '@protocol/device-linking/parsers';
+import { computeLinkedDevicePasskeyTargetConfigurationDigestV1 } from '@protocol/device-linking/digests';
 import { base64UrlEncode } from '@shared/utils/base64';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import {
   PASSKEY_PRF_FIRST_SALT_V1,
   PASSKEY_PRF_SECOND_SALT_V1,
-} from '@shared/utils/signingSessionSeal';
-import { parseWalletAuthMethodId, parseWebAuthnRpId } from '@shared/utils/domainIds';
-import type { MpcMaterialActivationRef, WebAuthnRpId } from '@shared/utils/domainIds';
-import type { ActiveLaneProtocolSourceV1 } from '@shared/signing-lanes/rotation';
-import type { EvmFamilySigningKeySlotId } from '@shared/signing-lanes/evmFamilySigningKeySlotId';
-import type { KeyCreationSignerSlot } from '@shared/passkey-custody/primitives';
-import type { Ed25519PublicKeyB64u } from '@shared/passkey-custody/primitives';
+} from '@protocol/signingSessionSeal';
+import { parseWalletAuthMethodId, parseWebAuthnRpId } from '@protocol/domainIds';
+import type { MpcMaterialActivationRef, WebAuthnRpId } from '@protocol/domainIds';
+import type { ActiveLaneProtocolSourceV1 } from '@protocol/signing-lanes/rotation';
+import type { EvmFamilySigningKeySlotId } from '@protocol/signing-lanes/evmFamilySigningKeySlotId';
+import type { KeyCreationSignerSlot } from '@protocol/passkey-custody/primitives';
+import type { Ed25519PublicKeyB64u } from '@protocol/passkey-custody/primitives';
 import type {
   RouterAbEd25519YaoActivationBindingV1,
   RouterAbEd25519YaoApplicationBindingFactsV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
-import type { WalletKeyId } from '@shared/signing-lanes/ids';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
+import type { WalletKeyId } from '@protocol/signing-lanes/ids';
 import type { LinkedDeviceSessionRecordV1 } from '../../../../core/deviceLinking/linkedDeviceSessionRecord';
-import type { ExactAdministeredSignerV1 } from '@shared/device-linking/delegatedActivationPlan';
+import type { ExactAdministeredSignerV1 } from '@protocol/device-linking/delegatedActivationPlan';
 import type { LinkedDeviceTargetPlannerV1 } from './d1LinkedDeviceTargetCredentialProvider';
 import { normalizeLinkedDevicePasskeyTargetConfigurationV1 } from '../auth/d1RouterApiAuthConfig';
 

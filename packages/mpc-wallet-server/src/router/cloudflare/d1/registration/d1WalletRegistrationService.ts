@@ -2,7 +2,7 @@ import { recordRegistrationPromiseTiming, recordRegistrationServerTiming } from 
 import { registrationCommitCompletionWrite } from './registrationCompletionWrite';
 import type { RouterAbEd25519YaoRegistrationExecutionAuthorityV1 } from '../../../domains/ed25519Yao/registration/routerAbEd25519YaoRegistrationExecutionRecord';
 import { isTransientD1Error, retryTransientD1 } from '../../../../storage/d1Retry';
-import type { WalletSessionHome } from '@shared/device-linking/contracts';
+import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import type { SponsoredNamedNearAccountInput } from '../near/d1SponsoredNearAccount';
 import {
   cancelRegistrationHome,
@@ -15,8 +15,8 @@ import {
   type WalletSessionAuthorizationId,
   type WalletSessionId,
   type WalletSessionMintId,
-} from '@shared/authorization/capabilityKinds';
-import { buildFullOwnerPermissionsV1 } from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/capabilityKinds';
+import { buildFullOwnerPermissionsV1 } from '@protocol/authorization/delegatedAuthority';
 import {
   buildActiveWalletAuthorityV1,
   buildWalletSignerActivationSetV1,
@@ -28,30 +28,30 @@ import {
   type ActiveEcdsaWalletAuthorityV1,
   type ActiveWalletAuthorityV1,
   type WalletSignerActivationSetV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import {
   buildExactAdministeredSignerManifestV1,
   type ExactAdministeredEcdsaSignerV1,
   type ExactAdministeredEd25519SignerV1,
   type ExactAdministeredSignerManifestV1,
-} from '@shared/device-linking/delegatedActivationPlan';
-import { walletCustodyCeremonyCommitPayloadFromWire } from '@shared/passkey-custody';
+} from '@protocol/device-linking/delegatedActivationPlan';
+import { walletCustodyCeremonyCommitPayloadFromWire } from '@protocol/passkey-custody';
 import {
   parseEd25519PublicKeyB64u,
   parseSecp256k1CompressedPublicKeyB64u,
-} from '@shared/passkey-custody/primitives';
-import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from '@shared/tenant-root/tenantRootIdentity';
+} from '@protocol/passkey-custody/primitives';
+import { buildTenantRootIdentityFromAuthenticatedDeploymentV1 } from '../../../../../../host/src/tenant-root/tenantRootIdentity';
 import {
   ecdsaClientRootPublicKey33B64uFromString,
   type EcdsaClientRootPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
-import { DEFAULT_WALLET_SESSION_TTL_MS } from '@shared/threshold/sessionPolicy';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
+import { DEFAULT_WALLET_SESSION_TTL_MS } from '@protocol/threshold/sessionPolicy';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import {
   signingRootScopeFromRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { alphabetizeStringify, bytesToUnprefixedHex, sha256BytesUtf8 } from '@shared/utils/digests';
@@ -64,28 +64,28 @@ import {
   type WalletAuthMethodId,
   type WalletAuthorityId,
   type WalletKeyId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
 import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/utils/near';
-import type { WalletRegistrationFinalizeAuthMethod } from '@shared/utils/registrationContracts';
-import type { RegistrationEstablishedSessionResultV2 } from '@shared/utils/registrationEstablishedSession';
+import type { WalletRegistrationFinalizeAuthMethod } from '@protocol/registration/registrationContracts';
+import type { RegistrationEstablishedSessionResultV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
   nearEd25519SigningKeyIdFromString,
   registrationEd25519AuthorityScopeFromAuthority,
   walletIdFromString,
-} from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIds';
 import {
   registrationIntentGrantFromString,
   type RegistrationIntentV1,
   type WalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import {
   registrationNearEd25519BranchKey,
   type RegistrationNearAccountProvisioning,
   type RegistrationNearEd25519SignerPlan,
   type RegistrationSignerPlan,
   type ResolvedRegistrationNearAccount,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import {
   buildRouterAbEcdsaDerivationActiveStateIdV1,
   buildRouterAbEcdsaDerivationPublicCapabilityV1,
@@ -107,37 +107,37 @@ import {
   type RouterAbEcdsaRegistrationRequestV1,
   type RouterAbEcdsaStrictForwardedRegistrationResponseV1,
   type RouterAbEcdsaVerifiedClientActivationFactsV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   sameRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   type RouterAbEd25519YaoActivationExecuteRequestV1,
   type RouterAbEd25519YaoExportAuthorizationIdentityV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { deriveRouterAbEd25519YaoRuntimePolicyBindingV1 } from '@shared/utils/routerAbEd25519YaoDigests';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { deriveRouterAbEd25519YaoRuntimePolicyBindingV1 } from '@protocol/router-ab/routerAbEd25519YaoDigests';
 import {
   routerAbMpcMaterialActivationRefFromWire,
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   createRouterAbTraceContextV1,
   type RouterAbTraceContextV1,
-} from '@shared/utils/routerAbTraceContext';
-import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@shared/utils/signingSessionSeal';
-import { deriveThresholdEcdsaKeyHandle } from '@shared/utils/thresholdEcdsaKeyHandle';
+} from '@protocol/router-ab/routerAbTraceContext';
+import { ROUTER_AB_ED25519_NORMAL_SIGNING_STATE_KIND } from '@protocol/signingSessionSeal';
+import { deriveThresholdEcdsaKeyHandle } from '@protocol/router-ab/thresholdEcdsaKeyHandle';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   walletAuthAuthoritiesMatch,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   buildWalletAuthMethodRecordV2,
   type ActiveWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import type {
   DirectV2IssueResult,
   LiveWalletSessionAuthorizationProjectionV2,
@@ -6339,7 +6339,7 @@ export class CloudflareD1WalletRegistrationService {
 }
 
 function sameRegistrationContinuationSubject(
-  expected: import('@shared/device-linking/contracts').WalletCapabilitySubjectV1,
+  expected: import('@protocol/device-linking/contracts').WalletCapabilitySubjectV1,
   actual: import('../../../../authorization/domain').WalletSessionCapabilitySubjectV1,
 ): boolean {
   switch (expected.kind) {

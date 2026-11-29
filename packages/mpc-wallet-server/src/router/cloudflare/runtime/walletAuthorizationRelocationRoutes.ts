@@ -5,7 +5,7 @@ import { D1WalletCeremonyActivity } from '../d1/ed25519Yao/d1WalletCeremonyActiv
 import { D1WalletAuthorizationIntake } from '../d1/wallet/d1WalletAuthorizationIntake';
 import { D1WalletAuthorizationCleanup } from '../d1/wallet/d1WalletAuthorizationCleanup';
 import { isPlainObject, requireRecord } from '@shared/utils/validation';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import type { D1TenantScope } from '../../../core/d1TenantStore';
 import type { D1DatabaseLike } from '../../../storage/tenantRoute';

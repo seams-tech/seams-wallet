@@ -1,10 +1,10 @@
 import { walletMethodChanged, type WalletMethod } from '@/account/walletMethodChanged';
 import { readAccountMethod, type AccountMethod } from '@/account/walletAccount';
-import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 import type {
   RegisterWalletInput,
   RegistrationAuthMethodInput,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import { prepareVoiceIdActivation } from '@/core/authMethods/voiceId/prepareActivation';
 import {
   readVoiceIdAvailability,
@@ -36,7 +36,7 @@ import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { loadWalletAuthMethodHostPlugin } from '@/core/authMethods/hostRegistry';
 import { findWalletApproval } from '@/core/transactionFeatures/plugins';
 import { deleteVoiceTemplate } from '@/core/transactionFeatures/voiceTemplate';
-import { parseWebAuthnRpId, type WalletId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId, type WalletId } from '@protocol/domainIds';
 import { readOperationCredential } from './handlers/speakToSignPorts';
 
 export function createWalletHostRegistrationCommands(

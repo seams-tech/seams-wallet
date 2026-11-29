@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import {
   parseWalletAddAuthMethodRegistrationOptions,
   type WalletAddAuthMethodRegistrationOptions,
-} from '@shared/utils/addAuthMethodRegistration';
-import { parseWalletAuthMethodId, parseWebAuthnRpId } from '@shared/utils/domainIds';
+} from '@protocol/registration/addAuthMethodRegistration';
+import { parseWalletAuthMethodId, parseWebAuthnRpId } from '@protocol/domainIds';
 import { createBrowserPlatformRuntime } from '../../../packages/mpc-wallet/src/core/platform/browser/createBrowserPlatformRuntime';
 import { toRpId } from '../../../packages/mpc-wallet/src/core/signingEngine/session/identity/evmFamilyEcdsaIdentity';
 import { TouchIdPrompt } from '../../../packages/mpc-wallet/src/core/signingEngine/stepUpConfirmation/passkeyPrompt/touchIdPrompt';

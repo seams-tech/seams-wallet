@@ -6,8 +6,8 @@
 
 import { MAX_SENTENCE_WORDS } from '@seams/sayso-verdict';
 import type { PhraseReceipt } from '@/core/transactionFeatures/phraseSurface';
-import { saysoIntent, saysoIntentFields } from '@shared/speakToSign/evidence/saysoVerdictV1';
-import { hex } from '@shared/speakToSign/spokenKinds';
+import { saysoIntent, saysoIntentFields } from '@protocol/speakToSign/evidence/saysoVerdictV1';
+import { hex } from '@protocol/speakToSign/spokenKinds';
 import { isPlainObject } from '@shared/utils/validation';
 import type { VerifyOutput } from '../../voiceVerdict';
 import type { SpeakToSignVerifierBackend, VerifierProof, VerifierReceiptInput } from '../backend';

@@ -6,11 +6,11 @@ import {
   mpcMaterialActivationRefsEqual,
   type MpcMaterialActivationRef,
   type ThresholdEd25519SessionId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base58Encode } from '@shared/utils/base58';
 import { normalizePositiveInteger } from '@shared/utils/normalize';
-import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@shared/utils/routerAbEd25519Yao';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import { zeroizeBytes } from '@/core/signingEngine/session/emailOtp/zeroize';
 import { joinCustodyWireFromEnvelopeRecord } from '@/core/signingEngine/walletCustody/joinCustodyWire';
 import type {
@@ -26,7 +26,7 @@ import {
   wallet_custody_ceremony_join_v1,
   type WasmCeremonySeedHeldV1,
 } from '../../../../../../../../wasm/wallet_custody_ceremony/pkg/wallet_custody_ceremony.js';
-import { parseWalletRecoverySetRotationWorkerResultV1 } from '@shared/wallet-recovery/walletRecoveryRotation';
+import { parseWalletRecoverySetRotationWorkerResultV1 } from '@protocol/wallet-recovery/walletRecoveryRotation';
 import { readString, readThresholdEd25519SessionId } from './payloadParsing';
 import { ensureWalletCustodyCeremonyWasm } from './crypto';
 import {

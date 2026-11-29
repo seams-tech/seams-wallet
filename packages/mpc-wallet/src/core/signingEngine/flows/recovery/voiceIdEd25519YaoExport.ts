@@ -18,18 +18,18 @@ import {
 import {
   isVoiceIdSeedEnvelope,
   parsePasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody/custodyEnvelope';
-import { parseRouterAbEd25519YaoExportAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/passkey-custody/custodyEnvelope';
+import { parseRouterAbEd25519YaoExportAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   deriveRouterAbEd25519YaoExportAuthorizationDigestV1,
   deriveRouterAbEd25519YaoExportConfirmationDigestV1,
   deriveRouterAbEd25519YaoRuntimePolicyBindingV1,
-} from '@shared/utils/routerAbEd25519YaoDigests';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { VoiceIdOperationAssertion } from '@shared/authorization/voiceIdDeviceAssertion';
+} from '@protocol/router-ab/routerAbEd25519YaoDigests';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthMethodId, WalletId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 
 const VOICE_ID_ED25519_YAO_EXPORT_AUTH_TTL_MS = 60_000;
 

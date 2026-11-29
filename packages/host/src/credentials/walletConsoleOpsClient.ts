@@ -13,7 +13,7 @@ import type {
   RegistrationContextResolver,
   RegistrationContextResult,
 } from './ports';
-import { parseExternalAuthConfiguration } from '@shared/auth/externalAuth';
+import { parseExternalAuthConfiguration } from '../../../mpc-wallet/src/protocol/external-auth/externalAuth';
 import { unavailableRegistrationContext, walletRegistrationContext } from './registrationContext';
 import { ROUTER_API_CREDENTIAL_SCOPES } from './ports';
 import {
@@ -23,7 +23,7 @@ import {
   type WalletConsoleTenantRootActiveLineageResolverV1,
   type WalletConsoleTenantRootActiveLineageV1,
 } from './walletConsoleOps';
-import type { TenantRootIdentityWireV1 } from '@shared/tenant-root';
+import type { TenantRootIdentityWireV1 } from '../tenant-root';
 
 /** The shape of a Cloudflare service binding (`Fetcher`). */
 export interface WalletConsoleServiceBinding {

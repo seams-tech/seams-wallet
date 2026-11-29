@@ -6,7 +6,7 @@ import {
   type WalletSessionOperationCredentialV1,
 } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { WalletAuthMethodId, WalletAuthorityId } from '@shared/utils/domainIds';
+import type { WalletAuthMethodId, WalletAuthorityId } from '@protocol/domainIds';
 import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import type { ExactWalletSessionReadPorts } from './exactWalletSessionCredential';
 import type { ReadonlyExclusiveUnion } from '@shared/utils/variant';

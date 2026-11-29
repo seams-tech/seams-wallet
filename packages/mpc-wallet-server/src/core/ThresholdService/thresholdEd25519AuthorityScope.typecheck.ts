@@ -1,6 +1,6 @@
 import type { Ed25519SessionPolicy, ThresholdEd25519AuthorityScope } from '../types';
-import type { WebAuthnRpId } from '@shared/utils/domainIds';
-import { buildPasskeyWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { WebAuthnRpId } from '@protocol/domainIds';
+import { buildPasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type { Ed25519WalletSessionRecord } from './stores/WalletSessionStore';
 
 declare const rpId: WebAuthnRpId;

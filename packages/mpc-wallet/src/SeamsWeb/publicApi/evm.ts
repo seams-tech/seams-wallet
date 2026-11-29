@@ -6,7 +6,7 @@ import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import {
   CAPABILITY_KINDS,
   EVM_ECDSA_MPC_OPERATION_KINDS,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { requireBrowserCapabilityOperation } from './capabilitySelection';
 
 type EvmDependencies = {

@@ -1,4 +1,4 @@
-import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@shared/signing-lanes/ids';
+import { parseLinkDeviceSessionId, type LinkDeviceSessionId } from '@protocol/signing-lanes/ids';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { parseDigestB64u, type DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { hasExactKeys } from '@shared/utils/exactKeys';
@@ -12,7 +12,7 @@ import {
   LINKED_DEVICE_REQUEST_PROOF_SIGNATURE_BYTES_V1,
   LINK_DEVICE_PUBLIC_KEY_BYTES_V1,
   type LinkedDeviceRequestProofV1,
-} from '@shared/device-linking/requestProof';
+} from '@protocol/device-linking/requestProof';
 
 export {
   computeLinkedDevicePublicKeyDigestV1,
@@ -22,7 +22,7 @@ export {
   LINKED_DEVICE_REQUEST_PROOF_HEADER_V1,
   LINKED_DEVICE_REQUEST_PROOF_MAX_TTL_MS_V1,
   type LinkedDeviceRequestProofV1,
-} from '@shared/device-linking/requestProof';
+} from '@protocol/device-linking/requestProof';
 
 type LinkedDeviceRequestProofVerificationInputV1 = {
   readonly proof: LinkedDeviceRequestProofV1;

@@ -4,7 +4,7 @@ import {
   DEFAULT_TENANT_WALLET_SESSION_LIMITS,
   parseWalletSessionLimits,
   type WalletSessionLimits,
-} from '@shared/threshold/walletSessionBudget';
+} from '@protocol/threshold/walletSessionBudget';
 
 type ProjectEnvironmentScope = {
   readonly orgId: string;

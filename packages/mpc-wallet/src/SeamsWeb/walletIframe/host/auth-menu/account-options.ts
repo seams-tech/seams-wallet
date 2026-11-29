@@ -1,6 +1,6 @@
 import type { GetRecentUnlocksResult } from '@/core/types/seams';
 import type { LocalLoginAuthMethod } from '@/SeamsWeb/operations/auth/login';
-import { WALLET_AUTH_METHODS } from '@shared/utils';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 import type { AuthMenuAccountOption } from './domain';
 
 function accountOptionKey(option: AuthMenuAccountOption): string {

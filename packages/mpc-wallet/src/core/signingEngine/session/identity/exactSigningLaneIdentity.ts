@@ -3,7 +3,7 @@ import {
   parseWalletAuthMethodId,
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   isImplicitNearAccountId,
@@ -17,7 +17,7 @@ import {
   buildWalletIdentity,
   nearEd25519SignerBindingFromRaw,
   type NearEd25519SignerBinding,
-} from '@shared/utils/walletCapabilityBindings';
+} from '@protocol/walletCapabilityBindings';
 import {
   thresholdEcdsaChainTargetKey,
   thresholdEcdsaChainTargetFromRequest,
@@ -36,12 +36,12 @@ import {
   toRpId,
 } from './evmFamilyEcdsaIdentity';
 import type { SigningLaneAuthBinding } from './signingLaneAuthBinding';
-import type { NearEd25519SigningKeyId } from '@shared/utils/registrationIds';
+import type { NearEd25519SigningKeyId } from '@protocol/registration/registrationIds';
 import { SigningSessionIds, type ThresholdEd25519SessionId } from '../operationState/types';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 
 type ExactSigningLaneIdentityKey = string & {
   readonly __brand: 'ExactSigningLaneIdentityKey';

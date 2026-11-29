@@ -5,19 +5,19 @@ import type {
   LinkedDeviceRevokeResultV1,
   LinkedDeviceSummaryV1,
   OwnerDeviceSummaryV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import {
   buildDelegatedWalletAuthorityV1,
   hasDelegatedWalletPermissionV1,
   sameDelegatedWalletAuthorityV1,
   buildFullOwnerPermissionsV1,
   type DelegatedWalletAuthorityV1,
-} from '@shared/authorization/delegatedAuthority';
+} from '@protocol/authorization/delegatedAuthority';
 import type {
   ActiveWalletAuthorityV1,
   RevokedWalletAuthorityV1,
   WalletAuthorityV1,
-} from '@shared/authorization/walletAuthority';
+} from '@protocol/authorization/walletAuthority';
 import type { AuthorizationService } from '../../authorization/service';
 import type { D1PreparedStatementLike } from '../../storage/tenantRoute';
 import type { OrdinaryInactiveSignerMaterialDeactivationPortV1 } from '../signingMaterial/ordinaryInactiveSignerMaterialReservation';
@@ -28,20 +28,20 @@ import {
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import type {
   TenantId,
   WalletSessionAuthorizationId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import type {
   ActiveWalletAuthMethodRecordV2,
   RevokedWalletAuthMethodRecordV2,
   WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
-import type { WebAuthnAuthenticatorDeviceInfo } from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/walletAuthMethodRecord';
+import type { WebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
-import type { LinkedDeviceId, WalletKeyId } from '@shared/signing-lanes/ids';
+import type { LinkedDeviceId, WalletKeyId } from '@protocol/signing-lanes/ids';
 
 export const MAX_LINKED_DEVICE_LIST_LIMIT_V1 = 50;
 

@@ -59,7 +59,7 @@ import {
   spokenRequestBorsh,
   spokenRequestDigest,
   spokenTextDigest,
-} from '@shared/speakToSign/spokenRequest';
+} from '@protocol/speakToSign/spokenRequest';
 import { afterVoiceIdStepUp } from '@/core/signingEngine/stepUpConfirmation/voiceIdStepUp';
 import type { Variant } from '@shared/utils/variant';
 import type { ActionResult } from '@/core/types/seams';
@@ -73,7 +73,7 @@ import {
   spokenRequestOfFields,
   type SignedSpokenCall,
   type SpokenTypedFields,
-} from '@shared/speakToSign/spokenKinds';
+} from '@protocol/speakToSign/spokenKinds';
 
 const VECTORS = JSON.parse(
   readFileSync(

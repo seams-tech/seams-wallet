@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { NearProvisioningState } from '../../packages/mpc-wallet/src/core/types/seams';
-import type { WalletId } from '../../packages/shared-ts/src/utils/registrationIntent';
+import type { WalletId } from '../../packages/mpc-wallet/src/protocol/registration/registrationIntent';
 import {
   runSingleFlightNearProvisioning,
   subscribeToNearProvisioning,

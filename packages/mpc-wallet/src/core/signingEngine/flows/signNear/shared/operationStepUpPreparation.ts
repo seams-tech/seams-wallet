@@ -1,17 +1,14 @@
 import type { TransactionContext } from '@/core/types/rpc';
 import type { RouterAbNormalSigningPrepareRequestV2BuildResult } from '@/core/rpcClients/relayer/routerAbNormalSigning';
-import type { CapabilityOperationEnvelope } from '@shared/authorization/operationFingerprint';
-import { computeCapabilityOperationFingerprintDigest } from '@shared/authorization/operationFingerprint';
+import type { CapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
+import { computeCapabilityOperationFingerprintDigest } from '@protocol/authorization/operationFingerprint';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import type {
   NearOperationStepUpPreparationPort,
   NearOperationStepUpPreparationRef,
 } from '@/core/signingEngine/interfaces/operationStepUpPreparation';
 import { parseNearOperationStepUpPreparationRef } from '@/core/signingEngine/interfaces/operationStepUpPreparation';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 type PreparedNearOperationStepUpBase = {

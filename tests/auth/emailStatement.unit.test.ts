@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { requireParsed } from '../../packages/shared-ts/src/passkey-custody/primitives';
+import { requireParsed } from '../../packages/mpc-wallet/src/protocol/passkey-custody/primitives';
 import { sha256HexUtf8 } from '../../packages/shared-ts/src/utils/digests';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseWalletId,
-} from '../../packages/shared-ts/src/utils/domainIds';
-import type { WalletEmailOtpLoginOperation } from '../../packages/shared-ts/src/utils/emailOtpDomain';
-import type { WalletAuthMethodRecordV2 } from '../../packages/shared-ts/src/utils/walletAuthMethodRecord';
+} from '../../packages/mpc-wallet/src/protocol/domainIds';
+import type { WalletEmailOtpLoginOperation } from '../../packages/mpc-wallet/src/protocol/emailOtpDomain';
+import type { WalletAuthMethodRecordV2 } from '../../packages/mpc-wallet/src/protocol/walletAuthMethodRecord';
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
 import type { SignedIn } from '../../packages/auth/src/worker/core';
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';

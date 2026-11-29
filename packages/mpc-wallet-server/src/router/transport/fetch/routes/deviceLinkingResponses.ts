@@ -4,7 +4,7 @@ import {
   type LinkSessionProjectionV1,
   type LinkSessionStateV1,
   type LinkedDeviceTargetCredentialRegistrationResultV1,
-} from '@shared/device-linking/contracts';
+} from '@protocol/device-linking/contracts';
 import type { LinkedDeviceSessionRecordV1 } from '../../../../core/deviceLinking/linkedDeviceSessionRecord';
 import { json } from '../../../framework/http';
 

@@ -147,22 +147,22 @@ const bundle = await build({
     export { prepareD1TenantStatement } from './packages/mpc-wallet-server/src/core/d1TenantStore';
     export { emailOtpChallengeRecord } from './packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecords';
     export { hashEmailOtpOperationBinding } from './packages/mpc-wallet-server/src/router/domains/emailOtp/emailOtpSessionRouteHelpers';
-    export { walletAuthAuthorityRef } from './packages/shared-ts/src/utils/walletAuthAuthority';
-    export { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from './packages/shared-ts/src/utils/emailOtpDomain';
+    export { walletAuthAuthorityRef } from './packages/mpc-wallet/src/protocol/walletAuthAuthority';
+    export { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from './packages/mpc-wallet/src/protocol/emailOtpDomain';
     export { buildEmailOtpEcdsaWalletSessionFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
     export { buildEmailOtpEnrollmentFixture } from './tests/unit/helpers/emailOtpAuthMethod.fixtures';
     export { createApplicationAuthAssertion } from './packages/mpc-wallet-server/src/auth/applicationAuth';
     export { CloudflareD1WebAuthnAuthService } from './packages/mpc-wallet-server/src/router/cloudflare/d1/webauthn/d1WebAuthnAuthService';
     export { CloudflareD1WebAuthnStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/webauthn/d1WebAuthnStore';
     export { D1WalletAuthorityStore } from './packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthorityStore';
-    export { buildPasskeyWalletAuthAuthority } from './packages/shared-ts/src/utils/walletAuthAuthority';
-    export { unknownWebAuthnAuthenticatorDeviceInfo } from './packages/shared-ts/src/utils/webauthnDeviceInfo';
+    export { buildPasskeyWalletAuthAuthority } from './packages/mpc-wallet/src/protocol/walletAuthAuthority';
+    export { unknownWebAuthnAuthenticatorDeviceInfo } from './packages/mpc-wallet/src/protocol/webauthnDeviceInfo';
     export { ExternalAuthStore } from './packages/mpc-wallet-server/src/auth/externalAuthStore';
     export { ExternalAuthService } from './packages/mpc-wallet-server/src/auth/externalAuthService';
     export { handleExternalAuth } from './packages/mpc-wallet-server/src/router/transport/fetch/routes/externalAuth';
     export { handleWebAuthnAuthenticators } from './packages/mpc-wallet-server/src/router/transport/fetch/routes/webauthnAuthenticators';
     export { createStaticWalletConsoleBindingV1 } from './packages/host/src/credentials/staticWalletConsoleBinding';
-    export { createWalletConsoleOpsClient } from './packages/mpc-wallet-server/src/router/cloudflare/runtime/walletConsoleOpsClient';
+    export { createWalletConsoleOpsClient } from './packages/host/src/credentials/walletConsoleOpsClient';
     export { D1WalletStore } from './packages/mpc-wallet-server/src/core/d1WalletStore';
     export { D1WalletAuthMethodStore, prepareD1WalletAuthMethodV2PutStatement } from './packages/mpc-wallet-server/src/core/d1WalletAuthMethodStore';
     export { prepareD1WalletAuthorityPutStatement } from './packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthorityStore';
@@ -171,7 +171,7 @@ const bundle = await build({
     export { capabilityPolicyPort } from './packages/mpc-wallet-server/src/authorization/capabilityPolicy';
     export { readActiveWalletSessionCredential } from './packages/mpc-wallet-server/src/router/cloudflare/d1/auth/walletSessionCredentialReaders';
     export { D1WalletExecutionAuthority } from './packages/mpc-wallet-server/src/router/cloudflare/d1/registration/d1WalletExecutionAuthority';
-    export { buildFullOwnerPermissionsV1 } from './packages/shared-ts/src/authorization/delegatedAuthority';
+    export { buildFullOwnerPermissionsV1 } from './packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
     export { buildLinkedDeviceManagementAuthorityFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
     export { buildWalletServiceHtml } from './packages/mpc-wallet/src/plugins/plugin-utils';
   `,

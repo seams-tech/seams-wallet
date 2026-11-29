@@ -1,5 +1,5 @@
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
-import { normalizeThresholdEd25519ParticipantIds } from '@shared/threshold/participants';
+import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import { connectEd25519Session } from '../../threshold/ed25519/connectSession';
 import { cacheCredentialBoundarySetupExportPrfFirst, generateSessionId } from './prfCache';
 import type { WarmSessionSealTransportInput } from '@/core/types/secure-confirm-worker';
@@ -13,12 +13,12 @@ import { nearProtocolProjectionFromExactLane } from '../identity/exactSigningLan
 import { SigningSessionIds } from '../operationState/types';
 import { buildPasskeyEd25519RestoreMetadata } from './ed25519YaoSealedSession';
 import type { PasskeyEd25519SealRestoreMetadata } from '@/core/types/secure-confirm-worker';
-import type { ThresholdEd25519SessionId } from '@shared/utils/domainIds';
+import type { ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
-} from '@shared/authorization/capabilityKinds';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+} from '@protocol/authorization/capabilityKinds';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 
 type ConnectEd25519SessionInput = Parameters<typeof connectEd25519Session>[0];
 

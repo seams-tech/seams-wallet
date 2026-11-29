@@ -1,6 +1,6 @@
 import { assertIndependentNearRegistration } from './registration-near-gate';
 import { verifyWalletProtocolCutover } from './registration-protocol';
-import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@shared/utils/routerAbEd25519Yao';
+import { ROUTER_AB_ED25519_YAO_REGISTRATION_EXECUTE_PATH_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   expect,
   type APIRequestContext,
@@ -11,7 +11,7 @@ import {
 } from '@playwright/test';
 import { intendedTest as test } from './harness';
 import { type IntendedSigningStage } from './signing-auth-events';
-import { parseEcdsaServerTiming } from '../../../packages/shared-ts/src/utils/ecdsaServerTiming';
+import { parseEcdsaServerTiming } from '../../../packages/mpc-wallet/src/protocol/router-ab/ecdsaServerTiming';
 import { isPlainObject } from '../../../packages/shared-ts/src/utils/validation';
 import { ECDSA_CLIENT_PRESIGNATURE_CAPACITY } from '../../../packages/mpc-wallet/src/core/config/presignatures';
 import { mkdir, writeFile } from 'node:fs/promises';

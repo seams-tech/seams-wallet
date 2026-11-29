@@ -13,13 +13,13 @@ import { MAX_DURABLE_CLIENT_PRESIGNATURE_LIFETIME_MS } from '@/core/config/presi
 import type { SignerWorkerManagerContext } from '../../workerManager/SignerWorkerManager';
 import type { ActiveEcdsaCapabilityManifest } from '../material/ecdsaCapabilityManifest';
 import type { AuthorizedEcdsaPreprocessingCapability } from '../material/ecdsaSigningCapability';
-import type { WalletSessionId } from '@shared/authorization/capabilityKinds';
+import type { WalletSessionId } from '@protocol/authorization/capabilityKinds';
 import {
   parseEcdsaClientVerifyingShareB64u,
   parseEcdsaKeyHandle,
   parseEcdsaThresholdKeyId,
 } from '../keyMaterialBrands';
-import { routerAbMpcMaterialActivationRefToWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { routerAbMpcMaterialActivationRefToWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 
 export type RouterAbEcdsaDerivationLoginPresignaturePrefillResult =
   | {

@@ -4,13 +4,10 @@ import { UnlockEventPhase } from '@/core/types/sdkSentEvents';
 import type { LoginAndCreateSessionResult, LoginResult } from '@/core/types/seams';
 import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import { isUserCancellationError, toError } from '@shared/utils/errors';
-import { isWalletCustodySeedBinding } from '@shared/passkey-custody/custodySecretBinding';
-import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import { emailOtpProviderOfSubject } from '@shared/utils/walletAuthAuthority';
-import {
-  mpcMaterialActivationRefsEqual,
-  type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+import { isWalletCustodySeedBinding } from '@protocol/passkey-custody/custodySecretBinding';
+import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
+import { emailOtpProviderOfSubject } from '@protocol/walletAuthAuthority';
+import { mpcMaterialActivationRefsEqual, type MpcMaterialActivationRef } from '@protocol/domainIds';
 import { IndexedDBManager } from '@/core/indexedDB';
 import { walletSessionAuthorizations } from '@/core/indexedDB/seamsWalletDB/walletSessionAuthorizationStore';
 import {
@@ -34,7 +31,7 @@ import {
   establishUnlockedWalletEd25519ExportRootCapabilityV1 as establishUnlockedExportRootCapabilityV1,
   walletCustodyCeremonyTransportFromWorkerContextV1,
 } from '@/core/signingEngine/walletCustody/unlockedEd25519ExportRootCapability';
-import { SIGNER_AUTH_METHODS } from '@shared/utils/signerDomain';
+import { SIGNER_AUTH_METHODS } from '@protocol/signerDomain';
 import { resolveConfiguredWalletSessionBudget } from '../unlockSessionPolicy';
 import { passkeyPrfFirstB64uFromCredential } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
 import { destroyLinkedDeviceEcdsaHolderMaterialWasm } from '@/core/signingEngine/threshold/crypto/ecdsaDerivationClientWasm';

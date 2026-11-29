@@ -5,8 +5,8 @@ import type {
   StartDevice2LinkingFlowArgs,
   StartDevice2LinkingFlowResults,
 } from '@/core/types/linkDevice';
-import { assertNeverLinkSessionStateV1 } from '@shared/device-linking';
-import type { QrLinkedDeviceSessionPayloadV5 } from '@shared/device-linking';
+import { assertNeverLinkSessionStateV1 } from '@protocol/device-linking';
+import type { QrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking';
 import {
   scanAndLinkDevice as scanAndLinkDeviceDevice1,
   type Device1OwnerLinkCancellationV1,

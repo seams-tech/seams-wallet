@@ -2,7 +2,7 @@ import {
   parseRouterAbEd25519YaoRegistrationActivationExecuteRequestV1,
   type RouterAbEd25519YaoActivationAdmissionReceiptV1,
   type RouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
+} from '@protocol/router-ab/routerAbEd25519Yao';
 import {
   encodeRouterAbEd25519YaoRegistrationAdmissionFingerprintV1,
   InMemoryRouterAbEd25519YaoRegistrationService,

@@ -24,8 +24,8 @@ import {
 } from '@/core/signingEngine/flows/recovery/passkeyEd25519YaoRecovery';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import { errorMessage } from '@shared/utils/errors';
-import type { WalletCapabilitySubjectV1 } from '@shared/device-linking/contracts';
-import { walletIdFromString } from '@shared/utils/registrationIds';
+import type { WalletCapabilitySubjectV1 } from '@protocol/device-linking/contracts';
+import { walletIdFromString } from '@protocol/registration/registrationIds';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -37,24 +37,24 @@ import {
   type WalletAuthMethodId,
   type WalletId,
   type WebAuthnCredentialIdB64u,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { isPlainObject } from '@shared/utils/validation';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import {
   isGrantedWithinRequestedBudget,
   resolveRequestedWalletSessionBudget,
 } from '@/core/signingEngine/threshold/sessionPolicy';
 import { IndexedDBManager, walletSessionAuthorizations } from '@/core/indexedDB';
 import { persistPasskeyEd25519YaoSignerMaterialV1 } from '@/core/signingEngine/session/passkey/ed25519YaoLocalMaterial';
-import { buildThresholdEd25519Participants2pV1 } from '@shared/threshold/participants';
+import { buildThresholdEd25519Participants2pV1 } from '@protocol/threshold/participants';
 import {
   assertSameRecoveryWalletIdentity,
   parseRecoveryResolvedWalletBindingFromResponse,
   type RecoveryResolvedWalletBinding,
 } from './recoveryWalletBinding';
 import { nearEd25519YaoMaterialActivationFromMetadata } from '@/core/signingEngine/session/material/nearEd25519YaoMaterialActivation';
-import { mpcMaterialActivationRefsEqual } from '@shared/utils/domainIds';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+import { mpcMaterialActivationRefsEqual } from '@protocol/domainIds';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { joinCustodyWireFromEnvelopeRecord } from '@/core/signingEngine/walletCustody/joinCustodyWire';
 import type { RouterAbEd25519YaoSealableActiveClientV1 } from '@/core/signingEngine/threshold/ed25519/yaoClient';
 import {
@@ -75,22 +75,22 @@ import {
   sameRouterAbEcdsaDerivationPublicCapabilityV1,
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaCredentialFreeSessionActivationResponseV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   normalizeRuntimePolicyScope,
   sameRuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
-import { deriveEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+} from '@protocol/threshold/signingRootScope';
+import { deriveEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
 import type { PasskeySessionEcdsaCustodySignerV1 } from '@/core/rpcClients/near/rpcCalls';
 import { thresholdEcdsaChainTargetKey } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
-import { replaceActiveWalletAuthorityEd25519MaterialActivationV1 } from '@shared/authorization/walletAuthority';
+import { replaceActiveWalletAuthorityEd25519MaterialActivationV1 } from '@protocol/authorization/walletAuthority';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionMintId,
   parseWalletSessionAuthorizationId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 
 export type { SyncAccountResult };
 

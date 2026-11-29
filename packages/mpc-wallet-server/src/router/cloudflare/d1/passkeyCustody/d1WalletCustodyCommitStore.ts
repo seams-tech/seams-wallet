@@ -3,34 +3,34 @@ import {
   type PasskeyCredentialClaims,
 } from '../../../../core/passkeyCredentialClaims';
 import type { WalletRecoveryRoutingPublisher } from '../../../../authorization/recoveryRouting';
-import type { WalletRecoveryOperationId } from '@shared/utils/domainIds';
+import type { WalletRecoveryOperationId } from '@protocol/domainIds';
 import {
   parseWalletRecoveryBackupAcknowledgementV1,
   type WalletRecoveryBackupAcknowledgementV1,
-} from '@shared/wallet-recovery/recoveryCodes';
+} from '@protocol/wallet-recovery/recoveryCodes';
 import {
   parseWalletRecoveryEnvelopeSetRecord,
   type WalletRecoveryEnvelopeSetRecord,
-} from '@shared/wallet-recovery';
+} from '@protocol/wallet-recovery';
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import {
   isOpaqueWalletAuthMethodId,
   parseWalletId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import type { RecoveryCodeReservationId } from '@shared/wallet-recovery/recoveryCodeReservation';
+} from '@protocol/domainIds';
+import type { RecoveryCodeReservationId } from '@protocol/wallet-recovery/recoveryCodeReservation';
 import {
   parseRecoveryCodeLocatorV1,
   type RecoveryCodeLocatorV1,
-} from '@shared/wallet-recovery/recoveryCodeLocator';
+} from '@protocol/wallet-recovery/recoveryCodeLocator';
 import {
   parseDerivedWalletRecoveryKeyId,
   type DerivedWalletRecoveryKeyId,
-} from '@shared/wallet-recovery/recoveryKeyId';
+} from '@protocol/wallet-recovery/recoveryKeyId';
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import {
   buildDelegatedWalletAuthorityV1,
@@ -39,11 +39,11 @@ import {
   sameVerifiedActiveWalletAuthorityV1,
   walletAuthorityDigestsMatchV1,
   type ActiveWalletAuthorityV1,
-} from '@shared/authorization';
+} from '@protocol/authorization';
 import {
   sameWalletEcdsaSignerActivationV1,
   sameWalletEd25519SignerActivationV1,
-} from '@shared/authorization/walletSignerActivationEquality';
+} from '@protocol/authorization/walletSignerActivationEquality';
 import type { VersionedJsonObject } from '../../../framework/versionedJsonRecordStore';
 import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import { D1_BATCH_CAS_GUARD_SQL, isD1UniqueConstraintError } from '../../../../storage/d1Sql';
@@ -70,7 +70,7 @@ import {
   type ActivePasskeyWalletAuthMethodRecordV2,
   type PasskeyWalletAuthMethodRecordV2,
   type WalletAuthMethodRecordV2,
-} from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/walletAuthMethodRecord';
 import {
   D1WalletAuthorityStore,
   prepareD1WalletAuthorityPutStatement,
@@ -85,7 +85,7 @@ import {
   type WalletRecoveryGoogleEmailOtpFinalizationInput,
 } from './d1WalletRecoveryGoogleEmailOtpRecords';
 import { sameWalletCustodyRecoveryReplacementEnvelopeV1 } from '../../../domains/passkeyCustody/walletRecoveryFinalization';
-import { emailOtpDeviceEnrollmentId, WALLET_EMAIL_OTP_ACTIONS } from '@shared/utils/emailOtpDomain';
+import { emailOtpDeviceEnrollmentId, WALLET_EMAIL_OTP_ACTIONS } from '@protocol/emailOtpDomain';
 
 function sameWalletSignerActivationSetV1(
   left: ActiveWalletAuthorityV1['signerActivations'],

@@ -38,7 +38,7 @@ type EvmFamilySigningFlowArgs = object & {
     readonly sign: (input: {
       readonly requestId: string;
       readonly operationId: string;
-      readonly operationDigests: import('@shared/authorization/operationFingerprint').OperationDigestSet;
+      readonly operationDigests: import('@protocol/authorization/operationFingerprint').OperationDigestSet;
       readonly signingDigest32: Uint8Array;
     }) => Promise<Uint8Array>;
   };

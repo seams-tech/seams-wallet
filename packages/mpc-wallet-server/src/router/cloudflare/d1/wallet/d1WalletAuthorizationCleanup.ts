@@ -1,6 +1,6 @@
 import { evictWalletEd25519CapabilityCache } from '../ed25519Yao/d1Ed25519YaoProductRegistrationPartitionedStateStore';
-import { parseNonNegativeSafeInteger } from '@shared/device-linking/wireFields';
-import { parseUnixMs } from '@shared/passkey-custody/primitives';
+import { parseNonNegativeSafeInteger } from '@protocol/device-linking/wireFields';
+import { parseUnixMs } from '@protocol/passkey-custody/primitives';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 import { prepareD1TenantStatement, type D1TenantScope } from '../../../../core/d1TenantStore';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';

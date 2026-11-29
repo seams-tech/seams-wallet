@@ -1,5 +1,5 @@
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking/contracts';
-import type { OperationDigestSet } from '@shared/authorization/operationFingerprint';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
+import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
 import type { TransactionSigningIntent } from '../../session/operationState/transactionState';
 import type { SigningAuthPlan } from '../../stepUpConfirmation/types';
 import type {
@@ -10,7 +10,7 @@ import {
   isEmailOtpWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   issueEcdsaOperationStepUpAuthorization,
   prepareEcdsaOperationStepUp,

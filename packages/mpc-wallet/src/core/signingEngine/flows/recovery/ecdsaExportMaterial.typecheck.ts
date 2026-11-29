@@ -1,10 +1,10 @@
 import type { VerifiedEcdsaPublicFacts } from '../../session/identity/evmFamilyEcdsaIdentity';
 import type { PersistedEcdsaRoleLocalMaterial } from '../../session/material/ecdsaRoleLocalMaterialResolver';
 import type { ThresholdRuntimePolicyScope } from '../../threshold/sessionPolicy';
-import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@shared/utils/routerAbEcdsaDerivation';
-import type { RouterAbEcdsaDerivationNormalSigningStateV1 } from '@shared/utils/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationPublicCapabilityV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
+import type { RouterAbEcdsaDerivationNormalSigningStateV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import type { ThresholdEcdsaChainTarget } from '../../interfaces/ecdsaChainTarget';
-import type { EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
+import type { EmailOtpWalletAuthAuthority } from '@protocol/walletAuthAuthority';
 import type {
   ExactEcdsaExportLane,
   FreshEmailOtpEcdsaExportMaterial,

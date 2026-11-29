@@ -1,7 +1,7 @@
 import type {
   SigningSessionSealEvaluation,
   SigningSessionSealProtocol,
-} from '@shared/utils/signingSessionSeal';
+} from '@protocol/signingSessionSeal';
 import type { NormalizedLogger } from '../../../core/logger';
 
 export type SigningSessionSealRouteHeaders = Record<string, string | string[] | undefined>;
@@ -81,7 +81,7 @@ export interface SigningSessionSealStartupCapabilities {
   currentKeyVersion: string;
 }
 
-export type { SigningSessionSealCurve } from '@shared/utils/signingSessionSeal';
+export type { SigningSessionSealCurve } from '@protocol/signingSessionSeal';
 
 type SigningSessionSealAuthorizationSessionRecordBase = {
   userId: string;

@@ -3,7 +3,7 @@ import { walletText, walletDisplayText } from '@/core/ui/messages';
 import type { WalletLocale } from '@/core/ui/locale';
 import { WalletRegionSection } from './WalletRegionSection';
 import type { WalletPlacementCapability } from '@/SeamsWeb/publicApi/placement';
-import type { WalletId } from '@shared/utils/domainIds';
+import type { WalletId } from '@protocol/domainIds';
 import React, { Component, type ReactNode } from 'react';
 import { SEAMS_STANDARD_WORDMARK_PATH } from '@/core/signingEngine/uiConfirm/ui/seamsWordmarkPaths';
 import { blinkMenuItem } from '@/utils/menuItemBlink';

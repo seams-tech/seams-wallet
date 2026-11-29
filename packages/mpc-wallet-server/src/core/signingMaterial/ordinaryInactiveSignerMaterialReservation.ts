@@ -1,11 +1,11 @@
 import type {
   ExactAdministeredEcdsaSignerV1,
   ExactAdministeredEd25519SignerV1,
-} from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/delegatedActivationPlan';
 import {
   parseExactAdministeredSignerManifestV1,
   type ExactAdministeredSignerManifestV1,
-} from '@shared/device-linking/delegatedActivationPlan';
+} from '@protocol/device-linking/delegatedActivationPlan';
 import {
   parseLinkedDeviceEcdsaEncryptedSourceContributionV1,
   parseLinkedDeviceEcdsaSourceContributionPackageV1,
@@ -17,7 +17,7 @@ import {
   type LinkedDeviceEcdsaSourceContributionPackageV1,
   type LinkedDeviceEcdsaSourceDerivationV1,
   type LinkedDeviceEcdsaSourcePreservingActivationReceiptV1,
-} from '@shared/device-linking/sourceContribution';
+} from '@protocol/device-linking/sourceContribution';
 import {
   parseRouterAbEd25519YaoActivationPublicReceiptV1,
   parseRouterAbEd25519YaoParticipantIdsV1,
@@ -27,14 +27,14 @@ import {
   type RouterAbEd25519YaoActivationClientPackageV1,
   type RouterAbEd25519YaoCeremonyBindingV1,
   sameRouterAbEd25519YaoByteSequence,
-} from '@shared/utils/routerAbEd25519Yao';
-import { routerAbMpcMaterialActivationRefFromWire } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { routerAbMpcMaterialActivationRefFromWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import {
   hasWhitespaceOrControlCharacters,
   mpcMaterialActivationRefsEqual,
   parseMpcMaterialActivationRef,
   type MpcMaterialActivationRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 
 type OrdinarySignerFamilyV1 = 'ed25519' | 'ecdsa_secp256k1';
 type OrdinarySignerByFamilyV1 = {

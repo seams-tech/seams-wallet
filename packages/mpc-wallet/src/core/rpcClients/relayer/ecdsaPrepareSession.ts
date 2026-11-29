@@ -2,11 +2,11 @@ import {
   parseRouterAbEcdsaDerivationEvmDigestSigningPrepareResponseForRequestV1,
   type RouterAbEcdsaDerivationEvmDigestSigningRequestV1Wire,
   type RouterAbEcdsaDerivationEvmDigestSigningPrepareResponseV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import { requireRecord } from '@shared/utils/validation';
 import {
   parseExactWalletSessionStatusResponse,

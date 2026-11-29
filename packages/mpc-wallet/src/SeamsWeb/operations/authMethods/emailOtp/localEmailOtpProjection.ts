@@ -15,16 +15,16 @@
 import {
   isEmailOtpWalletAuthAuthority,
   type WalletAuthAuthority,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
   parseVerifiedEmailAddress,
   type WalletAuthMethodId,
   type WalletAuthorityId,
-} from '@shared/utils/domainIds';
-import { type WalletId } from '@shared/utils/registrationIntent';
-import { buildWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+} from '@protocol/domainIds';
+import { type WalletId } from '@protocol/registration/registrationIntent';
+import { buildWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { IndexedDBManager } from '@/core/indexedDB';
 
 type FinalizedEmailOtpAuthMethodV1 = {

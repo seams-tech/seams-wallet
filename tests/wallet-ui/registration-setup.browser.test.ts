@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { alphabetizeStringify } from '../../packages/shared-ts/src/utils/digests';
-import { WALLET_MANAGEMENT_PROTOCOL_VERSION } from '../../packages/shared-ts/src/utils/walletManagementProtocol';
+import { WALLET_MANAGEMENT_PROTOCOL_VERSION } from '../../packages/mpc-wallet/src/protocol/walletManagementProtocol';
 
 class SetupServer {
   readonly requests: Array<{ operationId: string; environment: string }> = [];

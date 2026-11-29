@@ -21,13 +21,13 @@ import {
   type RouterAbEcdsaDerivationNormalSigningScopeV1,
   type RouterAbEcdsaOperationStepUpPreparationV1Wire,
   type RouterAbOwnerOperationAuthorizationDecisionV1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   WALLET_SESSION_FAILURE_CODES,
   type WalletSessionFailureCode,
-} from '@shared/utils/walletSessionFailure';
+} from '@protocol/walletSessionFailure';
 import { walletSessionFailure, walletSessionFailureStatus } from '../../auth/walletSessionFailure';
 import type {
   RouterApiAuthorizedOperationService,
@@ -45,11 +45,11 @@ import {
   parseCapabilityId,
   parseCapabilityOperationId,
   type AuthorizedOperationId,
-} from '@shared/authorization/capabilityKinds';
+} from '@protocol/authorization/capabilityKinds';
 import {
   buildCapabilityOperationEnvelope,
   computeCapabilityOperationFingerprintDigest,
-} from '@shared/authorization/operationFingerprint';
+} from '@protocol/authorization/operationFingerprint';
 import {
   authorizedOperationReplayBodyInit,
   type AuthorizedOperation,
@@ -61,8 +61,8 @@ import {
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
   type RouterAbMpcMaterialActivationRefWire,
-} from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseWalletId } from '@shared/utils/domainIds';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseWalletId } from '@protocol/domainIds';
 import {
   type AcceptedEcdsaRouteAdmission,
   evaluateRouterAbNormalSigningAdmission,

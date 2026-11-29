@@ -1,8 +1,8 @@
 import { expect, type TestInfo } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseTenantId } from '@shared/authorization/capabilityKinds';
-import { parseWalletId } from '@shared/utils/domainIds';
+import { parseTenantId } from '@protocol/authorization/capabilityKinds';
+import { parseWalletId } from '@protocol/domainIds';
 import { requireNonEmptyString } from '@shared/utils/validation';
 import { D1WalletAuthMethodStore } from '@server/core/d1WalletAuthMethodStore';
 import { D1WalletStore } from '@server/core/d1WalletStore';

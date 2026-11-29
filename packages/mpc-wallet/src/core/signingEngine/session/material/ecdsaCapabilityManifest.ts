@@ -4,9 +4,9 @@ import {
   type DomainIdParseResult,
   type MpcMaterialActivationRef,
   type MpcMaterialOwnerRef,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import { base64UrlEncode } from '@shared/utils/base64';
-import type { WalletAuthAuthorityRef } from '@shared/utils/walletAuthAuthority';
+import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
 import {
   parseRouterAbEcdsaRegistrationActivationReceiptV1,
   sameRegistrationRecipientKeys,
@@ -16,23 +16,23 @@ import {
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaDerivationNormalSigningStateV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   routerAbMpcMaterialActivationRefFromWire,
   routerAbMpcMaterialActivationRefToWire,
   sameRouterAbMpcMaterialActivationRef,
-} from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type {
   SigningRootId,
   SigningRootVersion,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
 import type { CorrelationId, DigestB64u, IsoTimestamp } from '@shared/utils/canonicalPrimitives';
 import { isoTimestampFromUnixMs } from '@shared/utils/canonicalPrimitives';
 import {
   deriveSigningRootId,
   normalizeRuntimePolicyScope,
   type RuntimePolicyScope,
-} from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/signingRootScope';
 import {
   parseEcdsaActivationDigest,
   parseEcdsaLifecycleId,
@@ -48,7 +48,7 @@ import {
   type EcdsaPendingCiphertextDigest,
   type EcdsaServerGeneration,
   type EvmFamilyEcdsaSignerId,
-} from '@shared/utils/ecdsaCapabilityActivation';
+} from '@protocol/router-ab/ecdsaCapabilityActivation';
 import type { ThresholdEcdsaChainTarget } from '@/core/platform/types';
 import type { EcdsaRoleLocalPublicFacts } from '@/core/platform';
 import type { ParticipantId, VerifiedEcdsaPublicFacts } from '../identity/evmFamilyEcdsaIdentity';

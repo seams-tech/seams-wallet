@@ -4,7 +4,7 @@ import type { ReadonlyExclusiveUnion, Variant } from '@shared/utils/variant';
 import type { WalletSessionLocatorPublication } from '../../../authorization/sessionRouting';
 import type { CommittedWalletRegistration } from '../../../authorization/domain';
 import type { D1PreparedStatementLike } from '../../../storage/tenantRoute';
-import { parseDeviceId, type DeviceId } from '@shared/authorization/capabilityKinds';
+import { parseDeviceId, type DeviceId } from '@protocol/authorization/capabilityKinds';
 import { alphabetizeStringify, sha256HexUtf8 } from '@shared/utils/digests';
 import {
   parseWalletAuthorityId,
@@ -13,12 +13,12 @@ import {
   type WalletAuthorityId,
   type WalletAuthMethodId,
   type WalletId,
-} from '@shared/utils/domainIds';
-import { createServerAllocatedWalletId } from '@shared/utils/registrationIds';
+} from '@protocol/domainIds';
+import { createServerAllocatedWalletId } from '@protocol/registration/registrationIds';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { isPlainObject, requireCanonicalString } from '@shared/utils/validation';
 import type { WalletRegistrationSetupInput } from './walletRegistrationInputs';
-import type { RouterAbEd25519YaoActivationAdmissionReceiptV1, RouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@shared/utils/routerAbEd25519Yao';
+import type { RouterAbEd25519YaoActivationAdmissionReceiptV1, RouterAbEd25519YaoRegistrationAdmissionRequestV1 } from '@protocol/router-ab/routerAbEd25519Yao';
 
 export type WalletRegistrationSetupReservation = {
   readonly walletId: WalletId;

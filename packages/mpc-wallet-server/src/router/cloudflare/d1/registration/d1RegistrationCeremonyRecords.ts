@@ -1,17 +1,17 @@
-import { parseDeviceId } from '@shared/authorization/capabilityKinds';
-import { parseWalletAuthorityV1 } from '@shared/authorization/walletAuthority';
-import { deriveEvmFamilySigningKeySlotId } from '@shared/signing-lanes';
+import { parseDeviceId } from '@protocol/authorization/capabilityKinds';
+import { parseWalletAuthorityV1 } from '@protocol/authorization/walletAuthority';
+import { deriveEvmFamilySigningKeySlotId } from '@protocol/signing-lanes';
 import {
   derivationClientSharePublicKey33B64uFromString,
   ecdsaClientRootPublicKey33B64uFromString,
   type EcdsaClientRootPublicKey33B64u,
-} from '@shared/threshold/ecdsaDerivationRoleLocalBootstrap';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
+} from '@protocol/threshold/ecdsaDerivationRoleLocalBootstrap';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
-} from '@shared/threshold/walletSessionBudget';
-import { parseWalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
+} from '@protocol/threshold/walletSessionBudget';
+import { parseWalletAddAuthMethodRegistrationOptions } from '@protocol/registration/addAuthMethodRegistration';
 import {
   parseChallengeSubjectId,
   parseEmailOtpChallengeId,
@@ -22,18 +22,18 @@ import {
   parseWalletAuthorityId,
   parseWebAuthnRpId,
   type WalletAuthMethodId,
-} from '@shared/utils/domainIds';
+} from '@protocol/domainIds';
 import {
   normalizeAddAuthMethodInput,
   normalizeRegistrationAuthMethodInput,
   type AddAuthMethodInput,
   type RegistrationAuthMethodInput,
   type RegistrationAuthority,
-} from '@shared/utils/registrationAuthMethodInput';
+} from '@protocol/registration/registrationAuthMethodInput';
 import {
   nearEd25519SigningKeyIdFromString,
   walletIdFromString,
-} from '@shared/utils/registrationIds';
+} from '@protocol/registration/registrationIds';
 import {
   addAuthMethodIntentGrantFromString,
   addSignerIntentGrantFromString,
@@ -44,7 +44,7 @@ import {
   type RegistrationIntentV1,
   type RuntimePolicyScopeLike,
   type WalletId,
-} from '@shared/utils/registrationIntent';
+} from '@protocol/registration/registrationIntent';
 import {
   normalizeAddSignerSelection,
   normalizeRegistrationSignerPlan,
@@ -56,14 +56,14 @@ import {
   type RegistrationSignerBranchKey,
   type RegistrationSignerSetSelection,
   type ResolvedRegistrationNearAccount,
-} from '@shared/utils/registrationSignerPlan';
+} from '@protocol/registration/registrationSignerPlan';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
-import type { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
-import { parseWalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
+import type { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
+import { parseWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import {
   parseWebAuthnAuthenticatorDeviceInfo,
   unknownWebAuthnAuthenticatorDeviceInfo,
-} from '@shared/utils/webauthnDeviceInfo';
+} from '@protocol/webauthnDeviceInfo';
 import type {
   WalletAddSignerFinalizeSuccess,
   WalletRegistrationFinalizeSuccess,
@@ -72,13 +72,13 @@ import type {
 import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
-} from '@shared/passkey-custody';
+} from '@protocol/passkey-custody';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/utils/near';
 import type {
   WalletEd25519YaoSignerPublicResult,
   WalletRegistrationFinalizeAuthMethod,
-} from '@shared/utils/registrationContracts';
+} from '@protocol/registration/registrationContracts';
 import {
   parseRouterAbEcdsaDerivationNormalSigningStateV1,
   parseRouterAbEcdsaDerivationPublicCapabilityV1,
@@ -89,19 +89,19 @@ import {
   parseRouterAbEcdsaVerifiedClientActivationFactsV1,
   type RouterAbEcdsaDerivationPublicCapabilityV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseRouterAbEd25519YaoRegistrationActivationAdmissionReceiptV1,
   parseRouterAbEd25519YaoRegistrationActivationResultV1,
   parseRouterAbEd25519YaoRegistrationAdmissionRequestV1,
-} from '@shared/utils/routerAbEd25519Yao';
-import { parseRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
-import { parseRouterAbEd25519NormalSigningState } from '@shared/utils/signingSessionSeal';
+} from '@protocol/router-ab/routerAbEd25519Yao';
+import { parseRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import { parseRouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   parseWalletAuthAuthority,
   parseWalletAuthAuthorityRef,
-} from '@shared/utils/walletAuthAuthority';
+} from '@protocol/walletAuthAuthority';
 import {
   buildWalletEcdsaSignerRecord,
   parseWalletEd25519SignerRecord,
@@ -156,7 +156,7 @@ import {
 import type { EcdsaDerivationServerBootstrapResponse } from '../../../../core/types';
 import { parseStoredRouterAbEcdsaPendingActivationV1 } from '../../../domains/ecdsa/routerAbEcdsaStrictRegistration';
 import { toRecordValue } from '../auth/d1RouterApiAuthBoundary';
-import type { WalletAddAuthMethodFinalizeSuccess } from '@shared/utils/registrationContracts';
+import type { WalletAddAuthMethodFinalizeSuccess } from '@protocol/registration/registrationContracts';
 
 type PasskeyRegistrationAuthority = Extract<
   RegistrationAuthority,

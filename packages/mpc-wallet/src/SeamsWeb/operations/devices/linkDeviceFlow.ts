@@ -14,12 +14,12 @@ import {
   buildLinkedDeviceTargetCredentialRegistrationV1,
   assertNeverLinkSessionStateV1,
   serializeQrLinkedDeviceSessionPayloadV5,
-} from '@shared/device-linking';
-import { computeLinkedDeviceTargetPreparationDigestV1 } from '@shared/device-linking';
+} from '@protocol/device-linking';
+import { computeLinkedDeviceTargetPreparationDigestV1 } from '@protocol/device-linking';
 import {
   computeWalletSessionInstallationReceiptDigestB64u,
   computeWalletSessionOperationCredentialDigestB64u,
-} from '@shared/device-linking/digests';
+} from '@protocol/device-linking/digests';
 import type {
   LinkedDeviceTargetCredentialRegistrationResultV1,
   LinkSessionStateV1,
@@ -31,7 +31,7 @@ import type {
   QrLinkedDeviceSessionPayloadV5,
   LocalAuthorityActivationFinalAckV1,
   WalletSessionOperationCredentialV1,
-} from '@shared/device-linking';
+} from '@protocol/device-linking';
 import { errorMessage } from '@shared/utils/errors';
 import type {
   Device2LinkingFlowPortsV1,
@@ -58,9 +58,9 @@ import {
   buildMethodBoundEnvelopeOwnership,
   buildEd25519YaoClientRootBinding,
   buildPasskeyEnvelopeFactor,
-} from '@shared/passkey-custody';
-import type { PasskeyEnvelopeId } from '@shared/utils/domainIds';
-import type { DeviceId } from '@shared/authorization/capabilityKinds';
+} from '@protocol/passkey-custody';
+import type { PasskeyEnvelopeId } from '@protocol/domainIds';
+import type { DeviceId } from '@protocol/authorization/capabilityKinds';
 import { activateLinkedDeviceSignerRuntimesAfterLink } from '../auth/login';
 import { qrCodeDataUrl } from '@/utils/qrCode';
 import {
@@ -338,7 +338,7 @@ export class LinkDeviceFlow {
   }
 
   private async resolveLinkIdentityV1(
-    linkSessionId: import('@shared/signing-lanes/ids').LinkDeviceSessionId,
+    linkSessionId: import('@protocol/signing-lanes/ids').LinkDeviceSessionId,
   ): Promise<{
     readonly enrollmentId: LinkedDeviceTargetPreparationV1['enrollmentId'];
     readonly deviceId: LinkedDeviceTargetPreparationV1['deviceId'];
@@ -362,7 +362,7 @@ export class LinkDeviceFlow {
 
   private async cancelClaimedSessionV1(
     transport: DeviceLinkingAuthenticatedTransportPortV1,
-    linkSessionId: import('@shared/signing-lanes/ids').LinkDeviceSessionId,
+    linkSessionId: import('@protocol/signing-lanes/ids').LinkDeviceSessionId,
     requestedAtMs: number,
   ): Promise<void> {
     const identity = await this.resolveLinkIdentityV1(linkSessionId);
@@ -556,7 +556,7 @@ export class LinkDeviceFlow {
     readonly event: LinkSessionTransportEventV1;
     readonly state: AwaitingTargetEmailOtpStateV1;
     readonly runEpoch: number;
-    readonly deviceId: import('@shared/signing-lanes/ids').LinkedDeviceId;
+    readonly deviceId: import('@protocol/signing-lanes/ids').LinkedDeviceId;
     readonly preparation: LinkedDeviceTargetPreparationV1;
   }): Promise<void> {
     if (!isEmailOtpTargetPreparation(input.preparation)) {
@@ -932,7 +932,7 @@ export class LinkDeviceFlow {
     readonly event: LinkSessionTransportEventV1;
     readonly state: AwaitingTargetPasskeyStateV1;
     readonly runEpoch: number;
-    readonly deviceId: import('@shared/signing-lanes/ids').LinkedDeviceId;
+    readonly deviceId: import('@protocol/signing-lanes/ids').LinkedDeviceId;
     readonly preparation: PasskeyTargetPreparationV1;
   }): Promise<void> {
     if (!this.isCurrentRun(input.runEpoch)) {
@@ -969,7 +969,7 @@ export class LinkDeviceFlow {
     readonly event: LinkSessionTransportEventV1;
     readonly state: AwaitingTargetPasskeyStateV1;
     readonly runEpoch: number;
-    readonly deviceId: import('@shared/signing-lanes/ids').LinkedDeviceId;
+    readonly deviceId: import('@protocol/signing-lanes/ids').LinkedDeviceId;
     readonly preparation: PasskeyTargetPreparationV1;
   }): Promise<void> {
     try {
@@ -1037,7 +1037,7 @@ export class LinkDeviceFlow {
   private async createTargetCredential(input: {
     readonly state: AwaitingTargetPasskeyStateV1;
     readonly runEpoch: number;
-    readonly deviceId: import('@shared/signing-lanes/ids').LinkedDeviceId;
+    readonly deviceId: import('@protocol/signing-lanes/ids').LinkedDeviceId;
     readonly preparation: PasskeyTargetPreparationV1;
   }): Promise<Uint8Array> {
     const { runEpoch, deviceId, preparation } = input;
@@ -1240,9 +1240,9 @@ export class LinkDeviceFlow {
   }
 
   private assertTargetPreparationMatchesSession(input: {
-    readonly preparation: import('@shared/device-linking').LinkedDeviceTargetPreparationV1;
+    readonly preparation: import('@protocol/device-linking').LinkedDeviceTargetPreparationV1;
     readonly state: AwaitingTargetFactorStateV1;
-    readonly linkSessionId: import('@shared/signing-lanes/ids').LinkDeviceSessionId;
+    readonly linkSessionId: import('@protocol/signing-lanes/ids').LinkDeviceSessionId;
   }): void {
     const sessionTargetFactor = this.requireSessionTargetFactorV1();
     const qrData = this.requireSessionV1().qrData;

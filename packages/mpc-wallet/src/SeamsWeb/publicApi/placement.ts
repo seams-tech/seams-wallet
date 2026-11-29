@@ -1,6 +1,6 @@
 import { requireRecord } from '@shared/utils/validation';
-import { parseNonNegativeSafeInteger } from '@shared/device-linking/wireFields';
-import { parseWalletId, type WalletId } from '@shared/utils/domainIds';
+import { parseNonNegativeSafeInteger } from '@protocol/device-linking/wireFields';
+import { parseWalletId, type WalletId } from '@protocol/domainIds';
 import type { ExclusiveUnion, Variant } from '@shared/utils/variant';
 
 declare const moveIdBrand: unique symbol;

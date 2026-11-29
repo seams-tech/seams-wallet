@@ -10,11 +10,11 @@ import {
   type RouterAbEcdsaDerivationEvmDigestSigningFinalizeCoreRequestV1Wire,
   type RouterAbEcdsaDerivationEvmDigestSigningRequestV1Wire,
   type RouterAbPublicDigest32V1Wire,
-} from '@shared/utils/routerAbEcdsaDerivation';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/encoders';
-import type { RuntimePolicyScope } from '@shared/threshold/signingRootScope';
-import type { RouterAbNormalSigningAuthorizationWire } from '@shared/utils/routerAbNormalSigningIdentity';
-import type { MpcMaterialActivationId } from '@shared/utils/domainIds';
+import type { RuntimePolicyScope } from '@protocol/threshold/signingRootScope';
+import type { RouterAbNormalSigningAuthorizationWire } from '@protocol/router-ab/routerAbNormalSigningIdentity';
+import type { MpcMaterialActivationId } from '@protocol/domainIds';
 import { isPlainObject, requireExactString } from '@shared/utils/validation';
 import {
   requireMpcMaterialActivationId,

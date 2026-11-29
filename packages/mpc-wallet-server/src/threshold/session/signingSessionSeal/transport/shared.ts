@@ -1,6 +1,6 @@
 import { ensureLeadingSlash, asRecord } from '@shared/utils/validation';
-import { WALLET_SESSION_SEAL_BASE_PATH } from '@shared/utils/signingSessionSeal';
-import { parseThresholdSessionId } from '@shared/utils/domainIds';
+import { WALLET_SESSION_SEAL_BASE_PATH } from '@protocol/signingSessionSeal';
+import { parseThresholdSessionId } from '@protocol/domainIds';
 import { failure } from '@shared/utils/failure';
 import type {
   SigningSessionSealAuthorizeResult,

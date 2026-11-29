@@ -4,9 +4,9 @@ import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import { UnlockEventPhase } from '@/core/types/sdkSentEvents';
 import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
-import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
-import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
-import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
+import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
+import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking';
+import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import {
   exactPasskeyWalletAuthAuthorityRefForCredential,
   exactPasskeyWalletAuthMethodForCredential,
@@ -40,8 +40,8 @@ import {
   sameRouterAbServerIdentityV1,
   type RouterAbEcdsaPostRegistrationSessionActivationPolicyV1,
   type RouterAbEcdsaRegistrationActivationReceiptV1,
-} from '@shared/utils/routerAbEcdsaDerivation';
-import { sameRouterAbMpcMaterialActivationRef } from '@shared/utils/routerAbNormalSigningIdentity';
+} from '@protocol/router-ab/routerAbEcdsaDerivation';
+import { sameRouterAbMpcMaterialActivationRef } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import { listConfiguredThresholdEcdsaPublicationTargets } from '@/SeamsWeb/operations/session/thresholdEcdsaProvisioning';
 import { thresholdEcdsaChainTargetKey } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { type WalletUnlockSelection } from '@/core/signingEngine/session/passkey/unlockEcdsaWarmupPlanner';
@@ -71,7 +71,7 @@ import type { ResolvedLoginWalletIdentity } from './identity';
 import { resolveCanonicalThresholdEcdsaWarmSessionContext } from './ecdsaInventory';
 import { assertNeverLoginState } from './identity';
 import { restorePasskeyEcdsaCustodyLogin } from './custodyActivation';
-import { sameRuntimePolicyScope } from '@shared/threshold/signingRootScope';
+import { sameRuntimePolicyScope } from '@protocol/threshold/signingRootScope';
 
 export type ConfiguredThresholdEcdsaPublicationTarget = ReturnType<
   typeof listConfiguredThresholdEcdsaPublicationTargets

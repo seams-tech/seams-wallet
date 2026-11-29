@@ -1,4 +1,4 @@
-import { SENSITIVE_OPERATION_POLICIES } from '@shared/utils/signerDomain';
+import { SENSITIVE_OPERATION_POLICIES } from '@protocol/signerDomain';
 
 const VOICE_ID_STEP_UP_REQUIRED = 'voiceid_step_up_required';
 

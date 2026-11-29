@@ -1,5 +1,5 @@
 import { toTrimmedString } from '@shared/utils/validation';
-import { SIGNER_KINDS } from '@shared/utils/signerDomain';
+import { SIGNER_KINDS } from '@protocol/signerDomain';
 import type {
   AccountSignerRecord,
   AccountSignerStatus,
