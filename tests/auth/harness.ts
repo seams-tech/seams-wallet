@@ -41,6 +41,7 @@ export const AUDIENCES: Record<string, AuthAudienceConfig> = {
   wallet: {
     statementFactors: ['webauthn', 'email_code'],
     purposes: {
+      create_wallet: { en: 'create your wallet', ja: 'ウォレットの作成' },
       wallet_unlock: { en: 'unlock your wallet', ja: 'ウォレットのロック解除' },
       export_key: { en: 'export a wallet key', ja: 'ウォレットの鍵のエクスポート' },
     },

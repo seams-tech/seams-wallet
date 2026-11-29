@@ -1,7 +1,7 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
 Status: 2026-11-29. Two parts of Slice 2 are built: the passkey and the email unlock prove
-through auth. Part 1 of Slice 3 is built: a passkey account creates its wallet. The server part
+through auth. Slice 3 is built: a passkey or an email account creates its wallet. The server part
 of Slice 4 (the removal subscriber) is built. The other slices are not built. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
 251 depend on it. The owner chose a separate plan on 2026-11-29.
@@ -39,6 +39,14 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   The Auth Worker's statement for the audience `wallet` carries the passkey's public key. The
   Gateway pins that key only after the assertion verifies with it. A compromised Auth Worker
   could pin a wrong key on a new wallet, but it has no PRF result, so it opens nothing.
+
+- **Q8. The email code at creation.** An email account enters one code to sign up and a second
+  code to create its wallet, because the second one is bound to the registration intent. Today's
+  Google registration asks for no code. Recommended: let the Auth Worker state a fresh login. It
+  would sign a statement with its own factor name (`fresh_login`), only for the audience
+  `wallet`, only within some minutes of the sign-in and only for a new wallet. No unlock, step-up
+  or payment would take it. This is a new kind of proof, so it is the owner's decision. Until
+  then the second code stays.
 
 ## Facts
 
@@ -176,6 +184,28 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   - Checks: `tests/auth/accountRegistration.unit.test.ts` (5, with the real Auth Worker), the
     statement check in `tests/auth/authWorker.unit.test.ts`, and all 12 journeys with the auth
     driver.
+
+  Built on 2026-11-29, part 2: **an email account creates its wallet.**
+  - **The page names no method:** `registerWallet({ authMethod: { kind: 'account' } })`. The
+    wallet's document takes the account's method: the passkey, or the email code.
+  - **The browser** asks the Auth Worker for a code of the purpose `create_wallet` with the intent
+    digest as the challenge. The owner enters it in the wallet's own prompt. The Gateway gets
+    only the statement.
+  - **The Gateway** pins the address when the statement names this account, this method, this
+    intent, this purpose and this address. The provider subject is the address and nothing else.
+    A code for an unlock does not found a wallet. An operator adds the purpose `create_wallet`
+    to the audience `wallet`.
+  - **An added email method** asks the Gateway whether the wallet has an enrollment for the
+    address (`emailOtpTargetKind` in the start answer). So a recovered browser can add the
+    address of the account again. Before, the browser always asked for a new enrollment.
+  - **A fault of the old layer, found here:** `new_enrollment` replaces the wallet's enrollment
+    when its identity is another one (a Google subject and then an address). The factors of the
+    other email methods are then lost. An account wallet has one identity, so it is not exposed.
+    Not fixed: the old registration goes away at the cutover.
+  - Checks: `tests/auth/accountRegistration.unit.test.ts` (7), all 12 journeys with the auth
+    driver (each one now starts with a sign-up in auth), and the email journeys on the old driver.
+  - Not yet: unlock finds an email wallet through today's Google menu (Slice 2, the rest); the
+    audit rows close at the cutover, when the old registration is deleted.
 
 - **Slice 4: method envelopes.** A method that auth adds while the wallet is unlocked gets an
   envelope; one added while locked is "sign-in only" until the next unlock. The Gateway's removal

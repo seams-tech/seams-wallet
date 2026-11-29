@@ -268,14 +268,21 @@ export class AuthService extends AuthMethodChanges {
   }
 
   /** The account of a login session, the method that signed in, and the account's methods. */
-  async account(
-    sessionToken: unknown,
-  ): Promise<Result<{ accountId: string; methodId: string | null; methods: PublicAuthMethod[] }>> {
+  async account(sessionToken: unknown): Promise<
+    Result<{
+      accountId: string;
+      methodId: string | null;
+      /** The address of the email method that signed in. */
+      email: string | null;
+      methods: PublicAuthMethod[];
+    }>
+  > {
     const session = await this.liveSession(sessionToken);
     if (!session) return authFailure('unauthorized');
     const methods = await this.store.activeMethodsOfAccount(session.accountId);
     const { accountId, methodId } = session;
-    return { ok: true, accountId, methodId, methods: methods.map(publicMethod) };
+    const email = methods.find((method) => method.methodId === methodId)?.email ?? null;
+    return { ok: true, accountId, methodId, email, methods: methods.map(publicMethod) };
   }
 
   /** A new login token for a live session. */

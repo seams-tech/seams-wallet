@@ -1,4 +1,5 @@
 import type { RegistrationPasskeyProof } from '@/SeamsWeb/operations/authMethods/passkey/registrationAuthority';
+import type { RegistrationEmailProof } from '@/SeamsWeb/operations/authMethods/emailOtp/registrationAuthority';
 import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
 import { WALLET_REGISTRATION_SETUP_PATH } from './walletRegistrationSetupPrewarm';
 import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
@@ -858,6 +859,16 @@ function parseWalletRegistrationSetupAuthMethod(value: unknown): RegistrationAut
     case 'email_otp': {
       const proofKind = readWalletRegistrationSetupString(authMethod, 'proofKind', responseName);
       switch (proofKind) {
+        case 'account': {
+          assertWalletRegistrationResponseKeys(
+            authMethod,
+            ['kind', 'proofKind', 'email', 'providerSubject'],
+            responseName,
+          );
+          readWalletRegistrationSetupString(authMethod, 'email', responseName);
+          readWalletRegistrationSetupString(authMethod, 'providerSubject', responseName);
+          break;
+        }
         case 'otp_challenge': {
           assertWalletRegistrationResponseKeys(
             authMethod,
@@ -1584,6 +1595,7 @@ export type WalletAddAuthMethodStartResponse =
          its new factor, so this branch carries the source envelope too. Only
          the created-credential options are passkey-specific. */
       custodyEnvelope: PasskeyCustodyEnvelopeRecord;
+      emailOtpTargetKind: WalletAddAuthMethodEmailOtpTargetV1['kind'];
       registration?: never;
       addAuthMethodCeremonyExpiresAtMs: number;
     };
@@ -1755,14 +1767,24 @@ function parseWalletAddAuthMethodStartResponse(args: {
         'addAuthMethodCeremonyId',
         'intent',
         'custodyEnvelope',
+        'emailOtpTargetKind',
         'addAuthMethodCeremonyExpiresAtMs',
       ],
       responseName,
     );
+    const targetKind = readWalletRegistrationResponseField(
+      record,
+      'emailOtpTargetKind',
+      responseName,
+    );
+    if (targetKind !== 'existing_enrollment' && targetKind !== 'new_enrollment') {
+      throw new Error(`${responseName}.emailOtpTargetKind is invalid`);
+    }
     return {
       ok: true,
       addAuthMethodCeremonyId,
       intent,
+      emailOtpTargetKind: targetKind,
       custodyEnvelope: parsePasskeyCustodyEnvelopeRecord(
         readWalletRegistrationResponseField(record, 'custodyEnvelope', responseName),
       ),
@@ -2832,16 +2854,8 @@ export type WalletRegistrationEcdsaWalletKey = {
 };
 
 type WalletRegistrationStartAuthority =
-  | {
-      kind: 'passkey';
-      proof: RegistrationPasskeyProof;
-      emailOtpRegistrationProof?: never;
-    }
-  | {
-      kind: 'email_otp';
-      emailOtpRegistrationProof: EmailOtpRegistrationProof;
-      proof?: never;
-    };
+  | { kind: 'passkey'; proof: RegistrationPasskeyProof }
+  | { kind: 'email_otp'; proof: RegistrationEmailProof };
 
 export type WalletRegistrationEcdsaDerivationRespondBootstrap = {
   walletId: string;
@@ -3557,14 +3571,11 @@ type RespondWalletRegistrationArgs =
 
 /** The fields of a registration proof in a request body. The Gateway takes exactly one. */
 function registrationProofBody(authority: WalletRegistrationStartAuthority) {
-  switch (authority.kind) {
-    case 'passkey':
-      return authority.proof.kind === 'new'
-        ? { webauthn_registration: authority.proof.webauthnRegistration }
-        : { accountProof: authority.proof.accountProof };
-    case 'email_otp':
-      return { emailOtpRegistrationProof: authority.emailOtpRegistrationProof };
-  }
+  const { proof } = authority;
+  if (proof.kind === 'account') return { accountProof: proof.accountProof };
+  return 'webauthnRegistration' in proof
+    ? { webauthn_registration: proof.webauthnRegistration }
+    : { emailOtpRegistrationProof: proof.emailOtpRegistrationProof };
 }
 
 function walletRegistrationRespondBody(

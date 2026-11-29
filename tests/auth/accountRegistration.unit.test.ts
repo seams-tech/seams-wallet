@@ -3,7 +3,7 @@ import type { RegistrationIntentV1 } from '../../packages/shared-ts/src/utils/re
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
 import {
   parseAccountProof,
-  verifyAccountPasskeyRegistration,
+  verifyAccountRegistration,
 } from '../../packages/mpc-wallet-server/src/accountLayer/accountRegistrationProof';
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';
 import { createSoftwarePasskey } from '../conformance/ceremonies/passkeyCredentials';
@@ -23,6 +23,13 @@ test.afterAll(async () => {
 });
 
 const DIGEST = 'registration-intent-digest-0123456789abcdef';
+
+const EMAIL_METHOD = {
+  kind: 'email_otp',
+  proofKind: 'account',
+  email: 'owner@example.test',
+  providerSubject: 'owner@example.test',
+};
 
 async function signUp() {
   const { passkey, session } = await worker.signUpWithPasskey();
@@ -55,7 +62,8 @@ function verify(
     authMethod: { kind: 'passkey', rpId: RP_ID },
     ...overrides.intent,
   } as unknown as RegistrationIntentV1;
-  return verifyAccountPasskeyRegistration({
+  return verifyAccountRegistration({
+    orgId: 'org-1',
     authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(overrides.jwks ?? worker.jwks)),
     proof,
     intent,
@@ -89,7 +97,7 @@ test('a statement serves only its account, its method and its ceremony', async (
     verify(account, proof, { intent: { walletId: other.accountId } }),
     verify(account, proof, { intent: { foundingWalletAuthMethodId: other.methodId } }),
     verify(account, proof, { intentDigestB64u: 'another-registration-digest-0123456789' }),
-    verify(account, proof, { intent: { authMethod: { kind: 'email_otp' } } }),
+    verify(account, proof, { intent: { authMethod: EMAIL_METHOD } }),
     verify(account, proof, { nowMs: worker.clock.nowMs + 3 * 60_000 }),
   ]) {
     expect(await refused).toMatchObject({ ok: false });
@@ -128,7 +136,8 @@ test('an email statement, another signer and no Auth Worker pin no passkey', asy
     code: 'unauthorized',
   });
   expect(
-    await verifyAccountPasskeyRegistration({
+    await verifyAccountRegistration({
+      orgId: 'org-1',
       authWorker: null,
       proof,
       intent: { authMethod: { kind: 'passkey', rpId: RP_ID } } as unknown as RegistrationIntentV1,
@@ -138,32 +147,72 @@ test('an email statement, another signer and no Auth Worker pin no passkey', asy
     }),
   ).toMatchObject({ code: 'not_configured' });
 
+  const other = await emailAccount();
+  expect(
+    await verify(
+      { ...account, accountId: other.accountId, methodId: other.methodId },
+      { statement: await other.prove(), assertion: proof.assertion },
+    ),
+  ).toMatchObject({ code: 'unauthorized' });
+});
+
+/** An account with an email method, and the proof of its address for one purpose. */
+async function emailAccount() {
   const email = `founding-${crypto.randomUUID()}@example.test`;
   const session = worker.requireOk<{ accountId: string; methods: { id: string }[] }>(
     await worker.signInWithEmail(email),
   );
   const methodId = session.methods[0]?.id ?? '';
-  const sent = worker.requireOk<{ codeId: string }>(
-    await worker.call('/v1/email-codes', {
-      audience: 'wallet',
-      challenge: DIGEST,
-      purpose: 'wallet_unlock',
-      methodId,
-    }),
-  );
-  const { statement } = worker.requireOk<{ statement: string }>(
-    await worker.call('/v1/proofs', {
-      audience: 'wallet',
-      challenge: DIGEST,
-      proof: { factor: 'email_code', codeId: sent.codeId, code: worker.emailCode(email) },
-    }),
-  );
-  expect(
-    await verify(
-      { ...account, accountId: session.accountId, methodId },
-      { statement, assertion: proof.assertion },
-    ),
-  ).toMatchObject({ code: 'unauthorized' });
+  const prove = async (purpose = 'create_wallet', challenge = DIGEST) => {
+    const sent = worker.requireOk<{ codeId: string }>(
+      await worker.call('/v1/email-codes', { audience: 'wallet', challenge, purpose, methodId }),
+    );
+    const proof = { factor: 'email_code', codeId: sent.codeId, code: worker.emailCode(email) };
+    const answer = await worker.call('/v1/proofs', { audience: 'wallet', challenge, proof });
+    return worker.requireOk<{ statement: string }>(answer).statement;
+  };
+  const authMethod = { ...EMAIL_METHOD, email, providerSubject: email };
+  const check = (statement: string, intent: object = {}) =>
+    verify(
+      { passkey: createSoftwarePasskey(), accountId: session.accountId, methodId },
+      { statement, assertion: undefined },
+      { intent: { authMethod, ...intent } },
+    );
+  return { email, accountId: session.accountId, methodId, prove, authMethod, check };
+}
+
+test('the wallet pins the address of the account that signed up with an email code', async () => {
+  const account = await emailAccount();
+  expect(await account.check(await account.prove())).toMatchObject({
+    ok: true,
+    authority: {
+      kind: 'email_otp',
+      walletId: account.accountId,
+      email: account.email,
+      providerSubject: account.email,
+      registrationAuthorityId: DIGEST,
+      registrationIntentDigestB64u: DIGEST,
+    },
+  });
+});
+
+test('an email statement serves only its address, its purpose and its ceremony', async () => {
+  const account = await emailAccount();
+  const statement = await account.prove();
+  const other = await emailAccount();
+  for (const refused of [
+    account.check(await account.prove('wallet_unlock')),
+    account.check(await account.prove('create_wallet', 'another-digest-0123456789abcdef')),
+    account.check(await other.prove()),
+    account.check(statement, { authMethod: other.authMethod }),
+    account.check(statement, { authMethod: { ...account.authMethod, providerSubject: 'google' } }),
+    account.check(statement, { authMethod: { ...account.authMethod, proofKind: 'otp_challenge' } }),
+    account.check(statement, { walletId: other.accountId }),
+    account.check(statement, { foundingWalletAuthMethodId: other.methodId }),
+  ]) {
+    expect(await refused).toMatchObject({ ok: false, code: 'unauthorized' });
+  }
+  expect(await account.check(statement)).toMatchObject({ ok: true });
 });
 
 test('the body of an account proof needs a statement', () => {

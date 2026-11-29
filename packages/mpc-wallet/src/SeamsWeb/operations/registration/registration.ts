@@ -160,7 +160,6 @@ import {
   type ThresholdEcdsaChainTarget,
 } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { computeAddSignerIntentDigest } from '@/utils/intentDigest';
-import type { EmailOtpRegistrationProof } from '@shared/utils/registrationAuthMethodInput';
 import {
   setupWalletRegistration,
   prewarmWalletRegistrationRoutes,
@@ -193,6 +192,7 @@ import {
 } from '@/core/indexedDB/seamsWalletDB/pendingWalletRecoveryCodeBackup';
 import type { RegistrationFinalizeIdempotencyKey } from '@/SeamsWeb/publicApi/types';
 import { registrationFinalizeIdempotencyKeyFromString } from '@/SeamsWeb/publicApi/types';
+import type { RegistrationEmailProof } from '@/SeamsWeb/operations/authMethods/emailOtp/registrationAuthority';
 import { collectEmailOtpRegistrationAuthority } from '@/SeamsWeb/operations/authMethods/emailOtp/registrationAuthority';
 import type { PrepareEmailOtpRegistrationEnrollmentMaterialInternalResult as EmailOtpRegistrationEnrollmentMaterial } from '@/core/signingEngine/flows/signEvmFamily/emailOtpPublic';
 import { requirePasskeyPrfFirstB64u } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
@@ -1535,15 +1535,20 @@ async function emailOtpEmailHashHex(email: string): Promise<string> {
   return sha256HexUtf8(normalizedEmail);
 }
 
-function emailOtpProviderFromRegistrationProof(proof: EmailOtpRegistrationProof): EmailOtpProvider {
-  switch (proof.proofKind) {
-    case 'otp_challenge':
-      return 'email';
-    case 'google_sso_registration':
-      return 'google';
-    default:
-      return assertNever(proof);
-  }
+function emailOtpProviderFromRegistrationProof(proof: RegistrationEmailProof): EmailOtpProvider {
+  return proof.kind === 'new' &&
+    proof.emailOtpRegistrationProof.proofKind === 'google_sso_registration'
+    ? 'google'
+    : 'email';
+}
+
+/** The account of a registration that a signed-in account founds, with the prompt for its code. */
+function registrationAccount(
+  context: RegistrationWebContext,
+  execution: RegisterWalletPasskeyExecution,
+): Parameters<typeof collectEmailOtpRegistrationAuthority>[0]['account'] {
+  if (execution.kind !== 'collect_during_registration' || !execution.account) return null;
+  return { account: execution.account, surface: context.signingEngine };
 }
 
 /**
@@ -1567,7 +1572,7 @@ type RegistrationThreeRouteAuthority =
     }
   | {
       kind: 'email_otp';
-      emailOtpRegistrationProof: EmailOtpRegistrationProof;
+      proof: RegistrationEmailProof;
       walletCustodyFactorSecret: ArrayBuffer;
     };
 
@@ -1581,7 +1586,7 @@ function registrationThreeRouteAuthorityPayload(authority: RegistrationThreeRout
     case 'email_otp':
       return {
         kind: 'email_otp' as const,
-        emailOtpRegistrationProof: authority.emailOtpRegistrationProof,
+        proof: authority.proof,
       };
     default:
       return assertNever(authority);
@@ -3955,6 +3960,7 @@ async function registerEcdsaOrMixedWallet(
           relayUrl: relayerUrl,
           walletId: String(walletId),
           registrationIntentDigestB64u: intentResponse.registrationIntentDigestB64u,
+          account: registrationAccount(context, args.passkeyExecution),
         }),
       );
       emailOtpEnrollmentMaterial = startEmailOtpRegistrationEnrollmentMaterial({
@@ -3972,7 +3978,7 @@ async function registerEcdsaOrMixedWallet(
       emailOtpProvider = emailOtpProviderFromRegistrationProof(emailAuthority.proof);
       startAuthority = {
         kind: 'email_otp',
-        emailOtpRegistrationProof: emailAuthority.proof,
+        proof: emailAuthority.proof,
         walletCustodyFactorSecret: emailOtpWalletCustodyFactorSecret,
       };
     }
@@ -4505,6 +4511,7 @@ async function registerEmailOtpEd25519YaoWalletOnly(
         relayUrl: relayerUrl,
         walletId: String(walletId),
         registrationIntentDigestB64u: setup.registrationIntentDigestB64u,
+        account: registrationAccount(context, args.passkeyExecution),
       }),
     );
     const emailOtpEnrollmentSecret = crypto.getRandomValues(new Uint8Array(32));
@@ -4533,7 +4540,7 @@ async function registerEmailOtpEd25519YaoWalletOnly(
         signedSetup: setup.signedSetup,
         headers: { ...registrationRouteHeaders(), ...buildWalletHomeRoutingHeaders(setup.home) },
         kind: 'email_otp',
-        emailOtpRegistrationProof: emailAuthority.proof,
+        proof: emailAuthority.proof,
       }),
     );
     if (responded.kind !== 'near_ed25519') {

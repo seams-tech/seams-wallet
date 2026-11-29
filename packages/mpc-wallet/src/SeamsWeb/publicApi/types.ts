@@ -135,7 +135,7 @@ import type {
 import type {
   RegistrationAuthMethodInput,
   RegisterWalletInput,
-  WalletRegistrationTarget,
+  WalletRegistrationAuthMethod,
 } from '@shared/utils/registrationAuthMethodInput';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
@@ -816,9 +816,9 @@ export interface RegistrationCapability {
   }): Promise<RegistrationResult>;
 
   registerWallet(args: {
-    authMethod: RegistrationAuthMethodInput;
+    authMethod: WalletRegistrationAuthMethod;
     /** Omit to let the server assign a new wallet ID. */
-    wallet?: WalletRegistrationTarget;
+    wallet?: RegisterWalletInput;
     /** Omit to use the configured chains and signer provisioning defaults. */
     signerSelection?: RegistrationSignerSetSelection;
     options?: RegistrationHooksOptions;

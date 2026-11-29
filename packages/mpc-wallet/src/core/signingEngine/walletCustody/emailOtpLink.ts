@@ -73,8 +73,8 @@ export async function linkWalletEmailOtpCustody(input: {
     auth: input.auth,
     authority: input.authority,
   });
-  if (!started.custodyEnvelope) {
-    throw new Error('Email OTP add-auth-method start omitted the source custody envelope');
+  if (!('emailOtpTargetKind' in started)) {
+    throw new Error('Email OTP add-auth-method start answered another method');
   }
   const sourceEnvelope = started.custodyEnvelope;
 
@@ -173,10 +173,9 @@ export async function linkWalletEmailOtpCustody(input: {
     walletId: input.walletId,
     addAuthMethodCeremonyId: started.addAuthMethodCeremonyId,
     custodyEnvelope,
-    /* This branch creates the wallet's Email enrollment. On a wallet that
-       already has one for the same email, `existing_enrollment` adds this
-       device's factor to it instead. */
-    emailOtpTarget: { kind: 'new_enrollment', enrollment: enrollment.emailOtpEnrollment },
+    /* Each Email OTP method keeps its own factor. The server knows whether the
+       wallet has an enrollment for this email that the factor joins. */
+    emailOtpTarget: { kind: started.emailOtpTargetKind, enrollment: enrollment.emailOtpEnrollment },
   });
   return { finalized };
 }

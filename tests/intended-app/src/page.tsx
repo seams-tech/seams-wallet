@@ -548,11 +548,12 @@ class IntendedPageController {
     try {
       const registrationStartedAt = performance.now();
       const result = await this.registerWallet({
-        wallet:
-          new URL(window.location.href).searchParams.get('walletTarget') === 'account'
-            ? { kind: 'account' }
-            : { kind: 'provided', walletId: toWalletId(this.walletId) },
-        authMethod: { kind: 'passkey', rpId: intendedRegistrationRpId() },
+        ...(intendedAccountWallet()
+          ? { authMethod: { kind: 'account' } as const }
+          : {
+              wallet: { kind: 'provided', walletId: toWalletId(this.walletId) } as const,
+              authMethod: { kind: 'passkey', rpId: intendedRegistrationRpId() } as const,
+            }),
         signerSelection: intendedPasskeySignerSelection(this.passkeyEcdsaTargetProfile),
         options: {
           recoveryCodeBackup: { kind: 'show_builtin_dialog' },
@@ -1609,6 +1610,35 @@ class IntendedPageController {
     };
   }
 
+  /** Creates the wallet of the account that signed in with an email code. */
+  private async registerEmailAccountWallet(): Promise<EmailOtpRegistrationCoreSummary> {
+    intendedEmailOtpChallengeSubjectOverride = intendedGoogleEmailAddress(
+      requireGoogleIdToken(this.googleIdToken),
+    );
+    const registration = await this.seams.registration.registerWallet({
+      authMethod: { kind: 'account' },
+      options: {
+        recoveryCodeBackup: { kind: 'show_builtin_dialog' },
+        onEvent: this.recordLifecycleEvent,
+      },
+    });
+    if (!registration.success) throw new Error(registration.error);
+    const nearProvisioning = await this.seams.registration.getNearAccountState({
+      walletId: registration.walletId,
+    });
+    return assertEmailOtpRegistrationCompleted({
+      completed: {
+        walletId: String(registration.walletId),
+        session: await this.seams.auth.getSession(registration.walletId),
+        registration,
+      },
+      // An account wallet has one ID, so there is no reroll to check.
+      initialWalletId: 'none',
+      ecdsaTargetProfile: this.emailOtpEcdsaTargetProfile,
+      nearProvisioning,
+    });
+  }
+
   private async registerEmailOtpWalletWithPublicSdk(
     signerSelection?: RegistrationSignerSetSelection,
   ): Promise<EmailOtpRegistrationCoreSummary> {
@@ -1621,6 +1651,7 @@ class IntendedPageController {
       signerSelection && !signerSelection.signers.some(isEvmFamilyEcdsaSigner)
         ? { kind: 'none', sdkTargets: { kind: 'none' }, chainTargets: [] }
         : this.emailOtpEcdsaTargetProfile;
+    if (intendedAccountWallet()) return await this.registerEmailAccountWallet();
     const flowResult = await this.seams.auth.startGoogleSignIn({
       idToken,
       mode: 'register',
@@ -2907,6 +2938,11 @@ function emailOtpDevOutboxUrl(input: { relayerUrl: string }): string {
  * other flow's challenges belong to the Google subject the id token carries,
  * and overriding them would make those unreadable.
  */
+/** The signed-in account founds the wallet of this page. */
+function intendedAccountWallet(): boolean {
+  return new URL(window.location.href).searchParams.get('walletTarget') === 'account';
+}
+
 let intendedEmailOtpChallengeSubjectOverride: string | null = null;
 
 type IntendedDeferred<T> = {

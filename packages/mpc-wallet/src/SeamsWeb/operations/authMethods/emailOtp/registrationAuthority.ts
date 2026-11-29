@@ -3,13 +3,20 @@ import type {
   EmailOtpRegistrationAuthMethodInput,
   EmailOtpRegistrationProof,
 } from '@shared/utils/registrationAuthMethodInput';
+import type { AccountProof, WalletAccount } from '@/account/walletAccount';
+import type { EmailOtpOwnerConfirmationSurface } from '@/SeamsWeb/signingSurface/ports';
 import { requestEmailOtpEnrollmentChallenge } from '@/SeamsWeb/operations/authMethods/emailOtp/challenge';
+
+/** A proof of this registration, or the proof of the email method of the signed-in account. */
+export type RegistrationEmailProof =
+  | { readonly kind: 'new'; readonly emailOtpRegistrationProof: EmailOtpRegistrationProof }
+  | { readonly kind: 'account'; readonly accountProof: AccountProof };
 
 type FetchLike = typeof fetch;
 
 type EmailOtpRegistrationAuthorityMaterial = {
   kind: 'email_otp';
-  proof: EmailOtpRegistrationProof;
+  proof: RegistrationEmailProof;
   registrationAuthorityId: string;
   providerSubject: string;
   email: string;
@@ -29,6 +36,8 @@ export async function collectEmailOtpRegistrationAuthority(args: {
   walletId: string;
   registrationIntentDigestB64u: string;
   fetchImpl?: FetchLike;
+  /** The signed-in account that founds the wallet, and the prompt for its code. */
+  account: { account: WalletAccount; surface: EmailOtpOwnerConfirmationSurface } | null;
 }): Promise<EmailOtpRegistrationAuthorityMaterial> {
   const email = requireTrimmedField(args.authMethod.email, 'email').toLowerCase();
   const providerSubject = requireTrimmedField(args.authMethod.providerSubject, 'providerSubject');
@@ -38,6 +47,32 @@ export async function collectEmailOtpRegistrationAuthority(args: {
     args.registrationIntentDigestB64u,
     'registrationIntentDigestB64u',
   );
+  if (args.authMethod.proofKind === 'account') {
+    if (!args.account) throw new Error('The wallet has no account');
+    const { account, surface } = args.account;
+    let sent = await account.sendEmailCode(registrationIntentDigestB64u);
+    const prompt = await surface.requestEmailOtpOwnerConfirmation({
+      purpose: 'create_wallet',
+      walletId,
+      emailAddress: email,
+      challengeId: registrationIntentDigestB64u,
+      onResend: async () => {
+        sent = await account.sendEmailCode(registrationIntentDigestB64u);
+        return { challengeId: registrationIntentDigestB64u };
+      },
+    });
+    return {
+      kind: 'email_otp',
+      proof: {
+        kind: 'account',
+        accountProof: { statement: await sent.state(prompt.otpCode) },
+      },
+      // The Gateway names this authority with the digest that the statement is bound to.
+      registrationAuthorityId: registrationIntentDigestB64u,
+      providerSubject,
+      email,
+    };
+  }
   if (args.authMethod.proofKind === 'google_sso_registration') {
     const registrationAttemptId = requireTrimmedField(
       args.authMethod.googleEmailOtpRegistrationAttemptId,
@@ -54,14 +89,17 @@ export async function collectEmailOtpRegistrationAuthority(args: {
     return {
       kind: 'email_otp',
       proof: {
-        version: 'email_otp_registration_proof_v1',
-        proofKind: 'google_sso_registration',
-        providerSubject,
-        email,
-        googleEmailOtpRegistrationAttemptId: registrationAttemptId,
-        googleEmailOtpRegistrationOfferId: registrationOfferId,
-        googleEmailOtpRegistrationCandidateId: registrationCandidateId,
-        registrationIntentDigestB64u,
+        kind: 'new',
+        emailOtpRegistrationProof: {
+          version: 'email_otp_registration_proof_v1',
+          proofKind: 'google_sso_registration',
+          providerSubject,
+          email,
+          googleEmailOtpRegistrationAttemptId: registrationAttemptId,
+          googleEmailOtpRegistrationOfferId: registrationOfferId,
+          googleEmailOtpRegistrationCandidateId: registrationCandidateId,
+          registrationIntentDigestB64u,
+        },
       },
       registrationAuthorityId: registrationAttemptId,
       providerSubject,
@@ -83,14 +121,17 @@ export async function collectEmailOtpRegistrationAuthority(args: {
   return {
     kind: 'email_otp',
     proof: {
-      version: 'email_otp_registration_proof_v1',
-      proofKind: 'otp_challenge',
-      providerSubject,
-      email,
-      challengeId,
-      otpCode,
-      otpChannel: EMAIL_OTP_CHANNEL,
-      registrationIntentDigestB64u,
+      kind: 'new',
+      emailOtpRegistrationProof: {
+        version: 'email_otp_registration_proof_v1',
+        proofKind: 'otp_challenge',
+        providerSubject,
+        email,
+        challengeId,
+        otpCode,
+        otpChannel: EMAIL_OTP_CHANNEL,
+        registrationIntentDigestB64u,
+      },
     },
     registrationAuthorityId: challengeId,
     providerSubject,

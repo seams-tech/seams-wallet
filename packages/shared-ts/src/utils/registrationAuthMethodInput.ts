@@ -25,12 +25,6 @@ export type RegisterWalletInput =
       accountMethodId?: WalletAuthMethodId;
     };
 
-/** `account`: the wallet of the signed-in account. Its ID is the account ID. */
-export type WalletRegistrationTarget =
-  | Extract<RegisterWalletInput, { kind: 'server_allocated' }>
-  | { kind: 'provided'; walletId: WalletId }
-  | { kind: 'account'; walletId?: never };
-
 export type PasskeyRegistrationAuthMethodInput = {
   kind: 'passkey';
   rpId: WebAuthnRpId;
@@ -66,11 +60,33 @@ export type EmailOtpRegistrationAuthMethodInput =
       otpCode?: never;
       challengeId?: never;
       authenticatorOptions?: never;
+    }
+  | {
+      kind: 'email_otp';
+      /** The email method of the signed-in account. Its provider subject is the address. */
+      proofKind: 'account';
+      email: string;
+      providerSubject: string;
+      rpId?: never;
+      otpCode?: never;
+      challengeId?: never;
+      googleEmailOtpRegistrationAttemptId?: never;
+      googleEmailOtpRegistrationOfferId?: never;
+      googleEmailOtpRegistrationCandidateId?: never;
+      authenticatorOptions?: never;
     };
 
 export type RegistrationAuthMethodInput =
   | PasskeyRegistrationAuthMethodInput
   | EmailOtpRegistrationAuthMethodInput;
+
+/**
+ * The method that a page names for a new wallet. With `account`, the method that signed in to
+ * the account founds the wallet, and the wallet ID is the account ID.
+ */
+export type WalletRegistrationAuthMethod =
+  | Exclude<RegistrationAuthMethodInput, { proofKind: 'account' }>
+  | { kind: 'account'; rpId?: never };
 
 export type AddAuthMethodInput =
   | {
@@ -243,6 +259,11 @@ export function normalizeRegistrationAuthMethodInput(
       Object.prototype.hasOwnProperty.call(record, 'authenticatorOptions')
     ) {
       return null;
+    }
+    if (proofKind === 'account') {
+      return Object.keys(record).length === 4
+        ? { kind: 'email_otp', proofKind: 'account', email, providerSubject }
+        : null;
     }
     if (proofKind === 'otp_challenge') {
       const otpCode = trimString('otpCode' in record ? record.otpCode : undefined);

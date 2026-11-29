@@ -1,5 +1,9 @@
 import { readWalletAccount, type WalletAccount } from '@/account/walletAccount';
-import type { RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
+import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
+import type {
+  RegisterWalletInput,
+  RegistrationAuthMethodInput,
+} from '@shared/utils/registrationAuthMethodInput';
 import { prepareVoiceIdActivation } from '@/core/authMethods/voiceId/prepareActivation';
 import {
   readVoiceIdAvailability,
@@ -31,7 +35,7 @@ import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { loadWalletAuthMethodHostPlugin } from '@/core/authMethods/hostRegistry';
 import { findWalletApproval } from '@/core/transactionFeatures/plugins';
 import { deleteVoiceTemplate } from '@/core/transactionFeatures/voiceTemplate';
-import type { WalletId } from '@shared/utils/domainIds';
+import { parseWebAuthnRpId, type WalletId } from '@shared/utils/domainIds';
 import { readOperationCredential } from './handlers/speakToSignPorts';
 
 export function createWalletHostRegistrationCommands(
@@ -53,9 +57,28 @@ export function createWalletHostRegistrationCommands(
   };
 }
 
-function accountWalletInput(account: WalletAccount | null): RegisterWalletInput {
+/** The wallet and its first method: what the page names, or the account and its method. */
+function registrationSubject(
+  args: WalletRegistrationCommand,
+  account: WalletAccount | null,
+  rpId: string,
+): { authMethod: RegistrationAuthMethodInput; wallet: RegisterWalletInput } {
+  if (args.authMethod.kind !== 'account')
+    return { authMethod: args.authMethod, wallet: args.wallet };
   if (!account) throw new Error('The wallet has no account');
-  return { kind: 'provided', walletId: account.walletId, accountMethodId: account.methodId };
+  const { walletId, methodId, email } = account;
+  const wallet = { kind: 'provided', walletId, accountMethodId: methodId } as const;
+  if (account.credentialIdB64u) {
+    const parsedRpId = parseWebAuthnRpId(rpId);
+    if (!parsedRpId.ok) throw new Error(parsedRpId.error.message);
+    return { authMethod: { kind: WALLET_AUTH_METHODS.passkey, rpId: parsedRpId.value }, wallet };
+  }
+  if (!email) throw new Error('Sign in with a passkey or an email code to create the wallet.');
+  const { emailOtp } = WALLET_AUTH_METHODS;
+  return {
+    authMethod: { kind: emailOtp, proofKind: 'account', email, providerSubject: email },
+    wallet,
+  };
 }
 
 async function registerWallet(
@@ -66,14 +89,13 @@ async function registerWallet(
   const context = getContext();
   const { publishableKey, projectEnvironmentId } = context.configs.registration;
   const account =
-    args.wallet.kind === 'account'
+    args.authMethod.kind === 'account'
       ? await readWalletAccount({ publishableKey, environmentId: projectEnvironmentId, appOrigin })
       : null;
   return await registerWalletWithUnifiedCeremony({
     context,
     completion: args.completion,
-    authMethod: args.authMethod,
-    wallet: args.wallet.kind === 'account' ? accountWalletInput(account) : args.wallet,
+    ...registrationSubject(args, account, context.signingEngine.getRpId()),
     account,
     signerSelection: args.signerSelection,
     options: args.options || {},

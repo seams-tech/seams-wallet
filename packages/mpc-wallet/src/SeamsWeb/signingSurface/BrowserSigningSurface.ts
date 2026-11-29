@@ -2203,6 +2203,12 @@ function emailOtpOwnerConfirmationCopy(
   emailAddress: string,
 ): EmailOtpOwnerConfirmationCopy {
   switch (purpose) {
+    case 'create_wallet':
+      return {
+        title: 'Enter email code to create your wallet',
+        body: `This code confirms that ${emailAddress} can unlock the new wallet.`,
+        operation: 'Create wallet',
+      };
     case 'add_email_code':
       return {
         title: 'Enter email code to add sign-in',

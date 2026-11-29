@@ -1,4 +1,4 @@
-import { verifyAccountPasskeyRegistration } from '../../../../accountLayer/accountRegistrationProof';
+import { verifyAccountRegistration } from '../../../../accountLayer/accountRegistrationProof';
 import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
 import {
   answerRemovalNotice,
@@ -1108,6 +1108,11 @@ export class CloudflareD1WalletAuthMethodService {
           message: 'Add-auth-method source has no active wallet custody envelope',
         };
       }
+      const enrollment = await this.emailOtpChallengeVerifier.readActiveEnrollmentForWallet({
+        walletId: String(walletId),
+        orgId: storedIntent.orgId,
+        providerUserId: String(authority.authority.providerSubject),
+      });
       await store.putAddAuthMethodCeremony({
         kind: 'email_otp',
         addAuthMethodCeremonyId,
@@ -1130,6 +1135,7 @@ export class CloudflareD1WalletAuthMethodService {
         addAuthMethodCeremonyId,
         intent: emailOtpIntent,
         custodyEnvelope: emailOtpSourceEnvelope.envelope,
+        emailOtpTargetKind: enrollment.ok ? 'existing_enrollment' : 'new_enrollment',
         addAuthMethodCeremonyExpiresAtMs: expiresAtMs,
       };
     } catch (error: unknown) {
@@ -1859,16 +1865,17 @@ export class CloudflareD1WalletAuthMethodService {
     const authority = input.authority;
     switch (authority.kind) {
       case 'account': {
-        const verified = await verifyAccountPasskeyRegistration({
+        const verified = await verifyAccountRegistration({
           authWorker: this.authWorker,
           proof: authority.accountProof,
           intent: input.intent,
           intentDigestB64u: input.expectedDigestB64u,
           expectedOrigin: input.expectedOrigin,
+          orgId: input.orgId,
           nowMs: Date.now(),
           userAgent: input.userAgent,
         });
-        if (!verified.ok) return verified;
+        if (!verified.ok || verified.authority.kind !== 'passkey') return verified;
         return (await this.duplicatePasskey(verified.authority)) ?? verified;
       }
       case 'passkey':

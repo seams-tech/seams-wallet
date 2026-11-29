@@ -11,7 +11,7 @@ import {
   requireCanonicalString,
   type PlainSignedTransactionLike,
 } from '@shared/utils/validation';
-import type { RegistrationAuthMethodInput } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletRegistrationAuthMethod } from '@shared/utils/registrationAuthMethodInput';
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';
 import { respondOkResult, withProgress, withRegistrationProgress } from './shared';
 import { createSpeakToSignWalletIframeHandlers } from './speakToSign';
@@ -58,8 +58,10 @@ function assertNeverRegistrationAuthMethod(value: never): never {
 
 function walletOriginRegistrationAuthMethod(
   authMethod: PMRegistrationAuthMethodInput,
-): RegistrationAuthMethodInput {
+): WalletRegistrationAuthMethod {
   switch (authMethod.kind) {
+    case 'account':
+      return { kind: 'account' };
     case 'passkey':
       return {
         kind: 'passkey',

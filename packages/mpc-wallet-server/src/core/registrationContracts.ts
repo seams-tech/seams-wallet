@@ -248,6 +248,8 @@ export type WalletAddAuthMethodStartResponse =
        * an added Email OTP method can unlock the wallet it was added to.
        */
       custodyEnvelope: PasskeyCustodyEnvelopeRecord;
+      /** Whether the wallet has an enrollment for this email identity. */
+      emailOtpTargetKind: WalletAddAuthMethodEmailOtpTargetV1['kind'];
       registration?: never;
       addAuthMethodCeremonyExpiresAtMs: number;
     }

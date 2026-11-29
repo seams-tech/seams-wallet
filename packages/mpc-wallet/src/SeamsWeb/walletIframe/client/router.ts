@@ -244,7 +244,7 @@ import {
 import { toError } from '@shared/utils/errors';
 import { secureRandomBase36 } from '@shared/utils/secureRandomId';
 import { walletIdFromString } from '@shared/utils/registrationIds';
-import { type RegistrationAuthMethodInput } from '@shared/utils/registrationAuthMethodInput';
+import { type WalletRegistrationAuthMethod } from '@shared/utils/registrationAuthMethodInput';
 import { joinNormalizedUrl, stripTrailingSlashes } from '@shared/utils/normalize';
 import { needsExplicitActivation } from '@/utils/deviceDetection';
 import { type ConfirmationConfig } from '@/core/types/signer-worker';
@@ -961,9 +961,11 @@ function assertNeverRegistrationAuthMethod(value: never): never {
 }
 
 function hostedWalletRegistrationTransport(
-  authMethod: RegistrationAuthMethodInput,
+  authMethod: WalletRegistrationAuthMethod,
 ): HostedWalletRegistrationTransport {
   switch (authMethod.kind) {
+    case 'account':
+      return { authMethod: { kind: 'account' }, sessionSource: null };
     case 'passkey':
       return {
         authMethod: {

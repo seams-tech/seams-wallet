@@ -214,7 +214,11 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
     relayUrl: relayerUrl,
     walletId: String(args.walletId),
     registrationIntentDigestB64u: intentResponse.addAuthMethodIntentDigestB64u,
+    account: null,
   });
+  if (emailAuthority.proof.kind !== 'new') {
+    throw new Error('Wallet add-email-code needs the proof of a new email method');
+  }
 
   const existingFactorSecret = base64UrlDecode(passkeyPrfFirstB64u);
   try {
@@ -231,7 +235,10 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
         credential: redactCredentialExtensionOutputs(credential),
         expectedChallengeDigestB64u: intentResponse.addAuthMethodIntentDigestB64u,
       },
-      authority: { kind: 'email_otp', emailOtpRegistrationProof: emailAuthority.proof },
+      authority: {
+        kind: 'email_otp',
+        emailOtpRegistrationProof: emailAuthority.proof.emailOtpRegistrationProof,
+      },
       existingFactorSecret,
       walletAuthMethodId: intentResponse.intent.targetWalletAuthMethodId,
       providerSubject,

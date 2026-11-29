@@ -154,6 +154,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
           wallet: {
             statementFactors: ['webauthn', 'email_code'],
             purposes: {
+              create_wallet: { en: 'create your wallet', ja: 'ウォレットの作成' },
               wallet_unlock: { en: 'unlock your wallet', ja: 'ウォレットのロック解除' },
             },
           },
@@ -204,11 +205,11 @@ export async function prepareIntendedAuthWorker(authUrl) {
         }
         return { statuses: statuses.sort() };
       },
-      /** The code that was sent for a challenge of the audience wallet. */
-      '/test/code': async ({ challenge }) => {
+      /** The last code for an address, or the one for a challenge of the audience wallet. */
+      '/test/code': async ({ challenge, email }) => {
         const row = await database
-          .prepare('SELECT email FROM auth_email_codes WHERE challenge = ?')
-          .bind(String(challenge))
+          .prepare('SELECT email FROM auth_email_codes WHERE challenge = ? OR email = ?')
+          .bind(String(challenge), String(email))
           .first();
         const message = row && mailbox.findLast((sent) => sent.to === row.email);
         return { code: message?.text.match(/\b[0-9]{6}\b/)?.[0] ?? null };

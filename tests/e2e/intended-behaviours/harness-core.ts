@@ -420,6 +420,14 @@ export class IntendedHarnessCore {
     this.accountWallet = true;
   }
 
+  /** The address of the Google identity of this run. */
+  emailAddress(): string {
+    const payload = String(this.config.googleIdToken).split('.')[1] ?? '';
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { email?: string };
+    if (!claims.email) throw new Error('The Google ID token names no address');
+    return claims.email.toLowerCase();
+  }
+
   async initialize(): Promise<void> {
     this.recordStage('initialize');
     await this.installRegistrationBenchmarkDiagnosticsFlag();

@@ -90,7 +90,8 @@ import type {
 import type {
   EmailOtpRegistrationAuthMethodInput,
   PasskeyRegistrationAuthMethodInput,
-  WalletRegistrationTarget,
+  RegisterWalletInput,
+  WalletRegistrationAuthMethod,
 } from '@shared/utils/registrationAuthMethodInput';
 import { parseWalletId } from '@shared/utils/domainIds';
 import type { PMUnlockPayload } from '@/core/types/login.types';
@@ -1150,12 +1151,13 @@ type PMGoogleSsoRegistrationAuthMethod = Omit<
 export type PMRegistrationAuthMethodInput =
   | PasskeyRegistrationAuthMethodInput
   | PMEmailOtpChallengeRegistrationAuthMethod
-  | PMGoogleSsoRegistrationAuthMethod;
+  | PMGoogleSsoRegistrationAuthMethod
+  | Extract<WalletRegistrationAuthMethod, { kind: 'account' }>;
 
 interface PMRegisterWalletPayload {
   completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
   authMethod: PMRegistrationAuthMethodInput;
-  wallet: WalletRegistrationTarget;
+  wallet: RegisterWalletInput;
   signerSelection: RegistrationSignerSetSelection;
   confirmationConfig?: Partial<ConfirmationConfig>;
   options?: Record<string, unknown>;

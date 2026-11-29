@@ -784,6 +784,7 @@ export type AccountSyncSigningSurface = LocalLoginStateSurface &
  * surface, and the code never passes through the host application.
  */
 export type EmailOtpOwnerConfirmationPurpose =
+  | 'create_wallet'
   | 'add_email_code'
   | 'add_passkey'
   | 'remove_auth_method'
