@@ -832,6 +832,10 @@ timing pass. The owner's voice check is open. Each step below had the owner's ye
   with the bytes of npm 0.77.0.
 - **Also fixed:** three API comments of `seams.near.spoken` that described OutLayer
   (`b5cdef39a`).
+- **The npm steps** (the owner, 2026-11-29). `@seams/cli` 0.29.0 is on npm: the same files as
+  `@seams/wallet-cli` 0.29.0 with the new name. The three 0.77.0 packages trust
+  `release-wallet-packages.yml` of this repository. Every version of `@seams/wallet`,
+  `@seams/wallet-server`, `@seams/voiceid` and `@seams/wallet-cli` names its new package.
 - **The browser checks and Q17.** On staging, with a synthetic voice and no payment: 4 of 4
   enrollments after a passkey unlock, 61 of 64 spoken messages approved and signed, 3 refused for
   misread words, and 3 of 3 of another speaker refused. G3 passes through the Gateway: p95 3.83 s
@@ -844,9 +848,6 @@ Open:
 
 - **The owner's voice check:** enroll, a transfer of 10 NEAR, and a transfer above 10 NEAR. The
   owner speaks and pays; the staging account needs testnet NEAR first.
-- **The owner's npm steps:** `@seams/cli` 0.29.0 is not on npm (the Console's recovery setup
-  command names it), the trusted publishers of the three new names are not confirmed, and the old
-  names have no deprecation yet.
 - **Not in this slice:** the public docs site, production and `sayso.seams.sh` as a verifier of
   a lane.
 

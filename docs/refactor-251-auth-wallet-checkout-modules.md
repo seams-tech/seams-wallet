@@ -310,9 +310,10 @@ inventory](refactor-251-slice-0-inventory.md).
   does each new name need one first publish with a token? Release A answered a part
   (2026-11-28): the "Release wallet packages" run on `b193a30b8` failed in "Publish @seams/host"
   with `E404` on `PUT https://registry.npmjs.org/@seams%2fhost`. So the workflow did not make
-  the first publish of a new name. The three names are on npm. Who made that first publish, and
-  how, is not recorded here. `@seams/auth` and `@seams/checkout` are new names in Release B, so
-  the owner must plan their first publish.
+  the first publish of a new name. The owner made it with `npm publish` in a terminal, with
+  the tarballs of that run, and then set the trusted publisher of each name (`npm trust github`,
+  2026-11-29). `@seams/auth` and `@seams/checkout` are new names in Release B, so the owner must
+  plan the same two steps.
 - **U2.** Which IndexedDB stores, D1 tables, routes and server secrets belong to auth, and which
   to the wallet? Slice 0 makes this list.
 - **U3.** Which `seams-monorepo` routes extend wallet-server routes that move to the Auth
@@ -722,11 +723,10 @@ Rules for the cleanup:
   - Done on 2026-11-28: the versions, the publish of the three new names (U1 says what is
     known about the first publish) and the Console commit (`7d04f995` in `seams-console` pins
     the three packages at 0.77.0).
-  - Open for the owner, checked on 2026-11-28:
-    - `@seams/cli` is not on npm. `@seams/wallet-cli` 0.29.0 is.
-    - `@seams/wallet`, `@seams/wallet-server`, `@seams/voiceid` and `@seams/wallet-cli` have no
-      deprecation message.
-    - The Bun bundle question above has no answer.
+  - Done by the owner on 2026-11-29: `@seams/cli` 0.29.0 is on npm. The three 0.77.0 packages
+    trust `release-wallet-packages.yml`. Every version of `@seams/wallet`,
+    `@seams/wallet-server`, `@seams/voiceid` and `@seams/wallet-cli` names its new package.
+  - The owner accepted the growth of the Bun bundle above for 0.77.0 (2026-11-28).
 - **Slice 2: the conformance suite.** The journeys, the record fixtures and the route checks of
   Section 2, with the driver for the old API. The suite passes against the old code.
 
