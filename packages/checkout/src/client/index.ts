@@ -173,6 +173,8 @@ type Session = {
   onHeadless?(message: HeadlessMessage): void;
   onStatus(status: CheckoutStatus): void;
   onClose(): void;
+  /** Brings the checkout back, when the login took the dialog that they share. */
+  restore?(): void;
   /** The customer asked to sign in. It gives the new login token, or null. */
   signIn(): Promise<string | null>;
 };
@@ -264,7 +266,9 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         else if (message.type === 'sign_in')
           void session.signIn().then((token) => post({ type: 'login', token }));
         else if (message.type === 'prove')
-          void prove(message.challenge).then((statement) => post({ type: 'proof', statement }));
+          void prove(message.challenge)
+            .finally(() => session.restore?.())
+            .then((statement) => post({ type: 'proof', statement }));
         else session.onHeadless?.(message);
       };
       connection.onClosed(() => void connect());
@@ -328,10 +332,13 @@ export function createCheckout(config: CheckoutConfig): Checkout {
             status = next;
           },
           onClose: finish,
+          restore() {
+            if (!stage.isCurrent()) stage = showFrame();
+          },
           async signIn() {
             // The sign-in is a stage of the same dialog. Then the checkout comes back.
             const token = await signInIn(host);
-            if (!stage.isCurrent()) stage = showFrame();
+            this.restore?.();
             return token;
           },
         });

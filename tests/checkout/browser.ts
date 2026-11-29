@@ -164,6 +164,8 @@ async function fulfill(
 type BrowserOptions = {
   /** The origins that can embed the frame. The default is the shop. */
   readonly frameAncestors?: readonly string[];
+  /** False when another harness serves and opens the page. The default is true. */
+  readonly opensPage?: boolean;
 };
 
 /**
@@ -202,16 +204,21 @@ export async function openShop(
     if (!url.pathname.startsWith('/checkout/')) {
       return fulfill(route, CHECKOUT_FRAME_HTML, 'text/html', { 'content-security-policy': csp });
     }
-    const background: Promise<unknown>[] = [];
-    const response = await checkout.worker.fetch(
-      new Request(request.url(), {
-        method: request.method(),
-        headers: await request.allHeaders(),
-        body: request.postData() ?? undefined,
-      }),
-      (work) => background.push(work),
-    );
-    await Promise.all(background);
+    const response = await checkout.whileOpen(async () => {
+      const background: Promise<unknown>[] = [];
+      const answer = await checkout.worker.fetch(
+        new Request(request.url(), {
+          method: request.method(),
+          headers: await request.allHeaders(),
+          body: request.postData() ?? undefined,
+        }),
+        (work) => background.push(work),
+      );
+      await Promise.all(background);
+      return answer;
+    });
+    // A frame that loads while the test ends has no database any more.
+    if (!response) return route.abort();
     await route.fulfill({
       status: response.status,
       contentType: 'application/json',
@@ -253,6 +260,7 @@ export async function openShop(
     await fulfill(route, JSON.stringify(body), 'application/json', cors);
   });
 
+  if (options.opensPage === false) return violations;
   await page.goto(`${SHOP_ORIGIN}/`);
   await page.evaluate(async () => {
     const sdkPath = '/checkout-client.js';

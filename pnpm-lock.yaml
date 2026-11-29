@@ -153,6 +153,12 @@ importers:
       '@types/node':
         specifier: 20.19.13
         version: 20.19.13
+      '@types/react':
+        specifier: 19.2.18
+        version: 19.2.18
+      react:
+        specifier: 19.2.9
+        version: 19.2.9
       rolldown:
         specifier: 1.0.0-rc.9
         version: 1.0.0-rc.9

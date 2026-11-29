@@ -3,6 +3,8 @@
   "compilerOptions": {
     "rootDir": "..",
     "declaration": false,
+    "allowJs": true,
+    "checkJs": false,
     "types": ["node"],
     "typeRoots": ["./node_modules/@types", "../node_modules/@types"],
     "paths": {

@@ -10,6 +10,11 @@
       "import": "./dist/esm/checkout/src/client/index.js",
       "default": "./dist/esm/checkout/src/client/index.js"
     },
+    "./react": {
+      "types": "./dist/types/checkout/src/react/index.d.ts",
+      "import": "./dist/esm/checkout/src/react/index.js",
+      "default": "./dist/esm/checkout/src/react/index.js"
+    },
     "./server": {
       "types": "./dist/types/checkout/src/server/index.d.ts",
       "import": "./dist/esm/checkout/src/server/index.js",
@@ -20,6 +25,9 @@
     "*": {
       "client": [
         "dist/types/checkout/src/client/index.d.ts"
+      ],
+      "react": [
+        "dist/types/checkout/src/react/index.d.ts"
       ],
       "server": [
         "dist/types/checkout/src/server/index.d.ts"
@@ -63,8 +71,18 @@
     "url": "https://github.com/seams-tech/seams-wallet/issues"
   },
   "homepage": "https://github.com/seams-tech/seams-wallet#readme",
+  "peerDependencies": {
+    "react": ">=19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "20.19.13",
+    "@types/react": "19.2.18",
+    "react": "19.2.9",
     "rolldown": "1.0.0-rc.9"
   }
 }

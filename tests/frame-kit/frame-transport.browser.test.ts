@@ -73,6 +73,27 @@ test.describe('frame transport', () => {
     );
   });
 
+  test('a package connects to a frame that the dialog of another package made', async ({ page }) => {
+    await openFrameKitApp(page, { echo: echoFrame() });
+    // A second copy of the kit, as each published package bundles its own.
+    const reply = await page.evaluate(async (url) => {
+      const copyPath = '/frame-kit.js?copy=2';
+      const other: typeof globalThis.frameKit = await import(copyPath);
+      if (other.connectFrame === globalThis.frameKit.connectFrame) throw new Error('One copy only');
+      const host = globalThis.frameKit.createStageDialog();
+      if (!other.isStageHost(host)) throw new Error('The host is refused');
+      const frame = host.createFrame({ url, title: 'Account', permissions: [] });
+      const connection = await other.connectFrame(frame, {
+        protocol: { name: 'frame-kit-test', version: '1' },
+      });
+      return await new Promise((resolve) => {
+        connection.port.onmessage = (event) => resolve(event.data.type);
+        connection.port.postMessage({ type: 'ping', requestId: 'r1' });
+      });
+    }, `${FRAME_ORIGIN}/echo`);
+    expect(reply).toBe('pong');
+  });
+
   test('a frame of another version refuses, and the error names its version', async ({
     page,
   }) => {

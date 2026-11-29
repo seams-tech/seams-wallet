@@ -10,10 +10,16 @@ const PERMISSION_FEATURES: Readonly<Record<FramePermission, readonly string[]>> 
 
 const DEFAULT_CONNECT_TIMEOUT_MS = 8000;
 
-/** The frame's origin for each frame that `createFrame` made. */
-const frameOrigins = new WeakMap<HTMLIFrameElement, string>();
-/** How many documents each frame has loaded. */
-const frameLoads = new WeakMap<HTMLIFrameElement, number>();
+/** What `createFrame` keeps of a frame: its origin, and how many documents it has loaded. */
+type FrameState = { readonly origin: string; loads: number };
+
+// Each published package has its own copy of this file, and one package connects to a frame that
+// the dialog of another one made. So the state is on the frame, under a name that copies share.
+const FRAME_STATE = Symbol.for('seams.frame-kit.frame-state.v1');
+
+function frameState(frame: HTMLIFrameElement): FrameState | null {
+  return (frame as { [FRAME_STATE]?: FrameState })[FRAME_STATE] ?? null;
+}
 
 function frameOrigin(url: string): string {
   const parsed = new URL(url);
@@ -38,9 +44,11 @@ export function createFrame(parent: Element, spec: FrameSpec): HTMLIFrameElement
   // The allow attribute applies at navigation, so it is set before the source.
   if (allow) frame.setAttribute('allow', allow);
   frame.setAttribute('loading', 'eager');
-  frameOrigins.set(frame, origin);
-  frameLoads.set(frame, 0);
-  frame.addEventListener('load', () => frameLoads.set(frame, (frameLoads.get(frame) ?? 0) + 1));
+  const state: FrameState = { origin, loads: 0 };
+  Object.defineProperty(frame, FRAME_STATE, { value: state });
+  frame.addEventListener('load', () => {
+    state.loads += 1;
+  });
   frame.src = spec.url;
   parent.appendChild(frame);
   return frame;
@@ -82,7 +90,8 @@ function retryDelayMs(attempt: number): number {
 }
 
 function openConnection(frame: HTMLIFrameElement, port: MessagePort, origin: string): FrameConnection {
-  const loadsAtConnect = frameLoads.get(frame) ?? 0;
+  const loads = (): number => frameState(frame)?.loads ?? 0;
+  const loadsAtConnect = loads();
   const listeners = new Set<() => void>();
   let closed = false;
   const close = (): void => {
@@ -96,7 +105,7 @@ function openConnection(frame: HTMLIFrameElement, port: MessagePort, origin: str
   };
   // The load counter runs first, because it was added when the frame was made.
   const onLoad = (): void => {
-    if ((frameLoads.get(frame) ?? 0) > loadsAtConnect) close();
+    if (loads() > loadsAtConnect) close();
   };
   frame.addEventListener('load', onLoad);
   return {
@@ -122,7 +131,7 @@ export function connectFrame(
   frame: HTMLIFrameElement,
   options: ConnectOptions,
 ): Promise<FrameConnection> {
-  const knownOrigin = frameOrigins.get(frame);
+  const knownOrigin = frameState(frame)?.origin;
   if (!knownOrigin) {
     return Promise.reject(new Error('connectFrame needs a frame that createFrame made'));
   }

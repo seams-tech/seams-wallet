@@ -57,6 +57,8 @@ type CheckoutOptions = {
   readonly rails?: readonly RailModule[];
   readonly fetch?: (url: string, init: RequestInit) => Promise<Response> | null;
   readonly proofs?: CheckoutProofCheck;
+  /** The page that can embed the frame. The default is the shop. */
+  readonly shopOrigin?: string;
 };
 
 export type TestCheckout = Awaited<ReturnType<typeof openCheckout>>;
@@ -95,7 +97,9 @@ export async function openDatabase(): Promise<{ db: D1; close: () => Promise<voi
  * provider and a merchant server that records the events that it gets.
  */
 export async function openCheckout(options: CheckoutOptions = {}) {
-  const { db, close } = await openDatabase();
+  const { db, close: closeDatabase } = await openDatabase();
+  let closed = false;
+  const running = new Set<Promise<unknown>>();
   const provider = new FakeProvider();
   const clock = { nowMs: START_MS };
   const merchant = { status: 200, events: [] as DeliveredEvent[] };
@@ -123,7 +127,9 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     credentials: {
       secretKey: async (key) => (key === SECRET_KEY ? { projectId: PROJECT } : null),
       publishableKey: async (key, origin) =>
-        key === PUBLISHABLE_KEY && origin === SHOP_ORIGIN ? { projectId: PROJECT } : null,
+        key === PUBLISHABLE_KEY && origin === (options.shopOrigin ?? SHOP_ORIGIN)
+          ? { projectId: PROJECT }
+          : null,
       operator: async (request) =>
         request.headers.get('authorization') === `Bearer ${OPERATOR_KEY}`,
     },
@@ -168,7 +174,18 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     clock,
     merchant,
     call,
-    close,
+    /** Runs the work of a request, or answers null after the test ended. `close` waits for it. */
+    async whileOpen<T>(work: () => Promise<T>): Promise<T | null> {
+      if (closed) return null;
+      const promise = work();
+      running.add(promise);
+      return await promise.finally(() => running.delete(promise));
+    },
+    async close() {
+      closed = true;
+      await Promise.allSettled(running);
+      await closeDatabase();
+    },
     operator: <T>(method: string, path: string, body?: unknown) =>
       call<T>(method, path, { bearer: OPERATOR_KEY, body }),
     /** Makes the project with a routing table and connects an account for each rail in it. */

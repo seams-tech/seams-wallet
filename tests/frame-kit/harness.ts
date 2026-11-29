@@ -97,7 +97,7 @@ export async function openFrameKitApp(
 ): Promise<void> {
   const source = await frameKitBundle();
   for (const origin of [APP_ORIGIN, FRAME_ORIGIN, OTHER_ORIGIN]) {
-    await page.route(`${origin}/frame-kit.js`, fulfill.bind(null, source, 'text/javascript'));
+    await page.route(`${origin}/frame-kit.js*`, fulfill.bind(null, source, 'text/javascript'));
     for (const [name, html] of Object.entries(frames)) {
       await page.route(`${origin}/${name}*`, fulfill.bind(null, html, 'text/html'));
     }
