@@ -4,6 +4,8 @@ import {
   verifyAccountRegistration,
 } from '../../../../accountLayer/accountRegistrationProof';
 import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
+import { isAccountWalletId } from '@shared/utils/registrationIds';
+import { answerMethodRequest } from '../../../../accountLayer/methodSource';
 import {
   answerRemovalNotice,
   revokeWalletMethod,
@@ -1894,6 +1896,13 @@ export class CloudflareD1WalletAuthMethodService {
     readonly userAgent?: string;
   }): Promise<WalletAuthMethodAuthorityResult> {
     const authority = input.authority;
+    if (authority.kind !== 'account' && isAccountWalletId(input.intent.walletId)) {
+      return {
+        ok: false,
+        code: 'unauthorized',
+        message: 'The wallet of an account needs the proof of the account',
+      };
+    }
     switch (authority.kind) {
       case 'account': {
         const verified = await verifyAccountRegistration({
@@ -2613,6 +2622,25 @@ export class CloudflareD1WalletAuthMethodService {
     readonly subscriberUrl: string;
   }): Promise<MethodRemovalReply> {
     return await answerRemovalNotice(this.authWorker, this.revocationPorts(), input);
+  }
+
+  /** Answers the Auth Worker about a method that this server made. */
+  async answerMethodRequest(
+    input: Parameters<typeof answerMethodRequest>[2],
+  ): ReturnType<typeof answerMethodRequest> {
+    const { emailOtpChallengeVerifier } = this;
+    return await answerMethodRequest(
+      this.authWorker,
+      {
+        readMethod: (walletAuthMethodId) =>
+          this.getWalletAuthMethodStore().readByIdV2({ walletAuthMethodId }),
+        readVerifiedEmail: async (walletId) =>
+          (await emailOtpChallengeVerifier.readEnrollmentForWallet(String(walletId)))
+            ?.verifiedEmail ?? null,
+        now: Date.now,
+      },
+      input,
+    );
   }
 
   private revocationPorts(): MethodRevocationPorts {

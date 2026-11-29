@@ -1250,6 +1250,10 @@ export interface RouterApiWalletAuthMethodService {
     input: RevokeWalletAuthMethodWithFreshProofCommand,
   ): Promise<RevokeWalletAuthMethodWithFreshProofResult>;
   /** Answers a removal notice of the Auth Worker, and revokes the method when it agrees. */
+  answerMethodRequest(input: {
+    readonly request: unknown;
+    readonly sourceUrl: string;
+  }): Promise<MethodRemovalReply>;
   answerMethodRemoval(input: {
     readonly notice: unknown;
     readonly subscriberUrl: string;

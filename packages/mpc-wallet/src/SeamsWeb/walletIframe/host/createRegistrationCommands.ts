@@ -1,3 +1,4 @@
+import { walletMethodMade, type WalletMethod } from '@/account/walletMethodMade';
 import { readAccountMethod, type AccountMethod } from '@/account/walletAccount';
 import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
 import type {
@@ -124,13 +125,22 @@ async function addSigner(
   });
 }
 
-/** The method of the account that a page names for an addition. Null: the page names none. */
-async function namedAccountMethod(
+/**
+ * Adds a method to the wallet: the method of the account that the page names, or a new one. A new
+ * one is reported, so that it also becomes a method of the account.
+ */
+async function addMethod<Added extends WalletMethod>(
   context: RegistrationWebContext,
   appOrigin: string,
-  methodId: string | undefined,
-): Promise<AccountMethod | null> {
-  return methodId === undefined ? null : await readContextAccount(context, appOrigin, methodId);
+  accountMethodId: string | undefined,
+  add: (account: AccountMethod | null) => Promise<Added>,
+): Promise<Added> {
+  if (accountMethodId !== undefined) {
+    return await add(await readContextAccount(context, appOrigin, accountMethodId));
+  }
+  const added = await add(null);
+  walletMethodMade(added);
+  return added;
 }
 
 async function readContextAccount(
@@ -149,13 +159,10 @@ async function addPasskey(
   args: Parameters<RegistrationCapability['addPasskey']>[0],
 ): Promise<Awaited<ReturnType<RegistrationCapability['addPasskey']>>> {
   const context = getContext();
-  return await addPasskeyWalletAuthMethod({
-    context,
-    walletId: args.walletId,
-    rpId: args.rpId,
-    account: await namedAccountMethod(context, appOrigin, args.accountMethodId),
-    options: args.options,
-  });
+  const { walletId, rpId, options } = args;
+  return await addMethod(context, appOrigin, args.accountMethodId, (account) =>
+    addPasskeyWalletAuthMethod({ context, walletId, rpId, account, options }),
+  );
 }
 
 async function activateAuthMethod(
@@ -202,13 +209,10 @@ async function addEmail(
   args: Parameters<RegistrationCapability['addEmail']>[0],
 ): Promise<Awaited<ReturnType<RegistrationCapability['addEmail']>>> {
   const context = getContext();
-  return await addEmailOtpWalletAuthMethod({
-    context,
-    walletId: args.walletId,
-    emailAddress: args.emailAddress,
-    account: await namedAccountMethod(context, appOrigin, args.accountMethodId),
-    options: args.options,
-  });
+  const { walletId, emailAddress, options } = args;
+  return await addMethod(context, appOrigin, args.accountMethodId, (account) =>
+    addEmailOtpWalletAuthMethod({ context, walletId, emailAddress, account, options }),
+  );
 }
 
 async function getAuthMethodAvailability(

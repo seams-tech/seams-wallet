@@ -196,11 +196,16 @@ export function createReadableWalletId(): WalletId {
   );
 }
 
+/** Only the proof of the account creates a wallet with this ID. */
+export function isAccountWalletId(walletId: WalletId): boolean {
+  return ACCOUNT_WALLET_ID_PATTERN.test(walletId);
+}
+
 function parseServerAllocatedWalletId(raw: unknown): ServerAllocatedWalletIdParseResult {
   const parsed = parseWalletId(raw);
   if (!parsed.ok) return parsed;
   const value = String(parsed.value);
-  if (ACCOUNT_WALLET_ID_PATTERN.test(value)) {
+  if (isAccountWalletId(parsed.value)) {
     return { ok: true, value: parsed.value as ServerAllocatedWalletId };
   }
   const match = SERVER_ALLOCATED_WALLET_ID_PATTERN.exec(value);

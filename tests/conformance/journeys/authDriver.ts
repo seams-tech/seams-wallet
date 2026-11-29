@@ -6,13 +6,13 @@ import {
   type Page,
 } from '@playwright/test';
 import type { IntendedBehaviourHarness } from '../../e2e/intended-behaviours/harness';
-import type { ConformanceMethod, ConformanceMethodRole } from './driver';
+import type { ConformanceDevice, ConformanceMethod, ConformanceMethodRole } from './driver';
 import { SeamsWebDevice } from './seamsWebDriver';
 
 /**
- * The driver for a deployment with an Auth Worker. The wallet takes its proofs from Seams Auth.
- * Each step that still makes a method in the wallet copies the method to auth, as the migration
- * does, so the step that follows can prove it there.
+ * The driver for a deployment with an Auth Worker. The account and its methods are in Seams Auth,
+ * and the wallet takes its proofs from there. A recovery and a linked device make a method in the
+ * wallet, and the Auth Worker asks the wallet server about it.
  */
 const APP_ORIGIN = new URL(process.env.SEAMS_INTENDED_APP_URL || 'http://localhost:4201').origin;
 const WALLET_ORIGIN = process.env.SEAMS_INTENDED_WALLET_ORIGIN || 'http://localhost:4202';
@@ -28,16 +28,13 @@ async function callAuth<Body>(path: string, body: object = {}): Promise<Body> {
   return (await response.json()) as Body;
 }
 
-async function copyMethodsToAuth(): Promise<void> {
-  const report = await callAuth<{ complete: boolean; emailMethodsWithoutAddress: string[] }>(
-    '/test/copy-wallet-methods',
-  );
-  expect(report.complete).toBe(true);
-  expect(report.emailMethodsWithoutAddress).toEqual([]);
+async function accountMethods(accountId: string): Promise<readonly string[]> {
+  return (await callAuth<{ methodIds: string[] }>('/test/methods', { accountId })).methodIds;
 }
 
 class AuthDevice extends SeamsWebDevice {
   private recovered = false;
+  private accountId = '';
   private signedInWith: ConformanceMethod = 'passkey';
 
   constructor(
@@ -45,7 +42,6 @@ class AuthDevice extends SeamsWebDevice {
     browser: Browser,
     /** The requests of this browser that carry an email code or its statement. */
     private readonly emailProofs: readonly string[],
-    private readonly walletId: () => Promise<string | null>,
     private readonly auth: AppAuth,
     /** What the requests of this browser that give the wallet a method prove. */
     private readonly methodProofs: readonly string[],
@@ -55,21 +51,39 @@ class AuthDevice extends SeamsWebDevice {
 
   override async register(method: ConformanceMethod): Promise<void> {
     // The account and its method are made in auth. The wallet is created for that account.
-    this.harness.useAccountWallet(await this.auth.signUp(method));
+    this.accountId = await this.auth.signUp(method);
+    this.harness.useAccountWallet(this.accountId);
     this.harness.accountUnlock = true;
     this.signedInWith = method;
     await super.register(method);
     // The Gateway got the proof of the account, and no new method.
     expect(new Set(this.methodProofs)).toEqual(new Set(['account']));
-    await copyMethodsToAuth();
+    expect(await accountMethods(this.accountId)).toHaveLength(1);
   }
 
   override async addMethod(method: ConformanceMethod): Promise<void> {
     // A recovered browser has no login session, and the account has the address already.
     if (!this.recovered) await this.giveMethodFromAuth(method);
-    await super.addMethod(method);
+    await this.expectNewAccountMethod(() => super.addMethod(method), this.recovered ? 1 : 0);
     if (!this.recovered) expect(new Set(this.methodProofs)).toEqual(new Set(['account']));
-    await copyMethodsToAuth();
+  }
+
+  /** The wallet made a method, and it is also a method of the account. */
+  private async expectNewAccountMethod(step: () => Promise<void>, count: number): Promise<void> {
+    const before = (await accountMethods(this.accountId)).length;
+    await step();
+    await expect
+      .poll(async () => (await accountMethods(this.accountId)).length)
+      .toBe(before + count);
+  }
+
+  override async linkNewDevice(): Promise<ConformanceDevice> {
+    let linked: ConformanceDevice | null = null;
+    await this.expectNewAccountMethod(async () => {
+      linked = await super.linkNewDevice();
+    }, 1);
+    if (!linked) throw new Error('The device is not linked');
+    return linked;
   }
 
   /** The account gets the method in auth first, and the wallet adds that method. */
@@ -109,16 +123,17 @@ class AuthDevice extends SeamsWebDevice {
   override async expectLastMethodKept(): Promise<void> {
     await super.expectLastMethodKept();
     // The owner removed one of the two methods, and the wallet agrees to that removal again.
-    expect(await callAuth('/test/removal-notices', { accountId: await this.walletId() })).toEqual({
+    expect(await callAuth('/test/removal-notices', { accountId: this.accountId })).toEqual({
       statuses: [200, 409],
     });
   }
 
   override async recoverOnEmptyBrowser(): Promise<void> {
     this.harness.accountUnlock = false;
-    await super.recoverOnEmptyBrowser();
+    await this.expectNewAccountMethod(() => super.recoverOnEmptyBrowser(), 1);
     this.recovered = true;
-    await copyMethodsToAuth();
+    // The recovered passkey signs in to the account. The browser had no login session.
+    await this.auth.signIn('passkey');
   }
 }
 
@@ -282,9 +297,6 @@ export async function openAuthDevice(
       json: { ok: true, challengeId: body?.challengeId, otpCode: code },
     });
   });
-  const walletId = async () =>
-    (await context.pages()[0]?.getByTestId('intended-e2e-page').getAttribute('data-wallet-id')) ??
-    null;
   const auth = new AppAuth(context, harness.emailAddress());
-  return new AuthDevice(harness, browser, emailProofs, walletId, auth, methodProofs);
+  return new AuthDevice(harness, browser, emailProofs, auth, methodProofs);
 }

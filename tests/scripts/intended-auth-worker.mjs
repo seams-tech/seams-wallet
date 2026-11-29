@@ -5,12 +5,11 @@ import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // The Auth Worker of the intended test system: the real Worker over a local D1 database. It
-// trusts the local publishable key, and the local Gateway trusts its key set. Two test routes
-// stand for work of an operator: the copy of the wallet's methods into auth, and the mailbox.
+// trusts the local publishable key, and the local Gateway trusts its key set. The test routes
+// give the mailbox, the methods of an account, and the removal notices.
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -20,9 +19,14 @@ async function loadModules() {
   await build({
     stdin: {
       contents: `
-        export { createAuthWorker } from './packages/host/src/authWorkerEnv';
+        export { createAuthWorkerHandler } from './packages/host/src/authWorker';
+        export {
+          createStaticWalletConsoleBindingV1,
+          parseStaticWalletConsoleBindingConfigV1,
+        } from './packages/host/src/credentials/staticWalletConsoleBinding';
+        export { createWalletConsoleOpsClient } from './packages/host/src/credentials/walletConsoleOpsClient';
+        export { importCodeKey } from './packages/auth/src/worker/core';
         export { accountFrameHtml } from './packages/auth/src/origin/document';
-        export { copyWalletMethodsToAuth } from './packages/host/src/migration/copyWalletMethodsToAuth';
         export { generateTokenSigningJwk, importTokenSigner, issueRemovalNotice } from './packages/auth/src/proofs/tokens';
       `,
       resolveDir: repoRoot,
@@ -73,31 +77,6 @@ async function openAuthDatabase() {
   return database;
 }
 
-/** The D1 file of the local Gateway: the one SQLite file there that has a wallets table. */
-async function openGatewayDatabase(stateRoot) {
-  const directory = path.join(stateRoot, 'v3/d1/miniflare-D1DatabaseObject');
-  for (const name of await readdir(directory)) {
-    if (!name.endsWith('.sqlite') || name.startsWith('metadata')) continue;
-    const database = new DatabaseSync(path.join(directory, name), { readOnly: true });
-    const table = database
-      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'wallets'")
-      .get();
-    if (table) return database;
-    database.close();
-  }
-  throw new Error('The local Gateway database was not found');
-}
-
-function readOnlyD1(database) {
-  return {
-    prepare: (sql) => ({
-      bind: (...values) => ({
-        all: async () => ({ results: database.prepare(sql).all(...values) }),
-      }),
-    }),
-  };
-}
-
 async function readBody(request) {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
@@ -119,10 +98,9 @@ export async function prepareIntendedAuthWorker(authUrl) {
     await writeAccountOrigin(options.accountDirectory, modules.accountFrameHtml(account));
     const database = await openAuthDatabase();
     const mailbox = [];
-    const worker = await modules.createAuthWorker(
-      {
-        AUTH_DB: database,
-        WALLET_LOCAL_DEPLOYMENT_JSON: JSON.stringify({
+    const keyStore = modules.createWalletConsoleOpsClient(
+      modules.createStaticWalletConsoleBindingV1(
+        modules.parseStaticWalletConsoleBindingConfigV1({
           credential: {
             apiKeyId: 'local-wallet-publishable-key',
             publishableKey: options.publishableKey,
@@ -134,7 +112,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
             projectId: options.projectId,
             environmentId: options.environmentId,
             // The scope of the auth records is the environment key. The Gateway's records carry
-            // the environment ID, and the copy keeps it.
+            // the environment ID, and both must be one value here.
             environmentKey: options.environmentId,
             signingRootVersion: 'default',
           },
@@ -144,38 +122,50 @@ export async function prepareIntendedAuthWorker(authUrl) {
             signingRootId: options.environmentId,
           },
         }),
-        AUTH_ISSUER: authUrl,
-        AUTH_APP_NAME: 'Seams intended test',
-        AUTH_RP_ID: 'localhost',
-        AUTH_ACCOUNT_ORIGINS: options.walletOrigin,
-        AUTH_TOKEN_SIGNING_JWK: JSON.stringify(signingJwk),
-        AUTH_EMAIL_CODE_SECRET: randomBytes(32).toString('hex'),
-        AUTH_AUDIENCES_JSON: JSON.stringify({
+      ),
+    );
+    const signer = await modules.importTokenSigner(signingJwk);
+    const text = (en, ja) => ({ en, ja });
+    const worker = modules.createAuthWorkerHandler({
+      config: {
+        issuer: authUrl,
+        appName: 'Seams intended test',
+        passkeys: { rpId: 'localhost', origins: [options.walletOrigin] },
+        signer,
+        jwks: { keys: [signer.publicJwk] },
+        codeKey: await modules.importCodeKey(randomBytes(32).toString('hex')),
+        audiences: {
           wallet: {
             statementFactors: ['webauthn', 'email_code'],
             purposes: {
-              add_to_wallet: { en: 'add a way into your wallet', ja: 'ウォレットへの追加' },
-              create_wallet: { en: 'create your wallet', ja: 'ウォレットの作成' },
-              wallet_unlock: { en: 'unlock your wallet', ja: 'ウォレットのロック解除' },
+              add_to_wallet: text('add a way into your wallet', 'ウォレットへの追加'),
+              create_wallet: text('create your wallet', 'ウォレットの作成'),
+              wallet_unlock: text('unlock your wallet', 'ウォレットのロック解除'),
             },
           },
-        }),
+        },
+        removalSubscribers: [],
+        // The wallet server answers for the method of a recovery and of a linked device.
+        walletMethodSource: `${options.gatewayUrl}/wallet/method-source`,
       },
-      { sendEmail: async (message) => void mailbox.push(message) },
-    );
+      ports: {
+        database,
+        sendEmail: async (message) => void mailbox.push(message),
+        fetch: (url, init) => fetch(url, init),
+        now: Date.now,
+      },
+      publishableKeyAuth: keyStore.publishableKeyAuth,
+      projectEnvironments: keyStore.projectEnvironments,
+    });
 
     const testRoutes = {
-      '/test/copy-wallet-methods': async () => {
-        const gateway = await openGatewayDatabase(options.gatewayStateRoot);
-        try {
-          return await modules.copyWalletMethodsToAuth({
-            source: readOnlyD1(gateway),
-            target: database,
-            namespace: 'seams-local',
-          });
-        } finally {
-          gateway.close();
-        }
+      /** The IDs of the active methods of an account. */
+      '/test/methods': async ({ accountId }) => {
+        const { results } = await database
+          .prepare("SELECT method_id FROM auth_methods WHERE account_id = ? AND status = 'active'")
+          .bind(String(accountId))
+          .all();
+        return { methodIds: results.map((row) => row.method_id) };
       },
       /** Sends the removal notice of each method of an account, and answers the statuses. */
       '/test/removal-notices': async ({ accountId }) => {

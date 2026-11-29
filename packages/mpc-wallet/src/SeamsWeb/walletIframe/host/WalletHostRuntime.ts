@@ -1,3 +1,4 @@
+import { reportWalletMethods } from '@/account/walletMethodMade';
 import { unlockAccountWallet } from './accountUnlock';
 import { runOwnerNearOperation } from './ownerNearOperation';
 import type { OwnerNearCommand, OwnerNearOutcome } from '../shared/ownerNearOperation';
@@ -168,6 +169,12 @@ export class WalletHostRuntime {
   constructor(configs: WalletHostConfig, readonly parentOrigin: string, nearClient?: NearClient) {
     this.configs = configs;
     configureIndexedDB({ mode: 'wallet' });
+    const { publishableKey, projectEnvironmentId } = configs.registration;
+    reportWalletMethods({
+      publishableKey,
+      environmentId: projectEnvironmentId,
+      appOrigin: parentOrigin,
+    });
     // Use provided client or create default one
     this.nearClient =
       nearClient || new MinimalNearClient(resolvePrimaryNearRpcUrl(this.configs.network.chains));

@@ -1670,6 +1670,9 @@ function createD1WalletAuthMethodRouteService(
       assembly.walletAuthMethods.revokeWalletAuthMethodWithFreshProof.bind(
         assembly.walletAuthMethods,
       ),
+    answerMethodRequest: assembly.walletAuthMethods.answerMethodRequest.bind(
+      assembly.walletAuthMethods,
+    ),
     answerMethodRemoval: assembly.walletAuthMethods.answerMethodRemoval.bind(
       assembly.walletAuthMethods,
     ),

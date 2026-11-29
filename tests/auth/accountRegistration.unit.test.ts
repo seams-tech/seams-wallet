@@ -9,6 +9,7 @@ import {
   verifyAccountRegistration,
 } from '../../packages/mpc-wallet-server/src/accountLayer/accountRegistrationProof';
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';
+import { CloudflareD1WalletAuthMethodService } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthMethodService';
 import { createSoftwarePasskey } from '../conformance/ceremonies/passkeyCredentials';
 import { ACCOUNT_ORIGIN, ISSUER, RP_ID, openAuthWorker, type AuthWorkerHarness } from './harness';
 
@@ -280,6 +281,25 @@ test('only an ID that auth makes is the ID of an account method', () => {
   expect(parseAccountMethodId(id)).toMatchObject({ ok: true });
   for (const value of ['wallet-auth-method:abc', 'passkey_short', `${id}x`, `acct_${id}`, '', 1]) {
     expect(parseAccountMethodId(value)).toMatchObject({ ok: false });
+  }
+});
+
+test('a wallet with the ID of an account is created only with the proof of the account', async () => {
+  // The refusal comes before the service reads anything, so it needs no database.
+  const service = Object.create(
+    CloudflareD1WalletAuthMethodService.prototype,
+  ) as CloudflareD1WalletAuthMethodService;
+  const { accountId } = await signUp();
+  for (const authority of [
+    { kind: 'passkey', webauthnRegistration: {} },
+    { kind: 'email_otp', emailOtpRegistrationProof: {} },
+  ]) {
+    expect(
+      await service.verifyRegistrationAuthorityForIntent({
+        authority,
+        intent: { walletId: accountId },
+      } as never),
+    ).toMatchObject({ ok: false, code: 'unauthorized' });
   }
 });
 

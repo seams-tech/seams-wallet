@@ -69,7 +69,11 @@ type WorkerOrigins = {
 };
 
 export async function openAuthWorker(
-  options: { removalSubscribers?: string[]; origins?: WorkerOrigins } = {},
+  options: {
+    removalSubscribers?: string[];
+    origins?: WorkerOrigins;
+    walletMethodSource?: string;
+  } = {},
 ) {
   const origins = options.origins ?? {
     issuer: ISSUER,
@@ -84,6 +88,10 @@ export async function openAuthWorker(
   const notices: { url: string; notice: string }[] = [];
   const clock = { nowMs: Date.now() };
   const subscriber: { answer: SubscriberAnswer } = { answer: { status: 200, body: { ok: true } } };
+  /** What the wallet server answers about a method. A check sets it. */
+  const methodSource: { answer(body: unknown): Promise<{ status: number; body: object }> } = {
+    answer: async () => ({ status: 404, body: { ok: false } }),
+  };
   /** The login provider that the operator trusts for the environment. A check can change it. */
   const environment: { externalAuth: IdentityTrust } = {
     externalAuth: { kind: 'disabled', revision: 0 },
@@ -101,6 +109,7 @@ export async function openAuthWorker(
       codeKey: await importCodeKey('conformance-email-code-secret-0123456789'),
       audiences: AUDIENCES,
       removalSubscribers: options.removalSubscribers ?? [],
+      walletMethodSource: options.walletMethodSource,
     },
     ports: {
       database: d1.database as unknown as AuthDatabase,
@@ -112,6 +121,10 @@ export async function openAuthWorker(
           return new Response(JSON.stringify(google.jwks));
         }
         const body: unknown = JSON.parse(String(init.body));
+        if (url === options.walletMethodSource) {
+          const answer = await methodSource.answer(body);
+          return new Response(JSON.stringify(answer.body), { status: answer.status });
+        }
         notices.push({ url, notice: (body as { notice: string }).notice });
         if (subscriber.answer === 'unreachable') throw new Error('The subscriber did not answer');
         return new Response(JSON.stringify(subscriber.answer.body), {
@@ -273,6 +286,7 @@ export async function openAuthWorker(
     handler,
     clock,
     subscriber,
+    methodSource,
     environment,
     google,
     jwks,

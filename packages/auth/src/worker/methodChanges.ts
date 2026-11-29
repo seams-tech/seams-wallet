@@ -1,9 +1,10 @@
 import { base64UrlEncode } from '@shared/utils/base64';
+import { sha256HexUtf8 } from '@shared/utils/digests';
 import { isPlainObject } from '@shared/utils/validation';
 import { authFailure, type AuthFailure } from '../codes';
 import { webauthnChallengeB64u } from '../proofs/audience';
 import { deviceKeyIdOf, deviceKeyProofBytes, verifyDeviceKeySignature } from '../proofs/deviceKey';
-import { issueRemovalNotice } from '../proofs/tokens';
+import { issueMethodRequest, issueRemovalNotice } from '../proofs/tokens';
 import { verifyPasskeyRegistration } from '../proofs/webauthn';
 import {
   ADD_METHOD_AUDIENCE,
@@ -12,6 +13,7 @@ import {
   REMOVAL_NOTICE_TTL_MS,
   REMOVE_METHOD_AUDIENCE,
   newId,
+  normalizeEmail,
   publicMethod,
   text,
   type FactorProof,
@@ -205,6 +207,91 @@ export class AuthMethodChanges extends AuthCore {
     return { ok: true, method: publicMethod({ ...method, status: 'active', createdAtMs: nowMs }) };
   }
 
+  /**
+   * Adds a method that the wallet of the account has and the account does not: the passkey or the
+   * email code of a recovery or of a linked device. The wallet server answers for the method. The
+   * caller proves nothing: it can only ask for a method that the wallet already accepts.
+   */
+  async addMethodOfWallet(input: {
+    readonly accountId: string;
+    readonly methodId: string;
+  }): Promise<Result<{ methodId: string }>> {
+    const { accountId, methodId } = input;
+    const sourceUrl = this.config.walletMethodSource;
+    if (!sourceUrl) return authFailure('not_found');
+    const known = await this.store.methodById(methodId);
+    if (known) {
+      return known.accountId === accountId && known.status === 'active'
+        ? { ok: true, methodId }
+        : authFailure('not_found');
+    }
+    const nowMs = this.ports.now();
+    const request = await issueMethodRequest(this.config.signer, {
+      issuer: this.config.issuer,
+      nowMs,
+      ttlMs: REMOVAL_NOTICE_TTL_MS,
+      sourceUrl,
+      accountId,
+      methodId,
+    });
+    const answer = await this.askServer(sourceUrl, { accountId, request });
+    if (!answer) return authFailure('internal');
+    const method = await this.methodOfAnswer(answer.body);
+    // Auth removes no last method, so an account always has one. This route makes no account.
+    const others = method ? await this.store.activeMethodsOfAccount(accountId) : [];
+    if (!method || others.length === 0) return authFailure('not_found');
+    const added = await this.store.addMethod({ methodId, accountId, ...method }, nowMs);
+    return added ? { ok: true, methodId } : authFailure('method_exists');
+  }
+
+  /** The method of a wallet server's answer, or null when it is not one that can sign in here. */
+  private async methodOfAnswer(answer: unknown) {
+    if (!isPlainObject(answer) || answer.ok !== true || !isPlainObject(answer.method)) return null;
+    const { kind, credentialIdB64u, publicKeyB64u, counter, rpId, email } = answer.method;
+    if (
+      kind === 'passkey' &&
+      typeof credentialIdB64u === 'string' &&
+      typeof publicKeyB64u === 'string' &&
+      rpId === this.config.passkeys.rpId
+    ) {
+      return {
+        kind,
+        identifier: credentialIdB64u,
+        publicKeyB64u,
+        counter: Number.isSafeInteger(counter) ? Number(counter) : 0,
+        rpId: this.config.passkeys.rpId,
+        email: null,
+      } as const;
+    }
+    const address = kind === 'email_otp' ? normalizeEmail(email) : null;
+    if (!address) return null;
+    return {
+      kind: 'email_otp',
+      identifier: await sha256HexUtf8(address),
+      publicKeyB64u: null,
+      counter: 0,
+      rpId: '',
+      email: address,
+    } as const;
+  }
+
+  /** Sends a signed message to a server of the configuration. Null: it did not answer. */
+  private async askServer(
+    url: string,
+    message: object,
+  ): Promise<{ readonly status: number; readonly body: unknown } | null> {
+    try {
+      const response = await this.ports.fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(message),
+      });
+      return { status: response.status, body: await response.json() };
+    } catch {
+      return null;
+    }
+  }
+
   /** Asks each removal subscriber. A subscriber that does not answer stops the removal. */
   private async askRemovalSubscribers(method: AuthMethodRecord): Promise<AuthFailure | null> {
     for (const subscriberUrl of this.config.removalSubscribers) {
@@ -218,20 +305,10 @@ export class AuthMethodChanges extends AuthCore {
         method: method.kind,
         removalId: `removal:${method.methodId}`,
       });
-      let status: number;
-      let answer: unknown;
-      try {
-        const response = await this.ports.fetch(subscriberUrl, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ accountId: method.accountId, notice }),
-        });
-        status = response.status;
-        answer = await response.json();
-      } catch {
-        return authFailure('removal_unavailable');
-      }
-      if (status === 200 && isPlainObject(answer) && answer.ok === true) continue;
+      const answer = await this.askServer(subscriberUrl, { accountId: method.accountId, notice });
+      if (!answer) return authFailure('removal_unavailable');
+      const { status, body } = answer;
+      if (status === 200 && isPlainObject(body) && body.ok === true) continue;
       return authFailure(status === 409 ? 'removal_refused' : 'removal_unavailable');
     }
     return null;

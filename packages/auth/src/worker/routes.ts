@@ -41,6 +41,7 @@ const KEY_ROUTES = {
   auth_method_change_start: ['/v1/methods/change', 'Start the add or the removal of a method'],
   auth_method_add_email: ['/v1/methods/email', 'Add an email address as a method'],
   auth_method_add_device_key: ['/v1/methods/device-key', 'Add a device key as a method'],
+  auth_method_add_wallet: ['/v1/methods/wallet', 'Add a method that the wallet has'],
   auth_method_remove: ['/v1/methods/remove', 'Remove a method'],
 } as const;
 
@@ -181,6 +182,14 @@ export async function handleAuthRoute(
       return answer(
         await service.addDeviceKey({ sessionToken, challengeId, publicKeyB64u, signatureB64u }),
       );
+    }
+    case 'auth_method_add_wallet': {
+      const accountId = optionalText(body.accountId);
+      const methodId = optionalText(body.methodId);
+      if (!hasExactKeys(body, ['accountId', 'methodId']) || !accountId || !methodId) {
+        return INVALID_BODY;
+      }
+      return answer(await service.addMethodOfWallet({ accountId, methodId }));
     }
     case 'auth_method_remove': {
       const methodId = optionalText(body.methodId);

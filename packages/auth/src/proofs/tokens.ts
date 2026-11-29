@@ -12,8 +12,13 @@ export const LOGIN_TOKEN_TYPE = 'seams-login+jwt';
 export const PROOF_STATEMENT_TYPE = 'seams-proof+jwt';
 /** A removal notice asks a subscriber to agree to the removal of one method. */
 export const REMOVAL_NOTICE_TYPE = 'seams-method-removal+jwt';
+const METHOD_REQUEST_TYPE = 'seams-method-request+jwt';
 
-type TokenType = typeof LOGIN_TOKEN_TYPE | typeof PROOF_STATEMENT_TYPE | typeof REMOVAL_NOTICE_TYPE;
+type TokenType =
+  | typeof LOGIN_TOKEN_TYPE
+  | typeof PROOF_STATEMENT_TYPE
+  | typeof REMOVAL_NOTICE_TYPE
+  | typeof METHOD_REQUEST_TYPE;
 
 export type AuthPublicJwk = {
   readonly kty: 'EC';
@@ -392,4 +397,32 @@ export async function verifyRemovalNotice(
     return refused('The removal notice names no method');
   }
   return { ok: true, accountId, methodId, method, removalId };
+}
+
+/** The question of the Auth Worker to a wallet server: which method has this ID? */
+export type MethodRequest = { readonly accountId: string; readonly methodId: string };
+
+export async function issueMethodRequest(
+  signer: TokenSigner,
+  input: IssuedAt & MethodRequest & { readonly sourceUrl: string },
+): Promise<string> {
+  return await signToken(signer, METHOD_REQUEST_TYPE, {
+    ...timeClaims(input),
+    sub: input.accountId,
+    aud: input.sourceUrl,
+    method_id: input.methodId,
+  });
+}
+
+/** A wallet server checks the request with this function. `audience` is its own URL. */
+export async function verifyMethodRequest(
+  request: unknown,
+  check: TokenCheck,
+): Promise<({ readonly ok: true } & MethodRequest) | TokenRefusal> {
+  const verified = await verifyToken(request, METHOD_REQUEST_TYPE, check);
+  if (!verified.ok) return verified;
+  const accountId = text(verified.claims.sub);
+  const methodId = text(verified.claims.method_id);
+  if (!accountId || !methodId) return refused('The method request names no method');
+  return { ok: true, accountId, methodId };
 }

@@ -57,6 +57,12 @@ export type AuthServiceConfig = {
   readonly audiences: Readonly<Record<string, AuthAudienceConfig>>;
   /** Each URL gets a notice before a method is removed, and each one must agree. */
   readonly removalSubscribers: readonly string[];
+  /**
+   * The URL of the wallet server that answers for a method that it made in a recovery or for a
+   * linked device. This Worker then trusts the wallet server to add a login method to the account
+   * of a wallet. With no URL, such a method does not sign in.
+   */
+  readonly walletMethodSource?: string;
 };
 
 export type AuthServicePorts = {

@@ -48,6 +48,20 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   or payment would take it. This is a new kind of proof, so it is the owner's decision. Until
   then the second code stays.
 
+- **Q9. A method that the wallet makes becomes a login method (D25, and device linking).** A
+  recovery and a linked device make a method with no login session, so auth cannot check it. Built
+  as D25 recommends, and off by default: the Auth Worker asks the wallet server about one method
+  with a signed request, and adds the method of the answer. **The cost:** with this on, a
+  compromised wallet server can add a login method to the account of any wallet, so it can sign in
+  as that user. Without it, such a user has no login on the new device until another method adds
+  one. Recommended: turn it on, because the same operator runs both servers. The other answer for
+  device linking is a ticket that the owner's signed-in device asks auth for, bound to a key in
+  the QR code of the new device. It needs no trust in the wallet server, and it is more work.
+- **Q10. One address on several devices.** Each device has its own email method in the wallet, and
+  auth has one for each too, with the same address. A removal of one of them in auth removes only
+  that device's method. Recommended: keep it, and let the account menu show the device name beside
+  the address.
+
 ## Facts
 
 - The journeys of `tests/conformance/journeys/journeys.ts` need registration, unlock, signing on
@@ -192,9 +206,7 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   - **The auth driver** signs up in the real account frame on the Wallet origin, and then it
     creates the wallet. It requires that the Gateway got the proof of the account, and no new
     passkey.
-  - **For the owner to know:** until the cutover removes the old registration, a caller with a
-    publishable key can register a wallet with a chosen ID, so also with the ID of an account
-    that has no wallet. And a statement lives 2 minutes, so a retry after that needs a new
+  - **For the owner to know:** a statement lives 2 minutes, so a retry after that needs a new
     assertion.
   - Checks: `tests/auth/accountRegistration.unit.test.ts` (5, with the real Auth Worker), the
     statement check in `tests/auth/authWorker.unit.test.ts`, and all 12 journeys with the auth
@@ -264,7 +276,38 @@ Each one has a recommendation. The slices follow the recommendation until the ow
 - **Slice 5: device linking.** The new device's own method in auth, the envelope copies, and the
   owner proof through `prove('wallet')`. Journey: device linking. Rows: 2.4, 5.8, 5.9, 5.12,
   6.14, 6.24.
+
+  Built on 2026-11-29, with Slice 6: **the linked device's method signs in to the account.** The
+  envelope copies and the install did not change. After the last acknowledgement the new device
+  tells the Auth Worker the ID of its method (below). Not yet: the owner's approval through
+  `prove('wallet')`, which is a step-up (Q6).
+
 - **Slice 6: recovery.** A recovery code gives new envelopes and, by D25 of Refactor 251, a
   first method in auth. Journeys: recovery (2). Rows: 5.14, 5.15, 6.13, 7.4, 7.6.
+
+  Built on 2026-11-29: **a method that the wallet made becomes a login method (D25, Q9).**
+  - **The Auth Worker** (`POST /v1/methods/wallet`, with the account ID and the method ID) asks the
+    wallet server with a signed request for its URL. It adds a passkey of its own relying party or
+    an email address, with the ID of the wallet's method. An ID is added once. The route makes no
+    account and takes no passkey of another account. The caller proves nothing: it can only ask
+    for a method that the wallet already accepts. The setting is `walletMethodSource`; with no
+    URL the route answers `not_found`.
+  - **The wallet server** (`POST /wallet/method-source`, `accountLayer/methodSource.ts`) answers
+    only the trusted Auth Worker, only for an active method of that wallet, and for an email method
+    only with the address whose digest it pinned.
+  - **The browser** reports a method after a recovery, after a link and after an addition that does
+    not come from auth (`account/walletMethodMade.ts`). Nothing depends on the report. A failed
+    report is a console warning.
+  - **The wallet of an account needs its proof.** Without this rule the new route would be a hole:
+    a caller of the old registration could take the ID of an account that has no wallet, and then
+    its method would become a login method of that account. The Gateway now refuses each
+    registration of an ID of the form `acct_...` that does not carry the account's proof.
+  - **The auth driver copies nothing any more.** Each method reaches auth by itself: at sign-up,
+    through the auth menu, or by the report. After a recovery the driver signs in with the new
+    passkey in the real auth menu.
+  - Checks: `tests/auth/methodSource.unit.test.ts` (6), and all 12 journeys with the auth driver.
+  - **To do in `packages/host`, after the Refactor 250 session reports:** the variable of the
+    method source in `authWorkerEnv.ts`. Until then no deployment can turn it on; the test system
+    builds its Auth Worker from `authWorker.ts`.
 
 When Slice 6 passes, the whole suite runs on the new driver, and Refactor 251 Slice 8 starts.
