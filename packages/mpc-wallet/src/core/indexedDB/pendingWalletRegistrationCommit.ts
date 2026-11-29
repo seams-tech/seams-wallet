@@ -359,6 +359,13 @@ export type PendingWalletRegistrationCommitStorageRow = {
 const PENDING_WALLET_REGISTRATION_COMMIT_APP_STATE_PREFIX =
   'pending_wallet_registration_commit_v1:';
 
+/** The key range of the pending commits, or of those of one ceremony. */
+export function pendingWalletRegistrationCommitKeyRange(registrationCeremonyId?: string) {
+  const prefix = registrationCeremonyId ? `${registrationCeremonyId}:` : '';
+  const start = `${PENDING_WALLET_REGISTRATION_COMMIT_APP_STATE_PREFIX}${prefix}`;
+  return IDBKeyRange.bound(start, `${start}\uffff`);
+}
+
 export function pendingWalletRegistrationCommitAppStateKey(input: {
   readonly registrationCeremonyId: string;
   readonly operation: PendingWalletRegistrationCommitV1['operation'];

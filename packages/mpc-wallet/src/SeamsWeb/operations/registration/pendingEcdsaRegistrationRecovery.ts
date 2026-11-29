@@ -19,7 +19,11 @@ import {
 } from '@/core/indexedDB/seamsWalletDB/ecdsaCapabilityManifestRecords';
 import { buildEcdsaCapabilityScope } from '@/core/signingEngine/session/material/ecdsaCapabilityManifest';
 import { prepareWalletCustodyEcdsaContinuity } from '@/core/indexedDB/seamsWalletDB/walletCustodyEcdsaContinuity';
-import type { WalletRegistrationEcdsaWalletKey } from '@/core/rpcClients/relayer/walletRegistration';
+import { IndexedDBManager } from '@/core/indexedDB';
+import {
+  registrationErrorCode,
+  type WalletRegistrationEcdsaWalletKey,
+} from '@/core/rpcClients/relayer/walletRegistration';
 import type {
   PublishPendingWalletRegistrationCommitInputV1,
   StoreWalletRegistrationPublicationInputV1,
@@ -218,12 +222,34 @@ function publicationInput(args: {
   };
 }
 
+/** Another setup replaced the registration, and this browser holds it no more. */
+export class PendingRegistrationEndedError extends Error {}
+
+/**
+ * Forgets a registration that another setup of the wallet replaced. Only that answer proves that no
+ * wallet was committed, because an established ceremony is never cancelled. Each other refusal keeps
+ * the rows: an expired setup (`invalid_grant`) can be a committed wallet whose answer was lost.
+ */
+export async function forgetReplacedRegistration(
+  registrationCeremonyId: string,
+  error: unknown,
+): Promise<boolean> {
+  if (registrationErrorCode(error) !== 'registration_cancelled') return false;
+  await IndexedDBManager.deletePendingWalletRegistration(registrationCeremonyId);
+  return true;
+}
+
 export async function resumePendingEcdsaRegistration(
   args: ResumePendingEcdsaRegistrationInput,
 ): Promise<ResumePendingEcdsaRegistrationResult> {
-  const response = await args.ports.activateWalletRegistration(
-    pendingEcdsaActivateRequest(args.relayerUrl, args.pending),
-  );
+  const response = await args.ports
+    .activateWalletRegistration(pendingEcdsaActivateRequest(args.relayerUrl, args.pending))
+    .catch(async (error: unknown) => {
+      if (!(await forgetReplacedRegistration(args.pending.registrationCeremonyId, error))) {
+        throw error;
+      }
+      throw new PendingRegistrationEndedError('This registration ended. Unlock the wallet again.');
+    });
   const committed = await requireCommittedEcdsaRegistrationResponse({
     pending: args.pending,
     response,

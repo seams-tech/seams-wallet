@@ -49,7 +49,7 @@ export type WalletRegistrationSetupReservationResult = ReadonlyExclusiveUnion<
       readonly ok: false;
       readonly code: string;
       readonly message: string;
-      /** With `wallet_conflict`: the home can cancel this setup, if it is not kept, and reserve again. */
+      /** With `wallet_conflict`: the home can cancel this setup, if it has no wallet, and reserve again. */
       readonly unfinished?: UnfinishedRegistration;
     }
 >;
@@ -151,11 +151,11 @@ export interface WalletRegistrationHomeAuthority extends Pick<
     readonly session: RegistrationSessionPublication;
   }): RegistrationActivationWrite | null;
   /**
-   * The statements that keep this ceremony of an account: from their commit on, no setup of the
-   * account replaces it. The batch that admits its NEAR key and the batch that commits its wallet
-   * hold them. A batch fails when another setup replaced the ceremony. Empty for another wallet.
+   * The statements that the batch which commits the wallet of an account holds. From their commit on,
+   * no setup of the account replaces this ceremony. The batch fails when another setup replaced it.
+   * Empty for another wallet.
    */
-  prepareKeep(input: {
+  prepareWalletCommit(input: {
     readonly ceremonyId: string;
     readonly walletId: WalletId;
   }): readonly D1PreparedStatementLike[];

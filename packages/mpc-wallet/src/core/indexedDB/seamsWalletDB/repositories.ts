@@ -132,6 +132,7 @@ import {
   parsePendingWalletRegistrationCommitAppStateRow,
   splitPersistedMixedRegistrationRow,
   pendingWalletRegistrationCommitAppStateKey,
+  pendingWalletRegistrationCommitKeyRange,
   toPendingWalletRegistrationCommitAppStateRow,
   type PendingWalletRegistrationCommitV1,
 } from '../pendingWalletRegistrationCommit';
@@ -5498,6 +5499,15 @@ export class SeamsWalletRepositories {
           operation: input.operation,
         }),
       );
+    });
+  }
+
+  /** Forgets each pending commit of a ceremony that another setup of the wallet replaced. */
+  async deletePendingWalletRegistration(registrationCeremonyId: string): Promise<void> {
+    await this.manager.runTransaction([SEAMS_WALLET_STORES.appState], 'readwrite', async (ctx) => {
+      await ctx
+        .store(SEAMS_WALLET_STORES.appState)
+        .delete(pendingWalletRegistrationCommitKeyRange(registrationCeremonyId));
     });
   }
 

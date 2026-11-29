@@ -221,6 +221,10 @@ export class UnifiedIndexedDBManager {
     return this.seamsWalletRepositories.deletePendingWalletRegistrationCommit(input);
   }
 
+  async deletePendingWalletRegistration(registrationCeremonyId: string): Promise<void> {
+    return this.seamsWalletRepositories.deletePendingWalletRegistration(registrationCeremonyId);
+  }
+
   async putPendingWalletRecoveryCommit(record: PendingWalletRecoveryCommitV1): Promise<void> {
     return this.seamsWalletRepositories.putPendingWalletRecoveryCommit(record);
   }

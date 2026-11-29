@@ -9,6 +9,9 @@ pub(super) const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS wallet_ecdsa_executi
 pub(super) enum ExecutionAuthority {
     Registration {
         material_key: String,
+        // Records from before this field are of generation one.
+        #[serde(default = "first_generation")]
+        ownership_generation: u64,
     },
     Relocation {
         request: SigningWorkerRelocationRequestV1,
@@ -18,12 +21,20 @@ pub(super) enum ExecutionAuthority {
     },
 }
 
+fn first_generation() -> u64 {
+    1
+}
+
 impl ExecutionAuthority {
     pub(super) fn generation(&self) -> RouterAbProtocolResult<u64> {
         match self {
-            Self::Registration { material_key } => {
+            Self::Registration {
+                material_key,
+                ownership_generation,
+            } => {
                 crate::require_non_empty("execution registration material key", material_key)?;
-                Ok(1)
+                crate::router_wallet::validate_wallet_ownership_generation(*ownership_generation)?;
+                Ok(*ownership_generation)
             }
             Self::Relocation { request } => {
                 request.validate()?;

@@ -11,6 +11,10 @@ import type {
 } from '@protocol/registration/registrationAuthMethodInput';
 import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
 import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
+import {
+  parsePendingWalletRegistrationCommitAppStateRow,
+  pendingWalletRegistrationCommitKeyRange,
+} from '../pendingWalletRegistrationCommit';
 import { SEAMS_WALLET_STORES } from '../schemaNames';
 import { seamsWalletDB } from '../singletons';
 import type { SeamsWalletDBManager } from './manager';
@@ -125,6 +129,10 @@ export class RegistrationSetupRepository {
     return attempt;
   }
 
+  /**
+   * A wallet has one registration. The server accepted this one, so no other registration of the
+   * wallet that this browser holds can still commit.
+   */
   async accept(
     attempt: SetupAttempt,
     response: { readonly walletId: WalletId; readonly registrationCeremonyId: string },
@@ -152,6 +160,16 @@ export class RegistrationSetupRepository {
       registrationCeremonyId: response.registrationCeremonyId,
     };
     await transaction.store.put({ key, value: accepted });
+    const pending = await transaction.store.getAll(pendingWalletRegistrationCommitKeyRange());
+    for (const row of pending) {
+      const record = parsePendingWalletRegistrationCommitAppStateRow(row)?.record;
+      if (
+        record?.walletId === response.walletId &&
+        record.registrationCeremonyId !== response.registrationCeremonyId
+      ) {
+        await transaction.store.delete(row.key);
+      }
+    }
     await transaction.done;
   }
 
@@ -164,7 +182,7 @@ export class RegistrationSetupRepository {
     );
   }
 
-  /** Forgets the operation of a ceremony that can no longer complete. */
+  /** Forgets the operation of a ceremony that no other run of this browser can complete. */
   async dropCeremony(registrationCeremonyId: string): Promise<void> {
     await this.deleteAccepted(
       (attempt) => attempt.registrationCeremonyId === registrationCeremonyId,

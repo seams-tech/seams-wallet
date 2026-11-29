@@ -106,6 +106,85 @@ fn rows(path: &std::path::Path) -> Vec<(String, String, i64)> {
         .unwrap()
 }
 
+fn activate(
+    path: &std::path::Path,
+    env: &CloudflareEnvMapV1,
+    owner: &CloudflareSigningWorkerWalletScopeV1,
+    generation: u64,
+    request: &CloudflareSigningWorkerRecipientProofBundleActivationRequestV1,
+    material: &CloudflareServerOutputMaterialRecordV1,
+) -> router_ab_core::RouterAbProtocolResult<CloudflareSigningWorkerOutputActivationReceiptV1> {
+    with_store(path, env, |store| {
+        store.activate(
+            owner.clone(),
+            generation,
+            request.clone(),
+            material.clone(),
+            1_000,
+        )
+    })
+}
+
+fn wallet_cipher_env(
+    environment: &str,
+    seed: u8,
+) -> router_ab_core::RouterAbProtocolResult<CloudflareEnvMapV1> {
+    let (private_key, public_key) = hpke_keypair(seed);
+    Ok(CloudflareEnvMapV1::new(vec![
+        (
+            "SIGNING_WORKER_PRIVATE_D1_ENVIRONMENT",
+            environment.to_owned(),
+        ),
+        (
+            "SIGNING_WORKER_PRIVATE_D1_KEK_VERSION",
+            "version-1".to_owned(),
+        ),
+        ("SIGNING_WORKER_PRIVATE_D1_KEK_PUBLIC_KEY", public_key),
+        (
+            "SIGNING_WORKER_PRIVATE_D1_KEK",
+            encode_cloudflare_server_output_hpke_private_key_secret_v1(&private_key)?,
+        ),
+    ]))
+}
+
+#[test]
+fn the_first_activation_gives_the_wallet_store_its_generation(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = std::env::temp_dir().join(format!(
+        "wallet-activation-generation-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&directory)?;
+    let path = directory.join("wallet.sqlite");
+    let env = wallet_cipher_env("generation", 0x7a)?;
+    let activation = router_ab_ecdsa_derivation_activation_request();
+    let material = router_ab_ecdsa_derivation_server_material_record(&activation);
+    let request = activation.to_recipient_proof_bundle_activation_request()?;
+    let wallet_id = &request.activation_context.lifecycle.account_id;
+    let owner = CloudflareSigningWorkerWalletScopeV1::new("org-1", "project-1", "dev", wallet_id)?;
+    let activate = |generation: u64| activate(&path, &env, &owner, generation, &request, &material);
+    assert!(activate(0).is_err());
+    activate(2)?;
+    // The same registration replays. Another generation is refused.
+    activate(2)?;
+    for generation in [1, 3] {
+        let refused = activate(generation).unwrap_err();
+        assert!(refused.message().contains("ownership generation differs"));
+    }
+    reject_prepare_generation(&path, &env, &owner, 1, "ownership generation differs")?;
+
+    // A record from before the generation was part of it is of generation one.
+    Connection::open(&path)?.execute(
+        "UPDATE wallet_ecdsa_execution
+         SET authority_json = json_remove(authority_json, '$.ownership_generation')",
+        [],
+    )?;
+    assert!(activate(2).is_err());
+    activate(1)?;
+    std::fs::remove_dir_all(&directory)?;
+    Ok(())
+}
+
 #[test]
 fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -118,22 +197,7 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
     ));
     std::fs::create_dir_all(&directory)?;
     let path = directory.join("pool.sqlite");
-    let (private_key, public_key) = hpke_keypair(0x78);
-    let env = CloudflareEnvMapV1::new(vec![
-        (
-            "SIGNING_WORKER_PRIVATE_D1_ENVIRONMENT",
-            "relocation-e2e".to_owned(),
-        ),
-        (
-            "SIGNING_WORKER_PRIVATE_D1_KEK_VERSION",
-            "version-1".to_owned(),
-        ),
-        ("SIGNING_WORKER_PRIVATE_D1_KEK_PUBLIC_KEY", public_key),
-        (
-            "SIGNING_WORKER_PRIVATE_D1_KEK",
-            encode_cloudflare_server_output_hpke_private_key_secret_v1(&private_key)?,
-        ),
-    ]);
+    let env = wallet_cipher_env("relocation-e2e", 0x78)?;
     let context = router_ab_cloudflare::signing_worker_relocation_context_v1(&env)?;
     assert_eq!(context.digest_hex.len(), 64);
     assert_eq!(
@@ -187,6 +251,7 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
     let interrupted_registration = with_store(&path, &env, |store| {
         store.activate(
             owner.clone(),
+            1,
             activation_request.clone(),
             activation_material.clone(),
             1_000,
@@ -204,14 +269,14 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
         "registration and execution authority roll back together"
     );
     reject_prepare_generation(&path, &env, &owner, 1, "execution authority is missing")?;
-    with_store(&path, &env, |store| {
-        store.activate(
-            owner.clone(),
-            activation_request.clone(),
-            activation_material.clone(),
-            1_000,
-        )
-    })?;
+    activate(
+        &path,
+        &env,
+        &owner,
+        1,
+        &activation_request,
+        &activation_material,
+    )?;
     let presign_request = router_ab_cloudflare::CloudflareSigningWorkerEcdsaPresignSessionInitRequestV1 {
         scope: base.scope.clone(),
         authority: router_ab_cloudflare::CloudflareSigningWorkerEcdsaPresignAuthorityV1::OwnerWalletSession {
@@ -274,6 +339,21 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
     let mut delayed_activation = activation_request.clone();
     delayed_activation.material_activation.activation_id = "late-ecdsa-activation".to_owned();
     delayed_activation.validate()?;
+    // A move in progress refuses the delayed activation, before and after the freeze.
+    let activation_waits_for_move = || {
+        let refused = activate(
+            &path,
+            &env,
+            &owner,
+            1,
+            &delayed_activation,
+            &activation_material,
+        );
+        assert_eq!(
+            refused.unwrap_err().code(),
+            RouterAbProtocolErrorCode::LifecycleTransitionInProgress
+        );
+    };
     let mut records = Vec::new();
     for id in ["available", "reserved", "consumed", "retired", "untouched"] {
         let mut material = base.clone();
@@ -434,14 +514,14 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
     let mut other_activation =
         other_activation_request.to_recipient_proof_bundle_activation_request()?;
     other_activation.material_activation.activation_id = "other-owner-activation".to_owned();
-    with_store(&path, &env, |store| {
-        store.activate(
-            other_owner.clone(),
-            other_activation,
-            other_activation_material,
-            1_000,
-        )
-    })?;
+    activate(
+        &path,
+        &env,
+        &other_owner,
+        1,
+        &other_activation,
+        &other_activation_material,
+    )?;
     let mut other_material = base.clone();
     other_material.server_presignature_id = "other-owner".into();
     let other_command = CloudflareSigningWorkerEcdsaPoolCommandV1::PutAvailable {
@@ -548,19 +628,7 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
         admission.code(),
         RouterAbProtocolErrorCode::LifecycleTransitionInProgress
     );
-    let activation_error = with_store(&path, &env, |store| {
-        store.activate(
-            owner.clone(),
-            delayed_activation.clone(),
-            activation_material.clone(),
-            1_000,
-        )
-    })
-    .unwrap_err();
-    assert_eq!(
-        activation_error.code(),
-        RouterAbProtocolErrorCode::LifecycleTransitionInProgress
-    );
+    activation_waits_for_move();
     let response = RouterAbEcdsaDerivationEvmDigestSigningResponseV1::new_for_request(
         &effect.request,
         b64u(&[0x99; 65]),
@@ -640,19 +708,7 @@ fn encrypted_pool_relocation_survives_reopen_and_preserves_history(
     };
     assert_eq!(receipt.record_count, 11 + EXTRA_POOL_RECORDS as u64);
     assert_eq!(receipt.scope, owner);
-    let activation_error = with_store(&path, &env, |store| {
-        store.activate(
-            owner.clone(),
-            delayed_activation.clone(),
-            activation_material.clone(),
-            1_000,
-        )
-    })
-    .unwrap_err();
-    assert_eq!(
-        activation_error.code(),
-        RouterAbProtocolErrorCode::LifecycleTransitionInProgress
-    );
+    activation_waits_for_move();
     let frozen_rows = rows(&path);
     assert!(with_store(&path, &env, |store| store
         .require_mutation_admission(&owner))

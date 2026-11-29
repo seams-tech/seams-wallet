@@ -43,19 +43,10 @@ export type RegistrationDirectoryPublicationDelivery = 'acknowledged' | 'deferre
 const DIRECTORY_PUBLICATION_FIRST_RETRY_MS = 60_000;
 const DIRECTORY_PUBLICATION_MAX_RETRY_MS = 3_600_000;
 
-/** The ceremony of the home row has no NEAR key and no wallet, so another setup can replace it. */
-const NOT_KEPT_SQL = `NOT EXISTS (
-  SELECT 1 FROM wallet_registration_kept AS kept
-  WHERE kept.namespace = wallet_execution_generations.namespace
-    AND kept.org_id = wallet_execution_generations.org_id
-    AND kept.project_id = wallet_execution_generations.project_id
-    AND kept.env_id = wallet_execution_generations.env_id
-    AND kept.ceremony_id = wallet_execution_generations.origin_id)`;
-
 const REGISTRATION_CANCELLED = {
   ok: false,
   code: 'registration_cancelled',
-  message: 'Another setup of this account replaced this registration',
+  message: 'This registration was cancelled. Start it again.',
 } as const;
 
 // Console admits registration. The local database retains execution identity
@@ -70,8 +61,8 @@ export class D1WalletExecutionAuthority
   ) {}
 
   /**
-   * A new setup of an account replaces a setup that is not kept. The home cancels the old one first.
-   * So a ceremony that gets its key or its wallet at the same time either wins, and this setup is
+   * A new setup of an account replaces a setup whose wallet is not committed. The home cancels the old
+   * one first. So a ceremony that commits its wallet at the same time either wins, and this setup is
    * refused, or is refused itself.
    */
   async reserve(input: Parameters<Authority['reserve']>[0]) {
@@ -85,27 +76,22 @@ export class D1WalletExecutionAuthority
     return { ok: false as const, code: again.code, message: again.message };
   }
 
-  prepareKeep(input: Parameters<WalletRegistrationHomeAuthority['prepareKeep']>[0]) {
+  prepareWalletCommit(
+    input: Parameters<WalletRegistrationHomeAuthority['prepareWalletCommit']>[0],
+  ) {
     if (!isAccountWalletId(input.walletId)) return [];
     return [
       prepareD1TenantStatement(
         this.database,
         this.scope,
-        `UPDATE wallet_execution_generations SET state = state
+        `UPDATE wallet_execution_generations SET registration_completion = 'established'
          WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
            AND wallet_id = ?5 AND origin = 'registration' AND origin_id = ?6
-           AND state IN ('registering', 'active') AND registration_completion != 'cancelled'`,
+           AND state IN ('registering', 'active')
+           AND registration_completion IN ('pending', 'established')`,
         [input.walletId, input.ceremonyId],
       ),
       this.database.prepare(D1_BATCH_CAS_GUARD_SQL),
-      prepareD1TenantStatement(
-        this.database,
-        this.scope,
-        `INSERT INTO wallet_registration_kept
-           (namespace, org_id, project_id, env_id, ceremony_id)
-         VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING`,
-        [input.ceremonyId],
-      ),
     ];
   }
 
@@ -115,7 +101,7 @@ export class D1WalletExecutionAuthority
       .batch<D1ResultLike>([
         // The setup can have stopped before its home row. The row must exist to fence its late writes.
         ...prepareHomeRow(this.database, this.scope, unfinished),
-        this.prepareCancellation({ walletId, ceremonyId }, `AND ${NOT_KEPT_SQL}`),
+        this.prepareCancellation({ walletId, ceremonyId }),
       ])
       .catch((error: unknown) => {
         // Another setup replaced it already.
@@ -128,7 +114,7 @@ export class D1WalletExecutionAuthority
       return {
         ok: false as const,
         code: 'wallet_conflict',
-        message: 'The wallet of this account exists, or another browser is about to finish it',
+        message: 'The wallet of this account already exists',
       };
     }
     return await this.registration.complete({ walletId, ceremonyId, outcome: 'cancelled' });
@@ -193,7 +179,7 @@ export class D1WalletExecutionAuthority
         case 'retired':
           if (local.registration_completion === 'cancelled') {
             const published = await this.cancel(input);
-            if (!published.ok) return published;
+            return published.ok ? REGISTRATION_CANCELLED : published;
           }
           return {
             ok: false,
@@ -204,6 +190,16 @@ export class D1WalletExecutionAuthority
           throw new Error('Registration execution state is invalid');
       }
     }
+    // The row holds the setup that replaced this one.
+    const replaced = await prepareD1TenantStatement(
+      this.database,
+      this.scope,
+      `SELECT 1 FROM wallet_registration_cancellations
+       WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
+         AND wallet_id = ?5 AND ceremony_id = ?6`,
+      [input.walletId, input.ceremonyId],
+    ).first();
+    if (replaced) return REGISTRATION_CANCELLED;
     return {
       ok: false,
       code: 'wallet_home_unavailable',
@@ -359,10 +355,7 @@ export class D1WalletExecutionAuthority
     ]);
   }
 
-  private prepareCancellation(
-    input: Parameters<WalletRegistrationHomeAuthority['cancel']>[0],
-    condition = '',
-  ) {
+  private prepareCancellation(input: Parameters<WalletRegistrationHomeAuthority['cancel']>[0]) {
     return prepareD1TenantStatement(
       this.database,
       this.scope,
@@ -371,7 +364,7 @@ export class D1WalletExecutionAuthority
        WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
          AND wallet_id = ?5 AND origin = 'registration' AND origin_id = ?6
          AND registration_completion IN ('pending', 'cancelled')
-         AND state IN ('registering', 'retired') ${condition}`,
+         AND state IN ('registering', 'retired')`,
       [input.walletId, input.ceremonyId],
     );
   }
@@ -402,7 +395,10 @@ export class D1WalletExecutionAuthority
   }
 }
 
-/** The row of a registration: a new one, or the restart of a cancelled one with this ceremony. */
+/**
+ * The row of a registration: a new one, or the restart of a cancelled one with this ceremony at the
+ * next generation.
+ */
 function prepareHomeRow(
   database: D1DatabaseLike,
   scope: D1TenantScope,
@@ -423,10 +419,11 @@ function prepareHomeRow(
       database,
       scope,
       `UPDATE wallet_execution_generations
-       SET origin_id = ?7, state = 'registering', registration_completion = 'pending'
+       SET generation = ?6, origin_id = ?7, state = 'registering',
+         registration_completion = 'pending'
        WHERE namespace = ?1 AND org_id = ?2 AND project_id = ?3 AND env_id = ?4
-         AND wallet_id = ?5 AND generation = ?6 AND origin = 'registration' AND origin_id != ?7
-         AND state = 'retired' AND registration_completion = 'cancelled' AND ${NOT_KEPT_SQL}`,
+         AND wallet_id = ?5 AND generation = ?6 - 1 AND origin = 'registration' AND origin_id != ?7
+         AND state = 'retired' AND registration_completion = 'cancelled'`,
       identity,
     ),
   ];

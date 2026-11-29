@@ -1206,29 +1206,62 @@ Rules for the cleanup:
     - `wallet_homes` keeps a cancelled reservation of a wallet ID forever. A server-made ID needs no
       second try, but the wallet of an account has one ID. **Done on 2026-11-29**
       (`0003_registration_restarts.sql`, `D1WalletExecutionAuthority.reserve`): the home cancels a
-      setup that has no NEAR key, and restarts with the new ceremony. The cancelled ceremony is
-      fenced by its ID, and a late request of the replaced setup gets `registration_cancelled`. The
-      Console does the same to its row (`0121_wallet_home_restarts.sql`), and another region forwards
-      the new setup to the home that holds the old one.
-    - **Open: a setup that stops after its NEAR key started and before it activates.** The
-      SigningWorker keeps one NEAR registration of a wallet. A replacement would give a wallet whose
-      NEAR key never works (a contract showed it), so it is refused with `wallet_conflict`. The same
-      browser can still finish that setup while its ceremony lives (10 minutes). With the default
-      recovery code backup the respond and activate requests follow each other, so the time is short.
-      With `show_builtin_dialog` or `custom_handler` the user reads the codes between them: a page
-      that closes there, or an ECDSA deadline that passes there, leaves the account with no wallet.
-      **This must be fixed before Release B.** The Router and the SigningWorker must accept a new
-      registration at a later ownership generation. Today only a wallet move makes one, and each
-      store without it counts as generation 1.
-    - **Three fresh reviews of this code (2026-11-29).** The first found 12 faults. The second and
+      setup that has no committed wallet, and restarts with the new ceremony at the next ownership
+      generation. The cancelled ceremony is fenced by its ID, and a late request of the replaced setup
+      gets `registration_cancelled`. The Console does the same to its row
+      (`0121_wallet_home_restarts.sql`), and another region forwards the new setup to the home that
+      holds the old one.
+    - **Done on 2026-11-29: a setup that stopped after its NEAR key and before its wallet.** The user
+      reads the recovery codes there, so a page that closes left the account with no wallet.
+      - **The fault.** The SigningWorker keeps one NEAR registration of a key in a custody object. A
+        new setup at the same generation got HTTP 409 from its package delivery. A new setup at a
+        later generation was refused, because the Router and the SigningWorker counted each store
+        with no generation as generation 1.
+      - **Way (a), chosen: each restart takes the next ownership generation, and the Workers accept a
+        first registration at any generation.** Each generation already has its own Router, Deriver
+        and SigningWorker objects, so the new setup meets no key of the old one, and no Worker code
+        deletes or replaces a key. The store with no record takes the generation of its first
+        registration (`open_ownership_generation`, `SigningWorkerEd25519ExecutionStoreV1::register`,
+        `ExecutionAuthority::Registration`). A store with an owner keeps its own generation, a
+        destination of a move admits no registration, and no other command opens an empty store.
+      - **Way (b), not chosen: admit the NEAR key only after the wallet is committed.** A wallet with
+        only a NEAR key commits with that key, so the key must come first, and this wallet of an
+        account would stay blocked. It also adds a request to each mixed registration.
+      - **The rule now.** Only a committed wallet stops a new setup. The batch that commits it sets
+        `registration_completion = 'established'` (`prepareWalletCommit`), and the home cancels only a
+        pending ceremony. The table `wallet_registration_kept` and the special order of the NEAR
+        admission of an account are gone.
+      - **The first browser.** Its next setup starts again, also in the same browser
+        (`registration_used`, and the setup journal ends with the respond). A pending registration
+        that another setup replaced gets `registration_cancelled`. The browser forgets it, and the
+        unlock goes on with the wallet that the server has. An unlock with another method goes on
+        too, and the pending registration waits for its founding method. Each other refusal keeps
+        the pending registration: `invalid_grant` (an expired setup) can be a committed wallet whose
+        answer was lost, and its rows hold the only copy of the ECDSA material.
+      - **Deploy order.** The Router and the SigningWorker first, then the signer migration and the
+        Console migration, then the Gateway. An older Worker refuses a restart, and nothing else
+        changes for it.
+      - **Found with it.** A moved wallet could not get a second NEAR key: the SigningWorker wrote
+        generation 1 for each registration. Fixed by the same change.
+      - **Not covered.** A server that stops between the commit batch and its completion record leaves
+        a committed wallet whose home is not active. Only an exact retry of that activation completes
+        it. This is older than the accounts, and no new setup replaces such a wallet. Also not
+        covered: two tabs that each stopped a setup of one wallet after its respond leave two pending
+        activations, and the unlock refuses them until a new setup of the wallet is accepted.
+    - **Four fresh reviews of this code (2026-11-29).** The first found 12 faults. The second and
       the third read the fixes and found five more. None let another party take, cancel or reopen a wallet.
+      The fourth read the whole change and found four more, all fixed: the browser deleted the
+      pending rows of an activation after `invalid_grant`; the Console status refused a wallet at
+      the generation of a restart; the Console reserved a home with the operation ID of a replaced
+      setup, and answered other codes than the local authority; a pending row of another method
+      blocked the unlock. Also fixed: a used operation ID with another wallet reserved a wallet in
+      the local authority (contract "wallet protocol rejection shows an upgrade message").
       Fixed: an account without a wallet after an expired or a refused ECDSA request; two browsers
       that replaced each other's setup; a NEAR key with no record; an EVM-only wallet that committed
       while another setup replaced it; old records of other wallets; a ceremony ID in a refusal; a
       500 for the slower of two setups; a method report that was lost after a 503; a wallet that
-      stayed open after another account signed in, also in another tab. The rule is now one set of
-      statements (`prepareKeep`) in the batch that admits a NEAR key and in the batch that commits
-      the wallet. Not changed: the Console counts a replaced ceremony as in flight until it expires.
+      stayed open after another account signed in, also in another tab. Not changed: the Console
+      counts a replaced ceremony as in flight until it expires.
   - **Questions for the owner, with a recommendation:**
     - D6, D8, D9, D10, D20 and D25 are still open. Slices 5 and 6 follow each recommendation.
     - The home region of an account (U3): the Console's placement lookup keys by the account

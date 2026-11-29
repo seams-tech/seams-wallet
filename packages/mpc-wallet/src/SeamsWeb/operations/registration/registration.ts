@@ -295,6 +295,7 @@ import {
 } from './registrationTerminalCommit';
 import type { PendingWalletRegistrationCommitV1 } from '@/core/indexedDB';
 import type { PendingWalletRegistrationEd25519MetadataV1 } from '@/core/indexedDB/pendingWalletRegistrationCommit';
+import { walletHasOtherNearKey } from './pendingEcdsaRegistrationRecoveryValidation';
 import {
   ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1,
   sameRouterAbEd25519YaoRegistrationAdmissionRequestV1,
@@ -2966,6 +2967,11 @@ export async function resumeNearRegistrationAfterUnlock(args: {
         operation: 'registration_activate',
       });
       if (activation) continue;
+      // The wallet has the NEAR key of another registration, which replaced this one.
+      if (walletHasOtherNearKey(args.sessionAuthority.record, pending)) {
+        await IndexedDBManager.deletePendingWalletRegistration(pending.registrationCeremonyId);
+        continue;
+      }
       const relayerUrl = args.context.configs.network.relayer.url;
       const authMaterial = resumedNearRegistrationAuth(pending, args.factor);
       const work = resumeNearRegistrationCustodyWork.bind(undefined, {

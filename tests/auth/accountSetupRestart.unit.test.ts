@@ -12,7 +12,8 @@ import type { D1DatabaseLike } from '../../packages/mpc-wallet-server/src/storag
 import { openSignerD1 } from '../fixtures/signer-d1.mjs';
 
 // The wallet of an account has one ID. A setup that stopped, in this browser or in another, must not
-// keep the account from a wallet. The home cancels it and restarts with a new ceremony.
+// keep the account from a wallet. The home cancels it and restarts with a new ceremony, at the next
+// ownership generation. Each generation has its own custody objects.
 
 const SCOPE = { namespace: 'namespace', orgId: 'org', projectId: 'project', envId: 'dev' };
 
@@ -150,18 +151,23 @@ test('a new setup of an account replaces the setup that did not finish', async (
   const current = await home.start(second);
   expect(current).not.toBe(left);
   expect(await home.row(walletId)).toEqual({
-    generation: 1,
+    generation: 2,
     origin_id: current,
     state: 'registering',
     registration_completion: 'pending',
   });
-  expect(await home.home.admitHome({ walletId, ceremonyId: current })).toEqual({
-    ok: true,
-    purpose: 'registration',
-    ownershipGeneration: 1,
-  });
+  const admitted = { ok: true, purpose: 'registration', ownershipGeneration: 2 };
+  const key = { walletId, ceremonyId: current };
+  expect(await home.home.admitHome(key)).toEqual(admitted);
+  expect(await home.directory.admitHome(key)).toEqual(admitted);
+  // A retry of the new setup is the same setup at the same generation.
+  expect(await home.start(second)).toBe(current);
+  expect(await home.row(walletId)).toMatchObject({ generation: 2, origin_id: current });
   // The old ceremony is closed: it is not admitted, and its records do not change.
-  expect(await home.home.admitHome({ walletId, ceremonyId: left })).toMatchObject({ ok: false });
+  expect(await home.home.admitHome({ walletId, ceremonyId: left })).toMatchObject({
+    ok: false,
+    code: 'registration_cancelled',
+  });
   await expect(
     home.run(
       `UPDATE registration_ceremony_records SET version = version + 1
@@ -191,13 +197,13 @@ test('a wallet that exists is not replaced, also before its directory knows it',
   expect(await home.row(walletId)).toMatchObject({ generation: 1, state: 'active' });
 });
 
-test('a kept ceremony is not replaced, also when its record is gone', async () => {
+test('a committed wallet is not replaced, also when its ceremony has no record', async () => {
   const walletId = newAccountWallet();
   const ceremonyId = await home.start(setupInput(walletId));
   const key = { walletId, ceremonyId };
-  // The batch that admits a NEAR key or commits the wallet holds these statements.
-  await home.database.batch([...home.home.prepareKeep(key)]);
-  await home.database.batch([...home.home.prepareKeep(key)]);
+  // The batch that commits the wallet holds these statements. The home becomes active after it.
+  await home.database.batch([...home.home.prepareWalletCommit(key)]);
+  await home.database.batch([...home.home.prepareWalletCommit(key)]);
   const refusal = { ok: false, code: 'wallet_conflict' };
   expect(await home.setup(setupInput(walletId))).toMatchObject(refusal);
   await home.run(
@@ -206,17 +212,20 @@ test('a kept ceremony is not replaced, also when its record is gone', async () =
     ceremonyId,
   );
   expect(await home.setup(setupInput(walletId))).toMatchObject(refusal);
-  expect(await home.row(walletId)).toMatchObject({ origin_id: ceremonyId, state: 'registering' });
-  // Also the cancellation of a refused proof gives the home to no other ceremony.
-  expect(await home.home.cancel(key)).toEqual({ ok: true });
-  expect(await home.setup(setupInput(walletId))).toMatchObject({ ok: false });
-  expect(await home.row(walletId)).toMatchObject({ origin_id: ceremonyId, state: 'retired' });
+  // Also the cancellation of a refused proof changes nothing.
+  await expect(home.home.cancel(key)).rejects.toThrow(/UNIQUE constraint/);
+  expect(await home.row(walletId)).toEqual({
+    generation: 1,
+    origin_id: ceremonyId,
+    state: 'registering',
+    registration_completion: 'established',
+  });
 });
 
-test('a ceremony that is replaced can get no key and commit no wallet', async () => {
+test('the batch of a replaced ceremony commits no wallet', async () => {
   const walletId = newAccountWallet();
   const ceremonyId = await home.start(setupInput(walletId));
-  // Its proof alone does not keep it.
+  // Its proof and its NEAR key do not keep it.
   await home.run(
     `UPDATE registration_ceremony_records SET version = version + 1
      WHERE record_scope = 'ceremony'
@@ -228,12 +237,13 @@ test('a ceremony that is replaced can get no key and commit no wallet', async ()
   const written = home.database
     .prepare(`UPDATE registration_ceremony_records SET updated_at_ms = 1 WHERE record_id LIKE ?`)
     .bind(`%${current}`);
-  const keep = home.home.prepareKeep({ walletId, ceremonyId });
-  await expect(home.database.batch([written, ...keep])).rejects.toThrow(/UNIQUE constraint/);
-  await home.database.batch([...home.home.prepareKeep({ walletId, ceremonyId: current })]);
-  // A wallet with an ID of its own has nothing to keep.
+  const commit = home.home.prepareWalletCommit({ walletId, ceremonyId });
+  await expect(home.database.batch([written, ...commit])).rejects.toThrow(/UNIQUE constraint/);
+  expect(await home.row(walletId)).toMatchObject({ registration_completion: 'pending' });
+  await home.database.batch([...home.home.prepareWalletCommit({ walletId, ceremonyId: current })]);
+  // A wallet with an ID of its own can be replaced by nothing.
   const named = requireParsed(parseWalletId('brave-fox-abc234'), 'test');
-  expect(home.home.prepareKeep({ walletId: named, ceremonyId })).toEqual([]);
+  expect(home.home.prepareWalletCommit({ walletId: named, ceremonyId })).toEqual([]);
 });
 
 test('a late request of a replaced setup replaces nothing', async () => {
@@ -249,6 +259,7 @@ test('a late request of a replaced setup replaces nothing', async () => {
   expect(await home.row(walletId)).toMatchObject({ origin_id: current, state: 'registering' });
   // The user of the first browser starts again, on purpose.
   expect(await home.start(setupInput(walletId))).not.toBe(current);
+  expect(await home.row(walletId)).toMatchObject({ generation: 3 });
 });
 
 test('a refusal names no ceremony, and the setup of another kind of wallet is left alone', async () => {
@@ -280,6 +291,39 @@ test('a refusal names no ceremony, and the setup of another kind of wallet is le
   expect(await home.directory.reserve(named)).toEqual(reserved);
 });
 
+test('a used operation ID with another wallet is a request conflict and reserves nothing', async () => {
+  const walletId = newAccountWallet();
+  const operationId = createRegistrationSetupOperationId();
+  const ceremonyId = await home.start(setupInput(walletId, operationId));
+  const otherAccount = newAccountWallet();
+  const named = requireParsed(parseWalletId('quiet-owl-xyz234'), 'test');
+  for (const other of [otherAccount, named]) {
+    const changed = setupInput(other, operationId);
+    expect(await home.directory.reserve(changed)).toMatchObject({
+      ok: false,
+      code: 'request_conflict',
+    });
+    expect(await home.setup(changed)).toMatchObject({ ok: false, code: 'request_conflict' });
+    expect(await home.row(other)).toBeNull();
+  }
+  const reservations = await home.database
+    .prepare(
+      `SELECT record_id FROM registration_ceremony_records
+       WHERE record_scope LIKE '%setup-reservation' AND (record_id LIKE ? OR record_id LIKE ?)`,
+    )
+    .bind(`%${otherAccount}`, `%${operationId}`)
+    .all();
+  expect(reservations.results).toEqual([]);
+  // The other account's first setup is new, and the first setup is unchanged.
+  expect(await home.directory.reserve(setupInput(otherAccount))).toMatchObject({
+    ok: true,
+    lifecycle: 'reserved',
+    ownershipGeneration: 1,
+  });
+  expect(await home.start(setupInput(walletId, operationId))).toBe(ceremonyId);
+  expect(await home.row(walletId)).toMatchObject({ generation: 1, origin_id: ceremonyId });
+});
+
 test('a setup that stopped before its home row is replaced, and cannot reserve it later', async () => {
   const walletId = newAccountWallet();
   const first = setupInput(walletId);
@@ -287,7 +331,7 @@ test('a setup that stopped before its home row is replaced, and cannot reserve i
   if (!stopped.ok) throw new Error(stopped.code);
   expect(await home.row(walletId)).toBeNull();
   const current = await home.start(setupInput(walletId));
-  expect(await home.row(walletId)).toMatchObject({ generation: 1, origin_id: current });
+  expect(await home.row(walletId)).toMatchObject({ generation: 2, origin_id: current });
   await expect(
     home.run(
       `INSERT INTO wallet_execution_generations
@@ -333,19 +377,27 @@ test('only a cancelled registration of an account restarts, and no ceremony come
   const named = 'brave-fox-abc234';
   await home.run(insert, named, 'wrc_named');
   await home.run(cancel, named);
-  await expect(home.run(restart, 1, 'wrc_named_2', named)).rejects.toThrow(/conflicts/);
+  await expect(home.run(restart, 2, 'wrc_named_2', named)).rejects.toThrow(/conflicts/);
 
   const walletId = newAccountWallet();
   await home.run(insert, walletId, 'wrc_account');
-  await expect(home.run(restart, 1, 'wrc_account_2', walletId)).rejects.toThrow(/conflicts/);
-  await home.run(cancel, walletId);
   await expect(home.run(restart, 2, 'wrc_account_2', walletId)).rejects.toThrow(/conflicts/);
-  await expect(home.run(restart, 1, 'wrc_account', walletId)).rejects.toThrow(/conflicts/);
-  await home.run(restart, 1, 'wrc_account_2', walletId);
   await home.run(cancel, walletId);
-  await expect(home.run(restart, 1, 'wrc_account', walletId)).rejects.toThrow(
+  // Only the next generation, and only with another ceremony.
+  await expect(home.run(restart, 1, 'wrc_account_2', walletId)).rejects.toThrow(/conflicts/);
+  await expect(home.run(restart, 3, 'wrc_account_2', walletId)).rejects.toThrow(/conflicts/);
+  await expect(home.run(restart, 2, 'wrc_account', walletId)).rejects.toThrow(/conflicts/);
+  await home.run(restart, 2, 'wrc_account_2', walletId);
+  const move = 'UPDATE wallet_execution_generations SET generation = 3 WHERE wallet_id = ?';
+  await expect(home.run(move, walletId)).rejects.toThrow(/conflicts/);
+  await home.run(cancel, walletId);
+  await expect(home.run(restart, 3, 'wrc_account', walletId)).rejects.toThrow(
     'registration_cancelled',
   );
-  await home.run(restart, 1, 'wrc_account_3', walletId);
-  expect(await home.row(walletId)).toMatchObject({ generation: 1, origin_id: 'wrc_account_3' });
+  await home.run(restart, 3, 'wrc_account_3', walletId);
+  expect(await home.row(walletId)).toMatchObject({ generation: 3, origin_id: 'wrc_account_3' });
+  // An established wallet never restarts.
+  await home.run(ESTABLISH, walletId);
+  await expect(home.run(restart, 4, 'wrc_account_4', walletId)).rejects.toThrow(/conflicts/);
+  await expect(home.run(cancel, walletId)).rejects.toThrow(/conflicts/);
 });

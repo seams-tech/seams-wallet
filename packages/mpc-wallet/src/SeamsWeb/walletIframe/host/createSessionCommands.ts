@@ -263,7 +263,8 @@ async function unlock(
 
   const context = getContext();
   const pending = await readPendingEcdsaRegistrationForWallet(toWalletId(resolvedWalletId));
-  if (pending) return await unlockPendingRegistration({ context, pending, options });
+  const resumed = pending ? await unlockPendingRegistration({ context, pending, options }) : null;
+  if (resumed) return resumed;
 
   // A linked device has an authority of its own, and its unlock opens what that authority has.
   if (await resolveLinkedDevicePasskeyAuthoritySelection(resolvedWalletId)) {

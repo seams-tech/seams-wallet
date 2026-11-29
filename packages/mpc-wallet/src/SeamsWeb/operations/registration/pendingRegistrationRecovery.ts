@@ -47,6 +47,7 @@ import {
   isMixedEcdsaRegistrationCommit,
 } from './pendingEcdsaRegistrationRecoveryValidation';
 import {
+  forgetReplacedRegistration,
   resumePendingEcdsaRegistration,
   type ResumePendingEcdsaRegistrationResult,
 } from './pendingEcdsaRegistrationRecovery';
@@ -571,6 +572,7 @@ export async function resumePendingNearRegistrations(args: {
         }),
       );
     } catch (error: unknown) {
+      await forgetReplacedRegistration(pending.registrationCeremonyId, error);
       results.push({
         kind: 'failed',
         registrationCeremonyId: pending.registrationCeremonyId,
@@ -588,6 +590,7 @@ export type {
 } from './pendingEcdsaRegistrationRecoveryValidation';
 export { isEcdsaRegistrationCommit } from './pendingEcdsaRegistrationRecoveryValidation';
 export type { ResumePendingEcdsaRegistrationResult } from './pendingEcdsaRegistrationRecovery';
+export { PendingRegistrationEndedError } from './pendingEcdsaRegistrationRecovery';
 
 const defaultPendingEcdsaRegistrationRecoveryPorts: PendingEcdsaRegistrationRecoveryPorts = {
   activateWalletRegistration,

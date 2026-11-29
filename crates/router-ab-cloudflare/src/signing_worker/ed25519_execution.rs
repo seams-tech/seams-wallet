@@ -20,18 +20,27 @@ impl<'a, Sql: SigningWorkerWalletSqlV1> SigningWorkerEd25519ExecutionStoreV1<'a,
         Self { sql }
     }
 
-    /// The host commits this installation with a new initial registration.
+    /// The host commits this installation with a new initial registration. The store's first
+    /// registration gives it its generation.
     pub fn register(
         &self,
         scope: &CloudflareSigningWorkerWalletScopeV1,
+        ownership_generation: u64,
     ) -> RouterAbProtocolResult<()> {
+        crate::router_wallet::validate_wallet_ownership_generation(ownership_generation)?;
         self.require_unfenced(scope)?;
+        let stored_generation = i64::try_from(ownership_generation).map_err(|_| {
+            execution_error("Ed25519 ownership generation exceeds SQL integer range")
+        })?;
         self.sql.query::<serde::de::IgnoredAny>(
             "INSERT INTO wallet_ed25519_execution (owner_json, ownership_generation)
-             VALUES (?, 1) ON CONFLICT(owner_json) DO NOTHING",
-            vec![SigningWorkerWalletSqlValueV1::Text(execution_owner(scope)?)],
+             VALUES (?, ?) ON CONFLICT(owner_json) DO NOTHING",
+            vec![
+                SigningWorkerWalletSqlValueV1::Text(execution_owner(scope)?),
+                SigningWorkerWalletSqlValueV1::Integer(stored_generation),
+            ],
         )?;
-        self.require_generation(scope, 1)
+        self.require_generation(scope, ownership_generation)
     }
 
     pub(crate) fn require_generation(

@@ -2745,6 +2745,18 @@ Registration completion enables local execution. A lost local completion write c
 resume from the registration authority's confirmed completion, using the same
 wallet, ceremony, and generation. A conflicting registration cannot replace it.
 
+The wallet of a Seams Auth account has one ID. A new setup of the account cancels a
+setup that has no committed wallet, and restarts the home with its own ceremony at
+the next generation. Each generation has its own custody objects. An object that holds
+no record takes the generation of its first registration, and then refuses each other
+one. The batch that commits the wallet establishes its ceremony. An established
+ceremony is never cancelled, and no setup replaces it. A setup operation ID names one
+request: the same ID with another request, also for another wallet, is a
+`request_conflict` and reserves nothing. When the server refuses the replay of a
+pending registration, the browser forgets it only for `registration_cancelled`, and
+keeps it after each other refusal. An unlock with another method opens what the server has of the wallet, and
+the pending registration waits for its founding method.
+
 Destination preparation installs the move's next generation as inactive.
 Verified destination activation enables it in the same database transaction.
 Source session retirement permanently closes its local generation. Cleanup retains
@@ -2762,8 +2774,8 @@ a presignature and before recording a new terminal result. Exact terminal-result
 replays remain available after transfer and return. The generation does not change
 the wallet scope used to authenticate stored ciphertext.
 The ECDSA wallet store requires an explicit local execution-authority record.
-Initial registration commits this record with its material. Verified import
-activation commits destination authority with its activation receipt. Cleanup
+Initial registration commits this record, with its generation, beside its material.
+Verified import activation commits destination authority with its activation receipt. Cleanup
 retains local authority and source fences. Missing authority never implies
 generation 1. A checked empty source can record closed authority for its move,
 which grants no signing permission. Execution authority stays local and does not

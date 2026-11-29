@@ -415,11 +415,22 @@ pub(crate) async fn router_wallet_serve_v1<Store: RouterWalletStoreV1>(
     store: &Store,
     request: RouterWalletRequestV1,
 ) -> RouterAbProtocolResult<RouterWalletResponseV1> {
-    crate::router_wallet_relocation::require_ownership_generation(
-        store,
-        request.ownership_generation,
-    )
-    .await?;
+    match &request.command {
+        RouterWalletCommandV1::ClaimRegistration { .. } => {
+            crate::router_wallet_relocation::open_ownership_generation(
+                store,
+                request.ownership_generation,
+            )
+            .await?
+        }
+        _ => {
+            crate::router_wallet_relocation::require_ownership_generation(
+                store,
+                request.ownership_generation,
+            )
+            .await?
+        }
+    }
     crate::router_wallet_relocation::admit_ordinary_command(store).await?;
     match store.get_json::<RouterWalletOwnerV1>(OWNER_KEY).await? {
         Some(owner) if owner != request.owner => {

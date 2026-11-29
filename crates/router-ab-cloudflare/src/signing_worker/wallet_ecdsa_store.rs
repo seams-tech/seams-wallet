@@ -275,11 +275,13 @@ impl<'a, Sql: SigningWorkerWalletSqlV1> SigningWorkerWalletEcdsaStoreV1<'a, Sql>
     pub fn activate(
         &self,
         scope: CloudflareSigningWorkerWalletScopeV1,
+        ownership_generation: u64,
         activation: CloudflareSigningWorkerRecipientProofBundleActivationRequestV1,
         material: CloudflareServerOutputMaterialRecordV1,
         activated_at_ms: u64,
     ) -> RouterAbProtocolResult<CloudflareSigningWorkerOutputActivationReceiptV1> {
         scope.validate()?;
+        crate::router_wallet::validate_wallet_ownership_generation(ownership_generation)?;
         activation.validate()?;
         material.validate()?;
         if activation.activation_context.lifecycle.account_id != scope.wallet_id {
@@ -293,13 +295,18 @@ impl<'a, Sql: SigningWorkerWalletSqlV1> SigningWorkerWalletEcdsaStoreV1<'a, Sql>
         };
         call.validate()?;
         self.require_mutation_admission(&scope)?;
-        if self.execution_authority(&scope)?.is_none()
-            && (self.ecdsa_snapshot_record_count(&scope)? != 0
-                || self.import_activation(&scope)?.is_some())
-        {
-            return Err(wallet_error(
-                "ECDSA registration cannot infer missing execution authority",
-            ));
+        match self.execution_authority(&scope)? {
+            Some(authority) if authority.generation()? != ownership_generation => {
+                return Err(wallet_error("ECDSA execution ownership generation differs"));
+            }
+            None if self.ecdsa_snapshot_record_count(&scope)? != 0
+                || self.import_activation(&scope)?.is_some() =>
+            {
+                return Err(wallet_error(
+                    "ECDSA registration cannot infer missing execution authority",
+                ));
+            }
+            _ => {}
         }
         let material_key = call.storage_key();
         let active_key = call.active_state_index_key()?;
@@ -337,6 +344,7 @@ impl<'a, Sql: SigningWorkerWalletSqlV1> SigningWorkerWalletEcdsaStoreV1<'a, Sql>
                     &scope,
                     execution::ExecutionAuthority::Registration {
                         material_key: material_key.clone(),
+                        ownership_generation,
                     },
                 )?;
             }

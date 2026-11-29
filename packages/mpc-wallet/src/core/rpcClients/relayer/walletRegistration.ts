@@ -264,6 +264,24 @@ function parseJsonText(text: string): unknown {
   }
 }
 
+/** The server's answers for a registration that can never complete, also not with a retry. */
+const ENDED_REGISTRATION_CODES: readonly unknown[] = [
+  'registration_expired',
+  'registration_cancelled',
+  'registration_used',
+  // The signed setup expired, or its key is gone.
+  'invalid_grant',
+];
+
+/** The server's code of a refused request. */
+export function registrationErrorCode(error: unknown): unknown {
+  return readParsedJsonField(error, 'code');
+}
+
+function isEndedRegistrationError(error: unknown): boolean {
+  return ENDED_REGISTRATION_CODES.includes(registrationErrorCode(error));
+}
+
 function readParsedJsonField(value: unknown, field: string): unknown {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
   return Reflect.get(value, field);
@@ -3100,9 +3118,7 @@ export async function setupWalletRegistration(args: {
     ...(args.onServerTiming ? { onServerTiming: args.onServerTiming } : {}),
   }).catch(async (error: unknown) => {
     // The next setup starts again. With the same operation the server answers this again.
-    const code = readParsedJsonField(error, 'code');
-    const ended = code === 'registration_expired' || code === 'registration_cancelled';
-    if (ended) await registrationSetupRepository.drop(attempt);
+    if (isEndedRegistrationError(error)) await registrationSetupRepository.drop(attempt);
     throw error;
   });
   const parsed = parseWalletRegistrationSetupResponseV2(response);
@@ -3613,12 +3629,17 @@ export async function respondWalletRegistration(
     body: walletRegistrationRespondBody(args),
     onServerTiming: args.onServerTiming,
   }).catch(async (error: unknown) => {
-    // This ceremony cannot complete any more, so the next setup starts again.
-    const expired = readParsedJsonField(error, 'code') === 'registration_expired';
-    if (expired) await registrationSetupRepository.dropCeremony(args.registrationCeremonyId);
+    if (isEndedRegistrationError(error)) {
+      await registrationSetupRepository.dropCeremony(args.registrationCeremonyId);
+    }
     throw error;
   });
-  return parseWalletRegistrationRespondResponseV2(response);
+  const responded = parseWalletRegistrationRespondResponseV2(response);
+  // Only this run can go on from here. After a closed page, the next setup starts again.
+  void registrationSetupRepository
+    .dropCeremony(args.registrationCeremonyId)
+    .catch((error: unknown) => console.warn('Registration setup journal was not cleaned', error));
+  return responded;
 }
 
 export async function authorizeWalletRegistrationNearAdmission(

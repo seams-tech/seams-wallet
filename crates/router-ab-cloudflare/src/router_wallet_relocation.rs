@@ -88,6 +88,30 @@ pub(crate) async fn require_ownership_generation<Store: RouterWalletStoreV1>(
     Ok(())
 }
 
+/// Each generation has its own store. An empty one takes the generation of its first registration,
+/// or of the move that leaves it empty. A destination is prepared before it holds a record.
+pub(crate) async fn open_ownership_generation<Store: RouterWalletStoreV1>(
+    store: &Store,
+    requested: u64,
+) -> RouterAbProtocolResult<()> {
+    crate::router_wallet::validate_wallet_ownership_generation(requested)?;
+    if requested != 1
+        && store
+            .get_json::<u64>(OWNERSHIP_GENERATION_KEY)
+            .await?
+            .is_none()
+        && store
+            .get_json::<RouterWalletOwnerV1>(OWNER_KEY)
+            .await?
+            .is_none()
+        && store.get_json::<Fence>(FENCE_KEY).await?.is_none()
+        && store.list_registrations().await?.is_empty()
+    {
+        store.put_json(OWNERSHIP_GENERATION_KEY, &requested).await?;
+    }
+    require_ownership_generation(store, requested).await
+}
+
 pub(crate) async fn admit_ordinary_command<Store: RouterWalletStoreV1>(
     store: &Store,
 ) -> RouterAbProtocolResult<()> {
@@ -140,7 +164,7 @@ pub(crate) async fn freeze_router_wallet_v1<Store: RouterWalletStoreV1>(
     request: RouterWalletFreezeRequestV1,
 ) -> RouterAbProtocolResult<RouterWalletFreezeResponseV1> {
     validate_request(&request)?;
-    require_ownership_generation(store, request.source_generation).await?;
+    open_ownership_generation(store, request.source_generation).await?;
     match store.get_json::<RouterWalletOwnerV1>(OWNER_KEY).await? {
         Some(owner) if owner == request.owner => {}
         Some(_) => return Err(conflict("Router wallet freeze names another owner")),
@@ -403,4 +427,198 @@ pub(crate) async fn pending_registration<Store: RouterWalletStoreV1>(
         });
     }
     Ok(crate::RouterWalletResponseV1::NoPendingRegistration)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::router_wallet::{
+        router_wallet_serve_v1, RouterWalletCommandV1, RouterWalletRequestV1,
+        RouterWalletResponseV1,
+    };
+    use serde::de::DeserializeOwned;
+    use std::cell::RefCell;
+    use std::collections::BTreeMap;
+
+    #[derive(Default)]
+    struct MemoryStore(RefCell<BTreeMap<String, String>>);
+
+    impl RouterWalletStoreV1 for MemoryStore {
+        async fn get_json<T: DeserializeOwned>(
+            &self,
+            key: &str,
+        ) -> RouterAbProtocolResult<Option<T>> {
+            let stored = self.0.borrow().get(key).cloned();
+            Ok(stored.map(|json| serde_json::from_str(&json).expect("stored JSON")))
+        }
+
+        async fn put_json<T: Serialize>(&self, key: &str, value: &T) -> RouterAbProtocolResult<()> {
+            let json = serde_json::to_string(value).expect("JSON");
+            self.0.borrow_mut().insert(key.to_owned(), json);
+            Ok(())
+        }
+
+        async fn delete_key(&self, key: &str) -> RouterAbProtocolResult<()> {
+            self.0.borrow_mut().remove(key);
+            Ok(())
+        }
+
+        async fn list_keys(&self, prefix: &str, limit: u32) -> RouterAbProtocolResult<Vec<String>> {
+            let keys = self.0.borrow();
+            let matching = keys.keys().filter(|key| key.starts_with(prefix));
+            Ok(matching.take(limit as usize).cloned().collect())
+        }
+
+        async fn list_registrations(
+            &self,
+        ) -> RouterAbProtocolResult<Vec<(String, RouterWalletRegistrationRecordV1)>> {
+            let mut records = Vec::new();
+            for key in self.list_keys(REGISTRATION_KEY_PREFIX, u32::MAX).await? {
+                let record = self.get_json(&key).await?.expect("listed record");
+                records.push((key, record));
+            }
+            Ok(records)
+        }
+    }
+
+    fn owner() -> RouterWalletOwnerV1 {
+        RouterWalletOwnerV1 {
+            org_id: "org".to_owned(),
+            project_id: "project".to_owned(),
+            env_id: "dev".to_owned(),
+            wallet_id: "acct_wallet".to_owned(),
+        }
+    }
+
+    fn command(generation: u64, command: RouterWalletCommandV1) -> RouterWalletRequestV1 {
+        RouterWalletRequestV1 {
+            ownership_generation: generation,
+            owner: owner(),
+            command,
+        }
+    }
+
+    fn claim(generation: u64, lifecycle_id: &str) -> RouterWalletRequestV1 {
+        let request_json = format!("{{\"lifecycle\":\"{lifecycle_id}\"}}");
+        command(
+            generation,
+            RouterWalletCommandV1::ClaimRegistration {
+                lifecycle_id: lifecycle_id.to_owned(),
+                request_digest_hex: crate::router_wallet::registration_request_digest(
+                    &request_json,
+                ),
+                request_json,
+                now_ms: 1_000,
+                lease_ms: 10_000,
+            },
+        )
+    }
+
+    fn move_from(source_generation: u64) -> RouterWalletFreezeRequestV1 {
+        RouterWalletFreezeRequestV1 {
+            owner: owner(),
+            move_id: format!("wmove_{}", "a".repeat(43)),
+            request_digest_hex: "0".repeat(64),
+            source_generation,
+            destination_generation: source_generation + 1,
+        }
+    }
+
+    fn prepare(request: RouterWalletFreezeRequestV1) -> crate::RouterWalletTransferRequestV1 {
+        crate::RouterWalletTransferRequestV1::Prepare {
+            request,
+            chunk_bytes: 65_536,
+        }
+    }
+
+    #[tokio::test]
+    async fn the_first_registration_gives_an_empty_store_its_generation() {
+        let store = MemoryStore::default();
+        for generation in [0, 9_007_199_254_740_992] {
+            assert!(router_wallet_serve_v1(&store, claim(generation, "wrc_a"))
+                .await
+                .is_err());
+        }
+        assert!(store.0.borrow().is_empty());
+        let run = router_wallet_serve_v1(&store, claim(3, "wrc_a"))
+            .await
+            .unwrap();
+        assert!(matches!(
+            run,
+            RouterWalletResponseV1::Run { replay: false, .. }
+        ));
+        for generation in [1, 2, 4] {
+            assert!(router_wallet_serve_v1(&store, claim(generation, "wrc_b"))
+                .await
+                .is_err());
+        }
+        let settled = command(3, RouterWalletCommandV1::AdmitSettlement);
+        assert!(router_wallet_serve_v1(&store, settled).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn no_other_command_opens_an_empty_store_at_a_later_generation() {
+        let store = MemoryStore::default();
+        for refused in [
+            RouterWalletCommandV1::AdmitSettlement,
+            RouterWalletCommandV1::PendingRegistration { now_ms: 1_000 },
+        ] {
+            assert!(router_wallet_serve_v1(&store, command(2, refused))
+                .await
+                .is_err());
+        }
+        assert!(store.0.borrow().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_store_with_a_registration_keeps_its_generation() {
+        // A store of generation one holds no generation.
+        let store = MemoryStore::default();
+        router_wallet_serve_v1(&store, claim(1, "wrc_a"))
+            .await
+            .unwrap();
+        assert!(!store.0.borrow().contains_key(OWNERSHIP_GENERATION_KEY));
+        assert!(router_wallet_serve_v1(&store, claim(2, "wrc_b"))
+            .await
+            .is_err());
+        assert!(freeze_router_wallet_v1(&store, move_from(2)).await.is_err());
+        assert!(router_wallet_serve_v1(&store, claim(1, "wrc_b"))
+            .await
+            .is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_destination_of_a_move_admits_no_registration() {
+        let store = MemoryStore::default();
+        crate::transfer_router_wallet_v1(&store, prepare(move_from(1)))
+            .await
+            .unwrap();
+        assert!(router_wallet_serve_v1(&store, claim(2, "wrc_a"))
+            .await
+            .is_err());
+
+        // And a store with a registration is no destination.
+        let registered = MemoryStore::default();
+        router_wallet_serve_v1(&registered, claim(2, "wrc_a"))
+            .await
+            .unwrap();
+        assert!(
+            crate::transfer_router_wallet_v1(&registered, prepare(move_from(1)))
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_wallet_with_no_near_key_moves_from_a_later_generation() {
+        let store = MemoryStore::default();
+        let frozen = freeze_router_wallet_v1(&store, move_from(2)).await.unwrap();
+        let RouterWalletFreezeResponseV1::Frozen { receipt } = frozen else {
+            panic!("an empty source has nothing to drain");
+        };
+        assert_eq!(receipt.record_count, 0);
+        assert!(router_wallet_serve_v1(&store, claim(2, "wrc_a"))
+            .await
+            .is_err());
+    }
 }

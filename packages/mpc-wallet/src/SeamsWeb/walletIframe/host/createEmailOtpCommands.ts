@@ -1,6 +1,7 @@
 import {
   readPendingEcdsaRegistrationForWallet,
   recoverPendingRegistration,
+  type PendingEcdsaRegistrationCommit,
 } from '@/SeamsWeb/operations/registration/pendingRegistrationRecovery';
 import { resolveUnlockSessionPolicy } from '@/SeamsWeb/operations/auth/unlockSessionPolicy';
 import type { WalletRegistrationCommands } from '@/SeamsWeb/publicApi/createPublicApi';
@@ -274,6 +275,21 @@ function ecdsaPostconditionTarget(chainTarget: ThresholdEcdsaChainTarget): {
   chainTarget: ThresholdEcdsaChainTarget;
 } {
   return { curve: 'ecdsa', chainTarget };
+}
+
+/**
+ * The founding method of a pending registration resumes it. Another method unlocks what the server
+ * has, and the pending registration waits for its own method: another setup can have replaced it.
+ */
+function isFoundingEmailOtpMethod(
+  pending: PendingEcdsaRegistrationCommit,
+  method: { readonly email: string; readonly providerSubjectId: string },
+): boolean {
+  return (
+    pending.auth.kind === 'email_otp' &&
+    pending.auth.email === method.email.trim().toLowerCase() &&
+    pending.auth.providerSubject === method.providerSubjectId
+  );
 }
 
 class HostEmailOtpCommands {
@@ -629,15 +645,11 @@ class HostEmailOtpCommands {
     relayUrl: string;
   }): Promise<void> {
     const pending = await readPendingEcdsaRegistrationForWallet(walletIdFromString(args.walletId));
-    if (pending) {
-      if (
-        pending.auth.kind !== 'email_otp' ||
-        pending.walletAuthMethodId !== args.walletAuthMethodId ||
-        pending.auth.email !== args.email.trim().toLowerCase() ||
-        pending.auth.providerSubject !== args.providerSubjectId
-      ) {
-        throw new Error('Pending registration requires its exact email authentication method');
-      }
+    if (
+      pending &&
+      isFoundingEmailOtpMethod(pending, args) &&
+      pending.walletAuthMethodId === args.walletAuthMethodId
+    ) {
       const context = this.deps.getContext();
       const sessionPolicy = resolveUnlockSessionPolicy({
         defaults: context.configs.signing.sessionDefaults,
@@ -754,17 +766,7 @@ class HostEmailOtpCommands {
     providerSubjectId: string;
   }): Promise<GoogleEmailOtpLinkedUnlockSelection> {
     const pending = await readPendingEcdsaRegistrationForWallet(walletIdFromString(args.walletId));
-    if (pending) {
-      if (
-        pending.auth.kind !== 'email_otp' ||
-        pending.auth.email !== args.email.trim().toLowerCase() ||
-        pending.auth.providerSubject !== args.providerSubjectId
-      ) {
-        return {
-          kind: 'rejected',
-          message: 'Pending registration requires its exact email authentication method',
-        };
-      }
+    if (pending && isFoundingEmailOtpMethod(pending, args)) {
       return {
         kind: 'selected',
         walletAuthMethodId: pending.walletAuthMethodId,

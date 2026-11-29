@@ -70,7 +70,6 @@ import { parseImplicitNearAccountId, parseNamedNearAccountId } from '@shared/uti
 import type { WalletRegistrationFinalizeAuthMethod } from '@protocol/registration/registrationContracts';
 import type { RegistrationEstablishedSessionResultV2 } from '@protocol/registration/registrationEstablishedSession';
 import {
-  isAccountWalletId,
   nearEd25519SigningKeyIdFromString,
   registrationEd25519AuthorityScopeFromAuthority,
   walletIdFromString,
@@ -1949,6 +1948,13 @@ function mergeRouterServerTiming(target: Array<readonly [string, number]>, heade
   }
 }
 
+/** A run of a page that was closed got its answer. Another run needs a setup of its own. */
+const REGISTRATION_USED = {
+  ok: false,
+  code: 'registration_used',
+  message: 'This registration was already used. Start it again.',
+} as const;
+
 /** The time that is left for an ECDSA activation after its respond. */
 const ECDSA_ACTIVATION_MARGIN_MS = 60_000;
 
@@ -3083,14 +3089,6 @@ export class CloudflareD1WalletRegistrationService {
           message: 'registration authority walletId does not match the ceremony',
         };
       }
-      // The NEAR admission of an account comes after its ECDSA key, with its proof.
-      if (isAccountWalletId(ceremony.intent.walletId) && branches.evmFamilyEcdsa) {
-        return {
-          ok: false,
-          code: 'invalid_state',
-          message: 'The wallet of an account has its NEAR admission in its respond',
-        };
-      }
       const admitted = await this.authorizeRespondEd25519Branch({
         ceremony,
         branch: branches.nearEd25519,
@@ -3276,11 +3274,7 @@ export class CloudflareD1WalletRegistrationService {
         if (
           !sameRouterAbEcdsaRegistrationRequest(ecdsaBranch.registrationRequest, strictRegistration)
         ) {
-          return {
-            ok: false,
-            code: 'scope_mismatch',
-            message: 'ECDSA registration replay changed the exact request',
-          };
+          return REGISTRATION_USED;
         }
         const replayAuthority = await this.verifyRespondReplayAuthority({
           ceremony,
@@ -3301,11 +3295,7 @@ export class CloudflareD1WalletRegistrationService {
         ecdsaBranch.kind !== 'evm_family_ecdsa_prepared' &&
         ecdsaBranch.kind !== 'evm_family_ecdsa_response_claimed'
       ) {
-        return {
-          ok: false,
-          code: 'invalid_state',
-          message: 'ECDSA registration branch is not respondable',
-        };
+        return REGISTRATION_USED;
       }
       if (ecdsaBranch.strictRegistrationBindingJson !== strictRegistrationBindingJson) {
         return {
@@ -3398,7 +3388,7 @@ export class CloudflareD1WalletRegistrationService {
         claimedBranch?.kind !== 'evm_family_ecdsa_response_claimed' ||
         !sameRouterAbEcdsaRegistrationRequest(claimedBranch.registrationRequest, strictRegistration)
       ) {
-        return { ok: false, code: 'invalid_state', message: 'ECDSA response claim is invalid' };
+        return REGISTRATION_USED;
       }
       const tenantRoot = {
         ownershipGeneration: homeAdmission.ownershipGeneration,
@@ -3410,34 +3400,27 @@ export class CloudflareD1WalletRegistrationService {
       /* Bind the NEAR continuation locally; admission runs from the client continuation. */
       const routerStartedAtMs = Date.now();
       const nearEd25519Branch = registrationSignerBranchesFromPlan(ceremony.signerPlan).nearEd25519;
-      const strictRegistered = this.ecdsaStrictRegistration.registerWithTenantRoot({
-        request: strictRegistration,
-        tenantRoot,
-        requestPolicy: {
-          policyVersion: WALLET_REGISTRATION_ROUTER_POLICY_VERSION,
-          requestDigestB64u: input.ecdsa.requestDigestB64u,
-        },
-        authority: ecdsaStrictRegistrationAuthority(ecdsaBranch.strictRegistration),
-        traceContext,
-        onServerTiming: (header) => mergeRouterServerTiming(serverTiming, header),
-        onHeaderPresence: (presence) =>
-          serverTiming.push([`ecdsa_role_timing_${presence.serverTiming}`, 1]),
-      });
-      const admitNear = (branch: RegistrationNearEd25519SignerPlan | null) =>
+      const [strictResult, ed25519Admission] = await Promise.all([
+        this.ecdsaStrictRegistration.registerWithTenantRoot({
+          request: strictRegistration,
+          tenantRoot,
+          requestPolicy: {
+            policyVersion: WALLET_REGISTRATION_ROUTER_POLICY_VERSION,
+            requestDigestB64u: input.ecdsa.requestDigestB64u,
+          },
+          authority: ecdsaStrictRegistrationAuthority(ecdsaBranch.strictRegistration),
+          traceContext,
+          onServerTiming: (header) => mergeRouterServerTiming(serverTiming, header),
+          onHeaderPresence: (presence) =>
+            serverTiming.push([`ecdsa_role_timing_${presence.serverTiming}`, 1]),
+        }),
         this.authorizeRespondEd25519Branch({
           ceremony,
-          branch,
+          branch: nearEd25519Branch,
           authority,
           registrationBearerToken,
           ownershipGeneration: homeAdmission.ownershipGeneration,
-        });
-      // The ceremony of an account gets no NEAR key when the Router refuses its ECDSA key, so that
-      // another setup of the account can replace it.
-      const [strictResult, ed25519Admission] = await Promise.all([
-        strictRegistered,
-        isAccountWalletId(ceremony.intent.walletId)
-          ? strictRegistered.then((strict) => admitNear(strict.ok ? nearEd25519Branch : null))
-          : admitNear(nearEd25519Branch),
+        }),
       ]);
       mark('ecdsa_respond_router', routerStartedAtMs);
       if (!strictResult.ok) {
@@ -4576,7 +4559,6 @@ export class CloudflareD1WalletRegistrationService {
         ],
       },
     });
-    const keep = this.prepareKeep(ceremony);
     const bindStartedAtMs = Date.now();
     const admitted = await runtime.bindAndAdmitVerifiedRegistration(
       {
@@ -4587,18 +4569,14 @@ export class CloudflareD1WalletRegistrationService {
         admissionRequest,
         expiresAtMs: ceremony.expiresAtMs,
       },
-      // The verified authority and its branch commit with a new admission, and it keeps the ceremony.
+      // The verified authority and its branch commit with a new admission.
       stored
         ? null
-        : (bound) => ({
-            statements: [
-              ...ceremonyStore.prepareEcdsaClaimCommit({
-                expected: input.snapshot,
-                next: authorizedCeremony(bound),
-              }).statements,
-              ...keep,
-            ],
-          }),
+        : (bound) =>
+            ceremonyStore.prepareEcdsaClaimCommit({
+              expected: input.snapshot,
+              next: authorizedCeremony(bound),
+            }),
       input.startedDispatchRoot,
       requireRegistrationEd25519YaoMint(ceremony).sessionId,
       input.serverTiming,
@@ -4677,15 +4655,6 @@ export class CloudflareD1WalletRegistrationService {
     };
   }
 
-  /** The batch that admits a NEAR key or commits the wallet keeps its ceremony. */
-  private prepareKeep(ceremony: {
-    readonly registrationCeremonyId: string;
-    readonly intent: { readonly walletId: WalletId };
-  }) {
-    const { registrationCeremonyId: ceremonyId, intent } = ceremony;
-    return this.registrationAuthority?.prepareKeep({ ceremonyId, walletId: intent.walletId }) ?? [];
-  }
-
   /** Derives the authority-bound Yao admission after proof verification.
    * Both auth methods take this path — the scope comes from the verified
    * authority, so Email OTP's `providerUserId` is established rather than
@@ -4720,7 +4689,6 @@ export class CloudflareD1WalletRegistrationService {
       authority: input.authority,
       signingWorkerId: yaoRuntime.signingWorkerId,
     });
-    const keep = this.prepareKeep(input.ceremony);
     const admitted = await yaoRuntime.bindAndAdmitVerifiedRegistration(
       {
         kind: 'verified_registration_intent',
@@ -4730,7 +4698,7 @@ export class CloudflareD1WalletRegistrationService {
         admissionRequest,
         expiresAtMs: input.ceremony.expiresAtMs,
       },
-      keep.length > 0 ? () => ({ statements: keep }) : null,
+      null,
       null,
       requireRegistrationEd25519YaoMint(input.ceremony).sessionId,
     );
@@ -6143,7 +6111,12 @@ export class CloudflareD1WalletRegistrationService {
             ? this.yaoLifecycleDecisions.prepareDecideStatements(yaoDecision, now)
             : []),
           // Also for the NEAR key that follows. The home of the registration admits it only here.
-          ...(foundingAuthorityRecords ? this.prepareKeep(ceremony) : []),
+          ...((foundingAuthorityRecords &&
+            this.registrationAuthority?.prepareWalletCommit({
+              ceremonyId: ceremony.registrationCeremonyId,
+              walletId: ceremony.intent.walletId,
+            })) ||
+            []),
         ];
         const persistenceTiming = startD1RegistrationRouteTiming('relayPersistenceMs');
         const walletCommitStartedAtMs = Date.now();

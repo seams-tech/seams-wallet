@@ -5,6 +5,7 @@ import { UnlockEventPhase } from '@/core/types/sdkSentEvents';
 import type { LoginAndCreateSessionResult } from '@/core/types/seams';
 import { isUserCancellationError, toError } from '@shared/utils/errors';
 import {
+  PendingRegistrationEndedError,
   recoverPendingRegistration,
   type PendingEcdsaRegistrationCommit,
   type PendingRegistrationRecoverySigningSurface,
@@ -18,12 +19,17 @@ type PendingRegistrationAuthContext = WalletAuthWebContext & {
   signingEngine: PendingRegistrationRecoverySigningSurface;
 };
 
+/**
+ * Null: the wallet unlocks with what the server has of it. Either the registration ended, or its
+ * founding method is another one: another setup can have replaced it, and it waits for that method.
+ */
 export async function unlockPendingRegistration(args: {
   context: PendingRegistrationAuthContext;
   pending: PendingEcdsaRegistrationCommit;
   options: LoginHooksOptions | undefined;
-}): Promise<LoginAndCreateSessionResult> {
+}): Promise<LoginAndCreateSessionResult | null> {
   const { context, pending, options } = args;
+  if (pending.auth.kind !== 'passkey') return null;
   const unlockSubjectId = String(pending.walletId);
   emitUnlockEvent(options?.onEvent, unlockSubjectId, {
     phase: UnlockEventPhase.STEP_01_STARTED,
@@ -31,9 +37,6 @@ export async function unlockPendingRegistration(args: {
     authMethod: 'passkey',
   });
   try {
-    if (pending.auth.kind !== 'passkey') {
-      throw new Error('Pending registration requires its founding email authentication method');
-    }
     const requireNear =
       options?.unlockSelection?.mode === 'ed25519_only' ||
       options?.unlockSelection?.mode === 'ed25519_and_ecdsa';
@@ -77,6 +80,7 @@ export async function unlockPendingRegistration(args: {
       afterCall: options?.afterCall,
     });
   } catch (error: unknown) {
+    if (error instanceof PendingRegistrationEndedError) return null;
     const normalized = toError(error);
     return await finalizeLoginError({
       unlockSubjectId,

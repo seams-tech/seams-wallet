@@ -1,16 +1,9 @@
 -- The wallet of a Seams Auth account has one ID, so a setup that stopped must not hold that ID
--- forever. A new setup of the account cancels it and restarts the home with its own ceremony. But
--- the SigningWorker keeps one NEAR registration of a wallet, and a committed wallet stays. So the
--- batch that admits a NEAR key and the batch that commits a wallet keep their ceremony here, and no
--- setup replaces a kept ceremony. No deployment has the wallet of an account before this migration.
-CREATE TABLE IF NOT EXISTS wallet_registration_kept (
-  namespace TEXT NOT NULL,
-  org_id TEXT NOT NULL,
-  project_id TEXT NOT NULL,
-  env_id TEXT NOT NULL,
-  ceremony_id TEXT NOT NULL CHECK (length(ceremony_id) > 0),
-  PRIMARY KEY (namespace, org_id, project_id, env_id, ceremony_id)
-);
+-- forever. A new setup of the account cancels it and restarts the home with its own ceremony, at the
+-- next ownership generation. Each generation has its own custody objects, so a key of the old setup
+-- does not meet the new one. A committed wallet stays: the batch that commits it establishes its
+-- ceremony, and only a cancelled ceremony restarts. No deployment has the wallet of an account before
+-- this migration.
 
 -- The cancelled ceremonies, so that their late writes are refused.
 CREATE TABLE IF NOT EXISTS wallet_registration_cancellations (
@@ -29,19 +22,13 @@ BEFORE UPDATE ON wallet_execution_generations
 WHEN NEW.namespace IS NOT OLD.namespace OR NEW.org_id IS NOT OLD.org_id
   OR NEW.project_id IS NOT OLD.project_id OR NEW.env_id IS NOT OLD.env_id
   OR NEW.wallet_id IS NOT OLD.wallet_id OR NEW.origin IS NOT OLD.origin
-  OR NEW.generation IS NOT OLD.generation
   OR (
-    -- The restart of a cancelled registration changes the ceremony and the state.
+    -- The restart of a cancelled registration changes the ceremony, the generation and the state.
     NOT (NEW.wallet_id GLOB 'acct_*' AND OLD.origin = 'registration'
       AND OLD.state = 'retired' AND OLD.registration_completion = 'cancelled'
       AND NEW.state = 'registering' AND NEW.registration_completion = 'pending'
-      AND NEW.origin_id != OLD.origin_id
-      AND NOT EXISTS (
-        SELECT 1 FROM wallet_registration_kept AS kept
-        WHERE kept.namespace = OLD.namespace AND kept.org_id = OLD.org_id
-          AND kept.project_id = OLD.project_id AND kept.env_id = OLD.env_id
-          AND kept.ceremony_id = OLD.origin_id))
-    AND (NEW.origin_id IS NOT OLD.origin_id
+      AND NEW.origin_id != OLD.origin_id AND NEW.generation = OLD.generation + 1)
+    AND (NEW.generation IS NOT OLD.generation OR NEW.origin_id IS NOT OLD.origin_id
       OR (NEW.state != OLD.state AND NOT (
         (OLD.state = 'registering' AND NEW.state IN ('active', 'retired')) OR
         (OLD.state = 'inactive' AND NEW.state = 'active') OR

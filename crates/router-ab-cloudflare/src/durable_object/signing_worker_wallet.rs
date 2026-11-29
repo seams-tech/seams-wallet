@@ -773,14 +773,20 @@ impl RouterAbSigningWorkerWalletDurableObject {
                 .await
             }
             SigningWorkerWalletDoRequestV1::ActivateEcdsa {
+                ownership_generation,
                 scope,
                 activation,
                 material,
                 activated_at_ms,
-                ..
             } => {
                 self.with_ecdsa_transaction(move |store| {
-                    store.activate(scope, activation, material, activated_at_ms)
+                    store.activate(
+                        scope,
+                        ownership_generation,
+                        activation,
+                        material,
+                        activated_at_ms,
+                    )
                 })
                 .await
             }
@@ -1049,7 +1055,8 @@ impl RouterAbSigningWorkerWalletDurableObject {
         ).map_err(sql_error)?.to_array::<InsertedRowV1>().map_err(sql_error)?;
         if inserted.len() == 1 && inserted[0].registration_key == registration_key {
             let sql = DurableObjectWalletSqlV1(&self.sql);
-            crate::SigningWorkerEd25519ExecutionStoreV1::new(&sql).register(&request.scope)?;
+            crate::SigningWorkerEd25519ExecutionStoreV1::new(&sql)
+                .register(&request.scope, request.ownership_generation)?;
             return Response::from_json(&http_active_receipt(receipt)).map_err(sql_error);
         }
         let existing = self

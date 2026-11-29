@@ -505,22 +505,6 @@ impl CloudflareSigningWorkerEcdsaActivationV1 {
         (&self.generic_activation, &self.material)
     }
 
-    /// Stores this activation in the wallet store and returns the receipt.
-    pub(crate) fn activate_in_wallet_store<Sql: SigningWorkerWalletSqlV1>(
-        self,
-        store: &SigningWorkerWalletEcdsaStoreV1<'_, Sql>,
-        activated_at_ms: u64,
-    ) -> RouterAbProtocolResult<CloudflareRouterAbEcdsaDerivationSigningWorkerActivationReceiptV1>
-    {
-        let signing_worker_output = store.activate(
-            self.wallet_scope().clone(),
-            self.generic_activation.clone(),
-            self.material.clone(),
-            activated_at_ms,
-        )?;
-        self.receipt(signing_worker_output)
-    }
-
     /// The Router-facing receipt for the stored activation.
     pub fn receipt(
         self,

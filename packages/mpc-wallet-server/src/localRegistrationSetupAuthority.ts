@@ -20,14 +20,24 @@ const REGISTRATION_CANCELLED = {
   message: 'Registration was cancelled',
 } as const;
 
-/** The standalone host never relocates a wallet, so every wallet keeps its first generation. */
-const LOCAL_OWNERSHIP_GENERATION = 1;
+const REQUEST_CONFLICT = {
+  ok: false,
+  code: 'request_conflict',
+  message: 'Registration operation was already used for another request',
+} as const;
+
+/** The standalone host never relocates a wallet. Only a restart of a setup changes its generation. */
+const FIRST_OWNERSHIP_GENERATION = 1;
 
 function parseSetupReservation(raw: Record<string, unknown>) {
   return {
     operationId: raw.operationId,
     requestDigest: raw.requestDigest,
     reservation: parseWalletRegistrationSetupReservation(raw.reservation),
+    ownershipGeneration:
+      typeof raw.ownershipGeneration === 'number'
+        ? raw.ownershipGeneration
+        : FIRST_OWNERSHIP_GENERATION,
   };
 }
 
@@ -64,11 +74,25 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
     }
     const operationId = input.request.registrationOperationId;
     const requestDigest = await walletRegistrationSetupRequestDigest(this.scope.namespace, input);
+    // One operation ID names one request, whatever wallet it names. A used ID with another request
+    // reserves nothing, also when that request names another wallet.
+    const operation = await this.storage.insertOrRead({
+      scope: 'setup-operation',
+      id: operationId,
+      value: { requestDigest },
+      expiresAtMs: NEVER,
+    });
+    if (operation.value.requestDigest !== requestDigest) return REQUEST_CONFLICT;
     const proposed = proposeWalletRegistrationSetup(input);
     const account = isAccountWalletId(proposed.walletId);
     // The wallet of an account has one ID, so its setups meet there. Each other setup has its own.
     const key = { scope: 'setup-reservation', id: account ? proposed.walletId : operationId };
-    const value = { operationId, requestDigest, reservation: proposed };
+    const value = {
+      operationId,
+      requestDigest,
+      reservation: proposed,
+      ownershipGeneration: FIRST_OWNERSHIP_GENERATION,
+    };
     const stored = await this.storage.insertOrRead({ ...key, value, expiresAtMs: NEVER });
     let held = parseSetupReservation(stored.value);
     let outcome = await this.outcome(held.reservation.ceremonyId);
@@ -83,18 +107,18 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
         value: { walletId: proposed.walletId },
         expiresAtMs: NEVER,
       });
-      const update = { next: value, expectedVersion: stored.version, expiresAtMs: NEVER };
+      const next = { ...value, ownershipGeneration: held.ownershipGeneration + 1 };
+      const update = { next, expectedVersion: stored.version, expiresAtMs: NEVER };
       const restarted = await this.storage.updateExpectedVersion({ ...key, ...update }).then(
         () => true,
         () => false,
       );
       // Another setup of the account was faster. It holds the wallet now.
       if (!restarted) return await this.reserve(input);
-      held = parseSetupReservation(value);
+      held = parseSetupReservation(next);
       outcome = null;
     }
-    const { reservation } = held;
-    const ownershipGeneration = LOCAL_OWNERSHIP_GENERATION;
+    const { reservation, ownershipGeneration } = held;
     await this.storage.putExact({
       scope: 'setup-ceremony-index',
       id: reservation.ceremonyId,
@@ -110,13 +134,8 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
         ...(outcome ? {} : { unfinished: { walletId, ceremonyId, ownershipGeneration } }),
       };
     }
-    if (held.requestDigest !== requestDigest) {
-      return {
-        ok: false,
-        code: 'request_conflict',
-        message: 'Registration operation was already used for another request',
-      };
-    }
+    // A reservation that is older than the operation index holds its own digest.
+    if (held.requestDigest !== requestDigest) return REQUEST_CONFLICT;
     if (outcome === 'cancelled') return REGISTRATION_CANCELLED;
     return { ok: true, reservation, ownershipGeneration, lifecycle: outcome ?? 'reserved' };
   }
@@ -132,6 +151,9 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
   ): Promise<Awaited<ReturnType<WalletRegistrationReservationAuthority['admitHome']>>> {
     const identity = await this.storage.get('setup-ceremony-index', input.ceremonyId);
     const outcome = await this.outcome(input.ceremonyId);
+    const stored = isAccountWalletId(input.walletId)
+      ? await this.storage.get('setup-reservation', input.walletId)
+      : null;
     if (!identity || identity.value.walletId !== input.walletId || outcome === 'cancelled') {
       return {
         ok: false,
@@ -141,7 +163,9 @@ export class LocalRegistrationSetupAuthority implements WalletRegistrationReserv
     }
     return {
       ok: true,
-      ownershipGeneration: LOCAL_OWNERSHIP_GENERATION,
+      ownershipGeneration: stored
+        ? parseSetupReservation(stored.value).ownershipGeneration
+        : FIRST_OWNERSHIP_GENERATION,
       purpose: outcome === 'established' ? 'ordinary' : 'registration',
     };
   }

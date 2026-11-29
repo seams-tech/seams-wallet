@@ -2,7 +2,8 @@ import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import type { UnlockSessionPolicy } from '../auth/unlockSessionPolicy';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
 import type { PasskeySessionCustodyUnlockV1 } from '@/core/rpcClients/near/rpcCalls';
-import type { ExclusiveUnion } from '@shared/utils/variant';
+import type { ExclusiveUnion, Variant } from '@shared/utils/variant';
+import type { ActiveWalletSessionV1 } from '@protocol/device-linking/contracts';
 import { assertPendingWalletRegistrationIdentity } from '@/core/indexedDB';
 import type {
   PendingWalletRegistrationCommitV1,
@@ -413,4 +414,23 @@ export async function requireCommittedEcdsaRegistrationResponse(args: {
     throw new Error('mixed registration did not retain deferred NEAR provisioning');
   }
   return response;
+}
+
+/** The wallet has the NEAR key of another registration, which replaced the pending one. */
+export function walletHasOtherNearKey(
+  session: ActiveWalletSessionV1,
+  pending: Variant<PendingWalletRegistrationCommitV1, 'operation', 'near_provisioning'>,
+): boolean {
+  const expected =
+    pending.phase === 'joined'
+      ? pending.localMaterial.ed25519.metadata.materialActivation
+      : routerAbMpcMaterialActivationRefFromWire(
+          pending.admissionRequest.scope.material_activation,
+        );
+  return session.capabilitySubjects.some(
+    (subject) =>
+      subject.kind === 'sign' &&
+      subject.keyFamily === 'ed25519' &&
+      !mpcMaterialActivationRefsEqual(subject.materialActivation, expected),
+  );
 }

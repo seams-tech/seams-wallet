@@ -20,6 +20,7 @@ import {
   requireNearReadyRegisteredWallet,
   requirePasskeyRegisteredWalletSnapshot,
 } from './registered-wallet';
+import { pendingRegistrations, readPendingRegistrations } from './pending-registration-rows';
 import { waitForWalletRecoveryCodeBackup } from './wallet-iframe-confirm';
 
 /** A finalize fault that the step releases, then checks. */
@@ -43,8 +44,14 @@ async function readAuthenticationMethodsFromIntendedPage(): Promise<{
 export class RegistrationFlows extends SessionFlows {
   /** The account starts its wallet in one browser, which loses each request to `lostPath`. */
   async leavePasskeySetupUnfinished(
-    lostPath: '/wallets/register/respond' | '/wallets/register/activate',
-    action: 'registerPasskeyWallet' | 'registerPasskeyEcdsaOnlyWallet' = 'registerPasskeyWallet',
+    lostPath:
+      | '/wallets/register/respond'
+      | '/wallets/register/activate'
+      | '/wallets/register/near-provisioning',
+    action:
+      | 'registerPasskeyWallet'
+      | 'registerPasskeyEcdsaOnlyWallet'
+      | 'registerPasskeyEd25519YaoWallet' = 'registerPasskeyWallet',
   ): Promise<void> {
     this.recordStage('leave_passkey_setup_unfinished');
     await this.signUpAccount('passkey');
@@ -65,11 +72,27 @@ export class RegistrationFlows extends SessionFlows {
     await this.signInAccount('passkey');
   }
 
-  async assertAccountWalletIsHeld(): Promise<void> {
-    const held = await this.runIntendedPageAction('registerPasskeyWallet', {
-      expectedOutcome: 'error',
-    });
-    expect(JSON.stringify(held.action)).toContain('another browser is about to finish it');
+  /** The user closes the page, and opens it again in the same browser. */
+  async reopenPageOfAccount(): Promise<void> {
+    await this.resetRuntimeOnlyState();
+  }
+
+  /** What this browser holds of the registration that it did not finish. */
+  async keepPendingRegistrations() {
+    return await readPendingRegistrations(this.page, this.config.walletOrigin);
+  }
+
+  /** The user returns to the first browser after another one made the wallet. */
+  async returnToBrowserWithPendingRegistrations(
+    kept: Awaited<ReturnType<RegistrationFlows['keepPendingRegistrations']>>,
+  ): Promise<void> {
+    await pendingRegistrations(this.page, this.config.walletOrigin, kept);
+    await this.resetRuntimeOnlyState();
+  }
+
+  async assertNoPendingRegistration(): Promise<void> {
+    expect(await pendingRegistrations(this.page, this.config.walletOrigin, [])).toEqual([]);
+    await this.resetRuntimeOnlyState();
   }
 
   async registerPasskeyWallet(): Promise<void> {
@@ -134,6 +157,10 @@ export class RegistrationFlows extends SessionFlows {
   async registerPasskeyEd25519YaoWallet(): Promise<void> {
     this.recordStage('register_passkey_ed25519_yao_wallet');
     await this.signUpAccount('passkey');
+    await this.registerPasskeyEd25519YaoWalletOfAccount();
+  }
+
+  async registerPasskeyEd25519YaoWalletOfAccount(): Promise<void> {
     const snapshot = await this.runIntendedPageAction('registerPasskeyEd25519YaoWallet');
     const result = requireWalletResult(
       snapshot,
