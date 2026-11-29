@@ -1095,6 +1095,19 @@ Rules for the cleanup:
     deleted. Nothing imported them.
   - Area 10 moved in Slice 4.
 
+  **What it waits for (2026-11-29).** [Refactor 262](refactor-262-mpc-wallet-plugin.md) has built
+  each account flow on auth: creation, unlock, sign-in on an empty browser, adding a method,
+  linking and recovery. All 12 journeys pass on the auth driver. The old flows still serve each
+  user, and a row closes only when they go away. So the first row of Slice 8 is a breaking change
+  of a released package, and these come first:
+  1. The owner's answers to Q1 to Q10 of Refactor 262 and to D6, D8, D9, D10, D20, D25 and U3.
+     Q8 and Q9 change what a user sees; D10 is the API that replaces `SeamsWeb`.
+  2. `packages/host`: the environment scope of the auth records and the variable of the method
+     source (both in Slice 9). They wait for the Refactor 250 session.
+  3. A deployed Auth Worker on staging with the copied accounts. Until then no user has an account,
+     and a wallet without the old flows would have no owner who can open it.
+  4. Refactor 233 Slice 5, because step-up (rows 4.6, 6.17) uses its factor table.
+
   [Browser workers](browser-workers.md) needs no change yet: the auth core of Slice 6 starts no
   worker (a browser check proves this), and each worker still belongs to the wallet.
 - **Slice 9: Release B.**
@@ -1119,8 +1132,13 @@ Rules for the cleanup:
     accounts. The fix: scope the records with the environment ID, and keep the key only in the
     `env` claim of the login token. It waits, because `packages/host` is not edited until the
     Refactor 250 session reports. The test system of Refactor 262 uses one value for both.
-  - **The Console commit of Release B** (in `seams-console`): the new path
-    `/wallet/email-otp/statement` and `/wallet/method-removal` in `authenticationDispatch.ts`, the renamed exports of Slice 4,
+  - **The variables of the Auth Worker for the wallet** (`authWorkerEnv.ts`, the same wait):
+    `walletMethodSource` (Refactor 262, Q9) has no variable yet. `AUTH_AUDIENCES_JSON` needs, for
+    the audience `wallet`, the `statementFactors` `webauthn` and `email_code`, and the purposes
+    `wallet_unlock`, `create_wallet` and `add_to_wallet`.
+  - **The Console commit of Release B** (in `seams-console`): the new paths
+    `/wallet/email-otp/statement`, `/wallet/method-removal` and `/wallet/method-source` in
+    `authenticationDispatch.ts`, the renamed exports of Slice 4,
     the Auth Worker beside each regional Gateway with its own D1 database, its email sender
     and its home-region lookup (U3), and the removal subscriber route of the Gateway.
   - **Questions for the owner, with a recommendation:**
