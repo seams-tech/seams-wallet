@@ -253,6 +253,21 @@ async function smokePackedEntries() {
     path.join(nodeModulesDirectory, '@seams/host/dist/esm/wallet-origin-html.js')
   );
   assert.match(walletOrigin.getWalletServiceHtml('/sdk'), /<script type="module" src="\/sdk\//u);
+  const authWorker = await import(
+    path.join(nodeModulesDirectory, '@seams/host/dist/esm/auth-worker.js')
+  );
+  assert.equal(typeof authWorker.createAuthWorker, 'function');
+  assert.equal(typeof authWorker.default.fetch, 'function');
+  const accountOrigin = await import(
+    path.join(nodeModulesDirectory, '@seams/host/dist/esm/account-origin.js')
+  );
+  const accountFiles = path.join(nodeModulesDirectory, '@seams/host/dist');
+  for (const file of [
+    `account-origin/${accountOrigin.ACCOUNT_FRAME_SCRIPT}`,
+    'migrations/d1-auth/0001_auth.sql',
+  ]) {
+    assert.ok(fs.existsSync(path.join(accountFiles, file)), `@seams/host must hold dist/${file}`);
+  }
   const artifactManifest = JSON.parse(
     fs.readFileSync(path.join(nodeModulesDirectory, '@seams/host/artifact-manifest.json'), 'utf8'),
   );

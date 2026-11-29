@@ -51,6 +51,7 @@ in the `seams-tech/seams-console` repository.
 - `@seams/mpc-wallet/client` has `createMpcWallet({ auth, ...config })`, and `/react` has `MpcWalletProvider` and `useMpcWallet`. The account that is signed in to Seams Auth names the wallet, so `wallet.create()`, `wallet.unlock()` and `wallet.methods.add({ id })` take no wallet ID. `wallet.restore({ with })` opens the wallet on a new browser with a recovery code or with another device. A sign-out locks the wallet. `SeamsWeb` goes away in Release B.
 - Methods: `registration.addAccountMethod` gives the wallet to a method that the account has and the wallet does not. The audience `wallet` of the Auth Worker then needs the purpose `add_to_wallet`.
 - Methods: the start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it. Deploy the Gateway and the Wallet host together.
+- `@seams/host` has the Auth Worker (`/auth-worker`), the account origin (`/account-origin`) and the D1 migrations of the Auth Worker (`/migrations/d1-auth/*`). A deployment that sets no `AUTH_ISSUER` is as before.
 - Deploy (`@seams/host`): apply the signer D1 migration `0002_wallet_proof_challenges.sql` before the Gateway. It adds one table and changes none.
 
 ## Release 0.77.0

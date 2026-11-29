@@ -59,6 +59,18 @@
     },
     "./artifact-manifest.json": "./artifact-manifest.json",
     "./migrations/d1-signer/*": "./migrations/d1-signer/*",
+    "./auth-worker": {
+      "types": "./dist/types/mpc-wallet-server/src/auth-worker.d.ts",
+      "import": "./dist/esm/auth-worker.js",
+      "default": "./dist/esm/auth-worker.js"
+    },
+    "./account-origin": {
+      "types": "./dist/types/mpc-wallet-server/src/account-origin.d.ts",
+      "import": "./dist/esm/account-origin.js",
+      "default": "./dist/esm/account-origin.js"
+    },
+    "./account-origin/*": "./dist/account-origin/*",
+    "./migrations/d1-auth/*": "./dist/migrations/d1-auth/*",
     "./tenant-root": {
       "types": "./dist/types/mpc-wallet-server/src/tenant-root.d.ts",
       "import": "./dist/esm/tenant-root.js",
@@ -94,7 +106,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsrs -p tsconfig.build.json && node ../../scripts/rewrite-declaration-imports.mjs && rolldown -c rolldown.config.ts && node ./scripts/copy-wasm-assets.mjs",
+    "build": "rm -rf dist && tsrs -p tsconfig.build.json && node ../../scripts/rewrite-declaration-imports.mjs && rolldown -c rolldown.config.ts && node ./scripts/copy-wasm-assets.mjs && rolldown -c ../host/rolldown.account-origin.config.ts && mkdir -p dist/migrations && cp -R ../auth/migrations/d1-auth dist/migrations/",
     "package:cloudflare-runtime": "node ./scripts/copy-cloudflare-router-runtime.mjs && node ./scripts/write-artifact-manifest.mjs",
     "package:voiceid": "node ./scripts/copy-voiceid-hosting.mjs",
     "d1:local:migrate": "node ./scripts/d1-local-migrate-signer.mjs",

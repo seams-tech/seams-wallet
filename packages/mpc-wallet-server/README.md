@@ -37,10 +37,13 @@ does not provide a Node Gateway or an Express adapter.
 | `@seams/host/hosted-wallet-gateway` | Hosted Gateway composition |
 | `@seams/host/hosted-wallet-gateway-worker` | Gateway Worker entry point |
 | `@seams/host/local-hosted-wallet-gateway-worker` | Local Gateway Worker entry point |
+| `@seams/host/auth-worker` | The Auth Worker of Seams Auth: a Worker entry, and `createAuthWorker` for an operator with its own email sender |
+| `@seams/host/account-origin` | The document and the Content-Security-Policy of the account frame. Its script is `@seams/host/account-origin/account-frame.js` |
 | `@seams/host/tenant-root` | Tenant-root lifecycle and recovery contracts |
 | `@seams/host/local-runtime` | Packaged local runtime configuration |
 
-The package also includes `artifact-manifest.json`, signer D1 migrations, local
+The package also includes `artifact-manifest.json`, the D1 migrations of the signer and of the
+Auth Worker (`migrations/d1-signer/*` and `migrations/d1-auth/*`), local
 runtime scripts, and prebuilt custody Workers. Use the repository root's
 `pnpm router` for source development. Installed consumers use
 `seams-wallet-server-local` or the role and initialization commands described in
