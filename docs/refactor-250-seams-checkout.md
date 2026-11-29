@@ -99,7 +99,7 @@ Decided by the owner on 2026-11-18:
   the hosted service live in `seams-monorepo`.
 
 Decided by the owner on 2026-11-29: the owner accepted each recommendation below. Seams
-funds the relayer of D14. The gas cap is open (T3).
+funds the relayer of D14, with a gas cap of 1% of the order and at most ¥20 (T3).
 
 - **D1. Account model.** Recommended: each merchant connects its own Stripe and KOMOJU
   accounts. A Stripe Connect platform with Seams fees comes later, after legal advice
@@ -151,7 +151,10 @@ funds the relayer of D14. The gas cap is open (T3).
     money on gas, and the relayer needs limits of its own:
     - it sends only an authorization that matches an open quote of the checkout, once for each
       quote, and it simulates the call first
-    - the gas cap against the order amount (T3, open)
+    - the gas of one payment is at most 1% of the order and at most ¥20 (owner, 2026-11-29). The
+      cap needs a price of each gas token in yen, and in dollars for a USD order. The price only
+      decides whether the relayer sends. The checkout still quotes no exchange rate (D8). With
+      no fresh price, the relayer does not send
     - a daily budget for each merchant and for each chain. Over a limit, the customer pays from
       a connected wallet.
 
@@ -710,12 +713,13 @@ Accounts, decisions and review (owner):
 
 - **T1.** Open a Stripe (Japan) test account and a KOMOJU test account. T6 to T10 need them.
 - **T2.** Done on 2026-11-29: the owner accepted D1, D2, D3, D5, D8, D9, D13 and D14.
-- **T3.** Done in part: Seams funds the gas relayer (owner, 2026-11-29). Open: the gas cap and
-  the daily budget (D14). Recommended cap: gas of at most 1% of the order and at most ¥20. At
-  the gas prices of U9, which are one sample of 2026-11-18, an EIP-3009 transfer costs about
-  ¥3.3 on Ethereum and ¥1.0 or less on the other chains. So 1% serves an order from about ¥330
-  on Ethereum and from about ¥100 on the other chains. The estimates of T12 for a new holder
-  are up to 18% above the 110,000 gas of U9, so the real minimum can be higher.
+- **T3.** Decided by the owner on 2026-11-29: Seams funds the gas relayer, and the gas of one
+  payment is at most 1% of the order and at most ¥20 (D14). At the gas prices of U9, which are
+  one sample of 2026-11-18, an EIP-3009 transfer costs about ¥3.3 on Ethereum and ¥1.0 or less
+  on the other chains. So 1% serves an order from about ¥330 on Ethereum and from about ¥100 on
+  the other chains. The estimates of T12 for a new holder are up to 18% above the 110,000 gas of
+  U9, so the real minimum can be higher. Open: the amount of the daily budget, which the owner
+  sets before the relayer goes live.
 - **T4.** Give the U10 duty list to a lawyer and a PCI QSA. Ask the lawyer also about the
   relayer: Seams pays the gas and sends a transfer that the customer signed (D14). Their answer
   comes before a live merchant uses the hosted checkout (D1).
@@ -1557,13 +1561,13 @@ Wallet has not run because nothing is pushed.
 | Open item | Waits for |
 | --- | --- |
 | T1 | The owner: a Stripe Japan and a KOMOJU test account |
-| T3 | The owner: the gas cap and the daily budget (D14). Seams funds the relayer. Blocks the relayer of Slice 6 |
+| T3, the daily budget | The owner: the amount for each merchant and each chain (D14). Blocks the relayer going live, not its code |
 | T4, T5 | The owner: the review by a lawyer and a PCI QSA, and the PCI texts. Block each live merchant |
 | T11, the testnet part | A NEAR testnet account with testnet USDC |
 | T6 to T10 | T1. Then the provider calls of Slices 2 to 5, 7 and 8 run once in each test account |
 | T14 to T19 | The owner sends the questions of [refactor-250-provider-questions.md](handoffs/refactor-250-provider-questions.md) |
 | Slice 5, KOMOJU saved methods | T1: KOMOJU's customer mode, checked in a test account |
-| Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), T3, and a paid NEAR indexer plan or another source (T13, T19) |
+| Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), and a paid NEAR indexer plan or another source (T13, T19) |
 | Slice 10, the publish | Refactor 251 Release B: `@seams/host` is published from `packages/host` with the checkout service |
 | Slice 10, a checkout scope | The Console: a scope for the checkout routes in the key store, and a call that lists a key's allowed origins for `frame-ancestors` |
 | Slice 10, the Console | A release of `@seams/host` with the checkout service, because `seams-console` installs the published package. Then the screens call the operator routes. The deploy is the owner's |
