@@ -36,21 +36,44 @@ function outside(files: readonly string[], allowed: readonly string[]): string[]
 test.describe('the published paths of @seams/checkout', () => {
   test('/client bundles only the checkout, the frame kit and pure helpers: no auth, no wallet, no Worker', async () => {
     const files = await bundledFiles('packages/checkout/src/client/index.ts');
-    expect(outside(files, ['packages/checkout/src/client/', 'packages/checkout/src/shared/', 'packages/frame-kit/src/', ...SHARED_HELPERS])).toEqual([]);
+    expect(
+      outside(files, [
+        'packages/checkout/src/client/',
+        'packages/checkout/src/shared/',
+        'packages/frame-kit/src/',
+        ...SHARED_HELPERS,
+      ]),
+    ).toEqual([]);
     // A guest-only checkout loads no auth code and no provider key code.
-    expect(files.filter((file) => /packages\/(auth|mpc-wallet|wallet-connect|host)\//.test(file))).toEqual([]);
+    expect(
+      files.filter((file) => /packages\/(auth|mpc-wallet|wallet-connect|host)\//.test(file)),
+    ).toEqual([]);
     expect(files.filter((file) => file.includes('/worker/'))).toEqual([]);
   });
 
   test('/server bundles no browser code and no Worker code', async () => {
     const files = await bundledFiles('packages/checkout/src/server/index.ts');
-    expect(outside(files, ['packages/checkout/src/server/', 'packages/checkout/src/shared/', ...SHARED_HELPERS])).toEqual([]);
+    expect(
+      outside(files, [
+        'packages/checkout/src/server/',
+        'packages/checkout/src/shared/',
+        ...SHARED_HELPERS,
+      ]),
+    ).toEqual([]);
   });
 
   test('the frame and the Worker import no auth or wallet package', async () => {
-    for (const entry of ['packages/checkout/src/frame/main.ts', 'packages/checkout/src/worker/index.ts']) {
+    for (const entry of [
+      'packages/checkout/src/frame/main.ts',
+      'packages/checkout/src/worker/index.ts',
+    ]) {
       const files = await bundledFiles(entry);
-      expect(files.filter((file) => /packages\/(auth|mpc-wallet|mpc-wallet-server|wallet-connect|voiceid)\//.test(file)), entry).toEqual([]);
+      expect(
+        files.filter((file) =>
+          /packages\/(auth|mpc-wallet|mpc-wallet-server|wallet-connect|voiceid)\//.test(file),
+        ),
+        entry,
+      ).toEqual([]);
     }
   });
 });

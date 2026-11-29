@@ -44,10 +44,14 @@ async function deliver(context: CheckoutContext, event: EventRow): Promise<boole
  * answers 2xx, and the wait between two tries grows up to one hour.
  */
 export async function deliverDueEvents(context: CheckoutContext): Promise<void> {
-  for (const event of await listDueEvents(context.db, context.now(), BATCH)) {
-    const delivered = await deliver(context, event);
-    const nowMs = context.now();
-    const next = delivered ? null : nowMs + retryDelayMs(event.delivery_attempts);
-    await recordEventDelivery(context.db, event.event_id, nowMs, next);
-  }
+  const due = await listDueEvents(context.db, context.now(), BATCH);
+  await Promise.all(
+    due.map(async (event) => {
+      // A merchant that fails, or that is slow, does not hold the events of the others.
+      const delivered = await deliver(context, event).catch(() => false);
+      const nowMs = context.now();
+      const next = delivered ? null : nowMs + retryDelayMs(event.delivery_attempts);
+      await recordEventDelivery(context.db, event.event_id, nowMs, next);
+    }),
+  );
 }

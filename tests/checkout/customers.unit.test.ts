@@ -114,7 +114,7 @@ test.describe('returning customers', () => {
     await aliceSavesACard();
     expect(provider.last.attempt.customer).toMatchObject({
       subject: 'alice',
-      ref: null,
+      refs: [],
       save: true,
       savedCard: null,
     });
@@ -141,12 +141,16 @@ test.describe('one-tap payment', () => {
       login,
     );
     expect(started.status).toBe(201);
-    expect(started.body).toMatchObject({ state: 'succeeded', start: { kind: 'card_action' } });
+    expect(started.body).toMatchObject({
+      state: 'requires_action',
+      start: { kind: 'card_action' },
+    });
     expect(provider.last.attempt.customer).toMatchObject({
       subject: 'alice',
-      ref: 'cus_2',
+      refs: ['cus_2'],
       savedCard: 'pm_fp_1_4242',
     });
+    await checkout.webhook(provider.last.ref, 'fake', provider);
     const paid = await checkout.getOrder(order.id);
     expect(paid.state).toBe('paid');
     expect(checkout.eventTypes().filter((type) => type === 'order.paid')).toHaveLength(2);

@@ -45,7 +45,10 @@ type WalletConfirm = { paymentFailed(payload?: { reason?: string }): void };
 type StripeWalletElement = {
   mount(element: HTMLElement): void;
   on(event: 'confirm', handler: (event: WalletConfirm) => void): void;
-  on(event: 'availablepaymentmethodschange', handler: (event: { paymentMethods?: unknown }) => void): void;
+  on(
+    event: 'availablepaymentmethodschange',
+    handler: (event: { paymentMethods?: unknown }) => void,
+  ): void;
   destroy(): void;
 };
 type StripeElements = {
@@ -110,7 +113,8 @@ export function komojuTheme(theme: CheckoutTheme): string {
     ...(theme.accent ? [`--selected-color:${theme.accent}`] : []),
     ...(theme.fontFamily ? [`font-family:${theme.fontFamily},sans-serif`] : []),
   ];
-  const radius = theme.radius === undefined ? '' : `.field input,.radio{border-radius:${theme.radius}px}`;
+  const radius =
+    theme.radius === undefined ? '' : `.field input,.radio{border-radius:${theme.radius}px}`;
   return `data:text/css,${encodeURIComponent(`:root,:host{${root.join(';')}}${radius}`)}`;
 }
 
@@ -167,7 +171,8 @@ async function mountKomoju(
   const onRefused = (event: Event): void => {
     refused = true;
     const error = (event as CustomEvent<{ error?: unknown }>).detail?.error;
-    const message = typeof error === 'string' ? error : (error as { message?: unknown } | null)?.message;
+    const message =
+      typeof error === 'string' ? error : (error as { message?: unknown } | null)?.message;
     refusal = typeof message === 'string' ? message : null;
     // The frame shows the refusal in its own error line.
     event.preventDefault();
@@ -189,7 +194,10 @@ async function mountKomoju(
   };
 }
 
-type WalletButtonOptions = Pick<CardFieldsOptions, 'container' | 'theme' | 'locale' | 'returnUrl'> & {
+type WalletButtonOptions = Pick<
+  CardFieldsOptions,
+  'container' | 'theme' | 'locale' | 'returnUrl'
+> & {
   /** The device has no such wallet, or the merchant's domain is not registered. */
   readonly onUnavailable: () => void;
   /** The customer approved or refused the payment in the sheet of the device. */
@@ -205,8 +213,13 @@ export async function mountWalletButton(
   if (!window.Stripe) throw new Error('Stripe.js did not start');
   const stripe = window.Stripe(start.publishableKey, { locale: options.locale });
   const { clientSecret } = start;
-  const elements = stripe.elements({ clientSecret, appearance: stripeAppearance(options.theme), locale: options.locale });
-  const shown = (wallet: typeof start.wallet): 'always' | 'never' => (start.wallet === wallet ? 'always' : 'never');
+  const elements = stripe.elements({
+    clientSecret,
+    appearance: stripeAppearance(options.theme),
+    locale: options.locale,
+  });
+  const shown = (wallet: typeof start.wallet): 'always' | 'never' =>
+    start.wallet === wallet ? 'always' : 'never';
   const element = elements.create('expressCheckout', {
     paymentMethods: {
       applePay: shown('apple_pay'),
@@ -252,12 +265,11 @@ export async function handleCardAction(
   const result = await window.Stripe(start.publishableKey, { locale }).handleNextAction({
     clientSecret: start.clientSecret,
   });
-  return result.error ? { kind: 'refused', message: result.error.message ?? null } : { kind: 'submitted' };
+  return result.error
+    ? { kind: 'refused', message: result.error.message ?? null }
+    : { kind: 'submitted' };
 }
 
-export function mountCardFields(
-  start: CardForm,
-  options: CardFieldsOptions,
-): Promise<CardFields> {
+export function mountCardFields(start: CardForm, options: CardFieldsOptions): Promise<CardFields> {
   return start.fields === 'stripe' ? mountStripe(start, options) : mountKomoju(start, options);
 }

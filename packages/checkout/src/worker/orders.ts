@@ -52,7 +52,8 @@ function parseOrder(context: CheckoutContext, projectId: string, input: unknown)
     throw invalid(`The order has 1 to ${MAX_LINES} lines`);
   }
   const lines = input.lines.map(parseLine);
-  const shipping = input.shipping === undefined ? 0 : (isPlainObject(input.shipping) ? input.shipping.amount : null);
+  const shipping =
+    input.shipping === undefined ? 0 : isPlainObject(input.shipping) ? input.shipping.amount : null;
   if (shipping !== 0 && !isPositiveAmount(shipping)) {
     throw invalid('shipping.amount is a positive integer in minor units');
   }

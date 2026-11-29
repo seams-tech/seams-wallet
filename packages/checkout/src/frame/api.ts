@@ -35,7 +35,9 @@ export type FrameApi = {
 };
 
 /** The frame's client of the checkout Worker, which has the same origin as the frame. */
-export function createFrameApi(credentials: FrameCredentials & { readonly loginToken: string | null }): FrameApi {
+export function createFrameApi(
+  credentials: FrameCredentials & { readonly loginToken: string | null },
+): FrameApi {
   let loginToken = credentials.loginToken;
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
     const response = await fetch(path, {

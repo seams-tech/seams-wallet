@@ -25,10 +25,14 @@ test.describe('rail webhooks', () => {
     const { body } = await checkout.provider.webhook(ref);
     const forged = await checkout.provider.webhook(ref, 'another-secret');
     for (const signature of [forged.signature, '', 'not-a-signature']) {
-      const answer = await checkout.call<CheckoutErrorBody>('POST', `/checkout/webhooks/fake/${PROJECT}`, {
-        raw: body,
-        headers: { 'fake-signature': signature },
-      });
+      const answer = await checkout.call<CheckoutErrorBody>(
+        'POST',
+        `/checkout/webhooks/fake/${PROJECT}`,
+        {
+          raw: body,
+          headers: { 'fake-signature': signature },
+        },
+      );
       expect(answer.status).toBe(400);
       expect(answer.body.error.code).toBe('invalid_signature');
     }
@@ -90,7 +94,10 @@ test.describe('rail webhooks', () => {
 
   test('a webhook of one project cannot act on the order of another project', async () => {
     const { order, ref } = await startedOrder();
-    await checkout.operator('PUT', '/checkout/projects/project-2', { routing: { card: 'fake' }, eventUrl: null });
+    await checkout.operator('PUT', '/checkout/projects/project-2', {
+      routing: { card: 'fake' },
+      eventUrl: null,
+    });
     await checkout.operator('PUT', '/checkout/projects/project-2/rails/fake', {});
     checkout.provider.pay(ref);
     const { body, signature } = await checkout.provider.webhook(ref);
@@ -116,7 +123,10 @@ test.describe('unexpected payments', () => {
     const first = checkout.provider.last.ref;
     // The rail cannot cancel the first payment, so it stays payable at the provider.
     checkout.provider.cancelAnswer = 'not_supported';
-    await checkout.start(body.clientToken, { method: 'card', details: { email: 'other@example.com' } });
+    await checkout.start(body.clientToken, {
+      method: 'card',
+      details: { email: 'other@example.com' },
+    });
     const second = checkout.provider.last.ref;
 
     checkout.provider.pay(second);
@@ -190,18 +200,27 @@ test.describe('project configuration', () => {
       { routing: {} },
     ];
     for (const body of bad) {
-      expect((await checkout.operator('PUT', '/checkout/projects/p3', body)).status, JSON.stringify(body)).toBe(400);
+      expect(
+        (await checkout.operator('PUT', '/checkout/projects/p3', body)).status,
+        JSON.stringify(body),
+      ).toBe(400);
     }
   });
 
   test('the event secret is shown once, and the provider keys are encrypted in the database', async () => {
-    const again = await checkout.operator<{ eventSecret: string | null }>('PUT', `/checkout/projects/${PROJECT}`, {
-      routing: { card: 'fake' },
-      eventUrl: null,
-    });
+    const again = await checkout.operator<{ eventSecret: string | null }>(
+      'PUT',
+      `/checkout/projects/${PROJECT}`,
+      {
+        routing: { card: 'fake' },
+        eventUrl: null,
+      },
+    );
     expect(again.body.eventSecret).toBeNull();
     const account = await checkout.db
-      .prepare('SELECT public_json, secrets_sealed FROM checkout_rail_accounts WHERE project_id = ?')
+      .prepare(
+        'SELECT public_json, secrets_sealed FROM checkout_rail_accounts WHERE project_id = ?',
+      )
       .bind(PROJECT)
       .first<{ public_json: string; secrets_sealed: string }>();
     expect(account?.public_json).toContain('fake_pk');

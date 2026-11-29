@@ -68,7 +68,11 @@ export type FrameMessage =
   /** A one-tap payment needs a proof for this challenge. The page answers with `proof`. */
   | { readonly type: 'prove'; readonly challenge: string }
   /** Headless: the order and its methods, after the frame read them. */
-  | { readonly type: 'methods'; readonly order: CheckoutSession['order']; readonly methods: readonly MethodOption[] }
+  | {
+      readonly type: 'methods';
+      readonly order: CheckoutSession['order'];
+      readonly methods: readonly MethodOption[];
+    }
   /** Headless: a next step that the page draws. */
   | { readonly type: 'next_step'; readonly method: CheckoutMethod; readonly step: NextStep }
   /** Headless: the last command did not work. `message` is the provider's text, when one exists. */
@@ -111,7 +115,9 @@ export function parseTheme(input: unknown): CheckoutTheme {
     ...(isString(accent) && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent) ? { accent } : {}),
     ...(inRange(radius, 0, 32) ? { radius: Math.round(radius) } : {}),
     ...(inRange(buttonHeight, 36, 64) ? { buttonHeight: Math.round(buttonHeight) } : {}),
-    ...(isString(fontFamily) && /^[\p{L}\p{N} ,_-]{1,100}$/u.test(fontFamily) ? { fontFamily } : {}),
+    ...(isString(fontFamily) && /^[\p{L}\p{N} ,_-]{1,100}$/u.test(fontFamily)
+      ? { fontFamily }
+      : {}),
   };
 }
 
@@ -134,7 +140,8 @@ export function parseOpenMessage(value: unknown): OpenMessage | null {
   if (!hasExactKeys(value, keys) || value.type !== 'open') return null;
   const { publishableKey, clientToken, stage, presentation, layout, methods, locale } = value;
   if (!isToken(publishableKey) || !isToken(clientToken) || !isToken(stage)) return null;
-  if (presentation !== 'modal' && presentation !== 'inline' && presentation !== 'headless') return null;
+  if (presentation !== 'modal' && presentation !== 'inline' && presentation !== 'headless')
+    return null;
   if (!isString(layout) || !LAYOUTS.includes(layout)) return null;
   if (locale !== 'en' && locale !== 'ja') return null;
   if (methods !== null && !(isArray(methods) && methods.every(isCheckoutMethod))) return null;
@@ -174,7 +181,11 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
   if (hasExactKeys(value, ['type', 'order', 'methods']) && value.type === 'methods') {
     const { order, methods } = value;
     return isPlainObject(order) && isArray(methods)
-      ? { type: 'methods', order: order as CheckoutSession['order'], methods: methods as MethodOption[] }
+      ? {
+          type: 'methods',
+          order: order as CheckoutSession['order'],
+          methods: methods as MethodOption[],
+        }
       : null;
   }
   if (hasExactKeys(value, ['type', 'method', 'step']) && value.type === 'next_step') {
@@ -186,11 +197,14 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
   }
   if (hasExactKeys(value, ['type', 'code', 'message']) && value.type === 'error') {
     const { code, message } = value;
-    return isToken(code) && (message === null || isString(message)) ? { type: 'error', code, message } : null;
+    return isToken(code) && (message === null || isString(message))
+      ? { type: 'error', code, message }
+      : null;
   }
   if (hasExactKeys(value, ['type', 'stage', 'heightCssPx']) && value.type === 'size') {
     const { stage, heightCssPx } = value;
-    const valid = isToken(stage) && isFiniteNumber(heightCssPx) && heightCssPx > 0 && heightCssPx < 10_000;
+    const valid =
+      isToken(stage) && isFiniteNumber(heightCssPx) && heightCssPx > 0 && heightCssPx < 10_000;
     return valid ? { type: 'size', stage, heightCssPx } : null;
   }
   return null;

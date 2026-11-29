@@ -1,11 +1,21 @@
-import { isObject, isPlainObject } from '@shared/utils/validation';
+import { isObject, isPlainObject, toOptionalTrimmedNonEmptyString } from '@shared/utils/validation';
 import { RailError, type RailFailure } from './rail';
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
-type FormValue = string | number | boolean | readonly FormValue[] | { readonly [key: string]: FormValue };
+type FormValue =
+  | string
+  | number
+  | boolean
+  | readonly FormValue[]
+  | { readonly [key: string]: FormValue };
 
 export type RailBody = { readonly [key: string]: FormValue };
+
+/** A text of a provider's answer, or null when the answer has none. */
+export function optionalText(value: unknown): string | null {
+  return toOptionalTrimmedNonEmptyString(value) ?? null;
+}
 
 type RailHttpOptions = {
   readonly fetch: typeof fetch;
@@ -76,10 +86,18 @@ export function createRailHttp(options: RailHttpOptions): RailHttp {
       parsed = await response.json();
     } catch {
       // The cause can hold the request, so it is not kept.
-      throw new RailError('unavailable', 'no_answer', `The provider gave no answer to ${method} ${path}`);
+      throw new RailError(
+        'unavailable',
+        'no_answer',
+        `The provider gave no answer to ${method} ${path}`,
+      );
     }
     if (!isObject(parsed)) {
-      throw new RailError('unavailable', 'bad_answer', `The provider gave no JSON object to ${method} ${path}`);
+      throw new RailError(
+        'unavailable',
+        'bad_answer',
+        `The provider gave no JSON object to ${method} ${path}`,
+      );
     }
     if (response.ok) return parsed;
     const failure = options.readError(parsed);

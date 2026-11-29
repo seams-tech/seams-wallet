@@ -38,7 +38,11 @@ test.describe('the Content-Security-Policy of the checkout document', () => {
   });
 
   test('frames and requests go only to the providers and to the checkout origin', () => {
-    expect(policy.get('connect-src')).toEqual(["'self'", 'https://api.stripe.com', 'https://komoju.com']);
+    expect(policy.get('connect-src')).toEqual([
+      "'self'",
+      'https://api.stripe.com',
+      'https://komoju.com',
+    ]);
     expect(policy.get('frame-src')).toEqual([
       'https://js.stripe.com',
       'https://*.js.stripe.com',
@@ -57,7 +61,9 @@ test.describe('the Content-Security-Policy of the checkout document', () => {
 
   test('the document has one script, of its own origin, and no inline script or style', () => {
     expect(CHECKOUT_FRAME_HTML.match(/<script/g)).toHaveLength(1);
-    expect(CHECKOUT_FRAME_HTML).toContain('<script type="module" src="/checkout-frame.js"></script>');
+    expect(CHECKOUT_FRAME_HTML).toContain(
+      '<script type="module" src="/checkout-frame.js"></script>',
+    );
     expect(CHECKOUT_FRAME_HTML).not.toMatch(/<style|\sstyle=|\son\w+=/);
   });
 });

@@ -32,13 +32,21 @@ test.describe('the Stripe account of a merchant', () => {
       public: { publishableKey: 'pk_test_123' },
       secrets: { restrictedKey: 'rk_test_456', webhookSecret: 'whsec_789' },
     });
-    expect(() => stripeRail.parseAccount({ ...KEYS, restrictedKey: 'sk_test_456' })).toThrow(/restricted key/);
-    expect(() => stripeRail.parseAccount({ ...KEYS, restrictedKey: 'sk_live_456' })).toThrow(/restricted key/);
+    expect(() => stripeRail.parseAccount({ ...KEYS, restrictedKey: 'sk_test_456' })).toThrow(
+      /restricted key/,
+    );
+    expect(() => stripeRail.parseAccount({ ...KEYS, restrictedKey: 'sk_live_456' })).toThrow(
+      /restricted key/,
+    );
   });
 
   test('the keys have the same mode, and each has its own form', () => {
-    expect(() => stripeRail.parseAccount({ ...KEYS, restrictedKey: 'rk_live_456' })).toThrow(/same mode/);
-    expect(() => stripeRail.parseAccount({ ...KEYS, publishableKey: 'rk_test_1' })).toThrow(/pk_test_/);
+    expect(() => stripeRail.parseAccount({ ...KEYS, restrictedKey: 'rk_live_456' })).toThrow(
+      /same mode/,
+    );
+    expect(() => stripeRail.parseAccount({ ...KEYS, publishableKey: 'rk_test_1' })).toThrow(
+      /pk_test_/,
+    );
     expect(() => stripeRail.parseAccount({ ...KEYS, webhookSecret: 'secret' })).toThrow(/whsec_/);
     expect(() => stripeRail.parseAccount({ ...KEYS, extra: 'x' })).toThrow();
     expect(() => stripeRail.parseAccount({ publishableKey: 'pk_test_123' })).toThrow();
@@ -79,7 +87,10 @@ test.describe('the Stripe rail', () => {
   test('each PaymentIntent status maps to one attempt state', async () => {
     const cases = [
       [intent(), { state: 'created', paid: null, failure: null }],
-      [intent({ status: 'requires_action' }), { state: 'requires_action', paid: null, failure: null }],
+      [
+        intent({ status: 'requires_action' }),
+        { state: 'requires_action', paid: null, failure: null },
+      ],
       [intent({ status: 'processing' }), { state: 'requires_action', paid: null, failure: null }],
       [intent({ status: 'canceled' }), { state: 'cancelled', paid: null, failure: null }],
       [
@@ -87,8 +98,18 @@ test.describe('the Stripe rail', () => {
         { state: 'succeeded', paid: { amount: 4600, currency: 'JPY' }, failure: null },
       ],
       [
-        intent({ last_payment_error: { code: 'card_declined', decline_code: 'insufficient_funds', message: 'No funds.' } }),
-        { state: 'created', paid: null, failure: { code: 'insufficient_funds', message: 'No funds.' } },
+        intent({
+          last_payment_error: {
+            code: 'card_declined',
+            decline_code: 'insufficient_funds',
+            message: 'No funds.',
+          },
+        }),
+        {
+          state: 'created',
+          paid: null,
+          failure: { code: 'insufficient_funds', message: 'No funds.' },
+        },
       ],
     ] as const;
     for (const [body, expected] of cases) {
@@ -99,16 +120,27 @@ test.describe('the Stripe rail', () => {
   });
 
   test('a refusal and a missing answer are different errors, and neither holds the key', async () => {
-    const refused = fakeStripe([{ status: 400, body: { error: { code: 'parameter_invalid_integer', message: 'Invalid integer' } } }]);
+    const refused = fakeStripe([
+      {
+        status: 400,
+        body: { error: { code: 'parameter_invalid_integer', message: 'Invalid integer' } },
+      },
+    ]);
     const refusal = await refused.rail.start(ATTEMPT).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(RailError);
     expect(refusal).toMatchObject({ kind: 'refused', code: 'parameter_invalid_integer' });
 
     for (const status of [409, 429, 500]) {
-      const busy = fakeStripe([{ status, body: { error: { code: 'lock_timeout', message: 'Busy' } } }]);
-      expect(await busy.rail.start(ATTEMPT).catch((error: unknown) => error)).toMatchObject({ kind: 'unavailable' });
+      const busy = fakeStripe([
+        { status, body: { error: { code: 'lock_timeout', message: 'Busy' } } },
+      ]);
+      expect(await busy.rail.start(ATTEMPT).catch((error: unknown) => error)).toMatchObject({
+        kind: 'unavailable',
+      });
     }
-    const offline = await fakeStripe([]).rail.start(ATTEMPT).catch((error: unknown) => error);
+    const offline = await fakeStripe([])
+      .rail.start(ATTEMPT)
+      .catch((error: unknown) => error);
     expect(offline).toMatchObject({ kind: 'unavailable', code: 'no_answer' });
     expect(String((offline as Error).message)).not.toContain('rk_test_456');
   });
@@ -118,8 +150,14 @@ test.describe('the Stripe rail', () => {
     expect(await ok.rail.cancel('pi_1')).toEqual({ kind: 'cancelled' });
     expect(ok.sent[0]?.url).toBe('https://api.stripe.com/v1/payment_intents/pi_1/cancel');
 
-    const unexpectedState = { status: 400, body: { error: { code: 'payment_intent_unexpected_state', message: 'No' } } };
-    const paid = fakeStripe([unexpectedState, { body: intent({ status: 'succeeded', amount_received: 4600 }) }]);
+    const unexpectedState = {
+      status: 400,
+      body: { error: { code: 'payment_intent_unexpected_state', message: 'No' } },
+    };
+    const paid = fakeStripe([
+      unexpectedState,
+      { body: intent({ status: 'succeeded', amount_received: 4600 }) },
+    ]);
     expect(await paid.rail.cancel('pi_1')).toEqual({ kind: 'too_late' });
     const already = fakeStripe([unexpectedState, { body: intent({ status: 'canceled' }) }]);
     expect(await already.rail.cancel('pi_1')).toEqual({ kind: 'cancelled' });
@@ -128,14 +166,23 @@ test.describe('the Stripe rail', () => {
 
 test.describe('the Stripe webhook', () => {
   const { rail } = fakeStripe([]);
-  const event = (type: string, object: unknown) => JSON.stringify({ id: 'evt_1', type, data: { object } });
+  const event = (type: string, object: unknown) =>
+    JSON.stringify({ id: 'evt_1', type, data: { object } });
   const verify = (body: string, signature: string | null, nowMs = NOW_MS) =>
-    rail.events.verify({ body, header: (name) => (name === 'stripe-signature' ? signature : null), nowMs });
+    rail.events.verify({
+      body,
+      header: (name) => (name === 'stripe-signature' ? signature : null),
+      nowMs,
+    });
 
   test('a signed PaymentIntent event names its attempt', async () => {
     const body = event('payment_intent.succeeded', intent({ status: 'succeeded' }));
     const signature = await signTimestamped(KEYS.webhookSecret, body, NOW_MS);
-    expect(await verify(body, signature)).toEqual({ kind: 'payment', attemptId: 'att-1', ref: 'pi_1' });
+    expect(await verify(body, signature)).toEqual({
+      kind: 'payment',
+      attemptId: 'att-1',
+      ref: 'pi_1',
+    });
   });
 
   test('a wrong secret, a changed body, an old timestamp and a missing header are refused', async () => {
@@ -159,7 +206,9 @@ test.describe('the Stripe webhook', () => {
     const foreign = event('payment_intent.succeeded', intent({ metadata: {} }));
     const other = event('customer.created', { id: 'cus_1', metadata: { seams_attempt: 'att-1' } });
     for (const body of [foreign, other]) {
-      expect(await verify(body, await signTimestamped(KEYS.webhookSecret, body, NOW_MS))).toEqual({ kind: 'ignored' });
+      expect(await verify(body, await signTimestamped(KEYS.webhookSecret, body, NOW_MS))).toEqual({
+        kind: 'ignored',
+      });
     }
   });
 });
@@ -185,7 +234,11 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
 
   test('konbini: the server confirms, and the voucher has a code for each store', async () => {
     const { rail, sent } = fakeStripe([{ body: konbiniIntent }]);
-    const started = await rail.start({ ...ATTEMPT, method: 'konbini', details: { full_name: '山田 太郎', email: 'buyer@example.com' } });
+    const started = await rail.start({
+      ...ATTEMPT,
+      method: 'konbini',
+      details: { full_name: '山田 太郎', email: 'buyer@example.com' },
+    });
     expect(started).toMatchObject({
       ref: 'pi_1',
       payment: { state: 'pending_offline' },
@@ -211,11 +264,20 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
   });
 
   test('a voucher that expired is expired, and a refused wallet payment is failed', async () => {
-    const error = (code: string) => ({ status: 'requires_payment_method', last_payment_error: { code, message: 'No' } });
+    const error = (code: string) => ({
+      status: 'requires_payment_method',
+      last_payment_error: { code, message: 'No' },
+    });
     const konbini = { seams_attempt: 'att-1', seams_method: 'konbini' };
     const cases = [
       [{ ...error('payment_intent_payment_attempt_expired'), metadata: konbini }, 'expired'],
-      [{ ...error('payment_intent_authentication_failure'), metadata: { ...konbini, seams_method: 'paypay' } }, 'failed'],
+      [
+        {
+          ...error('payment_intent_authentication_failure'),
+          metadata: { ...konbini, seams_method: 'paypay' },
+        },
+        'failed',
+      ],
       // A declined card can be tried again in the same PaymentIntent.
       [error('card_declined'), 'created'],
     ] as const;
@@ -233,13 +295,26 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
           amount_remaining: 4600,
           hosted_instructions_url: 'https://payments.stripe.com/bank/x',
           financial_addresses: [
-            { type: 'zengin', zengin: { bank_name: 'みずほ銀行', branch_name: '東京', account_type: 'futsu', account_number: '1234567', account_holder_name: 'ｾ-ﾑｽﾞ' } },
+            {
+              type: 'zengin',
+              zengin: {
+                bank_name: 'みずほ銀行',
+                branch_name: '東京',
+                account_type: 'futsu',
+                account_number: '1234567',
+                account_holder_name: 'ｾ-ﾑｽﾞ',
+              },
+            },
           ],
         },
       },
     });
     const { rail, sent } = fakeStripe([{ body: { id: 'cus_1' } }, { body: bankIntent }]);
-    const started = await rail.start({ ...ATTEMPT, method: 'bank_transfer', details: { full_name: '山田 太郎', email: 'buyer@example.com' } });
+    const started = await rail.start({
+      ...ATTEMPT,
+      method: 'bank_transfer',
+      details: { full_name: '山田 太郎', email: 'buyer@example.com' },
+    });
     expect(started.payment.state).toBe('pending_offline');
     expect(started.deadlineMs).toBeUndefined();
     expect(started.start).toEqual({
@@ -254,7 +329,10 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
     });
     expect(sent[0]?.url).toBe('https://api.stripe.com/v1/customers');
     expect(sent[0]?.headers.get('idempotency-key')).toBe('att-1-customer');
-    expect(body(sent[0]!)).toMatchObject({ 'metadata[seams_attempt]': 'att-1', email: 'buyer@example.com' });
+    expect(body(sent[0]!)).toMatchObject({
+      'metadata[seams_attempt]': 'att-1',
+      email: 'buyer@example.com',
+    });
     expect(body(sent[1]!)).toMatchObject({
       customer: 'cus_1',
       'allowed_payment_method_types[0]': 'customer_balance',
@@ -267,7 +345,10 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
   test('PayPay: the customer goes to the URL that Stripe gives', async () => {
     const paypay = intent({
       status: 'requires_action',
-      next_action: { type: 'redirect_to_url', redirect_to_url: { url: 'https://hooks.stripe.com/redirect/x' } },
+      next_action: {
+        type: 'redirect_to_url',
+        redirect_to_url: { url: 'https://hooks.stripe.com/redirect/x' },
+      },
     });
     const { rail, sent } = fakeStripe([{ body: paypay }]);
     const started = await rail.start({ ...ATTEMPT, method: 'paypay', details: {} });
@@ -280,9 +361,16 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
   });
 
   test('money in a cash balance that paid no payment is reported for its attempt', async () => {
-    const { rail, sent } = fakeStripe([{ body: { id: 'cus_1', metadata: { seams_attempt: 'att-1' } } }, { body: { id: 'cus_2', metadata: {} } }]);
+    const { rail, sent } = fakeStripe([
+      { body: { id: 'cus_1', metadata: { seams_attempt: 'att-1' } } },
+      { body: { id: 'cus_2', metadata: {} } },
+    ]);
     const event = (customer: string) =>
-      JSON.stringify({ id: 'evt_9', type: 'cash_balance.funds_available', data: { object: { object: 'cash_balance', customer, available: { jpy: 4000 } } } });
+      JSON.stringify({
+        id: 'evt_9',
+        type: 'cash_balance.funds_available',
+        data: { object: { object: 'cash_balance', customer, available: { jpy: 4000 } } },
+      });
     const verify = async (text: string) =>
       rail.events.verify({
         body: text,
@@ -318,13 +406,24 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
 });
 
 test('Stripe does not take the methods that only KOMOJU has', async () => {
-  for (const method of ['rakuten_pay', 'merpay', 'au_pay', 'd_barai', 'paidy', 'pay_easy'] as const) {
+  for (const method of [
+    'rakuten_pay',
+    'merpay',
+    'au_pay',
+    'd_barai',
+    'paidy',
+    'pay_easy',
+  ] as const) {
     expect(stripeRail.accepts(method, 'JPY', 1000)).toBe(false);
   }
 });
 
 test.describe('the Stripe rail: refunds and disputes', () => {
-  const signed = async (rail: ReturnType<typeof fakeStripe>['rail'], type: string, object: unknown) => {
+  const signed = async (
+    rail: ReturnType<typeof fakeStripe>['rail'],
+    type: string,
+    object: unknown,
+  ) => {
     const text = JSON.stringify({ id: 'evt_1', type, data: { object } });
     const signature = await signTimestamped(KEYS.webhookSecret, text, NOW_MS);
     return rail.events.verify({ body: text, header: () => signature, nowMs: NOW_MS });
@@ -332,7 +431,10 @@ test.describe('the Stripe rail: refunds and disputes', () => {
 
   test('a refund names the PaymentIntent, and a store refund stays pending', async () => {
     const done = fakeStripe([{ body: { id: 're_1', status: 'succeeded' } }]);
-    expect(await done.rail.refund('pi_1', 600, 'ref-1')).toEqual({ kind: 'refunded', state: 'succeeded' });
+    expect(await done.rail.refund('pi_1', 600, 'ref-1')).toEqual({
+      kind: 'refunded',
+      state: 'succeeded',
+    });
     expect(done.sent[0]?.url).toBe('https://api.stripe.com/v1/refunds');
     expect(done.sent[0]?.headers.get('idempotency-key')).toBe('ref-1');
     expect(Object.fromEntries(new URLSearchParams(done.sent[0]!.text))).toEqual({
@@ -341,18 +443,37 @@ test.describe('the Stripe rail: refunds and disputes', () => {
       'metadata[seams_refund]': 'ref-1',
     });
     const waiting = fakeStripe([{ body: { id: 're_2', status: 'requires_action' } }]);
-    expect(await waiting.rail.refund('pi_1', 600, 'ref-2')).toEqual({ kind: 'refunded', state: 'pending' });
+    expect(await waiting.rail.refund('pi_1', 600, 'ref-2')).toEqual({
+      kind: 'refunded',
+      state: 'pending',
+    });
     const failed = fakeStripe([{ body: { id: 're_3', status: 'failed' } }]);
-    await expect(failed.rail.refund('pi_1', 600, 'ref-3')).rejects.toMatchObject({ kind: 'refused' });
+    await expect(failed.rail.refund('pi_1', 600, 'ref-3')).rejects.toMatchObject({
+      kind: 'refused',
+    });
   });
 
   test('refund events and a dispute event name what they act on', async () => {
     const { rail } = fakeStripe([]);
-    const refund = (status: string) => ({ id: 're_1', status, metadata: { seams_refund: 'ref-1' } });
-    expect(await signed(rail, 'refund.updated', refund('succeeded'))).toEqual({ kind: 'refund', refundId: 'ref-1', state: 'succeeded' });
-    expect(await signed(rail, 'refund.failed', refund('failed'))).toEqual({ kind: 'refund', refundId: 'ref-1', state: 'failed' });
+    const refund = (status: string) => ({
+      id: 're_1',
+      status,
+      metadata: { seams_refund: 'ref-1' },
+    });
+    expect(await signed(rail, 'refund.updated', refund('succeeded'))).toEqual({
+      kind: 'refund',
+      refundId: 'ref-1',
+      state: 'succeeded',
+    });
+    expect(await signed(rail, 'refund.failed', refund('failed'))).toEqual({
+      kind: 'refund',
+      refundId: 'ref-1',
+      state: 'failed',
+    });
     expect(await signed(rail, 'refund.updated', refund('pending'))).toEqual({ kind: 'ignored' });
-    expect(await signed(rail, 'charge.dispute.created', { id: 'dp_1', payment_intent: 'pi_1' })).toEqual({
+    expect(
+      await signed(rail, 'charge.dispute.created', { id: 'dp_1', payment_intent: 'pi_1' }),
+    ).toEqual({
       kind: 'dispute',
       attemptId: null,
       ref: 'pi_1',
@@ -363,7 +484,9 @@ test.describe('the Stripe rail: refunds and disputes', () => {
 
 test.describe('the Stripe rail: Apple Pay and Google Pay', () => {
   test('a device wallet has the PaymentIntent of a card and the button of its wallet', async () => {
-    const { rail, sent } = fakeStripe([{ body: intent({ metadata: { seams_attempt: 'att-1', seams_method: 'apple_pay' } }) }]);
+    const { rail, sent } = fakeStripe([
+      { body: intent({ metadata: { seams_attempt: 'att-1', seams_method: 'apple_pay' } }) },
+    ]);
     const started = await rail.start({ ...ATTEMPT, method: 'apple_pay', details: {} });
     expect(started.start).toEqual({
       kind: 'wallet_button',
@@ -394,22 +517,21 @@ test.describe('the Stripe rail: Apple Pay and Google Pay', () => {
 });
 
 test.describe('the Stripe rail: returning customers', () => {
-  const customer = { subject: 'alice', ref: null, save: true, savedCard: null };
+  const customer = { subject: 'alice', refs: ['cus_1'], save: true, savedCard: null };
   const body = (sent: { text: string }) => Object.fromEntries(new URLSearchParams(sent.text));
 
-  test('a signed-in customer gets a Stripe customer, and the card is kept only with consent', async () => {
-    const { rail, sent } = fakeStripe([{ body: { id: 'cus_1' } }, { body: intent() }]);
+  test('each saved card gets a new Stripe customer, and a payment with no consent has none', async () => {
+    const { rail, sent } = fakeStripe([{ body: { id: 'cus_2' } }, { body: intent() }]);
     const started = await rail.start({ ...ATTEMPT, customer });
-    expect(started.customerRef).toBe('cus_1');
+    expect(started.customerRef).toBe('cus_2');
     expect(sent[0]?.url).toBe('https://api.stripe.com/v1/customers');
     expect(body(sent[0]!)).toEqual({ 'metadata[seams_subject]': 'alice' });
-    expect(body(sent[1]!)).toMatchObject({ customer: 'cus_1', setup_future_usage: 'on_session' });
+    expect(body(sent[1]!)).toMatchObject({ customer: 'cus_2', setup_future_usage: 'on_session' });
 
-    const known = fakeStripe([{ body: intent() }]);
-    await known.rail.start({ ...ATTEMPT, customer: { ...customer, ref: 'cus_1', save: false } });
-    expect(known.sent).toHaveLength(1);
-    expect(body(known.sent[0]!).customer).toBe('cus_1');
-    expect(body(known.sent[0]!).setup_future_usage).toBeUndefined();
+    const plain = fakeStripe([{ body: intent() }]);
+    await plain.rail.start({ ...ATTEMPT, customer: { ...customer, save: false } });
+    expect(plain.sent).toHaveLength(1);
+    expect(body(plain.sent[0]!).customer).toBeUndefined();
   });
 
   test('a saved card is charged only when it belongs to the customer', async () => {
@@ -417,8 +539,16 @@ test.describe('the Stripe rail: returning customers', () => {
       { body: { id: 'pm_1', customer: 'cus_1' } },
       { body: intent({ status: 'requires_action', next_action: { type: 'use_stripe_sdk' } }) },
     ]);
-    const started = await owned.rail.start({ ...ATTEMPT, customer: { ...customer, ref: 'cus_1', savedCard: 'pm_1' } });
-    expect(started.start).toEqual({ kind: 'card_action', publishableKey: 'pk_test_123', clientSecret: 'pi_1_secret_abc' });
+    const started = await owned.rail.start({
+      ...ATTEMPT,
+      customer: { ...customer, savedCard: 'pm_1' },
+    });
+    expect(started.start).toEqual({
+      kind: 'card_action',
+      publishableKey: 'pk_test_123',
+      clientSecret: 'pi_1_secret_abc',
+      actionNeeded: true,
+    });
     expect(started.payment.state).toBe('requires_action');
     expect(owned.sent[0]?.url).toBe('https://api.stripe.com/v1/payment_methods/pm_1');
     expect(body(owned.sent[1]!)).toMatchObject({
@@ -429,16 +559,49 @@ test.describe('the Stripe rail: returning customers', () => {
     });
 
     const other = fakeStripe([{ body: { id: 'pm_2', customer: 'cus_bob' } }]);
-    const refused = await other.rail.start({ ...ATTEMPT, customer: { ...customer, ref: 'cus_1', savedCard: 'pm_2' } }).catch((error: unknown) => error);
+    const refused = await other.rail
+      .start({ ...ATTEMPT, customer: { ...customer, savedCard: 'pm_2' } })
+      .catch((error: unknown) => error);
     expect(refused).toMatchObject({ kind: 'refused', code: 'saved_card_not_found' });
     expect(other.sent).toHaveLength(1);
   });
 
   test("the saved cards are the customer's card payment methods", async () => {
     const { rail, sent } = fakeStripe([
-      { body: { data: [{ id: 'pm_1', card: { brand: 'jcb', last4: '0000', exp_month: 3, exp_year: 2031 } }] } },
+      {
+        body: {
+          data: [
+            { id: 'pm_1', card: { brand: 'jcb', last4: '0000', exp_month: 3, exp_year: 2031 } },
+          ],
+        },
+      },
     ]);
-    expect(await rail.savedCards?.('cus_1')).toEqual([{ id: 'pm_1', brand: 'JCB', last4: '0000', expMonth: 3, expYear: 2031 }]);
-    expect(sent[0]?.url).toBe('https://api.stripe.com/v1/customers/cus_1/payment_methods?type=card&limit=10');
+    expect(await rail.savedCards?.('cus_1')).toEqual([
+      { id: 'pm_1', brand: 'JCB', last4: '0000', expMonth: 3, expYear: 2031 },
+    ]);
+    expect(sent[0]?.url).toBe(
+      'https://api.stripe.com/v1/customers/cus_1/payment_methods?type=card&limit=10',
+    );
+  });
+});
+
+test('an underpaid bank transfer is reported as money that paid nothing yet', async () => {
+  const { rail } = fakeStripe([]);
+  const object = intent({
+    amount: 4600,
+    next_action: { display_bank_transfer_instructions: { amount_remaining: 600 } },
+  });
+  const text = JSON.stringify({
+    id: 'evt_5',
+    type: 'payment_intent.partially_funded',
+    data: { object },
+  });
+  const signature = await signTimestamped(KEYS.webhookSecret, text, NOW_MS);
+  expect(await rail.events.verify({ body: text, header: () => signature, nowMs: NOW_MS })).toEqual({
+    kind: 'unmatched_funds',
+    attemptId: 'att-1',
+    ref: 'pi_1:4000',
+    amount: 4000,
+    currency: 'JPY',
   });
 });

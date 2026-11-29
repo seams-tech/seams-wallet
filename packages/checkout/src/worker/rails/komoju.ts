@@ -1,10 +1,9 @@
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { asRecord, isArray, isString, requireNonEmptyString } from '@shared/utils/validation';
-import { toOptionalTrimmedNonEmptyString } from '@shared/utils/validation';
 import type { CheckoutMethod, CustomerField, KonbiniStore } from '../../shared/methods';
 import type { AttemptState } from '../../shared/orderState';
 import { hmacSha256Hex, timingSafeEqual } from '../../shared/signature';
-import { createRailHttp, type RailBody, type RailHttp } from './http';
+import { createRailHttp, optionalText, type RailBody, type RailHttp } from './http';
 import {
   RailError,
   acceptsOrder,
@@ -39,8 +38,18 @@ const TYPES: Readonly<Partial<Record<CheckoutMethod, string>>> = {
   d_barai: 'docomo',
   paidy: 'paidy',
 };
-const METHODS: ReadonlySet<CheckoutMethod> = new Set(['card', ...(Object.keys(TYPES) as CheckoutMethod[])]);
-const PAYER: readonly CustomerField[] = ['family_name', 'given_name', 'family_name_kana', 'given_name_kana', 'email', 'phone'];
+const METHODS: ReadonlySet<CheckoutMethod> = new Set([
+  'card',
+  ...(Object.keys(TYPES) as CheckoutMethod[]),
+]);
+const PAYER: readonly CustomerField[] = [
+  'family_name',
+  'given_name',
+  'family_name_kana',
+  'given_name_kana',
+  'email',
+  'phone',
+];
 /** KOMOJU's limits for each method that takes yen only. */
 const YEN_LIMITS = {
   konbini: [1, 300_000],
@@ -96,8 +105,8 @@ const PAYMENT_STATES: Readonly<Record<string, AttemptState>> = {
 function readFailure(body: Record<string, unknown>): RailFailure {
   const error = asRecord(body.error) ?? {};
   return {
-    code: toOptionalTrimmedNonEmptyString(error.code) ?? 'komoju_error',
-    message: toOptionalTrimmedNonEmptyString(error.message) ?? 'KOMOJU refused the request',
+    code: optionalText(error.code) ?? 'komoju_error',
+    message: optionalText(error.message) ?? 'KOMOJU refused the request',
   };
 }
 
@@ -105,10 +114,14 @@ function paymentState(payment: Record<string, unknown>): RailPaymentState {
   const status = String(payment.status);
   const offline = OFFLINE_TYPES.includes(asRecord(payment.payment_details)?.type);
   const state = status === 'authorized' && offline ? 'pending_offline' : PAYMENT_STATES[status];
-  if (!state) throw new RailError('unavailable', 'unknown_status', `Unknown payment status ${status}`);
+  if (!state)
+    throw new RailError('unavailable', 'unknown_status', `Unknown payment status ${status}`);
   return {
     state,
-    paid: state === 'succeeded' ? { amount: Number(payment.total), currency: String(payment.currency) } : null,
+    paid:
+      state === 'succeeded'
+        ? { amount: Number(payment.total), currency: String(payment.currency) }
+        : null,
     failure: status === 'failed' ? { code: 'payment_failed', message: 'The payment failed' } : null,
   };
 }
@@ -116,7 +129,8 @@ function paymentState(payment: Record<string, unknown>): RailPaymentState {
 function sessionState(session: Record<string, unknown>): RailPaymentState {
   const payment = asRecord(session.payment);
   if (payment) return paymentState(payment);
-  const state = session.status === 'cancelled' ? 'cancelled' : session.expired === true ? 'expired' : 'created';
+  const state =
+    session.status === 'cancelled' ? 'cancelled' : session.expired === true ? 'expired' : 'created';
   return { state, paid: null, failure: null };
 }
 
@@ -166,17 +180,18 @@ function paymentDetails(attempt: RailAttempt): RailBody {
 /** The next step of a payment that the server made, as the browser gets it. */
 function nextStep(payment: Record<string, unknown>): Pick<RailStarted, 'start' | 'deadlineMs'> {
   const details = asRecord(payment.payment_details) ?? {};
-  const text = (value: unknown): string | null => toOptionalTrimmedNonEmptyString(value) ?? null;
   const deadlineMs = Date.parse(String(payment.payment_deadline ?? details.payment_deadline));
-  const instructionsUrl = text(details.instructions_url);
+  const instructionsUrl = optionalText(details.instructions_url);
   if (details.type === 'konbini') {
-    const store = (Object.keys(STORES) as KonbiniStore[]).find((name) => STORES[name] === details.store);
+    const store = (Object.keys(STORES) as KonbiniStore[]).find(
+      (name) => STORES[name] === details.store,
+    );
     // KOMOJU says not to show the 7-Eleven code. That store's voucher is KOMOJU's own page.
     const hidden = store === 'seven_eleven';
     const code = {
       stores: store ? [store] : [],
-      paymentCode: hidden ? null : text(details.receipt),
-      confirmationCode: hidden ? null : text(details.confirmation_code),
+      paymentCode: hidden ? null : optionalText(details.receipt),
+      confirmationCode: hidden ? null : optionalText(details.confirmation_code),
     };
     return { start: { kind: 'voucher', deadlineMs, instructionsUrl, codes: [code] }, deadlineMs };
   }
@@ -186,11 +201,11 @@ function nextStep(payment: Record<string, unknown>): Pick<RailStarted, 'start' |
         kind: 'bank_details',
         deadlineMs,
         instructionsUrl,
-        bankName: text(details.bank_name) ?? '',
-        branchName: text(details.account_branch_name) ?? '',
-        accountType: text(details.account_type) ?? '',
-        accountNumber: text(details.account_number) ?? '',
-        accountHolder: text(details.account_name) ?? '',
+        bankName: optionalText(details.bank_name) ?? '',
+        branchName: optionalText(details.account_branch_name) ?? '',
+        accountType: optionalText(details.account_type) ?? '',
+        accountNumber: optionalText(details.account_number) ?? '',
+        accountHolder: optionalText(details.account_name) ?? '',
       },
       deadlineMs,
     };
@@ -199,7 +214,9 @@ function nextStep(payment: Record<string, unknown>): Pick<RailStarted, 'start' |
     // Pay-easy has no store code. The customer pays at a bank with the numbers of KOMOJU's page.
     return { start: { kind: 'voucher', deadlineMs, instructionsUrl, codes: [] }, deadlineMs };
   }
-  return { start: { kind: 'redirect', url: requireNonEmptyString(details.redirect_url, 'redirect URL') } };
+  return {
+    start: { kind: 'redirect', url: requireNonEmptyString(details.redirect_url, 'redirect URL') },
+  };
 }
 
 function sessionPath(ref: string): string {
@@ -266,9 +283,13 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
       return { kind: 'dispute', attemptId: disputedAttempt, ref: null, disputeRef };
     }
     const attemptId = data.external_order_num;
-    if (!String(event.type).startsWith('payment.') || !isString(attemptId)) return { kind: 'ignored' };
-    // The attempt names its own payment, so the event needs no reference.
-    return { kind: 'payment', attemptId, ref: null };
+    if (!String(event.type).startsWith('payment.') || !isString(attemptId))
+      return { kind: 'ignored' };
+    // A card has a session. The other methods have a payment that the server made.
+    const ref = isString(data.session)
+      ? data.session
+      : `${PAYMENT_REF}${requireNonEmptyString(data.id, 'payment id')}`;
+    return { kind: 'payment', attemptId, ref };
   }
 
   return {
@@ -328,7 +349,8 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
 export const komojuRail: RailModule = {
   id: 'komoju',
   methods: METHODS,
-  accepts: (method, currency, amount) => acceptsOrder(METHODS, YEN_LIMITS, method, currency, amount),
+  accepts: (method, currency, amount) =>
+    acceptsOrder(METHODS, YEN_LIMITS, method, currency, amount),
   fields: (method) => FIELDS[method] ?? [],
   parseAccount(input) {
     if (!hasExactKeys(input, ['publishableKey', 'secretKey', 'webhookSecret'])) {

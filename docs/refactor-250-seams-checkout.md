@@ -98,7 +98,8 @@ Decided by the owner on 2026-11-18:
   checkout with its own keys. Its code lives in `packages/checkout`. The Console screens for
   the hosted service live in `seams-monorepo`.
 
-Open, with a recommendation:
+Decided by the owner on 2026-11-29: the owner accepted each recommendation below. D14 leaves
+open who funds the relayer and the gas cap (T3).
 
 - **D1. Account model.** Recommended: each merchant connects its own Stripe and KOMOJU
   accounts. A Stripe Connect platform with Seams fees comes later, after legal advice
@@ -702,16 +703,7 @@ T13 need no provider account. No test moves real money. The handoff
 Accounts, decisions and review (owner):
 
 - **T1.** Open a Stripe (Japan) test account and a KOMOJU test account. T6 to T10 need them.
-- **T2.** Decide D1, D2, D3, D5, D8, D9, D13 and D14. Each has a recommendation. Asked on
-  2026-11-28. The code is built on the recommendations. A different decision changes these
-  slices:
-
-  | Decision | Slice that it blocks |
-  | --- | --- |
-  | D2 (routing on the server), D13 (merchant keys) | 2, and the Console screens of 10 |
-  | D3 (checkout origin), D5 (Stripe card form), D9 (guest checkout) | 3 |
-  | D8 (stablecoin currency), D14 (gas) | 6 |
-  | D1 (account model) | 10, and each live merchant |
+- **T2.** Done on 2026-11-29: the owner accepted D1, D2, D3, D5, D8, D9, D13 and D14.
 - **T3.** Decide who funds the gas relayer, Seams or the merchant, and the gas cap against the
   order amount (D14).
 - **T4.** Give the U10 duty list to a lawyer and a PCI QSA. Their answer comes before a live
@@ -738,10 +730,9 @@ Tests in the Stripe test account:
 
 Chain checks (no real money):
 
-- **T11.** Done on 2026-11-28, on mainnet and with no transaction (result under U8): the
-  contract puts the memo into the `ft_transfer` event. The check read existing transfers, which
-  answers the question for the contract that the checkout uses. A testnet transfer was not
-  sent.
+- **T11.** Done in part on 2026-11-28 (result under U8). Existing mainnet transfers show that the
+  contract puts the memo into the `ft_transfer` event. The testnet transfer that this task names
+  was not sent, and a scan of testnet transfers was stopped before it had a result.
 - **T12.** Done on 2026-11-28 (result under U8): both tokens accept the signature and the
   domain on Ethereum and Polygon.
 - **T13.** Done on 2026-11-28 (result under U13): about 120 ms for one block, and the keyless
@@ -1361,14 +1352,16 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **Saved methods per provider.** `checkout_customers` keeps the provider customer of each
     subject and rail. The Stripe rail makes a Stripe customer, saves the card only when the
     customer selects "Save this card" (`setup_future_usage: on_session`), and lists the saved
-    cards. A card saved at one provider shows only when the card method routes to it.
+    cards. A card saved at one provider shows only when the card method routes to it. Each
+    saved card has its own Stripe customer, and a payment with no consent has none (see the
+    review of 2026-11-29 below).
   - **One-tap payment with `prove`.** `POST /checkout/one-tap` gives a challenge for the order
     and the customer. The page asks `identity.prove`, and the frame starts the attempt with the
     saved card and the statement. The Worker checks the statement through the port
     `CheckoutProofCheck`, which the host gives from auth's `verifyProofStatement`, and uses
     each challenge once for five minutes. The rail charges the card only when it belongs to the
-    customer. A 3-D Secure check runs in Stripe's frame (`card_action`). A payment that is
-    complete at the start goes through `applyRailPayment`, which checks the amount.
+    customer. A 3-D Secure check runs in Stripe's frame (`card_action`). A saved card
+    that Stripe charges at once waits for its webhook: only a rail event pays an order.
   - **Tests:** 191 cases in Chromium and WebKit. New: the token checks, a guest, the order
     binding, the history, saved cards, one tap (success, a used or expired challenge, another
     customer's proof or card, no login, no proof check), the Stripe customer calls and a
@@ -1483,7 +1476,8 @@ Each slice ships alone and keeps the invariants of Section 9.
     the checkout Worker and the checkout origin from `packages/checkout`, beside the Auth
     Worker. The entry is `src/checkout-worker.ts`, with a D1 binding, a cron trigger each
     minute and the frame script as a static asset (`pnpm -C packages/host build:checkout-origin`).
-    A wrangler dry run bundles it (151 KiB with the frame script).
+    A wrangler dry run bundles it: 151 KiB for the Worker, and the frame script is an asset
+    of 33 kB beside it.
     - **The project is the Seams environment of the key.** The key store checks a publishable
       key only with its environment, so the page SDK has `environmentId`, as `createSeamsAuth`
       has, and the frame sends it.
@@ -1511,18 +1505,48 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **Waits for the owner:** the decision D1, the review T4 before a live merchant, a release
     that has the checkout, and the deploy. Nothing was deployed.
 
+### Review of the built slices (2026-11-29)
+
+The session that built the slices reviewed its own code. Each fault below was first shown by a
+failing test in `tests/checkout/money-safety.unit.test.ts` or `worker-runtime.unit.test.ts`, and
+then fixed. None of it was released or deployed.
+
+| Fault | Fix |
+| --- | --- |
+| The service failed in the Workers runtime: `fetch` was called as a method ("Illegal invocation"). The other tests run in Node and did not show it | One wrapper, and a test that runs the built service in workerd from the order to the merchant's event |
+| A stolen login token could charge a saved card with no proof: a new payment had the Stripe customer that holds the card, and its client secret went to the browser | Each saved card has its own Stripe customer. No other payment uses it |
+| A one-tap payment became `succeeded` from Stripe's direct answer, against the invariant of Section 9 | It waits for the webhook |
+| Money for a payment whose start had no answer was dropped | The event names the payment. A repeat of the request makes the same call with the same idempotency key |
+| A one-tap payment with no answer could be charged twice | Each new start finishes the same call first |
+| Money was dropped when the attempt changed between the read and the write of a webhook | The Worker reads the attempt again and decides again |
+| Two refunds at the same time could send back more than was paid | One SQL statement checks and stores the refund |
+| A refund that was sent again after 24 hours could refund twice | The Worker refuses it |
+| A repeated webhook reopened a review that the operator had ended | Only a new record opens a review |
+| One project with no account stopped the schedule and the events of every project | Each order and each event fails alone |
+| An underpaid Stripe bank transfer was not recorded | `payment_intent.partially_funded` is an unexpected payment |
+
+Known limits, not fixed:
+
+- A webhook that never arrives leaves its attempt active. The Worker does not read the payment
+  alone, because Section 9 lets only a verified webhook or a confirmed transfer pay an order.
+- `cash_balance.funds_available` gives Stripe's balance, not one transfer. Two late transfers
+  for one attempt give two records, and the second has the sum.
+- A refund that stays `pending` for more than 23 hours keeps its amount until the provider's
+  event. KOMOJU sends none for it, so the merchant checks it at KOMOJU.
+
 ### What the open work waits for (2026-11-29)
 
 Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens
-and the deploy. Tests: `pnpm -C tests test:checkout`, 195 cases, green in Chromium and WebKit on
-2026-11-29. CI runs them in the browsers job of Validate Wallet, where Firefox runs too.
+and the deploy. Tests: `pnpm -C tests test:checkout`, 207 cases, green in Chromium and WebKit on
+2026-11-29. Firefox has not run: it is not installed here, and the new CI step of Validate
+Wallet has not run because nothing is pushed.
 
 | Open item | Waits for |
 | --- | --- |
 | T1 | The owner: a Stripe Japan and a KOMOJU test account |
-| T2 | The owner: D1, D2, D3, D5, D8, D9, D13 and D14. The code follows each recommendation |
 | T3 | The owner: who funds the gas relayer, and the gas cap (D14). Blocks Slice 6 |
 | T4, T5 | The owner: the review by a lawyer and a PCI QSA, and the PCI texts. Block each live merchant |
+| T11, the testnet part | A NEAR testnet account with testnet USDC |
 | T6 to T10 | T1. Then the provider calls of Slices 2 to 5, 7 and 8 run once in each test account |
 | T14 to T19 | The owner sends the questions of [refactor-250-provider-questions.md](handoffs/refactor-250-provider-questions.md) |
 | Slice 5, KOMOJU saved methods | T1: KOMOJU's customer mode, checked in a test account |

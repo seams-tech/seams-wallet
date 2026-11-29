@@ -29,7 +29,11 @@ test.afterEach(async () => {
 
 /** Cards on the first rail, the Japanese methods on the second: two providers in one page. */
 async function mixedProject(extra: Record<string, unknown> = {}) {
-  await checkout.setUp({ card: 'fake', konbini: 'fake2', bank_transfer: 'fake2', paypay: 'fake2' }, undefined, extra);
+  await checkout.setUp(
+    { card: 'fake', konbini: 'fake2', bank_transfer: 'fake2', paypay: 'fake2' },
+    undefined,
+    extra,
+  );
   return (await checkout.createOrder({ expiresInMinutes: 30 })).body;
 }
 
@@ -52,10 +56,16 @@ test.describe('konbini', () => {
       state: 'pending_offline',
       start: { kind: 'voucher', codes: [{ paymentCode: '123456' }] },
     });
-    expect(japan.last.attempt).toMatchObject({ amount: 4600, offlineDays: 3, details: { konbini_store: 'lawson' } });
+    expect(japan.last.attempt).toMatchObject({
+      amount: 4600,
+      offlineDays: 3,
+      details: { konbini_store: 'lawson' },
+    });
     expect(checkout.eventTypes()).toEqual(['order.pending']);
     // The voucher comes back when the customer opens the checkout again.
-    expect((await checkout.session(order.clientToken)).body.attempt?.start).toEqual(started.body?.start);
+    expect((await checkout.session(order.clientToken)).body.attempt?.start).toEqual(
+      started.body?.start,
+    );
 
     checkout.clock.nowMs += DAY;
     japan.pay(japan.last.ref);
@@ -143,8 +153,14 @@ test.describe('a change of method', () => {
     await checkout.webhook(voucher, 'fake2', japan);
     const order2 = await checkout.getOrder(order.id);
     expect(order2).toMatchObject({ state: 'paid', needsReview: true });
-    expect(checkout.eventTypes()).toEqual(['order.pending', 'order.paid', 'order.unexpected_payment']);
-    expect(checkout.merchant.events[2]?.event).toMatchObject({ payment: { rail: 'fake2', reason: 'attempt_not_active' } });
+    expect(checkout.eventTypes()).toEqual([
+      'order.pending',
+      'order.paid',
+      'order.unexpected_payment',
+    ]);
+    expect(checkout.merchant.events[2]?.event).toMatchObject({
+      payment: { rail: 'fake2', reason: 'attempt_not_active' },
+    });
   });
 });
 
@@ -171,7 +187,9 @@ test.describe('bank transfer', () => {
     expect(review).toMatchObject({ state: 'open', needsReview: true });
     expect(review.attempts[0]?.state).toBe('pending_offline');
     expect(checkout.eventTypes()).toEqual(['order.pending', 'order.unexpected_payment']);
-    expect(checkout.merchant.events[1]?.event).toMatchObject({ payment: { amount: 4000, reason: 'wrong_amount' } });
+    expect(checkout.merchant.events[1]?.event).toMatchObject({
+      payment: { amount: 4000, reason: 'wrong_amount' },
+    });
   });
 
   test('a transfer that arrives after the cancel is recorded for the cancelled attempt', async () => {
@@ -181,7 +199,9 @@ test.describe('bank transfer', () => {
     await checkout.start(order.clientToken, { method: 'card' });
     await checkout.webhook(transfer, 'fake2', japan, 4600);
     expect(await checkout.getOrder(order.id)).toMatchObject({ state: 'open', needsReview: true });
-    expect(checkout.merchant.events.at(-1)?.event).toMatchObject({ payment: { reason: 'attempt_not_active' } });
+    expect(checkout.merchant.events.at(-1)?.event).toMatchObject({
+      payment: { reason: 'attempt_not_active' },
+    });
   });
 });
 
@@ -226,10 +246,16 @@ test.describe('methods and currencies', () => {
   test('a wallet that one rail has is a redirect method, and no other rail can take its route', async () => {
     await checkout.setUp({ card: 'fake', merpay: 'fake2', paidy: 'fake2' });
     const { body: order } = await checkout.createOrder();
-    const methods = (await checkout.session(order.clientToken)).body.methods.map((option) => option.method);
+    const methods = (await checkout.session(order.clientToken)).body.methods.map(
+      (option) => option.method,
+    );
     expect(methods).toEqual(['card', 'merpay', 'paidy']);
     const started = await checkout.start(order.clientToken, { method: 'merpay' });
-    expect(started.body).toMatchObject({ rail: 'fake2', state: 'requires_action', start: { kind: 'redirect' } });
+    expect(started.body).toMatchObject({
+      rail: 'fake2',
+      state: 'requires_action',
+      start: { kind: 'redirect' },
+    });
     const wrong = await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
       routing: { merpay: 'fake' },
       eventUrl: null,
@@ -240,7 +266,9 @@ test.describe('methods and currencies', () => {
   test('a USD order shows only the methods that take USD', async () => {
     await checkout.setUp({ card: 'fake', konbini: 'fake2', paypay: 'fake2' });
     const { body: order } = await checkout.createOrder({ currency: 'USD' });
-    expect((await checkout.session(order.clientToken)).body.methods).toEqual([{ method: 'card', fields: [] }]);
+    expect((await checkout.session(order.clientToken)).body.methods).toEqual([
+      { method: 'card', fields: [] },
+    ]);
     const refused = await checkout.start(order.clientToken, KONBINI);
     expect(errorCode(refused.body)).toBe('method_not_available');
   });

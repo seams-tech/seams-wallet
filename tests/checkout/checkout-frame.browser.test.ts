@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FakeProvider, fakeRail } from './fakeRail';
-import { CHALLENGE_CARD, DECLINED_CARD, GOOD_CARD, checkoutResult, openCheckoutInPage, openShop } from './browser';
+import {
+  CHALLENGE_CARD,
+  DECLINED_CARD,
+  GOOD_CARD,
+  checkoutResult,
+  openCheckoutInPage,
+  openShop,
+} from './browser';
 import { openCheckout, type TestCheckout } from './harness';
 
 let checkout: TestCheckout;
@@ -20,14 +27,21 @@ async function shopWithOrder(page: Page, order: Record<string, unknown> = {}) {
 const frameOf = (page: Page, title = 'Checkout') => page.frameLocator(`iframe[title="${title}"]`);
 
 test.describe('the checkout frame, in a dialog', () => {
-  test('a card payment: the receipt comes after the rail event, and the result is paid', async ({ page }) => {
+  test('a card payment: the receipt comes after the rail event, and the result is paid', async ({
+    page,
+  }) => {
     const { order, violations } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
-    await expect(page.locator('dialog.seams-stage-dialog')).toHaveAttribute('aria-label', 'Checkout');
+    await expect(page.locator('dialog.seams-stage-dialog')).toHaveAttribute(
+      'aria-label',
+      'Checkout',
+    );
     // One method and a known email address: the card fields open at once.
     await expect(frame.getByRole('radio', { name: 'Card' })).toBeChecked();
-    const pay = frame.getByRole('button', { name: 'Pay ￥4,600' }).or(frame.getByRole('button', { name: 'Pay ¥4,600' }));
+    const pay = frame
+      .getByRole('button', { name: 'Pay ￥4,600' })
+      .or(frame.getByRole('button', { name: 'Pay ¥4,600' }));
     await expect(pay).toBeDisabled();
     await frame.getByLabel('Card number').fill(GOOD_CARD);
     await expect(pay).toBeEnabled();
@@ -41,7 +55,9 @@ test.describe('the checkout frame, in a dialog', () => {
     expect(violations).toEqual([]);
   });
 
-  test('a declined card shows the provider text, and a second card pays the same attempt', async ({ page }) => {
+  test('a declined card shows the provider text, and a second card pays the same attempt', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
@@ -66,7 +82,9 @@ test.describe('the checkout frame, in a dialog', () => {
   });
 
   test('a guest gives an email address, and then pays', async ({ page }) => {
-    checkout = await openCheckout({ rails: [fakeRail(new FakeProvider(), 'fake', ['card'], ['email'])] });
+    checkout = await openCheckout({
+      rails: [fakeRail(new FakeProvider(), 'fake', ['card'], ['email'])],
+    });
     await checkout.setUp();
     await openShop(page, checkout);
     const { body: order } = await checkout.createOrder({ customerEmail: undefined });
@@ -82,7 +100,9 @@ test.describe('the checkout frame, in a dialog', () => {
     expect(attempts.results[0]?.input_json).toContain('guest@example.com');
   });
 
-  test('the customer closes the dialog before a payment: the result is cancelled', async ({ page }) => {
+  test('the customer closes the dialog before a payment: the result is cancelled', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     await expect(frameOf(page).getByLabel('Card number')).toBeVisible();
@@ -96,7 +116,9 @@ test.describe('the checkout frame, in a dialog', () => {
     expect(await checkoutResult(page)).toBe('cancelled');
   });
 
-  test('the keyboard alone pays: the fields and the button are in the tab order', async ({ page }) => {
+  test('the keyboard alone pays: the fields and the button are in the tab order', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
@@ -117,7 +139,9 @@ test.describe('the checkout frame, in a dialog', () => {
     expect(await checkoutResult(page)).toBe('failed');
   });
 
-  test('Japanese: the Seams texts and the provider fields get the same locale', async ({ page }) => {
+  test('Japanese: the Seams texts and the provider fields get the same locale', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken, options: { locale: 'ja' } });
     const frame = frameOf(page, 'お支払い');
@@ -125,16 +149,23 @@ test.describe('the checkout frame, in a dialog', () => {
     await expect(frame.getByRole('button', { name: /を支払う$/ })).toBeVisible();
     await expect(frame.locator('main')).toHaveAttribute('lang', 'ja');
     await expect(frame.getByLabel('Card number')).toBeVisible();
-    const locale = await frame.locator('main').evaluate(() => (window as any).fakeStripe.elements.locale);
+    const locale = await frame
+      .locator('main')
+      .evaluate(() => (window as any).fakeStripe.elements.locale);
     expect(locale).toBe('ja');
   });
 });
 
 test.describe('the theme and the layout', () => {
-  test('one theme object styles the Seams button and becomes a Stripe appearance', async ({ page }) => {
+  test('one theme object styles the Seams button and becomes a Stripe appearance', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
     const theme = { accent: '#2b7a52', radius: 12, buttonHeight: 52, fontFamily: 'Noto Sans JP' };
-    await openCheckoutInPage(page, { clientToken: order.clientToken, options: { theme, layout: 'accordion' } });
+    await openCheckoutInPage(page, {
+      clientToken: order.clientToken,
+      options: { theme, layout: 'accordion' },
+    });
     const frame = frameOf(page);
     const button = frame.getByRole('button', { name: /^Pay/ });
     await expect(button).toHaveCSS('background-color', 'rgb(43, 122, 82)');
@@ -146,20 +177,36 @@ test.describe('the theme and the layout', () => {
     const stripe = await frame.locator('main').evaluate(() => (window as any).fakeStripe);
     expect(stripe.elements.appearance).toEqual({
       theme: 'stripe',
-      variables: { colorPrimary: '#2b7a52', borderRadius: '12px', fontFamily: 'Noto Sans JP, system-ui, sans-serif' },
+      variables: {
+        colorPrimary: '#2b7a52',
+        borderRadius: '12px',
+        fontFamily: 'Noto Sans JP, system-ui, sans-serif',
+      },
     });
     expect(stripe.create).toEqual({
       type: 'payment',
-      createOptions: { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never', link: 'never' } },
+      createOptions: {
+        layout: 'tabs',
+        wallets: { applePay: 'never', googlePay: 'never', link: 'never' },
+      },
     });
   });
 
-  test('a theme value that is not a colour, a number or a font name is dropped', async ({ page }) => {
+  test('a theme value that is not a colour, a number or a font name is dropped', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
-    const theme = { accent: 'red;background:url(https://evil.example)', radius: 400, fontFamily: 'x"; } body { display:none' };
+    const theme = {
+      accent: 'red;background:url(https://evil.example)',
+      radius: 400,
+      fontFamily: 'x"; } body { display:none',
+    };
     await openCheckoutInPage(page, { clientToken: order.clientToken, options: { theme } });
     const frame = frameOf(page);
-    await expect(frame.getByRole('button', { name: /^Pay/ })).toHaveCSS('background-color', 'rgb(31, 41, 55)');
+    await expect(frame.getByRole('button', { name: /^Pay/ })).toHaveCSS(
+      'background-color',
+      'rgb(31, 41, 55)',
+    );
     await expect(frame.getByLabel('Card number')).toBeVisible();
     const stripe = await frame.locator('main').evaluate(() => (window as any).fakeStripe);
     expect(stripe.elements.appearance).toEqual({ theme: 'stripe', variables: {} });
@@ -168,12 +215,16 @@ test.describe('the theme and the layout', () => {
   test('the page can hide a method, and never add one', async ({ page }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken, options: { methods: [] } });
-    await expect(frameOf(page).getByRole('alert')).toHaveText('No payment method is available for this order.');
+    await expect(frameOf(page).getByRole('alert')).toHaveText(
+      'No payment method is available for this order.',
+    );
   });
 });
 
 test.describe('the checkout frame, inline', () => {
-  test('the frame takes the height of its content, and the result settles when the order is paid', async ({ page }) => {
+  test('the frame takes the height of its content, and the result settles when the order is paid', async ({
+    page,
+  }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken, inline: true });
     const frame = frameOf(page);
@@ -199,7 +250,9 @@ test.describe('KOMOJU card fields', () => {
     return { order: body, violations: shop, provider };
   }
 
-  test('the fields pay the session, the frame comes back at the return page and shows the receipt', async ({ page }) => {
+  test('the fields pay the session, the frame comes back at the return page and shows the receipt', async ({
+    page,
+  }) => {
     const { order, violations } = await komojuShop(page);
     const theme = { accent: '#2b7a52', radius: 12 };
     await openCheckoutInPage(page, { clientToken: order.clientToken, options: { theme } });
@@ -246,13 +299,17 @@ test.describe('who can embed the frame', () => {
       { clientToken: order.clientToken },
     );
     const frame = frameOf(page);
-    await expect(frame.getByRole('heading', { name: 'This order cannot be paid here' })).toBeVisible();
+    await expect(
+      frame.getByRole('heading', { name: 'This order cannot be paid here' }),
+    ).toBeVisible();
     await expect(frame.getByText('4,600')).toHaveCount(0);
     await frame.getByRole('button', { name: 'Done' }).click();
     expect(await checkoutResult(page)).toBe('failed');
   });
 
-  test('the browser refuses the frame in a page that the policy does not name', async ({ page }) => {
+  test('the browser refuses the frame in a page that the policy does not name', async ({
+    page,
+  }) => {
     checkout = await openCheckout();
     await checkout.setUp();
     await openShop(page, checkout, { frameAncestors: ['https://another-shop.example.test'] });
@@ -260,7 +317,12 @@ test.describe('who can embed the frame', () => {
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     await page.waitForTimeout(1500);
     const frame = page.frames().find((candidate) => candidate.parentFrame() === page.mainFrame());
-    expect(await frame?.locator('main.co').count().catch(() => 0)).toBe(0);
+    expect(
+      await frame
+        ?.locator('main.co')
+        .count()
+        .catch(() => 0),
+    ).toBe(0);
   });
 });
 
@@ -272,18 +334,30 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
     japan = new FakeProvider();
     const cards = new FakeProvider();
     checkout = await openCheckout({
-      rails: [fakeRail(cards, 'fake', ['card']), fakeRail(japan, 'fake2', ['konbini', 'bank_transfer', 'paypay'])],
+      rails: [
+        fakeRail(cards, 'fake', ['card']),
+        fakeRail(japan, 'fake2', ['konbini', 'bank_transfer', 'paypay']),
+      ],
     });
-    await checkout.setUp({ card: 'fake', konbini: 'fake2', bank_transfer: 'fake2', paypay: 'fake2' });
+    await checkout.setUp({
+      card: 'fake',
+      konbini: 'fake2',
+      bank_transfer: 'fake2',
+      paypay: 'fake2',
+    });
     await openShop(page, { ...checkout, provider: cards });
     // The wallet's page opens in a tab of its own, so the route is of the browser context.
-    await page.context().route('https://provider.example.test/**', (route) =>
-      route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Provider page</h1>' }),
-    );
+    await page
+      .context()
+      .route('https://provider.example.test/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Provider page</h1>' }),
+      );
     return (await checkout.createOrder()).body;
   }
 
-  test('konbini: the voucher is a Seams screen, the result is pending, and another method cancels it', async ({ page }) => {
+  test('konbini: the voucher is a Seams screen, the result is pending, and another method cancels it', async ({
+    page,
+  }) => {
     const order = await mixedShop(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
@@ -299,10 +373,9 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
     await expect(frame.getByText('123456')).toBeVisible();
     await expect(frame.getByText('Lawson, FamilyMart')).toBeVisible();
     await expect(frame.getByText(/^Pay by /)).toBeVisible();
-    await expect(frame.getByRole('link', { name: 'Open the payment instructions' })).toHaveAttribute(
-      'href',
-      'https://provider.example.test/voucher/fp_1',
-    );
+    await expect(
+      frame.getByRole('link', { name: 'Open the payment instructions' }),
+    ).toHaveAttribute('href', 'https://provider.example.test/voucher/fp_1');
     await frame.getByRole('button', { name: 'Done' }).click();
     expect(await checkoutResult(page)).toBe('pending');
 
@@ -328,13 +401,17 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
     await expect(frame.getByText('1234567')).toBeVisible();
   });
 
-  test('PayPay: the wallet opens in its own tab, and the frame shows the receipt after the approval', async ({ page }) => {
+  test('PayPay: the wallet opens in its own tab, and the frame shows the receipt after the approval', async ({
+    page,
+  }) => {
     const order = await mixedShop(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
     const frame = frameOf(page);
     await frame.getByRole('radio', { name: 'PayPay' }).check();
     await frame.getByRole('button', { name: /^Pay/ }).click();
-    await expect(frame.getByRole('heading', { name: 'Approve the payment with PayPay' })).toBeVisible();
+    await expect(
+      frame.getByRole('heading', { name: 'Approve the payment with PayPay' }),
+    ).toBeVisible();
     const [wallet] = await Promise.all([
       page.waitForEvent('popup'),
       frame.getByRole('link', { name: 'Open PayPay' }).click(),
@@ -349,10 +426,14 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
     await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
   });
 
-  test('the return page in a tab of its own tells the customer to go back to the shop', async ({ page }) => {
+  test('the return page in a tab of its own tells the customer to go back to the shop', async ({
+    page,
+  }) => {
     await mixedShop(page);
     await page.goto('https://checkout.example.test/return?session_id=x');
-    await expect(page.getByText('You can close this window and go back to the shop.')).toBeVisible();
+    await expect(
+      page.getByText('You can close this window and go back to the shop.'),
+    ).toBeVisible();
   });
 });
 
@@ -360,17 +441,27 @@ test.describe('Apple Pay and Google Pay in the frame', () => {
   test('the frame has the payment permission for its own origin only', async ({ page }) => {
     const { order } = await shopWithOrder(page);
     await openCheckoutInPage(page, { clientToken: order.clientToken });
-    await expect(page.locator('iframe[title="Checkout"]')).toHaveAttribute('allow', 'payment https://checkout.example.test');
+    await expect(page.locator('iframe[title="Checkout"]')).toHaveAttribute(
+      'allow',
+      'payment https://checkout.example.test',
+    );
     await expect(frameOf(page).getByLabel('Card number')).toBeVisible();
   });
 
-  test('the button of the wallet replaces the Seams pay button, and the approval pays the order', async ({ page }) => {
+  test('the button of the wallet replaces the Seams pay button, and the approval pays the order', async ({
+    page,
+  }) => {
     const cards = new FakeProvider();
-    checkout = await openCheckout({ rails: [fakeRail(cards, 'fake', ['card', 'apple_pay', 'google_pay'])] });
+    checkout = await openCheckout({
+      rails: [fakeRail(cards, 'fake', ['card', 'apple_pay', 'google_pay'])],
+    });
     await checkout.setUp({ apple_pay: 'fake', google_pay: 'fake', card: 'fake' });
     await openShop(page, { ...checkout, provider: cards });
     const { body: order } = await checkout.createOrder();
-    await openCheckoutInPage(page, { clientToken: order.clientToken, options: { theme: { buttonHeight: 60 } } });
+    await openCheckoutInPage(page, {
+      clientToken: order.clientToken,
+      options: { theme: { buttonHeight: 60 } },
+    });
     const frame = frameOf(page);
     await frame.getByRole('radio', { name: 'Apple Pay' }).check();
     const applePay = frame.getByRole('button', { name: 'Apple Pay' });
@@ -380,14 +471,23 @@ test.describe('Apple Pay and Google Pay in the frame', () => {
     expect(created).toEqual({
       type: 'expressCheckout',
       createOptions: {
-        paymentMethods: { applePay: 'always', googlePay: 'never', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' },
+        paymentMethods: {
+          applePay: 'always',
+          googlePay: 'never',
+          link: 'never',
+          paypal: 'never',
+          amazonPay: 'never',
+          klarna: 'never',
+        },
         buttonHeight: 55,
       },
     });
     await applePay.click();
     await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
     const paid = await checkout.getOrder(order.id);
-    expect(paid.attempts.map((attempt) => [attempt.method, attempt.state])).toEqual([['apple_pay', 'succeeded']]);
+    expect(paid.attempts.map((attempt) => [attempt.method, attempt.state])).toEqual([
+      ['apple_pay', 'succeeded'],
+    ]);
   });
 
   test('a browser with no such wallet says so, and the card still works', async ({ page }) => {
@@ -404,7 +504,9 @@ test.describe('Apple Pay and Google Pay in the frame', () => {
       (window as any).fakeStripe.noWallet = true;
     });
     await frame.getByRole('radio', { name: 'Google Pay' }).check();
-    await expect(frame.getByRole('alert')).toHaveText(/Google Pay is not available in this browser/);
+    await expect(frame.getByRole('alert')).toHaveText(
+      /Google Pay is not available in this browser/,
+    );
     await frame.getByRole('radio', { name: 'Card' }).check();
     await frame.getByLabel('Card number').fill(GOOD_CARD);
     await frame.getByRole('button', { name: /^Pay ¥/ }).click();
@@ -421,7 +523,9 @@ test.describe('headless mode', () => {
           publishableKey: 'pk_project_1',
         });
         globalThis.headlessSeen = { ready: null, events: [] };
-        globalThis.headless = checkout.headless(document.getElementById('inline')!, { clientToken: token });
+        globalThis.headless = checkout.headless(document.getElementById('inline')!, {
+          clientToken: token,
+        });
         globalThis.headless.on((event) => globalThis.headlessSeen.events.push(event));
         globalThis.headlessSeen.ready = await globalThis.headless.ready;
         globalThis.checkoutDone = undefined;
@@ -435,7 +539,9 @@ test.describe('headless mode', () => {
 
   const events = (page: Page) => page.evaluate(() => globalThis.headlessSeen.events);
 
-  test('the page draws the methods, the frame holds only the card fields, and pay() pays', async ({ page }) => {
+  test('the page draws the methods, the frame holds only the card fields, and pay() pays', async ({
+    page,
+  }) => {
     const { order, violations } = await shopWithOrder(page);
     await openHeadless(page, order.clientToken);
     const ready = await page.evaluate(() => globalThis.headlessSeen.ready);
@@ -460,15 +566,21 @@ test.describe('headless mode', () => {
     await page.evaluate(() => globalThis.headless.select('card'));
     await frame.getByLabel('Card number').fill(DECLINED_CARD);
     await page.evaluate(() => globalThis.headless.pay());
-    await expect.poll(() => events(page)).toContainEqual({ kind: 'error', code: 'declined', message: 'Your card was declined.' });
+    await expect
+      .poll(() => events(page))
+      .toContainEqual({ kind: 'error', code: 'declined', message: 'Your card was declined.' });
     await frame.getByLabel('Card number').fill(GOOD_CARD);
     await page.evaluate(() => globalThis.headless.pay());
     expect(await checkoutResult(page)).toBe('paid');
   });
 
-  test('konbini: the details go with select, and pay() gives the voucher to the page', async ({ page }) => {
+  test('konbini: the details go with select, and pay() gives the voucher to the page', async ({
+    page,
+  }) => {
     const japan = new FakeProvider();
-    checkout = await openCheckout({ rails: [fakeRail(new FakeProvider()), fakeRail(japan, 'fake2', ['konbini'])] });
+    checkout = await openCheckout({
+      rails: [fakeRail(new FakeProvider()), fakeRail(japan, 'fake2', ['konbini'])],
+    });
     await checkout.setUp({ card: 'fake', konbini: 'fake2' });
     await openShop(page, checkout);
     const { body: order } = await checkout.createOrder();
@@ -476,30 +588,51 @@ test.describe('headless mode', () => {
 
     await page.evaluate(() => globalThis.headless.select('konbini'));
     await page.evaluate(() => globalThis.headless.pay());
-    await expect.poll(() => events(page)).toContainEqual({ kind: 'error', code: 'details_required', message: null });
+    await expect
+      .poll(() => events(page))
+      .toContainEqual({ kind: 'error', code: 'details_required', message: null });
     expect(japan.calls).toEqual([]);
 
-    await page.evaluate(() => globalThis.headless.select('konbini', { konbini_store: 'lawson', unknown: 'x' } as never));
-    await page.evaluate(() => globalThis.headless.pay());
-    await expect.poll(() => events(page)).toContainEqual(
-      expect.objectContaining({ kind: 'next_step', method: 'konbini', step: expect.objectContaining({ kind: 'voucher' }) }),
+    await page.evaluate(() =>
+      globalThis.headless.select('konbini', { konbini_store: 'lawson', unknown: 'x' } as never),
     );
+    await page.evaluate(() => globalThis.headless.pay());
+    await expect
+      .poll(() => events(page))
+      .toContainEqual(
+        expect.objectContaining({
+          kind: 'next_step',
+          method: 'konbini',
+          step: expect.objectContaining({ kind: 'voucher' }),
+        }),
+      );
     await expect.poll(() => events(page)).toContainEqual({ kind: 'status', status: 'pending' });
-    expect(japan.last.attempt.details).toEqual({ email: 'buyer@example.com', konbini_store: 'lawson' });
+    expect(japan.last.attempt.details).toEqual({
+      email: 'buyer@example.com',
+      konbini_store: 'lawson',
+    });
   });
 });
 
 test.describe('returning customers in the frame', () => {
-  test('a guest signs in from the frame, saves the card, and the next order pays in one tap', async ({ page }) => {
+  test('a guest signs in from the frame, saves the card, and the next order pays in one tap', async ({
+    page,
+  }) => {
     const { createIssuer, IDENTITY, readProof } = await import('./identityKeys');
     const issuer = await createIssuer();
     const cards = new FakeProvider();
-    checkout = await openCheckout({ rails: [fakeRail(cards)], fetch: (url) => issuer.serve(url), proofs: readProof });
+    checkout = await openCheckout({
+      rails: [fakeRail(cards)],
+      fetch: (url) => issuer.serve(url),
+      proofs: readProof,
+    });
     await checkout.setUp({ card: 'fake' }, undefined, { identity: IDENTITY });
     await openShop(page, { ...checkout, provider: cards });
     const login = await issuer.loginToken('alice', checkout.clock.nowMs);
     // The page's login: the test signs each token and proof in Node.
-    await page.exposeFunction('signProof', (challenge: string) => issuer.proof('alice', challenge, checkout.clock.nowMs));
+    await page.exposeFunction('signProof', (challenge: string) =>
+      issuer.proof('alice', challenge, checkout.clock.nowMs),
+    );
     await page.evaluate((token) => {
       let current: string | null = null;
       (globalThis as Record<string, unknown>).testIdentity = {
@@ -510,7 +643,9 @@ test.describe('returning customers in the frame', () => {
         },
         prove: async ({ challenge }: { challenge: string }) => ({
           kind: 'proved',
-          statement: await (globalThis as unknown as { signProof(c: string): Promise<string> }).signProof(challenge),
+          statement: await (
+            globalThis as unknown as { signProof(c: string): Promise<string> }
+          ).signProof(challenge),
         }),
       };
     }, login);
@@ -531,6 +666,8 @@ test.describe('returning customers in the frame', () => {
     const second = (await checkout.createOrder({ reference: 'second' })).body;
     await openCheckoutInPage(page, { clientToken: second.clientToken });
     await frame.getByRole('button', { name: /^Pay with Visa ending/ }).click();
+    await expect(frame.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
+    await checkout.webhook(cards.last.ref, 'fake', cards);
     await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
     expect((await checkout.getOrder(second.id)).state).toBe('paid');
   });

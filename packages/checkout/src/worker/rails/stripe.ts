@@ -1,15 +1,9 @@
 import { hasExactKeys } from '@shared/utils/exactKeys';
-import {
-  asRecord,
-  isArray,
-  isString,
-  requireNonEmptyString,
-  toOptionalTrimmedNonEmptyString,
-} from '@shared/utils/validation';
+import { asRecord, isArray, isString, requireNonEmptyString } from '@shared/utils/validation';
 import type { CheckoutMethod, CustomerField, KonbiniStore } from '../../shared/methods';
 import { verifyTimestamped } from '../../shared/signature';
 import type { AttemptState } from '../../shared/orderState';
-import { createRailHttp, type RailBody, type RailHttp } from './http';
+import { createRailHttp, optionalText, type RailBody, type RailHttp } from './http';
 import {
   RailError,
   acceptsOrder,
@@ -78,8 +72,8 @@ const FIELDS: Readonly<Partial<Record<CheckoutMethod, readonly CustomerField[]>>
 function readFailure(body: Record<string, unknown>): RailFailure {
   const error = asRecord(body.error) ?? asRecord(body.last_payment_error) ?? {};
   return {
-    code: toOptionalTrimmedNonEmptyString(error.decline_code ?? error.code) ?? 'stripe_error',
-    message: toOptionalTrimmedNonEmptyString(error.message) ?? 'Stripe refused the request',
+    code: optionalText(error.decline_code ?? error.code) ?? 'stripe_error',
+    message: optionalText(error.message) ?? 'Stripe refused the request',
   };
 }
 
@@ -107,7 +101,11 @@ function intentState(intent: Record<string, unknown>): AttemptState {
     case 'canceled':
       return 'cancelled';
     default:
-      throw new RailError('unavailable', 'unknown_status', `Unknown PaymentIntent status ${intent.status}`);
+      throw new RailError(
+        'unavailable',
+        'unknown_status',
+        `Unknown PaymentIntent status ${intent.status}`,
+      );
   }
 }
 
@@ -136,33 +134,35 @@ function nextStep(intent: Record<string, unknown>): Pick<RailStarted, 'start' | 
       if (!store || !code) return [];
       return {
         stores: [store],
-        paymentCode: toOptionalTrimmedNonEmptyString(code.payment_code) ?? null,
-        confirmationCode: toOptionalTrimmedNonEmptyString(code.confirmation_number) ?? null,
+        paymentCode: optionalText(code.payment_code),
+        confirmationCode: optionalText(code.confirmation_number),
       };
     });
-    const instructionsUrl = toOptionalTrimmedNonEmptyString(konbini.hosted_voucher_url) ?? null;
+    const instructionsUrl = optionalText(konbini.hosted_voucher_url);
     return { start: { kind: 'voucher', deadlineMs, instructionsUrl, codes }, deadlineMs };
   }
   const bank = asRecord(next.display_bank_transfer_instructions);
   const address = isArray(bank?.financial_addresses) ? asRecord(bank.financial_addresses[0]) : null;
   const zengin = asRecord(address?.zengin);
   if (bank && zengin) {
-    const text = (value: unknown): string => toOptionalTrimmedNonEmptyString(value) ?? '';
     return {
       start: {
         kind: 'bank_details',
         deadlineMs: null,
-        instructionsUrl: toOptionalTrimmedNonEmptyString(bank.hosted_instructions_url) ?? null,
-        bankName: text(zengin.bank_name),
-        branchName: text(zengin.branch_name),
-        accountType: text(zengin.account_type),
-        accountNumber: text(zengin.account_number),
-        accountHolder: text(zengin.account_holder_name),
+        instructionsUrl: optionalText(bank.hosted_instructions_url),
+        bankName: optionalText(zengin.bank_name) ?? '',
+        branchName: optionalText(zengin.branch_name) ?? '',
+        accountType: optionalText(zengin.account_type) ?? '',
+        accountNumber: optionalText(zengin.account_number) ?? '',
+        accountHolder: optionalText(zengin.account_holder_name) ?? '',
       },
     };
   }
   const redirect = asRecord(next.redirect_to_url);
-  if (redirect) return { start: { kind: 'redirect', url: requireNonEmptyString(redirect.url, 'redirect URL') } };
+  if (redirect)
+    return {
+      start: { kind: 'redirect', url: requireNonEmptyString(redirect.url, 'redirect URL') },
+    };
   throw new RailError('unavailable', 'no_next_action', 'Stripe gave no next step for the payment');
 }
 
@@ -197,7 +197,11 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
           payment_method_options: { konbini: { expires_after_days: attempt.offlineDays } },
         };
       case 'paypay':
-        return { confirm: true, payment_method_data: { type: 'paypay' }, return_url: attempt.returnUrl };
+        return {
+          confirm: true,
+          payment_method_data: { type: 'paypay' },
+          return_url: attempt.returnUrl,
+        };
       case 'bank_transfer': {
         // Stripe gives each customer one bank account for transfers. A customer for each
         // attempt makes the account name the attempt, so its money is never mixed up.
@@ -211,12 +215,19 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
           customer: requireNonEmptyString(customer.id, 'customer id'),
           payment_method_data: { type: 'customer_balance' },
           payment_method_options: {
-            customer_balance: { funding_type: 'bank_transfer', bank_transfer: { type: 'jp_bank_transfer' } },
+            customer_balance: {
+              funding_type: 'bank_transfer',
+              bank_transfer: { type: 'jp_bank_transfer' },
+            },
           },
         };
       }
       default:
-        throw new RailError('refused', 'method_not_supported', `Stripe does not take ${attempt.method}`);
+        throw new RailError(
+          'refused',
+          'method_not_supported',
+          `Stripe does not take ${attempt.method}`,
+        );
     }
   }
 
@@ -224,25 +235,38 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
    * The Stripe customer of a signed-in customer, and what the card PaymentIntent needs of it:
    * the customer, the consent to save the card, or the saved card to charge now.
    */
-  async function customerBody(attempt: RailAttempt): Promise<{ ref: string; body: RailBody } | null> {
+  async function customerBody(
+    attempt: RailAttempt,
+  ): Promise<{ ref: string; body: RailBody } | null> {
     const { customer } = attempt;
-    if (!customer) return null;
-    const ref =
-      customer.ref ??
-      requireNonEmptyString(
-        (await http.post('/v1/customers', { metadata: { seams_subject: customer.subject } }, `${attempt.id}-customer`)).id,
-        'customer id',
-      );
-    if (customer.savedCard) {
+    if (customer?.savedCard) {
       // A card ID from the browser charges only a card of this customer.
-      const card = await http.get(`/v1/payment_methods/${encodeURIComponent(customer.savedCard)}`);
-      if (card.customer !== ref) throw new RailError('refused', 'saved_card_not_found', 'The customer has no such card');
+      const { customer: ref } = await http.get(
+        `/v1/payment_methods/${encodeURIComponent(customer.savedCard)}`,
+      );
+      if (!isString(ref) || !customer.refs.includes(ref)) {
+        throw new RailError('refused', 'saved_card_not_found', 'The customer has no such card');
+      }
       return {
         ref,
-        body: { customer: ref, payment_method: customer.savedCard, confirm: true, return_url: attempt.returnUrl },
+        body: {
+          customer: ref,
+          payment_method: customer.savedCard,
+          confirm: true,
+          return_url: attempt.returnUrl,
+        },
       };
     }
-    return { ref, body: { customer: ref, ...(customer.save ? { setup_future_usage: 'on_session' } : {}) } };
+    // Without consent the payment has no Stripe customer. A saved card gets a new one: with the
+    // client secret of a payment, a browser can charge each card of that payment's customer.
+    if (!customer?.save) return null;
+    const made = await http.post(
+      '/v1/customers',
+      { metadata: { seams_subject: customer.subject } },
+      `${attempt.id}-customer`,
+    );
+    const ref = requireNonEmptyString(made.id, 'customer id');
+    return { ref, body: { customer: ref, setup_future_usage: 'on_session' } };
   }
 
   async function verify(webhook: RailWebhook): Promise<RailEvent | null> {
@@ -270,6 +294,20 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         currency: currency.toUpperCase(),
       };
     }
+    if (event.type === 'payment_intent.partially_funded') {
+      // The customer sent less than the amount. Stripe keeps the payment open for the rest.
+      const next = asRecord(asRecord(object.next_action)?.display_bank_transfer_instructions);
+      const amount = Number(object.amount) - Number(next?.amount_remaining);
+      const underpaid = asRecord(object.metadata)?.[ATTEMPT_METADATA];
+      if (!isString(underpaid) || !(amount > 0)) return { kind: 'ignored' };
+      return {
+        kind: 'unmatched_funds',
+        attemptId: underpaid,
+        ref: `${String(object.id)}:${amount}`,
+        amount,
+        currency: String(object.currency).toUpperCase(),
+      };
+    }
     const refundId = asRecord(object.metadata)?.[REFUND_METADATA];
     if (String(event.type).startsWith('refund.') && isString(refundId)) {
       if (object.status === 'succeeded') return { kind: 'refund', refundId, state: 'succeeded' };
@@ -285,7 +323,11 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
     if (!String(event.type).startsWith('payment_intent.') || !isString(attemptId)) {
       return { kind: 'ignored' };
     }
-    return { kind: 'payment', attemptId, ref: requireNonEmptyString(object.id, 'PaymentIntent id') };
+    return {
+      kind: 'payment',
+      attemptId,
+      ref: requireNonEmptyString(object.id, 'PaymentIntent id'),
+    };
   }
 
   return {
@@ -307,21 +349,33 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         ...(await confirmBody(attempt)),
       };
       const customer = method === 'card' ? await customerBody(attempt) : null;
-      const intent = await http.post('/v1/payment_intents', { ...body, ...customer?.body }, attempt.id);
+      const intent = await http.post(
+        '/v1/payment_intents',
+        { ...body, ...customer?.body },
+        attempt.id,
+      );
       const ref = requireNonEmptyString(intent.id, 'PaymentIntent id');
       const payment = paymentState(intent);
       if (method !== 'card' && !wallet) return { ref, payment, ...nextStep(intent) };
       const publishableKey = account.public.publishableKey ?? '';
-      const clientSecret = requireNonEmptyString(intent.client_secret, 'PaymentIntent client secret');
+      const clientSecret = requireNonEmptyString(
+        intent.client_secret,
+        'PaymentIntent client secret',
+      );
       return {
         ref,
         payment,
         ...(customer ? { customerRef: customer.ref } : {}),
         start: attempt.customer?.savedCard
-          ? { kind: 'card_action', publishableKey, clientSecret }
+          ? {
+              kind: 'card_action',
+              publishableKey,
+              clientSecret,
+              actionNeeded: intent.status === 'requires_action',
+            }
           : wallet
-          ? { kind: 'wallet_button', wallet: method, publishableKey, clientSecret }
-          : { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret },
+            ? { kind: 'wallet_button', wallet: method, publishableKey, clientSecret }
+            : { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret },
       };
     },
     async savedCards(customerRef) {
@@ -379,7 +433,8 @@ function isLiveKey(key: string): boolean {
 export const stripeRail: RailModule = {
   id: 'stripe',
   methods: METHODS,
-  accepts: (method, currency, amount) => acceptsOrder(METHODS, YEN_LIMITS, method, currency, amount),
+  accepts: (method, currency, amount) =>
+    acceptsOrder(METHODS, YEN_LIMITS, method, currency, amount),
   fields: (method) => FIELDS[method] ?? [],
   parseAccount(input) {
     if (!hasExactKeys(input, ['publishableKey', 'restrictedKey', 'webhookSecret'])) {

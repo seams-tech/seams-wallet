@@ -3,7 +3,11 @@ import { hmacSha256Hex } from '../../packages/checkout/src/shared/signature';
 import { komojuRail } from '../../packages/checkout/src/worker/rails/komoju';
 import { CARD_ATTEMPT as ATTEMPT, NOW_MS, fakeProviderApi } from './railApi';
 
-const KEYS = { publishableKey: 'pk_test_abc', secretKey: 'sk_test_def', webhookSecret: 'hook-token' };
+const KEYS = {
+  publishableKey: 'pk_test_abc',
+  secretKey: 'sk_test_def',
+  webhookSecret: 'hook-token',
+};
 const DAY_MS = 24 * 60 * 60_000;
 
 function fakeKomoju(answers: Parameters<typeof fakeProviderApi>[0], nowMs = NOW_MS) {
@@ -35,8 +39,12 @@ test.describe('the KOMOJU account of a merchant', () => {
       public: { publishableKey: 'pk_test_abc' },
       secrets: { secretKey: 'sk_test_def', webhookSecret: 'hook-token' },
     });
-    expect(() => komojuRail.parseAccount({ ...KEYS, publishableKey: 'sk_test_def' })).toThrow(/wrong fields/);
-    expect(() => komojuRail.parseAccount({ ...KEYS, secretKey: 'sk_live_def' })).toThrow(/same mode/);
+    expect(() => komojuRail.parseAccount({ ...KEYS, publishableKey: 'sk_test_def' })).toThrow(
+      /wrong fields/,
+    );
+    expect(() => komojuRail.parseAccount({ ...KEYS, secretKey: 'sk_live_def' })).toThrow(
+      /same mode/,
+    );
     expect(() => komojuRail.parseAccount({ ...KEYS, webhookSecret: '' })).toThrow();
     expect(() => komojuRail.parseAccount({ ...KEYS, extra: 1 })).toThrow();
   });
@@ -48,7 +56,12 @@ test.describe('the KOMOJU rail', () => {
     expect(await rail.start(ATTEMPT)).toEqual({
       ref: 'ses_1',
       payment: { state: 'created', paid: null, failure: null },
-      start: { kind: 'card_form', fields: 'komoju', publishableKey: 'pk_test_abc', sessionId: 'ses_1' },
+      start: {
+        kind: 'card_form',
+        fields: 'komoju',
+        publishableKey: 'pk_test_abc',
+        sessionId: 'ses_1',
+      },
     });
     const [request] = sent;
     expect(request?.url).toBe('https://komoju.com/api/v1/sessions');
@@ -67,7 +80,13 @@ test.describe('the KOMOJU rail', () => {
   });
 
   test('after 24 hours a retry looks the payment up by the attempt, not by the idempotency key', async () => {
-    const found = fakeKomoju([{ body: { data: [payment('captured')] } }, { body: session({ status: 'completed', payment: payment('captured') }) }], NOW_MS + DAY_MS + 1);
+    const found = fakeKomoju(
+      [
+        { body: { data: [payment('captured')] } },
+        { body: session({ status: 'completed', payment: payment('captured') }) },
+      ],
+      NOW_MS + DAY_MS + 1,
+    );
     const started = await found.rail.start(ATTEMPT);
     expect(started.ref).toBe('ses_1');
     expect(started.payment.state).toBe('succeeded');
@@ -86,14 +105,24 @@ test.describe('the KOMOJU rail', () => {
       [session(), { state: 'created', paid: null, failure: null }],
       [session({ status: 'cancelled' }), { state: 'cancelled', paid: null, failure: null }],
       [session({ expired: true }), { state: 'expired', paid: null, failure: null }],
-      [session({ payment: payment('pending') }), { state: 'requires_action', paid: null, failure: null }],
+      [
+        session({ payment: payment('pending') }),
+        { state: 'requires_action', paid: null, failure: null },
+      ],
       [session({ payment: payment('captured') }), { state: 'succeeded', paid, failure: null }],
       [session({ payment: payment('refunded') }), { state: 'succeeded', paid, failure: null }],
       [session({ payment: payment('expired') }), { state: 'expired', paid: null, failure: null }],
-      [session({ payment: payment('cancelled') }), { state: 'cancelled', paid: null, failure: null }],
+      [
+        session({ payment: payment('cancelled') }),
+        { state: 'cancelled', paid: null, failure: null },
+      ],
       [
         session({ payment: payment('failed') }),
-        { state: 'created', paid: null, failure: { code: 'payment_failed', message: 'The payment failed' } },
+        {
+          state: 'created',
+          paid: null,
+          failure: { code: 'payment_failed', message: 'The payment failed' },
+        },
       ],
     ] as const;
     for (const [body, expected] of cases) {
@@ -105,35 +134,63 @@ test.describe('the KOMOJU rail', () => {
     const ok = fakeKomoju([{ body: session({ status: 'cancelled' }) }]);
     expect(await ok.rail.cancel('ses_1')).toEqual({ kind: 'cancelled' });
     expect(ok.sent[0]?.url).toBe('https://komoju.com/api/v1/sessions/ses_1/cancel');
-    const refusal = { status: 422, body: { error: { code: 'unprocessable_entity', message: 'Completed', param: null } } };
-    const late = fakeKomoju([refusal, { body: session({ status: 'completed', payment: payment('captured') }) }]);
+    const refusal = {
+      status: 422,
+      body: { error: { code: 'unprocessable_entity', message: 'Completed', param: null } },
+    };
+    const late = fakeKomoju([
+      refusal,
+      { body: session({ status: 'completed', payment: payment('captured') }) },
+    ]);
     expect(await late.rail.cancel('ses_1')).toEqual({ kind: 'too_late' });
   });
 });
 
 test.describe('the KOMOJU webhook', () => {
   const { rail } = fakeKomoju([]);
-  const event = (type: string, data: unknown) => JSON.stringify({ id: 'evt_1', type, resource: 'event', data });
+  const event = (type: string, data: unknown) =>
+    JSON.stringify({ id: 'evt_1', type, resource: 'event', data });
   const verify = (body: string, signature: string | null) =>
-    rail.events.verify({ body, header: (name) => (name === 'x-komoju-signature' ? signature : null), nowMs: NOW_MS });
+    rail.events.verify({
+      body,
+      header: (name) => (name === 'x-komoju-signature' ? signature : null),
+      nowMs: NOW_MS,
+    });
 
   test('a signed payment event names its attempt', async () => {
     const body = event('payment.captured', payment('captured'));
     const signature = await hmacSha256Hex(KEYS.webhookSecret, body);
-    expect(await verify(body, signature)).toEqual({ kind: 'payment', attemptId: 'att-1', ref: null });
+    expect(await verify(body, signature)).toEqual({
+      kind: 'payment',
+      attemptId: 'att-1',
+      ref: 'ses_1',
+    });
+    const direct = event('payment.captured', { ...payment('captured'), session: null });
+    expect(await verify(direct, await hmacSha256Hex(KEYS.webhookSecret, direct))).toEqual({
+      kind: 'payment',
+      attemptId: 'att-1',
+      ref: 'payment:pay_1',
+    });
   });
 
   test('a wrong token, a changed body and a missing header are refused', async () => {
     const body = event('payment.captured', payment('captured'));
     expect(await verify(body, await hmacSha256Hex('other-token', body))).toBeNull();
-    expect(await verify(body.replace('4600', '1'), await hmacSha256Hex(KEYS.webhookSecret, body))).toBeNull();
+    expect(
+      await verify(body.replace('4600', '1'), await hmacSha256Hex(KEYS.webhookSecret, body)),
+    ).toBeNull();
     expect(await verify(body, null)).toBeNull();
   });
 
   test('a ping and a payment of another integration are ignored', async () => {
-    const bodies = [event('ping', {}), event('payment.captured', { ...payment('captured'), external_order_num: null })];
+    const bodies = [
+      event('ping', {}),
+      event('payment.captured', { ...payment('captured'), external_order_num: null }),
+    ];
     for (const body of bodies) {
-      expect(await verify(body, await hmacSha256Hex(KEYS.webhookSecret, body))).toEqual({ kind: 'ignored' });
+      expect(await verify(body, await hmacSha256Hex(KEYS.webhookSecret, body))).toEqual({
+        kind: 'ignored',
+      });
     }
   });
 });
@@ -155,7 +212,11 @@ test.describe('the KOMOJU rail: konbini, bank transfer and PayPay', () => {
 
   test('konbini: the server makes the payment, with no tax, and the voucher has the code', async () => {
     const { rail, sent } = fakeKomoju([{ body: konbini('lawson') }]);
-    const started = await rail.start({ ...ATTEMPT, method: 'konbini', details: { konbini_store: 'lawson', email: 'buyer@example.com' } });
+    const started = await rail.start({
+      ...ATTEMPT,
+      method: 'konbini',
+      details: { konbini_store: 'lawson', email: 'buyer@example.com' },
+    });
     expect(started).toEqual({
       ref: 'payment:pay_1',
       payment: { state: 'pending_offline', paid: null, failure: null },
@@ -176,13 +237,22 @@ test.describe('the KOMOJU rail: konbini, bank transfer and PayPay', () => {
       external_order_num: 'att-1',
       return_url: 'https://checkout.example.test/return',
       locale: 'ja',
-      payment_details: { type: 'konbini', store: 'lawson', email: 'buyer@example.com', expiry_days: 3 },
+      payment_details: {
+        type: 'konbini',
+        store: 'lawson',
+        email: 'buyer@example.com',
+        expiry_days: 3,
+      },
     });
   });
 
   test('7-Eleven: the code is not shown, and the voucher is the page of KOMOJU', async () => {
     const { rail, sent } = fakeKomoju([{ body: konbini('seven-eleven') }]);
-    const started = await rail.start({ ...ATTEMPT, method: 'konbini', details: { konbini_store: 'seven_eleven', email: 'b@example.com' } });
+    const started = await rail.start({
+      ...ATTEMPT,
+      method: 'konbini',
+      details: { konbini_store: 'seven_eleven', email: 'b@example.com' },
+    });
     expect(JSON.parse(sent[0]!.text).payment_details.store).toBe('seven-eleven');
     expect(started.start).toMatchObject({
       instructionsUrl: 'https://komoju.com/en/instructions/pay_1',
@@ -204,16 +274,35 @@ test.describe('the KOMOJU rail: konbini, bank transfer and PayPay', () => {
         payment_deadline: '2026-12-01T14:59:59Z',
       },
     };
-    const details = { family_name: '山田', given_name: '太郎', family_name_kana: 'ヤマダ', given_name_kana: 'タロウ', email: 'b@example.com', phone: '09012345678' };
+    const details = {
+      family_name: '山田',
+      given_name: '太郎',
+      family_name_kana: 'ヤマダ',
+      given_name_kana: 'タロウ',
+      email: 'b@example.com',
+      phone: '09012345678',
+    };
     const { rail, sent } = fakeKomoju([{ body: bank }]);
     const started = await rail.start({ ...ATTEMPT, method: 'bank_transfer', details });
     expect(started.payment.state).toBe('pending_offline');
-    expect(started.start).toMatchObject({ kind: 'bank_details', bankName: '三井住友銀行', accountHolder: 'ｺﾓｼﾞｭ', deadlineMs });
-    expect(JSON.parse(sent[0]!.text).payment_details).toEqual({ type: 'bank_transfer', ...details, expiry_days: 3 });
+    expect(started.start).toMatchObject({
+      kind: 'bank_details',
+      bankName: '三井住友銀行',
+      accountHolder: 'ｺﾓｼﾞｭ',
+      deadlineMs,
+    });
+    expect(JSON.parse(sent[0]!.text).payment_details).toEqual({
+      type: 'bank_transfer',
+      ...details,
+      expiry_days: 3,
+    });
   });
 
   test('PayPay: the payment waits for the wallet, at the URL that KOMOJU gives', async () => {
-    const wallet = { ...payment('pending'), payment_details: { type: 'paypay', redirect_url: 'https://komoju.com/paypay/x' } };
+    const wallet = {
+      ...payment('pending'),
+      payment_details: { type: 'paypay', redirect_url: 'https://komoju.com/paypay/x' },
+    };
     const { rail, sent } = fakeKomoju([{ body: wallet }]);
     const started = await rail.start({ ...ATTEMPT, method: 'paypay', details: {} });
     expect(started).toMatchObject({
@@ -248,11 +337,23 @@ test.describe('the KOMOJU rail: konbini, bank transfer and PayPay', () => {
 
 test.describe('the KOMOJU rail: the other Japanese methods', () => {
   test('each wallet is a redirect method that the server starts with only its type', async () => {
-    const types = { rakuten_pay: 'rakutenpay', merpay: 'merpay', au_pay: 'aupay', d_barai: 'docomo' } as const;
+    const types = {
+      rakuten_pay: 'rakutenpay',
+      merpay: 'merpay',
+      au_pay: 'aupay',
+      d_barai: 'docomo',
+    } as const;
     for (const [method, type] of Object.entries(types)) {
-      const wallet = { ...payment('pending'), payment_details: { type, redirect_url: `https://komoju.com/${type}/x` } };
+      const wallet = {
+        ...payment('pending'),
+        payment_details: { type, redirect_url: `https://komoju.com/${type}/x` },
+      };
       const { rail, sent } = fakeKomoju([{ body: wallet }]);
-      const started = await rail.start({ ...ATTEMPT, method: method as keyof typeof types, details: {} });
+      const started = await rail.start({
+        ...ATTEMPT,
+        method: method as keyof typeof types,
+        details: {},
+      });
       expect(JSON.parse(sent[0]!.text).payment_details, method).toEqual({ type });
       expect(started.payment.state).toBe('requires_action');
       expect(started.start).toEqual({ kind: 'redirect', url: `https://komoju.com/${type}/x` });
@@ -261,10 +362,21 @@ test.describe('the KOMOJU rail: the other Japanese methods', () => {
   });
 
   test('Paidy also needs the name of the customer', async () => {
-    const paidy = { ...payment('pending'), payment_details: { type: 'paidy', redirect_url: 'https://komoju.com/paidy/x' } };
+    const paidy = {
+      ...payment('pending'),
+      payment_details: { type: 'paidy', redirect_url: 'https://komoju.com/paidy/x' },
+    };
     const { rail, sent } = fakeKomoju([{ body: paidy }]);
-    await rail.start({ ...ATTEMPT, method: 'paidy', details: { full_name: '山田 太郎', email: 'b@example.com' } });
-    expect(JSON.parse(sent[0]!.text).payment_details).toEqual({ type: 'paidy', customer_name: '山田 太郎', email: 'b@example.com' });
+    await rail.start({
+      ...ATTEMPT,
+      method: 'paidy',
+      details: { full_name: '山田 太郎', email: 'b@example.com' },
+    });
+    expect(JSON.parse(sent[0]!.text).payment_details).toEqual({
+      type: 'paidy',
+      customer_name: '山田 太郎',
+      email: 'b@example.com',
+    });
     expect(komojuRail.fields('paidy')).toEqual(['full_name', 'email']);
   });
 
@@ -272,7 +384,10 @@ test.describe('the KOMOJU rail: the other Japanese methods', () => {
     const payEasy = {
       ...payment('authorized'),
       payment_deadline: '2026-12-01T14:59:59Z',
-      payment_details: { type: 'pay_easy', instructions_url: 'https://komoju.com/en/instructions/pay_1' },
+      payment_details: {
+        type: 'pay_easy',
+        instructions_url: 'https://komoju.com/en/instructions/pay_1',
+      },
     };
     const { rail } = fakeKomoju([{ body: payEasy }]);
     const started = await rail.start({ ...ATTEMPT, method: 'pay_easy', details: {} });
@@ -296,20 +411,35 @@ test.describe('the KOMOJU rail: the other Japanese methods', () => {
 test.describe('the KOMOJU rail: refunds and disputes', () => {
   test('a card refund finds the payment of the session, and a store payment has no API refund', async () => {
     const card = { ...payment('captured'), payment_details: { type: 'credit_card' } };
-    const { rail, sent } = fakeKomoju([{ body: session({ status: 'completed', payment: card }) }, { body: card }]);
-    expect(await rail.refund('ses_1', 600, 'ref-1')).toEqual({ kind: 'refunded', state: 'succeeded' });
+    const { rail, sent } = fakeKomoju([
+      { body: session({ status: 'completed', payment: card }) },
+      { body: card },
+    ]);
+    expect(await rail.refund('ses_1', 600, 'ref-1')).toEqual({
+      kind: 'refunded',
+      state: 'succeeded',
+    });
     expect(sent[1]?.url).toBe('https://komoju.com/api/v1/payments/pay_1/refund');
     expect(sent[1]?.headers.get('x-komoju-idempotency')).toBe('ref-1');
     expect(JSON.parse(sent[1]!.text)).toEqual({ amount: 600 });
 
-    const store = fakeKomoju([{ body: { ...payment('captured'), payment_details: { type: 'konbini' } } }]);
-    expect(await store.rail.refund('payment:pay_1', 600, 'ref-2')).toEqual({ kind: 'not_supported' });
+    const store = fakeKomoju([
+      { body: { ...payment('captured'), payment_details: { type: 'konbini' } } },
+    ]);
+    expect(await store.rail.refund('payment:pay_1', 600, 'ref-2')).toEqual({
+      kind: 'not_supported',
+    });
     expect(store.sent).toHaveLength(1);
   });
 
   test('a chargeback event names the attempt of its payment', async () => {
     const { rail, sent } = fakeKomoju([{ body: payment('captured') }]);
-    const body = JSON.stringify({ id: 'evt_2', type: 'chargeback_request.pending', resource: 'event', data: { id: 'cb_1', payment_id: 'pay_1' } });
+    const body = JSON.stringify({
+      id: 'evt_2',
+      type: 'chargeback_request.pending',
+      resource: 'event',
+      data: { id: 'cb_1', payment_id: 'pay_1' },
+    });
     const signature = await hmacSha256Hex(KEYS.webhookSecret, body);
     const event = await rail.events.verify({ body, header: () => signature, nowMs: NOW_MS });
     expect(event).toEqual({ kind: 'dispute', attemptId: 'att-1', ref: null, disputeRef: 'cb_1' });

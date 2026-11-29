@@ -31,11 +31,11 @@ export type RailAttempt = {
 export type RailCustomer = {
   /** The subject of the customer's login token. */
   readonly subject: string;
-  /** The provider's customer, when the rail made one before. */
-  readonly ref: string | null;
+  /** The provider's customers that hold this customer's saved cards. */
+  readonly refs: readonly string[];
   /** Keep the card for the next order. */
   readonly save: boolean;
-  /** Charge this saved card. The rail checks that it belongs to `ref`. */
+  /** Charge this saved card. The rail checks that it belongs to one of `refs`. */
   readonly savedCard: string | null;
 };
 

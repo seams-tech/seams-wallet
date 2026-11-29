@@ -1,4 +1,10 @@
-import type { CheckoutMethod, CustomerDetails, CustomerField, RailStart, SavedCard } from './methods';
+import type {
+  CheckoutMethod,
+  CustomerDetails,
+  CustomerField,
+  RailStart,
+  SavedCard,
+} from './methods';
 import type { Currency, MinorUnits } from './money';
 import type { AttemptState, OrderState } from './orderState';
 

@@ -34,7 +34,10 @@ export async function operatorRead(
       projectId,
       config: projectConfig(project),
       // Each rail that this Worker loads, with the methods that a route can send to it.
-      rails: [...context.rails.values()].map((rail) => ({ rail: rail.id, methods: [...rail.methods] })),
+      rails: [...context.rails.values()].map((rail) => ({
+        rail: rail.id,
+        methods: [...rail.methods],
+      })),
       accounts: accounts.map((account) => ({
         rail: account.rail_id,
         public: JSON.parse(account.public_json),
@@ -62,7 +65,11 @@ export async function operatorRead(
   };
 }
 
-async function projectOrder(context: CheckoutContext, projectId: string, orderId: string): Promise<string> {
+async function projectOrder(
+  context: CheckoutContext,
+  projectId: string,
+  orderId: string,
+): Promise<string> {
   const order = await getOrder(context.db, orderId);
   if (order?.project_id !== projectId) throw new CheckoutError('not_found', 'No such order');
   return orderId;
@@ -95,8 +102,10 @@ export async function operatorAct(
 ): Promise<unknown> {
   const [area, orderId, action] = segments;
   if (area === 'wallet-domains') {
-    const domain = isPlainObject(body) && isString(body.domain) ? body.domain.trim().toLowerCase() : '';
-    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) throw new CheckoutError('invalid_request', 'domain is a host name');
+    const domain =
+      isPlainObject(body) && isString(body.domain) ? body.domain.trim().toLowerCase() : '';
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain))
+      throw new CheckoutError('invalid_request', 'domain is a host name');
     const registered: string[] = [];
     for (const account of await listRailAccounts(context.db, projectId)) {
       const rail = await connectRail(context, projectId, account.rail_id);

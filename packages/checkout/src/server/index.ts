@@ -47,7 +47,10 @@ export type CheckoutServer = {
    * Refunds a paid order through the provider of its payment: all of it, or `amount`. A refund
    * of a store payment can stay `pending`. `order.refunded` comes when the money is back.
    */
-  refundOrder(orderId: string, refund?: { readonly amount?: number; readonly refundId?: string }): Promise<CheckoutOrder>;
+  refundOrder(
+    orderId: string,
+    refund?: { readonly amount?: number; readonly refundId?: string },
+  ): Promise<CheckoutOrder>;
   /** The orders of one signed-in customer, newest first: the subject of the login token. */
   listCustomerOrders(subject: string): Promise<{ readonly orders: readonly CheckoutOrder[] }>;
 };

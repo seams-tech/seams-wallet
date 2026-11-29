@@ -22,6 +22,8 @@ import {
   type RefundRow,
 } from './store';
 
+const RETRY_WINDOW_MS = 23 * 60 * 60_000;
+
 function notPossible(message: string): CheckoutError {
   return new CheckoutError('refund_not_possible', message);
 }
@@ -41,17 +43,30 @@ export async function completeRefund(
   if (state !== 'succeeded') return;
   const view = { id: refundId, amount: refund.amount, state };
   await context.db.batch([
-    insertEventStatement(context.db, eventOf(context, loaded, 'order.refunded', `refunded:${refundId}`, { refund: view })),
+    insertEventStatement(
+      context.db,
+      eventOf(context, loaded, 'order.refunded', `refunded:${refundId}`, { refund: view }),
+    ),
   ]);
 }
 
 /** The refund of a request: a new one, or the pending one that the merchant tries again. */
-async function refundOf(context: CheckoutContext, loaded: LoadedOrder, input: unknown): Promise<RefundRow> {
+async function refundOf(
+  context: CheckoutContext,
+  loaded: LoadedOrder,
+  input: unknown,
+): Promise<RefundRow> {
   const { order, attempts, refunds } = loaded;
   const body = isPlainObject(input) ? input : {};
   if (isString(body.refundId)) {
-    const pending = refunds.find((refund) => refund.refund_id === body.refundId && refund.state === 'pending');
+    const pending = refunds.find(
+      (refund) => refund.refund_id === body.refundId && refund.state === 'pending',
+    );
     if (!pending) throw notPossible('No pending refund has this ID');
+    // A provider keeps an idempotency key for 24 hours. A later call could refund twice.
+    if (context.now() - pending.created_at_ms > RETRY_WINDOW_MS) {
+      throw notPossible('The refund is too old to send again. Check it at the provider');
+    }
     return pending;
   }
   const paid = attempts.find((attempt) => attempt.state === 'succeeded');
@@ -70,9 +85,12 @@ async function refundOf(context: CheckoutContext, loaded: LoadedOrder, input: un
     attempt_id: paid.attempt_id,
     amount,
     state: 'pending',
+    created_at_ms: context.now(),
   };
   // The refund is stored before the rail call, so a retry uses the same ID at the provider.
-  await insertRefund(context.db, refund, context.now());
+  if (!(await insertRefund(context.db, refund))) {
+    throw notPossible('Another refund took the amount first');
+  }
   return refund;
 }
 
@@ -120,6 +138,8 @@ export async function recordDispute(
   await markDisputed(
     context.db,
     attempt.order_id,
-    eventOf(context, marked, 'order.disputed', `disputed:${attempt.rail_id}:${disputeRef}`, { dispute }),
+    eventOf(context, marked, 'order.disputed', `disputed:${attempt.rail_id}:${disputeRef}`, {
+      dispute,
+    }),
   );
 }

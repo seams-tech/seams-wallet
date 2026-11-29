@@ -5,14 +5,16 @@ ALTER TABLE checkout_orders ADD COLUMN customer_subject TEXT;
 CREATE INDEX checkout_orders_customer ON checkout_orders (project_id, customer_subject, created_at_ms)
 WHERE customer_subject IS NOT NULL;
 
--- The provider's customer for a subject, so that saved methods stay with their provider.
+-- The provider's customers of a subject. Each saved card has its own provider customer, and no
+-- other payment uses it. So the client secret of a payment never belongs to a customer that
+-- holds a saved card, and a browser cannot confirm that payment with the card.
 CREATE TABLE checkout_customers (
   project_id TEXT NOT NULL REFERENCES checkout_projects (project_id),
   subject TEXT NOT NULL CHECK (length(subject) > 0),
   rail_id TEXT NOT NULL,
   rail_customer_ref TEXT NOT NULL,
   created_at_ms INTEGER NOT NULL,
-  PRIMARY KEY (project_id, subject, rail_id)
+  PRIMARY KEY (project_id, subject, rail_id, rail_customer_ref)
 ) STRICT;
 
 -- The challenges of one-tap payments. Each one is for one order and one customer, and it is

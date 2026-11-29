@@ -1,4 +1,8 @@
-import type { CheckoutMethod, CustomerField, RailStart } from '../../packages/checkout/src/shared/methods';
+import type {
+  CheckoutMethod,
+  CustomerField,
+  RailStart,
+} from '../../packages/checkout/src/shared/methods';
 import type { AttemptState } from '../../packages/checkout/src/shared/orderState';
 import { hmacSha256Hex } from '../../packages/checkout/src/shared/signature';
 import {
@@ -51,13 +55,17 @@ export class FakeProvider {
 
   start(attempt: RailAttempt): FakePayment {
     this.calls.push(`start:${attempt.method}`);
-    if (this.startAnswer === 'no_answer') throw new RailError('unavailable', 'no_answer', 'No answer');
+    if (this.startAnswer === 'no_answer')
+      throw new RailError('unavailable', 'no_answer', 'No answer');
     if (this.startAnswer === 'refused') throw new RailError('refused', 'bad_request', 'Refused');
     // An idempotent provider gives the same payment to a repeat of the same attempt.
-    const existing = [...this.payments.values()].find((payment) => payment.attempt.id === attempt.id);
+    const existing = [...this.payments.values()].find(
+      (payment) => payment.attempt.id === attempt.id,
+    );
     if (existing) return existing;
     const { customer } = attempt;
-    if (customer?.savedCard && this.cardOwners.get(customer.savedCard) !== customer.ref) {
+    const owner = customer?.savedCard ? this.cardOwners.get(customer.savedCard) : null;
+    if (customer?.savedCard && !(owner && customer.refs.includes(owner))) {
       throw new RailError('refused', 'saved_card_not_found', 'The customer has no such card');
     }
     const payment: FakePayment = {
@@ -66,7 +74,7 @@ export class FakeProvider {
       state: startState(attempt.method),
       paidAmount: null,
       failure: null,
-      customerRef: customer ? (customer.ref ?? `cus_${this.nextRef}`) : null,
+      customerRef: owner ?? (customer?.save ? `cus_${this.nextRef}` : null),
     };
     // A saved card is charged at once, as a card that needs no 3-D Secure.
     if (customer?.savedCard) {
@@ -101,7 +109,8 @@ export class FakeProvider {
 
   cancel(ref: string): RailCancel {
     this.calls.push(`cancel:${ref}`);
-    if (this.cancelAnswer === 'no_answer') throw new RailError('unavailable', 'no_answer', 'No answer');
+    if (this.cancelAnswer === 'no_answer')
+      throw new RailError('unavailable', 'no_answer', 'No answer');
     const payment = this.payments.get(ref);
     if (this.cancelAnswer === 'cancelled' && payment) payment.state = 'cancelled';
     return { kind: this.cancelAnswer };
@@ -109,8 +118,10 @@ export class FakeProvider {
 
   refund(ref: string, amount: number, refundId: string): RailRefund {
     this.calls.push(`refund:${ref}:${amount}:${refundId}`);
-    if (this.refundAnswer === 'no_answer') throw new RailError('unavailable', 'no_answer', 'No answer');
-    if (this.refundAnswer === 'refused') throw new RailError('refused', 'not_refundable', 'Refused');
+    if (this.refundAnswer === 'no_answer')
+      throw new RailError('unavailable', 'no_answer', 'No answer');
+    if (this.refundAnswer === 'refused')
+      throw new RailError('refused', 'not_refundable', 'Refused');
     if (this.refundAnswer === 'not_supported') return { kind: 'not_supported' };
     return { kind: 'refunded', state: this.refundAnswer };
   }
@@ -141,13 +152,21 @@ export class FakeProvider {
   /** The signed webhook for money that paid no payment, such as a transfer after a cancel. */
   async fundsWebhook(ref: string, amount: number): Promise<{ body: string; signature: string }> {
     const attempt = this.payments.get(ref)!.attempt;
-    const funds = { attempt: attempt.id, ref: `funds_${ref}_${amount}`, amount, currency: attempt.currency };
+    const funds = {
+      attempt: attempt.id,
+      ref: `funds_${ref}_${amount}`,
+      amount,
+      currency: attempt.currency,
+    };
     const body = JSON.stringify({ funds });
     return { body, signature: await hmacSha256Hex(WEBHOOK_SECRET, body) };
   }
 
   /** The signed webhook for a payment, as the provider sends it. */
-  async webhook(ref: string, secret = WEBHOOK_SECRET): Promise<{ body: string; signature: string }> {
+  async webhook(
+    ref: string,
+    secret = WEBHOOK_SECRET,
+  ): Promise<{ body: string; signature: string }> {
     const body = JSON.stringify({ ref, attempt: this.payments.get(ref)?.attempt.id ?? null });
     return { body, signature: await hmacSha256Hex(secret, body) };
   }
@@ -165,7 +184,8 @@ export function fakeRail(
     id,
     methods: new Set(methods),
     // As the real rails: each method but the card takes yen only.
-    accepts: (method, currency) => methods.includes(method) && (method === 'card' || currency === 'JPY'),
+    accepts: (method, currency) =>
+      methods.includes(method) && (method === 'card' || currency === 'JPY'),
     fields: (method) => (method === 'konbini' ? ['konbini_store', ...fields] : fields),
     parseAccount: () => ({
       public: { publishableKey: `${id}_pk` },
@@ -191,27 +211,46 @@ export function fakeRail(
         const payment = provider.start(attempt);
         const publishableKey = account.public.publishableKey ?? '';
         const deadlineMs = attempt.createdAtMs + attempt.offlineDays * DAY_MS;
-        const redirect: RailStart = { kind: 'redirect', url: `https://provider.example.test/${attempt.method}/${payment.ref}` };
+        const redirect: RailStart = {
+          kind: 'redirect',
+          url: `https://provider.example.test/${attempt.method}/${payment.ref}`,
+        };
         const wallet = (name: 'apple_pay' | 'google_pay'): RailStart => ({
           kind: 'wallet_button',
           wallet: name,
           publishableKey,
           clientSecret: `${payment.ref}_secret`,
         });
-        const cardAction: RailStart = { kind: 'card_action', publishableKey, clientSecret: `${payment.ref}_secret` };
+        const cardAction: RailStart = {
+          kind: 'card_action',
+          publishableKey,
+          clientSecret: `${payment.ref}_secret`,
+          actionNeeded: false,
+        };
         const starts: Partial<Record<CheckoutMethod, RailStart>> = {
           apple_pay: wallet('apple_pay'),
           google_pay: wallet('google_pay'),
           card: attempt.customer?.savedCard
             ? cardAction
             : cardFields === 'stripe'
-              ? { kind: 'card_form', fields: 'stripe', publishableKey, clientSecret: `${payment.ref}_secret` }
+              ? {
+                  kind: 'card_form',
+                  fields: 'stripe',
+                  publishableKey,
+                  clientSecret: `${payment.ref}_secret`,
+                }
               : { kind: 'card_form', fields: 'komoju', publishableKey, sessionId: payment.ref },
           konbini: {
             kind: 'voucher',
             deadlineMs,
             instructionsUrl: `https://provider.example.test/voucher/${payment.ref}`,
-            codes: [{ stores: ['lawson', 'family_mart'], paymentCode: '123456', confirmationCode: '98765432101' }],
+            codes: [
+              {
+                stores: ['lawson', 'family_mart'],
+                paymentCode: '123456',
+                confirmationCode: '98765432101',
+              },
+            ],
           },
           bank_transfer: {
             kind: 'bank_details',

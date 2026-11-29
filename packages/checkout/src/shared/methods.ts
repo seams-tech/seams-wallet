@@ -74,7 +74,12 @@ export type RailStart =
       readonly clientSecret: string;
     }
   /** A saved card was charged. The customer can still need to pass the issuer's check. */
-  | { readonly kind: 'card_action'; readonly publishableKey: string; readonly clientSecret: string }
+  | {
+      readonly kind: 'card_action';
+      readonly publishableKey: string;
+      readonly clientSecret: string;
+      readonly actionNeeded: boolean;
+    }
   /** The customer approves the payment at the provider's page or in its app. */
   | { readonly kind: 'redirect'; readonly url: string }
   | {

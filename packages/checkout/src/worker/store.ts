@@ -1,10 +1,6 @@
 import type { CheckoutMethod } from '../shared/methods';
 import type { Currency } from '../shared/money';
-import {
-  ACTIVE_ATTEMPT_STATES,
-  type AttemptState,
-  type OrderState,
-} from '../shared/orderState';
+import { ACTIVE_ATTEMPT_STATES, type AttemptState, type OrderState } from '../shared/orderState';
 import { changedRows, type D1, type D1Statement } from './d1';
 
 export type ProjectRow = {
@@ -58,6 +54,7 @@ export type RefundRow = {
   readonly attempt_id: string;
   readonly amount: number;
   readonly state: 'pending' | 'succeeded' | 'failed';
+  readonly created_at_ms: number;
 };
 
 export type EventRow = {
@@ -87,11 +84,7 @@ export function getProject(db: D1, projectId: string): Promise<ProjectRow | null
 }
 
 /** Makes the project, or replaces its configuration. The event secret of a project stays. */
-export async function putProject(
-  db: D1,
-  project: ProjectRow,
-  nowMs: number,
-): Promise<void> {
+export async function putProject(db: D1, project: ProjectRow, nowMs: number): Promise<void> {
   await db
     .prepare(
       `INSERT INTO checkout_projects (project_id, config_json, event_secret_sealed, updated_at_ms)
@@ -122,7 +115,11 @@ export async function listRailAccounts(db: D1, projectId: string): Promise<RailA
   return rows.results;
 }
 
-export async function putRailAccount(db: D1, account: RailAccountRow, nowMs: number): Promise<void> {
+export async function putRailAccount(
+  db: D1,
+  account: RailAccountRow,
+  nowMs: number,
+): Promise<void> {
   await db
     .prepare(
       `INSERT INTO checkout_rail_accounts
@@ -353,8 +350,12 @@ export async function recordUnexpectedPayment(
         event.nowMs,
       ),
     db
-      .prepare('UPDATE checkout_orders SET needs_review = 1 WHERE order_id = ?')
-      .bind(attempt.order_id),
+      .prepare(
+        // Only a new record opens a review: a repeated webhook finds the first record.
+        `UPDATE checkout_orders SET needs_review = 1 WHERE order_id = ?
+           AND EXISTS (SELECT 1 FROM checkout_unexpected_payments WHERE payment_id = ?)`,
+      )
+      .bind(attempt.order_id, payment.paymentId),
     insertEventStatement(db, event),
   ]);
 }
@@ -374,16 +375,31 @@ export function getRefund(db: D1, refundId: string): Promise<RefundRow | null> {
     .first<RefundRow>();
 }
 
-/** Stores a refund before the rail call. */
-export async function insertRefund(db: D1, refund: RefundRow, nowMs: number): Promise<void> {
-  await db
+/**
+ * Stores a refund before the rail call, only when the order has that much left. One statement
+ * checks and writes, so two refunds at the same time cannot take the same money.
+ */
+export async function insertRefund(db: D1, refund: RefundRow): Promise<boolean> {
+  const run = await db
     .prepare(
       `INSERT INTO checkout_refunds
          (refund_id, order_id, attempt_id, amount, state, created_at_ms, updated_at_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6 FROM checkout_orders
+       WHERE order_id = ?2 AND amount >= ?4 + (
+         SELECT coalesce(sum(amount), 0) FROM checkout_refunds
+         WHERE order_id = ?2 AND state IN ('pending', 'succeeded')
+       )`,
     )
-    .bind(refund.refund_id, refund.order_id, refund.attempt_id, refund.amount, refund.state, nowMs, nowMs)
+    .bind(
+      refund.refund_id,
+      refund.order_id,
+      refund.attempt_id,
+      refund.amount,
+      refund.state,
+      refund.created_at_ms,
+    )
     .run();
+  return changedRows(run) === 1;
 }
 
 /** Ends a pending refund. Returns false when it was not pending. */
@@ -420,7 +436,11 @@ type OrderFilter = {
 };
 
 /** The newest orders of a project, before a time: the operator's list, or a customer's history. */
-export async function listProjectOrderIds(db: D1, projectId: string, filter: OrderFilter): Promise<string[]> {
+export async function listProjectOrderIds(
+  db: D1,
+  projectId: string,
+  filter: OrderFilter,
+): Promise<string[]> {
   const rows = await db
     .prepare(
       `SELECT order_id FROM checkout_orders
@@ -428,7 +448,13 @@ export async function listProjectOrderIds(db: D1, projectId: string, filter: Ord
          AND (?5 IS NULL OR customer_subject = ?5)
        ORDER BY created_at_ms DESC, rowid DESC LIMIT ?4`,
     )
-    .bind(projectId, filter.beforeMs, filter.needsReview ? 1 : 0, filter.limit, filter.customer ?? null)
+    .bind(
+      projectId,
+      filter.beforeMs,
+      filter.needsReview ? 1 : 0,
+      filter.limit,
+      filter.customer ?? null,
+    )
     .all<{ order_id: string }>();
   return rows.results.map((row) => row.order_id);
 }
@@ -443,7 +469,10 @@ type UnexpectedPaymentRow = {
   readonly created_at_ms: number;
 };
 
-export async function listUnexpectedPayments(db: D1, orderId: string): Promise<UnexpectedPaymentRow[]> {
+export async function listUnexpectedPayments(
+  db: D1,
+  orderId: string,
+): Promise<UnexpectedPaymentRow[]> {
   const rows = await db
     .prepare(
       `SELECT payment_id, rail_id, rail_ref, amount, currency, reason, created_at_ms
@@ -456,18 +485,23 @@ export async function listUnexpectedPayments(db: D1, orderId: string): Promise<U
 
 /** Ends the review of an order. Its unexpected payments stay in the database. */
 export async function clearReview(db: D1, orderId: string): Promise<void> {
-  await db.prepare('UPDATE checkout_orders SET needs_review = 0 WHERE order_id = ?').bind(orderId).run();
+  await db
+    .prepare('UPDATE checkout_orders SET needs_review = 0 WHERE order_id = ?')
+    .bind(orderId)
+    .run();
 }
 
 /** The open orders that are past their expiry, or that have an attempt past its deadline. */
 export async function listDueOrderIds(db: D1, nowMs: number, limit: number): Promise<string[]> {
   const rows = await db
     .prepare(
-      `SELECT order_id FROM checkout_orders WHERE state = 'open' AND expires_at_ms <= ?1
-       UNION
-       SELECT order_id FROM checkout_attempts
-       WHERE state IN (${ACTIVE_STATES_SQL}) AND deadline_ms <= ?1
-       LIMIT ?2`,
+      // In random order: orders that cannot settle now must not hold back the others.
+      `SELECT order_id FROM (
+         SELECT order_id FROM checkout_orders WHERE state = 'open' AND expires_at_ms <= ?1
+         UNION
+         SELECT order_id FROM checkout_attempts
+         WHERE state IN (${ACTIVE_STATES_SQL}) AND deadline_ms <= ?1
+       ) ORDER BY random() LIMIT ?2`,
     )
     .bind(nowMs, limit)
     .all<{ order_id: string }>();
@@ -509,9 +543,15 @@ export async function recordEventDelivery(
  * Names the customer of an order at its first attempt by a signed-in customer. Returns false
  * when another customer has the order.
  */
-export async function bindOrderCustomer(db: D1, orderId: string, subject: string): Promise<boolean> {
+export async function bindOrderCustomer(
+  db: D1,
+  orderId: string,
+  subject: string,
+): Promise<boolean> {
   await db
-    .prepare('UPDATE checkout_orders SET customer_subject = ? WHERE order_id = ? AND customer_subject IS NULL')
+    .prepare(
+      'UPDATE checkout_orders SET customer_subject = ? WHERE order_id = ? AND customer_subject IS NULL',
+    )
     .bind(subject, orderId)
     .run();
   const row = await db
@@ -527,13 +567,15 @@ export async function listCustomerRefs(
   subject: string,
 ): Promise<{ rail_id: string; rail_customer_ref: string }[]> {
   const rows = await db
-    .prepare('SELECT rail_id, rail_customer_ref FROM checkout_customers WHERE project_id = ? AND subject = ?')
+    .prepare(
+      'SELECT rail_id, rail_customer_ref FROM checkout_customers WHERE project_id = ? AND subject = ?',
+    )
     .bind(projectId, subject)
     .all<{ rail_id: string; rail_customer_ref: string }>();
   return rows.results;
 }
 
-/** Keeps the first provider customer of a subject. A second one of a race is not stored. */
+/** Keeps a provider customer of a subject. Each saved card has its own provider customer. */
 export async function putCustomerRef(
   db: D1,
   customer: { projectId: string; subject: string; railId: string; ref: string },
@@ -554,7 +596,9 @@ export async function insertChallenge(
   challenge: { challenge: string; orderId: string; subject: string; expiresAtMs: number },
 ): Promise<void> {
   await db
-    .prepare('INSERT INTO checkout_challenges (challenge, order_id, subject, expires_at_ms) VALUES (?, ?, ?, ?)')
+    .prepare(
+      'INSERT INTO checkout_challenges (challenge, order_id, subject, expires_at_ms) VALUES (?, ?, ?, ?)',
+    )
     .bind(challenge.challenge, challenge.orderId, challenge.subject, challenge.expiresAtMs)
     .run();
 }

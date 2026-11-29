@@ -68,7 +68,10 @@ export type CheckoutIdentity = {
    * Proves a login method of the customer for one challenge of the checkout. A one-tap
    * payment with a saved card needs it.
    */
-  prove?(request: { readonly audience: 'checkout'; readonly challenge: string }): Promise<IdentityProof>;
+  prove?(request: {
+    readonly audience: 'checkout';
+    readonly challenge: string;
+  }): Promise<IdentityProof>;
 };
 
 export type CheckoutOptions = {
@@ -258,8 +261,10 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         if (message.type === 'close') session.onClose();
         else if (message.type === 'status') session.onStatus(message.status);
         else if (message.type === 'size') session.onSize(message.stage, message.heightCssPx);
-        else if (message.type === 'sign_in') void session.signIn().then((token) => post({ type: 'login', token }));
-        else if (message.type === 'prove') void prove(message.challenge).then((statement) => post({ type: 'proof', statement }));
+        else if (message.type === 'sign_in')
+          void session.signIn().then((token) => post({ type: 'login', token }));
+        else if (message.type === 'prove')
+          void prove(message.challenge).then((statement) => post({ type: 'proof', statement }));
         else session.onHeadless?.(message);
       };
       connection.onClosed(() => void connect());
@@ -301,7 +306,8 @@ export function createCheckout(config: CheckoutConfig): Checkout {
             presentation: 'modal',
             onDismiss: finish,
           });
-          if (height !== null) shown.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx: height });
+          if (height !== null)
+            shown.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx: height });
           return shown;
         };
         let stage = showFrame();
@@ -315,7 +321,8 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           onSize(named, heightCssPx) {
             if (named !== frameStage) return;
             height = heightCssPx;
-            if (stage.isCurrent()) stage.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx });
+            if (stage.isCurrent())
+              stage.resize({ widthCssPx: CHECKOUT_FRAME_WIDTH_CSS_PX, heightCssPx });
           },
           onStatus(next) {
             status = next;
@@ -361,7 +368,8 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         signIn: () => signInIn(stageHost()),
         onHeadless(message) {
           if (message.type === 'methods') ready({ order: message.order, methods: message.methods });
-          else if (message.type === 'next_step') emit({ kind: 'next_step', method: message.method, step: message.step });
+          else if (message.type === 'next_step')
+            emit({ kind: 'next_step', method: message.method, step: message.step });
           else emit({ kind: 'error', code: message.code, message: message.message });
         },
       });

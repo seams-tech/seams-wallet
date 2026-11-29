@@ -32,7 +32,12 @@ test.describe('the order state function', () => {
   });
 
   test('an active attempt keeps the order open after the expiry', () => {
-    for (const state of ['created', 'requires_action', 'pending_offline', 'awaiting_chain'] as const) {
+    for (const state of [
+      'created',
+      'requires_action',
+      'pending_offline',
+      'awaiting_chain',
+    ] as const) {
       expect(computeOrderState(facts({ attemptStates: [state] }), EXPIRY + 1)).toBe('open');
     }
     for (const state of ['failed', 'cancelled', 'expired'] as const) {

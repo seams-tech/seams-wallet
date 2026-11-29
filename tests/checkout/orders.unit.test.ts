@@ -77,12 +77,17 @@ test.describe('orders', () => {
   });
 
   test('only the secret key of the project makes or reads an order', async () => {
-    const wrong = await checkout.call('POST', '/checkout/orders', { bearer: 'sk_other', body: ORDER });
+    const wrong = await checkout.call('POST', '/checkout/orders', {
+      bearer: 'sk_other',
+      body: ORDER,
+    });
     expect(wrong.status).toBe(401);
     const { body } = await checkout.createOrder();
     // A publishable key and a client token are not a secret key.
     for (const bearer of [PUBLISHABLE_KEY, body.clientToken]) {
-      expect((await checkout.call('GET', `/checkout/orders/${body.id}`, { bearer })).status).toBe(401);
+      expect((await checkout.call('GET', `/checkout/orders/${body.id}`, { bearer })).status).toBe(
+        401,
+      );
     }
   });
 });
@@ -92,7 +97,12 @@ test.describe('the session of the checkout frame', () => {
     const { body } = await checkout.createOrder();
     const session = await checkout.session(body.clientToken);
     expect(session.status).toBe(200);
-    expect(session.body.order).toMatchObject({ id: body.id, amount: 4600, currency: 'JPY', state: 'open' });
+    expect(session.body.order).toMatchObject({
+      id: body.id,
+      amount: 4600,
+      currency: 'JPY',
+      state: 'open',
+    });
     expect(session.body.methods).toEqual([{ method: 'card', fields: [] }]);
     expect(session.body.attempt).toBeNull();
   });
@@ -100,7 +110,10 @@ test.describe('the session of the checkout frame', () => {
   test('a method with no connected account does not appear', async () => {
     const empty = await openCheckout();
     try {
-      await empty.operator('PUT', `/checkout/projects/${PROJECT}`, { routing: { card: 'fake' }, eventUrl: null });
+      await empty.operator('PUT', `/checkout/projects/${PROJECT}`, {
+        routing: { card: 'fake' },
+        eventUrl: null,
+      });
       const { body } = await empty.createOrder();
       expect((await empty.session(body.clientToken)).body.methods).toEqual([]);
       const start = await empty.start(body.clientToken);
@@ -112,11 +125,17 @@ test.describe('the session of the checkout frame', () => {
 
   test('a changed client token, another origin or another key reads nothing', async () => {
     const { body } = await checkout.createOrder();
-    const headers = { 'seams-publishable-key': PUBLISHABLE_KEY, 'seams-parent-origin': SHOP_ORIGIN };
+    const headers = {
+      'seams-publishable-key': PUBLISHABLE_KEY,
+      'seams-parent-origin': SHOP_ORIGIN,
+    };
     const forged = `${body.clientToken.slice(0, -1)}${body.clientToken.endsWith('0') ? '1' : '0'}`;
     const tries = [
       { bearer: forged, headers },
-      { bearer: body.clientToken, headers: { ...headers, 'seams-parent-origin': 'https://evil.example' } },
+      {
+        bearer: body.clientToken,
+        headers: { ...headers, 'seams-parent-origin': 'https://evil.example' },
+      },
       { bearer: body.clientToken, headers: { ...headers, 'seams-publishable-key': 'pk_other' } },
       { bearer: body.clientToken },
     ];
@@ -129,7 +148,11 @@ test.describe('the session of the checkout frame', () => {
 test.describe('a card payment', () => {
   test('the rail gets the amount and currency of the order, not of the browser', async () => {
     const { body } = await checkout.createOrder();
-    const started = await checkout.start(body.clientToken, { method: 'card', amount: 1, currency: 'USD' });
+    const started = await checkout.start(body.clientToken, {
+      method: 'card',
+      amount: 1,
+      currency: 'USD',
+    });
     expect(started.status).toBe(201);
     expect(checkout.provider.last.attempt).toMatchObject({
       amount: 4600,
@@ -191,7 +214,10 @@ test.describe('a card payment', () => {
     await checkout.webhook(ref);
     let order = await checkout.getOrder(body.id);
     expect(order.state).toBe('open');
-    expect(order.attempts[0]).toMatchObject({ state: 'created', failure: { code: 'card_declined' } });
+    expect(order.attempts[0]).toMatchObject({
+      state: 'created',
+      failure: { code: 'card_declined' },
+    });
     expect(checkout.eventTypes()).toEqual([]);
 
     checkout.provider.pay(ref);
@@ -226,7 +252,10 @@ test.describe('a card payment', () => {
   test('a start with other details cancels the old attempt first: one active attempt', async () => {
     const { body } = await checkout.createOrder();
     const first = await checkout.start(body.clientToken);
-    const second = await checkout.start(body.clientToken, { method: 'card', details: { email: 'other@example.com' } });
+    const second = await checkout.start(body.clientToken, {
+      method: 'card',
+      details: { email: 'other@example.com' },
+    });
     expect(second.body?.id).not.toBe(first.body?.id);
     const order = await checkout.getOrder(body.id);
     expect(order.attempts.map((attempt) => attempt.state)).toEqual(['cancelled', 'created']);
@@ -237,13 +266,18 @@ test.describe('a card payment', () => {
     const { body } = await checkout.createOrder();
     await checkout.start(body.clientToken);
     checkout.provider.cancelAnswer = 'too_late';
-    const second = await checkout.start(body.clientToken, { method: 'card', details: { email: 'other@example.com' } });
+    const second = await checkout.start(body.clientToken, {
+      method: 'card',
+      details: { email: 'other@example.com' },
+    });
     expect(second.status).toBe(409);
     expect(errorCode(second.body)).toBe('order_not_open');
-    expect((await checkout.getOrder(body.id)).attempts.map((attempt) => attempt.state)).toEqual(['created']);
+    expect((await checkout.getOrder(body.id)).attempts.map((attempt) => attempt.state)).toEqual([
+      'created',
+    ]);
   });
 
-  test('a provider that refuses or gives no answer fails the attempt, and the order stays open', async () => {
+  test('no answer keeps the attempt for a repeat, a refusal ends it, and the order stays open', async () => {
     const { body } = await checkout.createOrder();
     checkout.provider.startAnswer = 'no_answer';
     const down = await checkout.start(body.clientToken);
@@ -255,7 +289,7 @@ test.describe('a card payment', () => {
     expect((await checkout.start(body.clientToken)).status).toBe(201);
     const order = await checkout.getOrder(body.id);
     expect(order.state).toBe('open');
-    expect(order.attempts.map((attempt) => attempt.state)).toEqual(['failed', 'failed', 'created']);
+    expect(order.attempts.map((attempt) => attempt.state)).toEqual(['failed', 'created']);
   });
 
   test('an unknown method and a method with no route are refused', async () => {
@@ -291,7 +325,10 @@ test.describe('expiry and cancel', () => {
     await checkout.tick();
     expect((await checkout.getOrder(body.id)).state).toBe('open');
     // No new payment starts after the expiry.
-    const late = await checkout.start(body.clientToken, { method: 'card', details: { email: 'x@example.com' } });
+    const late = await checkout.start(body.clientToken, {
+      method: 'card',
+      details: { email: 'x@example.com' },
+    });
     expect(errorCode(late.body)).toBe('order_not_open');
 
     checkout.clock.nowMs += 15 * MINUTE;
@@ -315,10 +352,17 @@ test.describe('expiry and cancel', () => {
   test('the merchant cancels an open order, and its provider payment', async () => {
     const { body } = await checkout.createOrder();
     await checkout.start(body.clientToken);
-    const cancelled = await checkout.call('POST', `/checkout/orders/${body.id}/cancel`, { bearer: SECRET_KEY });
-    expect(cancelled.body).toMatchObject({ state: 'cancelled', attempts: [{ state: 'cancelled' }] });
+    const cancelled = await checkout.call('POST', `/checkout/orders/${body.id}/cancel`, {
+      bearer: SECRET_KEY,
+    });
+    expect(cancelled.body).toMatchObject({
+      state: 'cancelled',
+      attempts: [{ state: 'cancelled' }],
+    });
     expect(checkout.eventTypes()).toEqual(['order.cancelled']);
-    const again = await checkout.call('POST', `/checkout/orders/${body.id}/cancel`, { bearer: SECRET_KEY });
+    const again = await checkout.call('POST', `/checkout/orders/${body.id}/cancel`, {
+      bearer: SECRET_KEY,
+    });
     expect(again.status).toBe(409);
   });
 });
@@ -348,7 +392,10 @@ test.describe('events for the merchant', () => {
       await quiet.setUp({ card: 'fake' }, null);
       const { body } = await quiet.createOrder();
       await quiet.call('POST', `/checkout/orders/${body.id}/cancel`, { bearer: SECRET_KEY });
-      await quiet.operator('PUT', `/checkout/projects/${PROJECT}`, { routing: { card: 'fake' }, eventUrl: EVENT_URL });
+      await quiet.operator('PUT', `/checkout/projects/${PROJECT}`, {
+        routing: { card: 'fake' },
+        eventUrl: EVENT_URL,
+      });
       quiet.clock.nowMs += MINUTE;
       await quiet.tick();
       expect(quiet.eventTypes()).toEqual(['order.cancelled']);

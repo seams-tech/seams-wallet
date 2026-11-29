@@ -36,7 +36,9 @@ type Texts = {
   readonly paymentCode: string;
   readonly confirmationCode: string;
   readonly instructions: string;
-  readonly bank: Readonly<Record<'bankName' | 'branchName' | 'accountType' | 'accountNumber' | 'accountHolder', string>>;
+  readonly bank: Readonly<
+    Record<'bankName' | 'branchName' | 'accountType' | 'accountNumber' | 'accountHolder', string>
+  >;
   readonly redirectTitle: (method: string) => string;
   readonly redirectBody: string;
   readonly redirectOpen: (method: string) => string;
@@ -101,7 +103,8 @@ const en: Texts = {
   errorDeclined: 'The payment was declined. Check the details or use another method.',
   errorField: (field) => `Enter: ${field}`,
   retry: 'Try again',
-  walletUnavailable: (method) => `${method} is not available in this browser. Use another payment method.`,
+  walletUnavailable: (method) =>
+    `${method} is not available in this browser. Use another payment method.`,
   stores: {
     seven_eleven: '7-Eleven',
     lawson: 'Lawson',
@@ -185,10 +188,12 @@ const ja: Texts = {
   },
   noMethods: 'このご注文で利用できるお支払い方法がありません。',
   errorGeneric: 'お支払いを開始できませんでした。もう一度お試しください。',
-  errorDeclined: 'お支払いが承認されませんでした。内容をご確認いただくか、別の方法をお試しください。',
+  errorDeclined:
+    'お支払いが承認されませんでした。内容をご確認いただくか、別の方法をお試しください。',
   errorField: (field) => `${field}を入力してください`,
   retry: 'もう一度試す',
-  walletUnavailable: (method) => `このブラウザでは${method}をご利用いただけません。別のお支払い方法をお選びください。`,
+  walletUnavailable: (method) =>
+    `このブラウザでは${method}をご利用いただけません。別のお支払い方法をお選びください。`,
   stores: {
     seven_eleven: 'セブン-イレブン',
     lawson: 'ローソン',

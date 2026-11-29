@@ -11,7 +11,10 @@ import type {
 } from '../../packages/checkout/src/shared/api';
 import type { OrderEvent } from '../../packages/checkout/src/shared/events';
 import type { D1 } from '../../packages/checkout/src/worker/d1';
-import { createCheckoutWorker, type CheckoutWorker } from '../../packages/checkout/src/worker/index';
+import {
+  createCheckoutWorker,
+  type CheckoutWorker,
+} from '../../packages/checkout/src/worker/index';
 import type { CheckoutProofCheck } from '../../packages/checkout/src/worker/identity';
 import type { RailModule } from '../../packages/checkout/src/worker/rails/rail';
 import { FakeProvider, fakeRail } from './fakeRail';
@@ -43,7 +46,11 @@ export const ORDER: CreateOrderInput = {
 
 type Answer<T> = { readonly status: number; readonly body: T };
 
-type DeliveredEvent = { readonly event: OrderEvent; readonly signature: string; readonly body: string };
+type DeliveredEvent = {
+  readonly event: OrderEvent;
+  readonly signature: string;
+  readonly body: string;
+};
 
 type CheckoutOptions = {
   /** The rails that the Worker loads. The default is one fake rail that takes cards. */
@@ -53,6 +60,16 @@ type CheckoutOptions = {
 };
 
 export type TestCheckout = Awaited<ReturnType<typeof openCheckout>>;
+
+type MigrationTarget = Awaited<ReturnType<Miniflare['getD1Database']>>;
+
+/** Applies each migration of the checkout, in order. */
+export async function applyMigrations(database: MigrationTarget): Promise<void> {
+  for (const name of (await readdir(migrationsDirectory)).sort()) {
+    const sql = await readFile(join(migrationsDirectory, name), 'utf8');
+    await database.batch(unstable_splitSqlQuery(sql).map((query) => database.prepare(query)));
+  }
+}
 
 /** A database with each migration of the checkout applied, in a local Workers runtime. */
 export async function openDatabase(): Promise<{ db: D1; close: () => Promise<void> }> {
@@ -64,11 +81,13 @@ export async function openDatabase(): Promise<{ db: D1; close: () => Promise<voi
     port: 0,
   });
   const database = await runtime.getD1Database('DB');
-  for (const name of (await readdir(migrationsDirectory)).sort()) {
-    const sql = await readFile(join(migrationsDirectory, name), 'utf8');
-    await database.batch(unstable_splitSqlQuery(sql).map((query) => database.prepare(query)));
-  }
-  return { db: database as unknown as D1, close: () => runtime.dispose() };
+  await applyMigrations(database);
+  // A plain object in front of the database, so that a test can intercept a query.
+  const db = {
+    prepare: (query: string) => database.prepare(query),
+    batch: (statements: Parameters<typeof database.batch>[0]) => database.batch(statements),
+  };
+  return { db: db as unknown as D1, close: () => runtime.dispose() };
 }
 
 /**
@@ -96,12 +115,17 @@ export async function openCheckout(options: CheckoutOptions = {}) {
   const worker: CheckoutWorker = createCheckoutWorker({
     db,
     rails: options.rails ?? [fakeRail(provider)],
-    keys: { clientToken: 'client-token-key', events: AES_KEY, rails: { fake: AES_KEY, fake2: AES_KEY, stripe: AES_KEY, komoju: AES_KEY } },
+    keys: {
+      clientToken: 'client-token-key',
+      events: AES_KEY,
+      rails: { fake: AES_KEY, fake2: AES_KEY, stripe: AES_KEY, komoju: AES_KEY },
+    },
     credentials: {
       secretKey: async (key) => (key === SECRET_KEY ? { projectId: PROJECT } : null),
       publishableKey: async (key, origin) =>
         key === PUBLISHABLE_KEY && origin === SHOP_ORIGIN ? { projectId: PROJECT } : null,
-      operator: async (request) => request.headers.get('authorization') === `Bearer ${OPERATOR_KEY}`,
+      operator: async (request) =>
+        request.headers.get('authorization') === `Bearer ${OPERATOR_KEY}`,
     },
     checkoutOrigin: CHECKOUT_ORIGIN,
     ...(options.proofs ? { proofs: options.proofs } : {}),
@@ -130,7 +154,10 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     return { status: response.status, body: (await response.json()) as T };
   }
 
-  const frameHeaders = { 'seams-publishable-key': PUBLISHABLE_KEY, 'seams-parent-origin': SHOP_ORIGIN };
+  const frameHeaders = {
+    'seams-publishable-key': PUBLISHABLE_KEY,
+    'seams-parent-origin': SHOP_ORIGIN,
+  };
   const withLogin = (loginToken?: string) =>
     loginToken ? { ...frameHeaders, 'seams-login-token': loginToken } : frameHeaders;
 
@@ -150,32 +177,57 @@ export async function openCheckout(options: CheckoutOptions = {}) {
       eventUrl: string | null = EVENT_URL,
       extra: Record<string, unknown> = {},
     ) {
-      const made = await call<{ eventSecret: string | null }>('PUT', `/checkout/projects/${PROJECT}`, {
-        bearer: OPERATOR_KEY,
-        body: { routing, eventUrl, ...extra },
-      });
+      const made = await call<{ eventSecret: string | null }>(
+        'PUT',
+        `/checkout/projects/${PROJECT}`,
+        {
+          bearer: OPERATOR_KEY,
+          body: { routing, eventUrl, ...extra },
+        },
+      );
       for (const rail of new Set(Object.values(routing))) {
-        await call('PUT', `/checkout/projects/${PROJECT}/rails/${rail}`, { bearer: OPERATOR_KEY, body: {} });
+        await call('PUT', `/checkout/projects/${PROJECT}/rails/${rail}`, {
+          bearer: OPERATOR_KEY,
+          body: {},
+        });
       }
       return made.body.eventSecret ?? '';
     },
     createOrder: (input: Partial<CreateOrderInput> = {}) =>
-      call<CreatedOrder>('POST', '/checkout/orders', { bearer: SECRET_KEY, body: { ...ORDER, ...input } }),
+      call<CreatedOrder>('POST', '/checkout/orders', {
+        bearer: SECRET_KEY,
+        body: { ...ORDER, ...input },
+      }),
     getOrder: async (orderId: string) =>
-      (await call<CheckoutOrder>('GET', `/checkout/orders/${orderId}`, { bearer: SECRET_KEY })).body,
+      (await call<CheckoutOrder>('GET', `/checkout/orders/${orderId}`, { bearer: SECRET_KEY }))
+        .body,
     session: (clientToken: string, loginToken?: string) =>
-      call<CheckoutSession>('GET', '/checkout/session', { bearer: clientToken, headers: withLogin(loginToken) }),
+      call<CheckoutSession>('GET', '/checkout/session', {
+        bearer: clientToken,
+        headers: withLogin(loginToken),
+      }),
     start: <T = CheckoutSession['attempt']>(
       clientToken: string,
       body: unknown = { method: 'card' },
       loginToken?: string,
-    ) => call<T>('POST', '/checkout/attempts', { bearer: clientToken, headers: withLogin(loginToken), body }),
+    ) =>
+      call<T>('POST', '/checkout/attempts', {
+        bearer: clientToken,
+        headers: withLogin(loginToken),
+        body,
+      }),
     oneTap: (clientToken: string, loginToken?: string) =>
-      call<{ challenge: string }>('POST', '/checkout/one-tap', { bearer: clientToken, headers: withLogin(loginToken), body: {} }),
+      call<{ challenge: string }>('POST', '/checkout/one-tap', {
+        bearer: clientToken,
+        headers: withLogin(loginToken),
+        body: {},
+      }),
     /** Sends the provider's webhook for a payment of the fake rail. */
     async webhook(ref: string, rail = 'fake', railProvider = provider, funds?: number) {
       const { body, signature } =
-        funds === undefined ? await railProvider.webhook(ref) : await railProvider.fundsWebhook(ref, funds);
+        funds === undefined
+          ? await railProvider.webhook(ref)
+          : await railProvider.fundsWebhook(ref, funds);
       return call('POST', `/checkout/webhooks/${rail}/${PROJECT}`, {
         raw: body,
         headers: { 'fake-signature': signature },
@@ -184,7 +236,10 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     /** Sends any signed event of the fake provider, such as a refund result or a dispute. */
     async providerEvent(event: Record<string, unknown>) {
       const { body, signature } = await provider.sign(event);
-      return call('POST', `/checkout/webhooks/fake/${PROJECT}`, { raw: body, headers: { 'fake-signature': signature } });
+      return call('POST', `/checkout/webhooks/fake/${PROJECT}`, {
+        raw: body,
+        headers: { 'fake-signature': signature },
+      });
     },
     /** One tick of the schedule. */
     async tick() {

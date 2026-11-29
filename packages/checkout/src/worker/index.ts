@@ -132,6 +132,11 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+/** For a log: the kind of an error. A message can hold data of a request. */
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : 'unknown';
+}
+
 function unauthorized(): CheckoutError {
   return new CheckoutError('unauthorized', 'The credential is missing or not valid');
 }
@@ -157,10 +162,13 @@ function parseStartAttempt(input: unknown): StartAttemptInput {
   const oneTapInput =
     oneTap === undefined
       ? undefined
-      : isPlainObject(oneTap) && isNonEmptyString(oneTap.savedCard) && isNonEmptyString(oneTap.proof)
+      : isPlainObject(oneTap) &&
+          isNonEmptyString(oneTap.savedCard) &&
+          isNonEmptyString(oneTap.proof)
         ? { savedCard: oneTap.savedCard, proof: oneTap.proof }
         : null;
-  if (oneTapInput === null) throw new CheckoutError('invalid_request', 'oneTap has a savedCard and a proof');
+  if (oneTapInput === null)
+    throw new CheckoutError('invalid_request', 'oneTap has a savedCard and a proof');
   return {
     method: input.method,
     details: Object.fromEntries(texts),
@@ -172,14 +180,17 @@ function parseStartAttempt(input: unknown): StartAttemptInput {
 
 export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWorker {
   const { credentials } = options;
+  // The Workers runtime refuses a `fetch` that is called as a method of another object.
+  const outbound = options.fetch ?? fetch;
+  const fetcher: typeof fetch = (input, init) => outbound(input, init);
   const context: CheckoutContext = {
     db: options.db,
     rails: new Map(options.rails.map((rail) => [rail.id, rail])),
     keys: options.keys,
-    fetch: options.fetch ?? fetch.bind(globalThis),
+    fetch: fetcher,
     now: options.now ?? Date.now,
     checkoutOrigin: options.checkoutOrigin,
-    jwks: createJwksCache(options.fetch ?? fetch.bind(globalThis), options.now ?? Date.now),
+    jwks: createJwksCache(fetcher, options.now ?? Date.now),
     proofs: options.proofs ?? null,
   };
 
@@ -195,11 +206,16 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
   }
 
   /** The order of a client token, and its customer when the frame sends a valid login token. */
-  async function browserOrder(request: Request): Promise<{ order: OrderRow; customer: Customer | null }> {
+  async function browserOrder(
+    request: Request,
+  ): Promise<{ order: OrderRow; customer: Customer | null }> {
     const order = await getOrder(context.db, await browserOrderId(request));
     if (!order) throw unauthorized();
     const identity = await projectIdentity(context, order.project_id);
-    return { order, customer: await customerOf(context, identity, request.headers.get(LOGIN_TOKEN_HEADER)) };
+    return {
+      order,
+      customer: await customerOf(context, identity, request.headers.get(LOGIN_TOKEN_HEADER)),
+    };
   }
 
   /** The order of a client token. The frame also names the page that embeds it. */
@@ -292,7 +308,8 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
         (event.attemptId ? await getAttempt(context.db, event.attemptId) : null) ??
         (event.ref ? await findAttemptByRef(context.db, railId, event.ref) : null);
       const order = attempt ? await getOrder(context.db, attempt.order_id) : null;
-      const ref = attempt?.rail_ref ?? null;
+      // A start with no answer stored no reference. The event then names the payment.
+      const ref = attempt?.rail_ref ?? event.ref;
       // An event names its own project in the URL, so it cannot act on another project's order.
       if (attempt && ref && attempt.rail_id === railId && order?.project_id === projectId) {
         await applyRailPayment(context, attempt, ref, await rail.read(ref));
@@ -312,16 +329,21 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       if (!(await credentials.operator(request))) throw unauthorized();
       const rest = [second, third, ...more].filter((segment) => segment !== undefined);
       if (method === 'GET') return json(await operatorRead(context, first, rest, url.searchParams));
-      if (method === 'POST') return json(await operatorAct(context, first, rest, await readJson(request)));
+      if (method === 'POST')
+        return json(await operatorAct(context, first, rest, await readJson(request)));
     }
     if (path === CHECKOUT_ROUTES.projects && method === 'PUT' && first) {
       try {
         if (!second) return await putProjectConfig(first, await readJson(request));
-        if (second === 'rails' && third) return await putAccount(first, third, await readJson(request));
+        if (second === 'rails' && third)
+          return await putAccount(first, third, await readJson(request));
       } catch (error) {
         if (error instanceof CheckoutError) throw error;
         // The message says which field is wrong, and it holds no key.
-        throw new CheckoutError('invalid_request', error instanceof Error ? error.message : 'Bad input');
+        throw new CheckoutError(
+          'invalid_request',
+          error instanceof Error ? error.message : 'Bad input',
+        );
       }
     }
     if (path === CHECKOUT_ROUTES.orders) {
@@ -378,14 +400,22 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       } catch (error) {
         if (error instanceof CheckoutError) return errorResponse(error.code, error.message);
         if (error instanceof RailError) {
-          return errorResponse(error.kind === 'refused' ? 'rail_refused' : 'rail_unavailable', error.message);
+          return errorResponse(
+            error.kind === 'refused' ? 'rail_refused' : 'rail_unavailable',
+            error.message,
+          );
         }
         throw error;
       }
     },
     async scheduled() {
       for (const orderId of await listDueOrderIds(context.db, context.now(), SETTLE_BATCH)) {
-        await settleOrder(context, orderId);
+        try {
+          await settleOrder(context, orderId);
+        } catch (error) {
+          // One order must not stop the others. The next tick tries it again.
+          console.error('checkout: an order did not settle', orderId, errorName(error));
+        }
       }
       await deliverDueEvents(context);
     },

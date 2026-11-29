@@ -34,7 +34,10 @@ function isOwnModule(moduleId: string): boolean {
 
 const ownCodeOnly = {
   name: 'checkout-own-code-only',
-  generateBundle(_options: unknown, bundle: Record<string, { type: string; moduleIds?: string[] }>) {
+  generateBundle(
+    _options: unknown,
+    bundle: Record<string, { type: string; moduleIds?: string[] }>,
+  ) {
     const foreign = new Set<string>();
     for (const output of Object.values(bundle)) {
       for (const moduleId of output.moduleIds ?? []) {

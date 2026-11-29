@@ -98,6 +98,8 @@ Rules that the code keeps:
 - `computeOrderState` in `src/shared/orderState.ts` is the only place that decides an order
   state.
 - An order has one active attempt. A unique index in the database refuses a second one.
+- Each saved card has its own provider customer, and no other payment uses it. A browser with
+  the client secret of a payment can charge each card of that payment's customer.
 - Only a verified rail webhook moves an attempt to `succeeded`. The Worker checks the signature
   on the raw body, then reads the payment from the provider and applies that state.
 - A refund goes through the rail of its payment, and its row is stored before the rail call.

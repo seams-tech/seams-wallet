@@ -46,24 +46,34 @@ async function bundle(entry, platform) {
   });
   return outfile;
 }
-const load = async (entry) => import(pathToFileURL(await bundle(path.join(checkoutPackage, entry), 'node')).href);
+const load = async (entry) =>
+  import(pathToFileURL(await bundle(path.join(checkoutPackage, entry), 'node')).href);
 const text = async (entry) => readFile(await bundle(entry, 'browser'), 'utf8');
 
 // The same service that the host deploys, with a key store of one environment.
 const { createCheckoutService } = await import(
   pathToFileURL(await bundle(path.join(repo, 'packages/host/src/checkoutService.ts'), 'node')).href
 );
-const { createCheckoutServer, verifyOrderEvent, SIGNATURE_HEADER } = await load('src/server/index.ts');
+const { createCheckoutServer, verifyOrderEvent, SIGNATURE_HEADER } =
+  await load('src/server/index.ts');
 const { CHECKOUT_FRAME_SCRIPT } = await load('src/frame/document.ts');
 const frameScript = await text(path.join(checkoutPackage, 'src/frame/main.ts'));
 const shopScript = await text(path.join(example, 'src/shop.ts'));
 
-const runtime = new Miniflare({ modules: true, script: 'export default {};', d1Databases: ['DB'], port: 0 });
+const runtime = new Miniflare({
+  modules: true,
+  script: 'export default {};',
+  d1Databases: ['DB'],
+  port: 0,
+});
 const db = await runtime.getD1Database('DB');
 const migrations = path.join(checkoutPackage, 'migrations');
 for (const name of (await readdir(migrations)).sort()) {
   const sql = (await readFile(path.join(migrations, name), 'utf8')).replace(/^--.*$/gm, '');
-  const statements = sql.split(/;\s*$/m).map((statement) => statement.trim()).filter(Boolean);
+  const statements = sql
+    .split(/;\s*$/m)
+    .map((statement) => statement.trim())
+    .filter(Boolean);
   await db.batch(statements.map((statement) => db.prepare(statement)));
 }
 
@@ -85,7 +95,11 @@ const worker = createCheckoutService({
       signingRootVersion: 'v1',
     },
     // The key store of the Wallet needs these fields. The checkout reads none of them.
-    tenantRoot: { identityDigestB64u: key(), custodyLineageB64u: key(), signingRootId: 'root-local' },
+    tenantRoot: {
+      identityDigestB64u: key(),
+      custodyLineageB64u: key(),
+      signingRootId: 'root-local',
+    },
   }),
   CHECKOUT_ORIGIN,
   CHECKOUT_CLIENT_TOKEN_KEY: key(),
@@ -110,21 +124,33 @@ function send(response, status, type, body, headers = {}) {
 createServer(async (request, response) => {
   const url = new URL(request.url, CHECKOUT_ORIGIN);
   // A deployed Worker serves the script as a static asset.
-  if (url.pathname === `/${CHECKOUT_FRAME_SCRIPT}`) return send(response, 200, 'text/javascript', frameScript);
-  const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await readBody(request);
+  if (url.pathname === `/${CHECKOUT_FRAME_SCRIPT}`)
+    return send(response, 200, 'text/javascript', frameScript);
+  const body =
+    request.method === 'GET' || request.method === 'HEAD' ? undefined : await readBody(request);
   try {
     const answer = await worker.fetch(
       new Request(url, { method: request.method, headers: request.headers, body }),
-      (work) => void work.catch((error) => console.error('[checkout] background work failed', error)),
+      (work) =>
+        void work.catch((error) => console.error('[checkout] background work failed', error)),
     );
     const headers = Object.fromEntries(answer.headers);
-    send(response, answer.status, answer.headers.get('content-type') ?? 'application/json', await answer.text(), headers);
+    send(
+      response,
+      answer.status,
+      answer.headers.get('content-type') ?? 'application/json',
+      await answer.text(),
+      headers,
+    );
   } catch (error) {
     console.error('[checkout] request failed', error);
     send(response, 500, 'text/plain', 'The request failed');
   }
 }).listen(CHECKOUT_PORT);
-setInterval(() => void worker.scheduled().catch((error) => console.error('[checkout] tick failed', error)), 30_000);
+setInterval(
+  () => void worker.scheduled().catch((error) => console.error('[checkout] tick failed', error)),
+  30_000,
+);
 
 // Set the project up as the Console does: the routing table, then each connected account.
 async function operator(pathname, body) {
@@ -175,7 +201,16 @@ createServer(async (request, response) => {
   const file = files[url.pathname];
   if (file) return send(response, 200, file[0], file[1]);
   if (url.pathname === '/api/config') {
-    return send(response, 200, 'application/json', JSON.stringify({ checkoutOrigin: CHECKOUT_ORIGIN, publishableKey: PUBLISHABLE_KEY, environmentId: PROJECT }));
+    return send(
+      response,
+      200,
+      'application/json',
+      JSON.stringify({
+        checkoutOrigin: CHECKOUT_ORIGIN,
+        publishableKey: PUBLISHABLE_KEY,
+        environmentId: PROJECT,
+      }),
+    );
   }
   if (url.pathname === '/api/orders' && request.method === 'POST') {
     // The cart and its prices live on the server. The browser sends no amount.
@@ -188,11 +223,20 @@ createServer(async (request, response) => {
       ],
       shipping: { amount: 600 },
     });
-    return send(response, 200, 'application/json', JSON.stringify({ id: order.id, clientToken: order.clientToken }));
+    return send(
+      response,
+      200,
+      'application/json',
+      JSON.stringify({ id: order.id, clientToken: order.clientToken }),
+    );
   }
   if (url.pathname === '/seams-events' && request.method === 'POST') {
     const body = (await readBody(request)).toString('utf8');
-    const event = await verifyOrderEvent({ body, signature: request.headers[SIGNATURE_HEADER], secret: eventSecret });
+    const event = await verifyOrderEvent({
+      body,
+      signature: request.headers[SIGNATURE_HEADER],
+      secret: eventSecret,
+    });
     if (!event) return send(response, 400, 'text/plain', 'bad signature');
     console.log(`[shop] ${event.type}: ${event.order.reference} is ${event.order.state}`);
     return send(response, 200, 'text/plain', 'ok');
@@ -205,6 +249,8 @@ console.log(`Checkout origin: ${CHECKOUT_ORIGIN}`);
 console.log(`Card rail:       ${cardRail}`);
 console.log(`Konbini, bank transfer, PayPay: ${japanRail}`);
 for (const rail of ['stripe', 'komoju']) {
-  const state = accounts[rail] ? `webhook URL ${CHECKOUT_ORIGIN}/checkout/webhooks/${rail}/${PROJECT}` : 'no keys in the environment';
+  const state = accounts[rail]
+    ? `webhook URL ${CHECKOUT_ORIGIN}/checkout/webhooks/${rail}/${PROJECT}`
+    : 'no keys in the environment';
   console.log(`  ${rail}: ${state}`);
 }

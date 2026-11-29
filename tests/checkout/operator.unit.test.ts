@@ -38,7 +38,9 @@ test.describe('the operator routes', () => {
     expect((await checkout.operator('GET', '/checkout/projects/unknown')).status).toBe(404);
     const { body: order } = await checkout.createOrder();
     await checkout.operator('PUT', '/checkout/projects/project-2', { routing: {}, eventUrl: null });
-    expect((await checkout.operator('GET', `/checkout/projects/project-2/orders/${order.id}`)).status).toBe(404);
+    expect(
+      (await checkout.operator('GET', `/checkout/projects/project-2/orders/${order.id}`)).status,
+    ).toBe(404);
   });
 
   test('the order list is newest first, and can show only the orders to review', async () => {
@@ -47,9 +49,15 @@ test.describe('the operator routes', () => {
     const second = (await checkout.createOrder({ reference: 'b' })).body;
     const all = await checkout.operator<{ orders: CheckoutOrder[] }>('GET', `${base}/orders`);
     expect(all.body.orders.map((order) => order.reference)).toEqual(['b', 'a']);
-    const older = await checkout.operator<{ orders: CheckoutOrder[] }>('GET', `${base}/orders?before=${second.createdAtMs}`);
+    const older = await checkout.operator<{ orders: CheckoutOrder[] }>(
+      'GET',
+      `${base}/orders?before=${second.createdAtMs}`,
+    );
     expect(older.body.orders.map((order) => order.id)).toEqual([first.id]);
-    const review = await checkout.operator<{ orders: CheckoutOrder[] }>('GET', `${base}/orders?needsReview=1`);
+    const review = await checkout.operator<{ orders: CheckoutOrder[] }>(
+      'GET',
+      `${base}/orders?needsReview=1`,
+    );
     expect(review.body.orders).toEqual([]);
   });
 
@@ -60,25 +68,42 @@ test.describe('the operator routes', () => {
     checkout.provider.pay(ref, 5000);
     await checkout.webhook(ref);
 
-    const review = await checkout.operator<{ orders: CheckoutOrder[] }>('GET', `${base}/orders?needsReview=1`);
+    const review = await checkout.operator<{ orders: CheckoutOrder[] }>(
+      'GET',
+      `${base}/orders?needsReview=1`,
+    );
     expect(review.body.orders.map((listed) => listed.id)).toEqual([order.id]);
-    const detail = await checkout.operator<{ order: CheckoutOrder; unexpectedPayments: unknown[] }>('GET', `${base}/orders/${order.id}`);
+    const detail = await checkout.operator<{ order: CheckoutOrder; unexpectedPayments: unknown[] }>(
+      'GET',
+      `${base}/orders/${order.id}`,
+    );
     expect(detail.body.unexpectedPayments).toMatchObject([
       { rail_id: 'fake', rail_ref: ref, amount: 5000, currency: 'JPY', reason: 'wrong_amount' },
     ]);
 
-    const reviewed = await checkout.operator<CheckoutOrder>('POST', `${base}/orders/${order.id}/review`, {});
+    const reviewed = await checkout.operator<CheckoutOrder>(
+      'POST',
+      `${base}/orders/${order.id}/review`,
+      {},
+    );
     expect(reviewed.body.needsReview).toBe(false);
     // The record of the payment stays.
-    const after = await checkout.operator<{ unexpectedPayments: unknown[] }>('GET', `${base}/orders/${order.id}`);
+    const after = await checkout.operator<{ unexpectedPayments: unknown[] }>(
+      'GET',
+      `${base}/orders/${order.id}`,
+    );
     expect(after.body.unexpectedPayments).toHaveLength(1);
   });
 
   test('the operator registers a domain for the device wallets at each rail that needs it', async () => {
-    const answer = await checkout.operator('POST', `${base}/wallet-domains`, { domain: 'Shop.Example.com' });
+    const answer = await checkout.operator('POST', `${base}/wallet-domains`, {
+      domain: 'Shop.Example.com',
+    });
     expect(answer.body).toEqual({ domain: 'shop.example.com', rails: ['fake'] });
     expect(checkout.provider.walletDomains).toEqual(['shop.example.com']);
-    expect((await checkout.operator('POST', `${base}/wallet-domains`, { domain: 'https://x/y' })).status).toBe(400);
+    expect(
+      (await checkout.operator('POST', `${base}/wallet-domains`, { domain: 'https://x/y' })).status,
+    ).toBe(400);
   });
 
   test('the operator refunds a paid order through its rail', async () => {
@@ -86,7 +111,11 @@ test.describe('the operator routes', () => {
     await checkout.start(order.clientToken);
     checkout.provider.pay(checkout.provider.last.ref);
     await checkout.webhook(checkout.provider.last.ref);
-    const refunded = await checkout.operator<CheckoutOrder>('POST', `${base}/orders/${order.id}/refunds`, { amount: 600 });
+    const refunded = await checkout.operator<CheckoutOrder>(
+      'POST',
+      `${base}/orders/${order.id}/refunds`,
+      { amount: 600 },
+    );
     expect(refunded.body).toMatchObject({ state: 'partially_refunded', refundedAmount: 600 });
   });
 });

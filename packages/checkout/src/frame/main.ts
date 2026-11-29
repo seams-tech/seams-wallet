@@ -31,7 +31,10 @@ const CONFIRM_POLLS = 40;
 /** A wallet app can take some minutes. */
 const REDIRECT_POLLS = 240;
 
-const INPUT_TYPES: Readonly<Partial<Record<CustomerField, string>>> = { email: 'email', phone: 'tel' };
+const INPUT_TYPES: Readonly<Partial<Record<CustomerField, string>>> = {
+  email: 'email',
+  phone: 'tel',
+};
 const AUTOCOMPLETE: Readonly<Partial<Record<CustomerField, AutoFill>>> = {
   email: 'email',
   full_name: 'name',
@@ -42,7 +45,6 @@ const AUTOCOMPLETE: Readonly<Partial<Record<CustomerField, AutoFill>>> = {
 
 /** The methods whose provider part opens when the customer selects them. */
 const EAGER_METHODS: readonly CheckoutMethod[] = ['card', 'apple_pay', 'google_pay'];
-
 
 type Child = Node | string | null;
 
@@ -57,7 +59,10 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     environmentId: open.environmentId,
   });
   /** The answers of the page to `sign_in` and `prove`. One question is open at a time. */
-  const answers: { login?: (token: string | null) => void; proof?: (statement: string | null) => void } = {};
+  const answers: {
+    login?: (token: string | null) => void;
+    proof?: (statement: string | null) => void;
+  } = {};
   port.onmessage = (event: MessageEvent) => {
     const command = parsePageCommand(event.data);
     if (command?.type === 'login') answers.login?.(command.token);
@@ -80,10 +85,17 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     onclick: () => send({ type: 'close' }),
   });
   const body = el('div');
-  const status = el('p', { className: 'co-status', attrs: { role: 'status', 'aria-live': 'polite' } });
+  const status = el('p', {
+    className: 'co-status',
+    attrs: { role: 'status', 'aria-live': 'polite' },
+  });
   const root = el(
     'main',
-    { className: 'co', lang: open.locale, attrs: { 'data-layout': open.layout, 'data-presentation': open.presentation } },
+    {
+      className: 'co',
+      lang: open.locale,
+      attrs: { 'data-layout': open.layout, 'data-presentation': open.presentation },
+    },
     el('div', { className: 'co-head' }, title, modal ? closeButton : null),
     body,
     status,
@@ -112,16 +124,34 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     status.textContent = '';
   }
 
-  function showScreen(mark: Child, heading: string, text: string | null, action: Child = null): void {
+  function showScreen(
+    mark: Child,
+    heading: string,
+    text: string | null,
+    action: Child = null,
+  ): void {
     show(
-      el('section', { className: 'co-screen' }, mark, el('h2', { textContent: heading }), text ? el('p', { textContent: text }) : null, action),
+      el(
+        'section',
+        { className: 'co-screen' },
+        mark,
+        el('h2', { textContent: heading }),
+        text ? el('p', { textContent: text }) : null,
+        action,
+      ),
     );
   }
 
-  const spinner = (): HTMLElement => el('div', { className: 'co-spinner', attrs: { 'aria-hidden': 'true' } });
+  const spinner = (): HTMLElement =>
+    el('div', { className: 'co-spinner', attrs: { 'aria-hidden': 'true' } });
   const doneButton = (): HTMLElement | null =>
     modal
-      ? el('button', { className: 'co-pay', type: 'button', textContent: texts.done, onclick: () => send({ type: 'close' }) })
+      ? el('button', {
+          className: 'co-pay',
+          type: 'button',
+          textContent: texts.done,
+          onclick: () => send({ type: 'close' }),
+        })
       : null;
 
   function showPaid(): void {
@@ -148,7 +178,8 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       // The attempt ended and the order is open: the payment was refused.
       if (session?.order.state === 'open' && !session.attempt) return showMethods(session, true);
       if (session && session.order.state !== 'open') return route(session, true);
-      if (session?.attempt?.state === 'created' && session.attempt.failure) return route(session, true);
+      if (session?.attempt?.state === 'created' && session.attempt.failure)
+        return route(session, true);
       if (left <= 0) {
         report('pending');
         return showScreen(spinner(), texts.pendingTitle, texts.pendingBody, doneButton());
@@ -159,17 +190,33 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
   }
 
   const fact = (label: string, value: string | null): HTMLElement | null =>
-    value ? el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value })) : null;
-  const link = (url: string | null, text: string, className: string, onclick?: () => void): HTMLElement | null =>
+    value
+      ? el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value }))
+      : null;
+  const link = (
+    url: string | null,
+    text: string,
+    className: string,
+    onclick?: () => void,
+  ): HTMLElement | null =>
     url?.startsWith('https://')
-      ? el('a', { className, href: url, target: '_blank', rel: 'noopener', textContent: text, onclick: onclick ?? null })
+      ? el('a', {
+          className,
+          href: url,
+          target: '_blank',
+          rel: 'noopener',
+          textContent: text,
+          onclick: onclick ?? null,
+        })
       : null;
   const deadline = (deadlineMs: number | null): HTMLElement | null =>
     deadlineMs === null
       ? null
       : el('p', {
           textContent: texts.payBy(
-            new Intl.DateTimeFormat(open.locale, { dateStyle: 'long', timeStyle: 'short' }).format(deadlineMs),
+            new Intl.DateTimeFormat(open.locale, { dateStyle: 'long', timeStyle: 'short' }).format(
+              deadlineMs,
+            ),
           ),
         });
 
@@ -184,30 +231,51 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
 
   /** The next step of a payment without card fields: a voucher, bank details or a wallet app. */
   function showNextStep(method: CheckoutMethod, start: NextStep, amount: string): void {
-    const other = el('button', { className: 'co-link', type: 'button', textContent: texts.otherMethod, onclick: () => void chooseAgain() });
+    const other = el('button', {
+      className: 'co-link',
+      type: 'button',
+      textContent: texts.otherMethod,
+      onclick: () => void chooseAgain(),
+    });
     if (start.kind === 'redirect') {
       report('open');
       const name = texts.methods[method];
-      const openLink = link(start.url, texts.redirectOpen(name), 'co-pay', () => showConfirming(REDIRECT_POLLS));
-      showScreen(null, texts.redirectTitle(name), texts.redirectBody, el('div', { className: 'co-panel' }, openLink, other));
+      const openLink = link(start.url, texts.redirectOpen(name), 'co-pay', () =>
+        showConfirming(REDIRECT_POLLS),
+      );
+      showScreen(
+        null,
+        texts.redirectTitle(name),
+        texts.redirectBody,
+        el('div', { className: 'co-panel' }, openLink, other),
+      );
       return;
     }
     report('pending');
     const facts =
       start.kind === 'voucher'
         ? start.codes.flatMap((code) => [
-            fact(texts.fields.konbini_store, code.stores.map((store) => texts.stores[store]).join(', ')),
+            fact(
+              texts.fields.konbini_store,
+              code.stores.map((store) => texts.stores[store]).join(', '),
+            ),
             fact(texts.paymentCode, code.paymentCode),
             fact(texts.confirmationCode, code.confirmationCode),
           ])
-        : (Object.keys(texts.bank) as (keyof FrameTexts['bank'])[]).map((key) => fact(texts.bank[key], start[key]));
+        : (Object.keys(texts.bank) as (keyof FrameTexts['bank'])[]).map((key) =>
+            fact(texts.bank[key], start[key]),
+          );
     show(
       el(
         'section',
         { className: 'co-screen' },
         el('h2', {
           textContent:
-            start.kind === 'bank_details' ? texts.bankTitle : method === 'pay_easy' ? texts.payEasyTitle : texts.voucherTitle,
+            start.kind === 'bank_details'
+              ? texts.bankTitle
+              : method === 'pay_easy'
+                ? texts.payEasyTitle
+                : texts.voucherTitle,
         }),
         deadline(start.deadlineMs),
         el('dl', { className: 'co-facts' }, fact(texts.total, amount), ...facts),
@@ -223,12 +291,19 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     const { order } = session;
     const amount = formatAmount(order.amount, order.currency, open.locale);
     const ordered = offeredMethods(session.methods, open);
-    const details: { -readonly [K in keyof CustomerDetails]: string } = order.customerEmail ? { email: order.customerEmail } : {};
+    const details: { -readonly [K in keyof CustomerDetails]: string } = order.customerEmail
+      ? { email: order.customerEmail }
+      : {};
 
     const summary = el(
       'details',
       { className: 'co-summary' },
-      el('summary', {}, el('span', { textContent: texts.orderSummary }), el('span', { className: 'co-amount', textContent: amount })),
+      el(
+        'summary',
+        {},
+        el('span', { textContent: texts.orderSummary }),
+        el('span', { className: 'co-amount', textContent: amount }),
+      ),
       el(
         'ul',
         { className: 'co-lines' },
@@ -236,17 +311,37 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
           el(
             'li',
             {},
-            el('span', { textContent: line.quantity > 1 ? `${line.name} × ${line.quantity}` : line.name }),
-            el('span', { className: 'co-amount', textContent: formatAmount(line.unitAmount * line.quantity, order.currency, open.locale) }),
+            el('span', {
+              textContent: line.quantity > 1 ? `${line.name} × ${line.quantity}` : line.name,
+            }),
+            el('span', {
+              className: 'co-amount',
+              textContent: formatAmount(
+                line.unitAmount * line.quantity,
+                order.currency,
+                open.locale,
+              ),
+            }),
           ),
         ),
         order.shippingAmount > 0
-          ? el('li', {}, el('span', { textContent: texts.shipping }), el('span', { className: 'co-amount', textContent: formatAmount(order.shippingAmount, order.currency, open.locale) }))
+          ? el(
+              'li',
+              {},
+              el('span', { textContent: texts.shipping }),
+              el('span', {
+                className: 'co-amount',
+                textContent: formatAmount(order.shippingAmount, order.currency, open.locale),
+              }),
+            )
           : null,
       ),
     );
     if (ordered.length === 0) {
-      show(summary, el('p', { className: 'co-error', textContent: texts.noMethods, attrs: { role: 'alert' } }));
+      show(
+        summary,
+        el('p', { className: 'co-error', textContent: texts.noMethods, attrs: { role: 'alert' } }),
+      );
       return;
     }
 
@@ -254,13 +349,26 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     const provider = el('div', { className: 'co-provider' });
     const inputs = el('div', { className: 'co-panel' });
     const panel = el('div', { className: 'co-panel' }, inputs, provider, error);
-    const button = el('button', { className: 'co-pay', type: 'submit', textContent: texts.pay(amount), disabled: true });
+    const button = el('button', {
+      className: 'co-pay',
+      type: 'submit',
+      textContent: texts.pay(amount),
+      disabled: true,
+    });
     const rows = new Map<CheckoutMethod, HTMLElement>();
-    const methods = el('fieldset', { className: 'co-methods' }, el('legend', { textContent: texts.methodsLabel }));
+    const methods = el(
+      'fieldset',
+      { className: 'co-methods' },
+      el('legend', { textContent: texts.methodsLabel }),
+    );
     for (const option of ordered) {
       const radio = el('input', { type: 'radio', name: 'method', value: option.method });
       radio.onchange = () => void select(option.method);
-      const row = el('div', { className: 'co-method' }, el('label', {}, radio, el('span', { textContent: texts.methods[option.method] })));
+      const row = el(
+        'div',
+        { className: 'co-method' },
+        el('label', {}, radio, el('span', { textContent: texts.methods[option.method] })),
+      );
       rows.set(option.method, row);
       methods.append(row);
     }
@@ -271,7 +379,11 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     const { customer } = session;
     const signedIn = customer.kind === 'signed_in' ? customer : null;
     if (customer.kind === 'guest' && open.signIn) {
-      const offer = el('button', { className: 'co-link', type: 'button', textContent: texts.signInOffer });
+      const offer = el('button', {
+        className: 'co-link',
+        type: 'button',
+        textContent: texts.signInOffer,
+      });
       offer.onclick = async () => {
         const token = await ask('login', { type: 'sign_in' });
         if (!token) return;
@@ -291,7 +403,9 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       saveCard = saveBox.checked;
       if (selected === 'card') void startMethod('card');
     };
-    const saveRow = signedIn ? el('label', { className: 'co-check' }, saveBox, el('span', { textContent: texts.saveCard })) : null;
+    const saveRow = signedIn
+      ? el('label', { className: 'co-check' }, saveBox, el('span', { textContent: texts.saveCard }))
+      : null;
 
     /** One tap: the customer proves a login method for this order, and the saved card pays. */
     async function payWithSaved(savedCard: string): Promise<void> {
@@ -304,9 +418,14 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
           status.textContent = '';
           return;
         }
-        const attempt = await api.start({ method: 'card', details, locale: open.locale, oneTap: { savedCard, proof } });
+        const attempt = await api.start({
+          method: 'card',
+          details,
+          locale: open.locale,
+          oneTap: { savedCard, proof },
+        });
         const start = attempt.start;
-        if (start?.kind === 'card_action' && attempt.state === 'requires_action') {
+        if (start?.kind === 'card_action' && start.actionNeeded) {
           const result = await handleCardAction(start, open.locale);
           if (result.kind === 'refused') {
             status.textContent = '';
@@ -355,7 +474,8 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
           locale: open.locale,
           returnUrl: `${location.origin}/return`,
           onUnavailable() {
-            if (selected === method) error.textContent = texts.walletUnavailable(texts.methods[method]);
+            if (selected === method)
+              error.textContent = texts.walletUnavailable(texts.methods[method]);
           },
           onSubmit(result) {
             if (selected !== method) return;
@@ -409,7 +529,8 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
       } catch (failure) {
         if (selected !== method) return;
         status.textContent = '';
-        if (failure instanceof FrameApiError && failure.code === 'order_not_open') return void boot();
+        if (failure instanceof FrameApiError && failure.code === 'order_not_open')
+          return void boot();
         error.textContent = texts.errorGeneric;
         step = 'details';
         button.textContent = texts.retry;
@@ -447,7 +568,9 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
                   'select',
                   { name: field, required: true },
                   el('option', { value: '', textContent: '' }),
-                  ...KONBINI_STORES.map((store) => el('option', { value: store, textContent: texts.stores[store] })),
+                  ...KONBINI_STORES.map((store) =>
+                    el('option', { value: store, textContent: texts.stores[store] }),
+                  ),
                 )
               : el('input', {
                   type: INPUT_TYPES[field] ?? 'text',
@@ -458,7 +581,12 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
           input.oninput = () => {
             details[field] = input.value.trim();
           };
-          return el('label', { className: 'co-field' }, el('span', { textContent: texts.fields[field] }), input);
+          return el(
+            'label',
+            { className: 'co-field' },
+            el('span', { textContent: texts.fields[field] }),
+            input,
+          );
         }),
       );
     }
@@ -493,7 +621,8 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     const active = session.attempt;
     // Card fields of an open attempt come back after a reload. A voucher does not: the customer
     // came here to choose again.
-    const resumable = active?.start?.kind === 'card_form' || active?.start?.kind === 'wallet_button';
+    const resumable =
+      active?.start?.kind === 'card_form' || active?.start?.kind === 'wallet_button';
     const resume = active && resumable && rows.has(active.method) ? active : null;
     const first = resume?.method ?? (ordered.length === 1 ? ordered[0]!.method : null);
     if (first) {
@@ -512,7 +641,11 @@ function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: string)
     const offline = start && isNextStep(start) ? start : null;
     if (attempt && offline && !(returned && offline.kind === 'redirect')) {
       const { order } = session;
-      return showNextStep(attempt.method, offline, formatAmount(order.amount, order.currency, open.locale));
+      return showNextStep(
+        attempt.method,
+        offline,
+        formatAmount(order.amount, order.currency, open.locale),
+      );
     }
     const inFlight = attempt !== null && attempt.state !== 'created';
     if (inFlight || (returned && attempt !== null && !attempt.failure)) {
@@ -539,7 +672,9 @@ document.adoptedStyleSheets = [sheet];
 if (window.parent === window) {
   // A provider sent the customer back in a tab of its own. The checkout is in the shop's tab.
   const texts = [textsFor('ja').returned, textsFor('en').returned];
-  document.body.append(el('main', { className: 'co' }, ...texts.map((text) => el('p', { textContent: text }))));
+  document.body.append(
+    el('main', { className: 'co' }, ...texts.map((text) => el('p', { textContent: text }))),
+  );
 }
 
 acceptFrameConnection({

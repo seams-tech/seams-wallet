@@ -61,7 +61,9 @@ export function parseProjectConfig(
   }
   const { voucherDays, identity, ...required } = input;
   if (!hasExactKeys(required, ['routing', 'eventUrl'])) {
-    throw new Error('A project configuration has a routing table, an eventUrl, voucherDays and identity');
+    throw new Error(
+      'A project configuration has a routing table, an eventUrl, voucherDays and identity',
+    );
   }
   const days = voucherDays === undefined ? undefined : Number(voucherDays);
   if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 60)) {
@@ -84,7 +86,9 @@ export function parseProjectConfig(
     routing,
     eventUrl,
     ...(days === undefined ? {} : { voucherDays: days }),
-    ...(identity === undefined || identity === null ? {} : { identity: parseIdentityConfig(identity) }),
+    ...(identity === undefined || identity === null
+      ? {}
+      : { identity: parseIdentityConfig(identity) }),
   };
 }
 
@@ -125,6 +129,9 @@ export async function connectRail(
     railAccountSlot(projectId, railId),
     row.secrets_sealed,
   );
-  const account: RailAccount = { public: JSON.parse(row.public_json), secrets: JSON.parse(secrets) };
+  const account: RailAccount = {
+    public: JSON.parse(row.public_json),
+    secrets: JSON.parse(secrets),
+  };
   return railModule(context, railId).connect(account, { fetch: context.fetch, now: context.now });
 }

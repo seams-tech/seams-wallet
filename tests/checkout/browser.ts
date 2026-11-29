@@ -1,7 +1,11 @@
 import type { Page, Route } from '@playwright/test';
 import { build } from 'esbuild';
 import path from 'node:path';
-import { CHECKOUT_FRAME_HTML, CHECKOUT_FRAME_SCRIPT, checkoutFrameCsp } from '../../packages/checkout/src/frame/document';
+import {
+  CHECKOUT_FRAME_HTML,
+  CHECKOUT_FRAME_SCRIPT,
+  checkoutFrameCsp,
+} from '../../packages/checkout/src/frame/document';
 import { PROVIDER_SCRIPTS } from '../../packages/checkout/src/frame/providers';
 import { CHECKOUT_ORIGIN, PUBLISHABLE_KEY, SHOP_ORIGIN, type TestCheckout } from './harness';
 
@@ -15,7 +19,9 @@ declare global {
   // The headless checkout of a test, and what the page saw of it.
   var headless: import('../../packages/checkout/src/client/index').HeadlessCheckout;
   var headlessSeen: {
-    ready: Awaited<import('../../packages/checkout/src/client/index').HeadlessCheckout['ready']> | null;
+    ready: Awaited<
+      import('../../packages/checkout/src/client/index').HeadlessCheckout['ready']
+    > | null;
     events: unknown[];
   };
 }
@@ -146,7 +152,12 @@ customElements.define('komoju-fields', FakeKomojuFields);
 const DECLINED_CARD = '4000000000000002';
 const CHALLENGE_CARD = '4000000000003220';
 
-async function fulfill(route: Route, body: string, contentType: string, headers: Record<string, string> = {}) {
+async function fulfill(
+  route: Route,
+  body: string,
+  contentType: string,
+  headers: Record<string, string> = {},
+) {
   await route.fulfill({ status: 200, contentType, body, headers });
 }
 
@@ -160,11 +171,18 @@ type BrowserOptions = {
  * provider scripts and the Worker of `checkout`, and opens the shop page with the SDK loaded.
  * Returns the Content-Security-Policy violations that the browser reports.
  */
-export async function openShop(page: Page, checkout: TestCheckout, options: BrowserOptions = {}): Promise<string[]> {
+export async function openShop(
+  page: Page,
+  checkout: TestCheckout,
+  options: BrowserOptions = {},
+): Promise<string[]> {
   const { provider } = checkout;
   const violations: string[] = [];
   page.on('console', (message) => {
-    if (message.text().includes('Content Security Policy') || message.text().includes('Content-Security-Policy')) {
+    if (
+      message.text().includes('Content Security Policy') ||
+      message.text().includes('Content-Security-Policy')
+    ) {
       violations.push(message.text());
     }
   });
@@ -173,11 +191,14 @@ export async function openShop(page: Page, checkout: TestCheckout, options: Brow
   const frame = await bundle('packages/checkout/src/frame/main.ts');
 
   await page.route(`${SHOP_ORIGIN}/`, (route) => fulfill(route, SHOP_PAGE, 'text/html'));
-  await page.route(`${SHOP_ORIGIN}/checkout-client.js`, (route) => fulfill(route, client, 'text/javascript'));
+  await page.route(`${SHOP_ORIGIN}/checkout-client.js`, (route) =>
+    fulfill(route, client, 'text/javascript'),
+  );
   await page.route(`${CHECKOUT_ORIGIN}/**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.pathname === `/${CHECKOUT_FRAME_SCRIPT}`) return fulfill(route, frame, 'text/javascript');
+    if (url.pathname === `/${CHECKOUT_FRAME_SCRIPT}`)
+      return fulfill(route, frame, 'text/javascript');
     if (!url.pathname.startsWith('/checkout/')) {
       return fulfill(route, CHECKOUT_FRAME_HTML, 'text/html', { 'content-security-policy': csp });
     }
@@ -197,8 +218,12 @@ export async function openShop(page: Page, checkout: TestCheckout, options: Brow
       body: await response.text(),
     });
   });
-  await page.route(PROVIDER_SCRIPTS.stripe, (route) => fulfill(route, FAKE_STRIPE, 'text/javascript'));
-  await page.route(PROVIDER_SCRIPTS.komoju, (route) => fulfill(route, FAKE_KOMOJU, 'text/javascript'));
+  await page.route(PROVIDER_SCRIPTS.stripe, (route) =>
+    fulfill(route, FAKE_STRIPE, 'text/javascript'),
+  );
+  await page.route(PROVIDER_SCRIPTS.komoju, (route) =>
+    fulfill(route, FAKE_KOMOJU, 'text/javascript'),
+  );
 
   const cors = { 'access-control-allow-origin': '*' };
   async function settle(ref: string, card: string): Promise<boolean> {
@@ -262,7 +287,13 @@ export async function openCheckoutInPage(page: Page, input: OpenInput): Promise<
         globalThis.checkoutDone = result.kind;
       });
     },
-    { checkoutOrigin: CHECKOUT_ORIGIN, publishableKey: PUBLISHABLE_KEY, ...input, options: input.options ?? {}, inline: input.inline ?? false },
+    {
+      checkoutOrigin: CHECKOUT_ORIGIN,
+      publishableKey: PUBLISHABLE_KEY,
+      ...input,
+      options: input.options ?? {},
+      inline: input.inline ?? false,
+    },
   );
 }
 
