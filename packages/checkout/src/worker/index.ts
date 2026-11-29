@@ -119,6 +119,15 @@ function errorResponse(code: CheckoutErrorCode, message: string): Response {
   return json(body, STATUS[code]);
 }
 
+/** The decoded parts of the path, or null for a path that is not valid. */
+function pathSegments(url: URL): string[] | null {
+  try {
+    return url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return null;
+  }
+}
+
 function bearer(request: Request): string {
   const header = request.headers.get('authorization') ?? '';
   return header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
@@ -321,7 +330,9 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
   async function route(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const { method } = request;
-    const [root, area, first, second, third, ...more] = url.pathname.split('/').filter(Boolean);
+    const segments = pathSegments(url);
+    if (!segments) return errorResponse('not_found', 'No such route');
+    const [root, area, first, second, third, ...more] = segments;
     if (root !== 'checkout') return errorResponse('not_found', 'No such route');
     const path = `/${root}/${area}`;
 

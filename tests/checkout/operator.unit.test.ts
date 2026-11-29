@@ -33,6 +33,26 @@ test.describe('the operator routes', () => {
     expect(JSON.stringify(body)).not.toContain('fake-webhook-secret');
   });
 
+  test('a project ID with a reserved character works in each path', async () => {
+    // A Console environment ID can have a colon.
+    const path = `/checkout/projects/${encodeURIComponent('acme:prod')}`;
+    await checkout.operator('PUT', path, { routing: { card: 'fake' }, eventUrl: null });
+    await checkout.operator('PUT', `${path}/rails/fake`, {});
+    const { body } = await checkout.operator<{
+      projectId: string;
+      accounts: { webhookUrl: string }[];
+    }>('GET', path);
+    expect(body.projectId).toBe('acme:prod');
+    const webhook = new URL(body.accounts[0]?.webhookUrl ?? '');
+    const { body: event, signature } = await checkout.provider.webhook('none');
+    const answer = await checkout.call('POST', webhook.pathname, {
+      raw: event,
+      headers: { 'fake-signature': signature },
+    });
+    expect(answer).toMatchObject({ status: 200, body: { received: true } });
+    expect((await checkout.operator('GET', '/checkout/projects/%zz')).status).toBe(404);
+  });
+
   test('only the operator reads a project, and only its own orders', async () => {
     expect((await checkout.call('GET', base, { bearer: SECRET_KEY })).status).toBe(401);
     expect((await checkout.operator('GET', '/checkout/projects/unknown')).status).toBe(404);

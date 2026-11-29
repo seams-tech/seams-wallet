@@ -83,6 +83,24 @@ test.describe('returning customers', () => {
     );
   });
 
+  test('a login of another environment of the same project is a guest', async () => {
+    // A Seams project has one audience for all its environments, and a test login must not count
+    // in production.
+    await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
+      routing: { card: 'fake' },
+      eventUrl: null,
+      identity: { ...IDENTITY, environment: 'env-prod' },
+    });
+    const { body } = await checkout.createOrder();
+    const kind = async (env?: string): Promise<string> => {
+      const login = await token('alice', { claims: { env } });
+      return (await checkout.session(body.clientToken, login)).body.customer.kind;
+    };
+    expect(await kind('env-prod')).toBe('signed_in');
+    expect(await kind('env-test')).toBe('guest');
+    expect(await kind()).toBe('guest');
+  });
+
   test('a signed-in customer names the order once, and another customer cannot pay it', async () => {
     const { body } = await checkout.createOrder();
     await checkout.start(body.clientToken, { method: 'card' }, await token('alice'));

@@ -12,6 +12,11 @@ export type IdentityConfig = {
   readonly audience: string;
   /** The `typ` header that a login token has, when the issuer sets one: `seams-login+jwt`. */
   readonly tokenType?: string;
+  /**
+   * The `env` claim that a login token has, when one audience has several environments. For
+   * Seams Auth: the environment ID. Without it, a login of a test environment also counts here.
+   */
+  readonly environment?: string;
 };
 
 export type Customer = { readonly subject: string; readonly email: string | null };
@@ -49,7 +54,7 @@ export function isHttpsUrl(value: unknown): value is string {
 /** Checks the identity of a project configuration. */
 export function parseIdentityConfig(input: unknown): IdentityConfig {
   if (!isPlainObject(input)) throw new Error('identity is an object');
-  const { issuer, jwksUrl, audience, tokenType } = input;
+  const { issuer, jwksUrl, audience, tokenType, environment } = input;
   if (!isHttpsUrl(issuer) || !isHttpsUrl(jwksUrl)) {
     throw new Error('identity.issuer and identity.jwksUrl are https URLs');
   }
@@ -57,7 +62,16 @@ export function parseIdentityConfig(input: unknown): IdentityConfig {
   if (tokenType !== undefined && !(isString(tokenType) && tokenType)) {
     throw new Error('identity.tokenType is text');
   }
-  return { issuer, jwksUrl, audience, ...(isString(tokenType) ? { tokenType } : {}) };
+  if (environment !== undefined && !(isString(environment) && environment)) {
+    throw new Error('identity.environment is text');
+  }
+  return {
+    issuer,
+    jwksUrl,
+    audience,
+    ...(isString(tokenType) ? { tokenType } : {}),
+    ...(isString(environment) ? { environment } : {}),
+  };
 }
 
 type CachedKeys = { readonly jwks: unknown; readonly loadedAtMs: number };
@@ -162,6 +176,7 @@ export async function verifyIdentityToken(
   const nowSeconds = nowMs / 1000;
   const audiences = isArray(claims.aud) ? claims.aud : [claims.aud];
   if (claims.iss !== identity.issuer || !audiences.includes(identity.audience)) return null;
+  if (identity.environment !== undefined && claims.env !== identity.environment) return null;
   if (typeof claims.exp !== 'number' || claims.exp <= nowSeconds) return null;
   if (typeof claims.nbf === 'number' && claims.nbf > nowSeconds + CLOCK_ALLOWANCE_SECONDS)
     return null;

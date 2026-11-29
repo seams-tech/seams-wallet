@@ -42,7 +42,7 @@ export async function operatorRead(
         rail: account.rail_id,
         public: JSON.parse(account.public_json),
         // The merchant gives this URL to the provider.
-        webhookUrl: `${context.checkoutOrigin}${CHECKOUT_ROUTES.webhooks}/${account.rail_id}/${projectId}`,
+        webhookUrl: `${context.checkoutOrigin}${CHECKOUT_ROUTES.webhooks}/${account.rail_id}/${encodeURIComponent(projectId)}`,
       })),
     };
   }
