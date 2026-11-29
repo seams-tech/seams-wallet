@@ -241,6 +241,30 @@ test('a part of a transfer whose payment ended first is recorded once', async ()
   expect(await unexpected(order.id)).toMatchObject([{ amount: 3000 }]);
 });
 
+test('two late reports of parts, after the payment ended, record the whole money', async () => {
+  const { body: order } = await checkout.createOrder();
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  const first = await provider.fundsWebhook(ref, 1000, 'payment');
+  const second = await provider.fundsWebhook(ref, 3000, 'payment');
+  await checkout.start(order.clientToken, { method: 'card', details: { email: 'x@example.com' } });
+  await checkout.send(first);
+  await checkout.send(second);
+  await checkout.send(first);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 3000 }]);
+});
+
+test('a late report of a part is not added to a newer report of the balance', async () => {
+  const { body: order } = await checkout.createOrder();
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  // The provider cancelled the payment, and the Worker did not write that yet.
+  const part = await provider.fundsWebhook(ref, 1000, 'payment');
+  await checkout.webhook(ref, 'fake', provider, 1500, 'balance');
+  await checkout.send(part);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 1500 }]);
+});
+
 test('a report of a part that comes while the rest pays the order records nothing', async () => {
   const { body: order } = await checkout.createOrder();
   await checkout.start(order.clientToken);

@@ -329,6 +329,21 @@ test.describe('a refund whose result is not sure', () => {
     expect((await checkout.getOrder(orderId)).refundedAmount).toBe(1000);
   });
 
+  test('a refund that failed meanwhile is not sent again by a second request', async () => {
+    await pay();
+    checkout.provider.refundAnswer = 'refused';
+    // The first request fails between the read and the call of the second one.
+    const race = beforeNext(checkout, 'SET calls = calls + 1', async () => {
+      await refund(request);
+      checkout.provider.refundAnswer = 'succeeded';
+    });
+    const second = await refund(request);
+    expect(race.happened()).toBe(true);
+    expect(errorCode(second.body)).toBe('refund_not_possible');
+    expect(sentBack()).toBe(0);
+    expect(await refundOf()).toMatchObject({ state: 'failed' });
+  });
+
   test('a result that comes between the read and the write of another one is not lost', async () => {
     await pay();
     checkout.provider.refundAnswer = 'pending';

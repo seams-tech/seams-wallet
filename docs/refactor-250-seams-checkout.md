@@ -4,7 +4,7 @@ Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the Console sc
 deploy, are built on `dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini,
 bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's server client, the
 page SDK, the React path, the checkout frame and an example shop. Three independent reviews and a
-simulator found 63 more faults on the same day. Section 8 says how each was fixed. Section 8 has
+simulator found 66 more faults on the same day. Section 8 says how each was fixed. Section 8 has
 the result of each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
 of the architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18).
 With them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish
@@ -1706,8 +1706,8 @@ no longer closes a connection.
 
 ### A third review, and a simulator (2026-11-29)
 
-A reviewer who did not write the code read the fixes above and found 12 more faults. A simulator
-found one more: `tests/checkout/interleavings.ts` runs the requests, webhooks and schedule ticks of
+A reviewer who did not write the code read the fixes above and found 12 more faults. A simulator and
+a second reading found four more: `tests/checkout/interleavings.ts` runs the requests, webhooks and schedule ticks of
 one order in random orders over the real Worker, loses answers of the provider, and checks the
 rules of the money at the end. It also runs in the tests, with 1600 seeds. For a check of the
 simulator, 11 guards were removed from the code, one at a time. It found 9 of them in 6,400 seeds,
@@ -1730,6 +1730,9 @@ twice in 35,000 runs of the reviewer's own simulator and in the runs here.
 | A late read of the list replaced the receipt, and a proof that was approved after the customer left charged the card | A read counts only for its own screen, and the exit ends the form |
 | One call that hung stopped each later start, or the polls | Each call has a limit of time |
 | An order that expired while the merchant cancelled it sent both events (the simulator) | The state change checks the cancel that the writer read |
+| After the payment of a transfer ended, the second late report of a part was not recorded | A larger, newer report replaces the first |
+| A part of a transfer was recorded beside the balance that already had it (the simulator) | A report of a part counts only when no newer report of the balance exists |
+| Two requests of one refund: the first was refused and ended it, and the second sent it all the same (the simulator) | The call is counted only while the refund waits |
 
 Smaller points, also fixed: an unmount during a payment gives `pending`, an inline frame that
 answers too late is removed, the review of a refund that came back cannot be ended by an older look,

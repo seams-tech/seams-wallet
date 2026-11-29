@@ -190,6 +190,11 @@ async function sendRefund(
   }
   const rail = await requireRail(context, order.project_id, attempt.rail_id);
   const calls = await countRefundCall(context.db, id);
+  if (calls === null) {
+    // Another request with this reference ended the refund meanwhile.
+    if ((await getRefund(context.db, id))?.state === 'succeeded') return;
+    throw notPossible('This refund failed. Use a new reference');
+  }
   try {
     const result = await rail.refund(attempt.rail_ref, refund.amount, id);
     if (result.kind === 'not_supported') {

@@ -14,7 +14,7 @@ import { IDENTITY, createIssuer, readProof } from './identityKeys';
 
 const MINUTE = 60_000;
 const ACTIVE = ['created', 'requires_action', 'pending_offline', 'awaiting_chain'];
-const METHODS: readonly CheckoutMethod[] = ['card', 'konbini', 'paypay'];
+const METHODS: readonly CheckoutMethod[] = ['card', 'konbini', 'paypay', 'bank_transfer'];
 const SCHEMA = readdirSync(migrationsDirectory)
   .sort()
   .map((name) => readFileSync(`${migrationsDirectory}/${name}`, 'utf8'))
@@ -151,6 +151,8 @@ function slowRail(
   const { refunds } = provider;
   /** The payments and refunds that changed and whose event the Worker did not take yet. */
   const owed = { payments: new Set<string>(), refunds: new Set<string>() };
+  /** The money of each bank transfer: what its payment keeps for the rest, and the balance. */
+  const money = new Map<string, { part: number; balance: number }>();
   const faulty = { on: true };
   const fails = (kind: keyof ProviderFaults) => faulty.on && random() < (faults[kind] ?? 0);
   const base = fakeRail(provider, 'fake', METHODS);
@@ -189,6 +191,10 @@ function slowRail(
           if (fails('cancel')) throw noAnswer();
           const answer = await rail.cancel(ref);
           if (answer.kind === 'cancelled') owed.payments.add(ref);
+          // The balance gets the money of an ended payment. The provider sends no event for it.
+          const own = money.get(ref);
+          if (own && answer.kind === 'cancelled')
+            money.set(ref, { part: 0, balance: own.balance + own.part });
           await steps.pass(`answer of cancel ${ref}: ${answer.kind}`);
           if (fails('cancel')) throw noAnswer();
           return answer;
@@ -223,7 +229,7 @@ function slowRail(
       };
     },
   };
-  return { module, lostStarts, owed, faulty };
+  return { module, lostStarts, owed, money, faulty };
 }
 
 const issuer = createIssuer();
@@ -238,7 +244,7 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
   const provider = new FakeProvider();
   const database = sqliteDatabase(steps);
   const { refunds } = provider;
-  const { module, lostStarts, owed, faulty } = slowRail(provider, steps, random, faults);
+  const { module, lostStarts, owed, money, faulty } = slowRail(provider, steps, random, faults);
   const identity = await issuer;
   const checkout = await openCheckout({
     database,
@@ -297,6 +303,44 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
     for (const payment of provider.payments.values())
       if (payment.attempt.id === attempt.id) seen.add(payment.ref);
   };
+  /** The reports of money that waits. Each one reaches the Worker at any time, or twice. */
+  const reports: (() => Promise<void>)[] = [];
+  async function reportMoney(ref: string, place: 'payment' | 'balance'): Promise<void> {
+    const { part, balance } = money.get(ref)!;
+    const event = await provider.fundsWebhook(ref, place === 'payment' ? part : balance, place);
+    trace.push(`in the ${place} of ${ref} are ${place === 'payment' ? part : balance}`);
+    const report = async () => {
+      const { status } = await answered(`report of ${place} ${ref}`, checkout.send(event));
+      if (status >= 500) reports.push(report);
+    };
+    if (random() < 0.5) reports.push(report);
+    else await report();
+    if (random() < 0.3) reports.push(report);
+  }
+  /** The customer sends a transfer for a payment that waits, or for one that ended. */
+  async function transfer(states: readonly string[], amount: number): Promise<void> {
+    await pause(10);
+    const open = payments(states).filter(
+      ({ ref, attempt }) => seen.has(ref) && attempt.method === 'bank_transfer',
+    );
+    if (open.length === 0) return;
+    const { ref, state } = pick(open);
+    const { part, balance } = money.get(ref) ?? { part: 0, balance: 0 };
+    trace.push(`the customer sends ${amount} for ${ref}`);
+    if (state !== 'pending_offline') {
+      money.set(ref, { part, balance: balance + amount });
+      return await reportMoney(ref, 'balance');
+    }
+    if (part + amount < order.amount) {
+      money.set(ref, { part: part + amount, balance });
+      return await reportMoney(ref, 'payment');
+    }
+    // The payment is complete, and the rest of a transfer that was too large goes to the balance.
+    money.set(ref, { part: 0, balance: balance + part + amount - order.amount });
+    provider.pay(ref);
+    await deliver(ref);
+    if (money.get(ref)!.balance > 0) await reportMoney(ref, 'balance');
+  }
   /** Waits for some steps of the others. */
   const pause = async (most: number) => {
     for (let left = Math.floor(random() * most); left > 0; left--) await steps.pass('wait');
@@ -329,6 +373,9 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
     if (list.length === 0) return;
     const { ref } = pick(list);
     trace.push(`the customer pays ${ref}`);
+    // The rest of a transfer takes the part that waits for it.
+    const own = money.get(ref);
+    if (own) money.set(ref, { ...own, part: 0 });
     provider.pay(ref);
     await deliver(ref);
   }
@@ -370,6 +417,14 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
       const refs = [...provider.payments.keys()];
       if (refs.length > 0) await deliver(pick(refs));
     },
+    bank: () => start({ method: 'bank_transfer' }, 'bank transfer'),
+    transferPart: () => transfer(['pending_offline'], 1000),
+    transferRest: () => transfer(['pending_offline'], 3600),
+    transferLate: () => transfer(['cancelled'], 500),
+    async lateReport() {
+      await pause(15);
+      await reports.shift()?.();
+    },
     cancel: async () => void (await answered('cancel', merchant('/cancel'))),
     async session() {
       await answered('session', checkout.session(order.clientToken, undefined, 'refresh'));
@@ -398,7 +453,9 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
   const chosen =
     random() < 0.2
       ? ['konbini', 'card', 'payLate', 'pay', 'refundPart']
-      : [pick(starts), pick(starts), 'pay'];
+      : random() < 0.2
+        ? ['bank', 'transferPart', 'transferPart', pick(starts), 'lateReport', 'lateReport']
+        : [pick(starts), pick(starts), 'pay'];
   for (let more = 1 + Math.floor(random() * 5); more > 0; more--)
     chosen.push(pick(Object.keys(actions)));
   if (random() < 0.6) await actions[chosen[0]!]!();
@@ -408,6 +465,7 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
 
   // Now the provider works, each webhook arrives, and the schedule runs.
   faulty.on = false;
+  while (reports.length > 0) await reports.pop()!();
   for (const ref of owed.payments) await deliver(ref);
   for (const refundId of owed.refunds) await deliverRefund(refundId);
   for (let round = 0; round < 3; round++) {
@@ -438,6 +496,16 @@ export async function runOrder(seed: number, faults: ProviderFaults = {}) {
     rule(
       own !== recorded,
       `the money of ${ref} pays the order (${own}) or is recorded (${recorded})`,
+    );
+  }
+  for (const [ref, { part, balance }] of money) {
+    const own = unexpected.filter(({ rail_ref: of }) =>
+      [`payment_of_${ref}`, `balance_of_${ref}`].includes(String(of)),
+    );
+    const recorded = own.reduce((sum, row) => sum + Number(row.amount), 0);
+    rule(
+      recorded === part + balance,
+      `of ${ref}, ${part + balance} waits and ${recorded} is recorded`,
     );
   }
   for (const attempt of active) {

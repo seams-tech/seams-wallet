@@ -565,7 +565,8 @@ type UnexpectedPayment = {
  * all parts, so only a larger one is new. `balance`: the provider's balance of the customer. A
  * report has all that is there, so a newer one replaces it, also one with the same amount: the
  * first money can be back at the customer. `moved`: a late report of a part, whose payment ended
- * and gave it to the balance. The report of the balance, or of the same part, counts before it.
+ * and gave it to the balance. A report of the balance that is newer has that money, so then no
+ * report of a part is new.
  */
 export type WaitingMoney = {
   readonly kind: 'payment' | 'balance' | 'moved';
@@ -596,15 +597,16 @@ export async function recordUnexpectedPayment(
          )) AND (?13 <> 'moved' OR NOT EXISTS (
            SELECT 1 FROM checkout_unexpected_payments
            WHERE attempt_id = ?3 AND place = 'payment' AND amount >= ?6
+         )) AND (?13 <> 'payment' OR NOT EXISTS (
+           SELECT 1 FROM checkout_unexpected_payments
+           WHERE attempt_id = ?3 AND place = 'balance' AND reported_at_ms >= ?11
          ))
          ON CONFLICT (order_id, rail_id, rail_ref) DO UPDATE SET
            payment_id = excluded.payment_id, amount = excluded.amount, reason = excluded.reason,
            report = excluded.report, reported_at_ms = excluded.reported_at_ms,
            created_at_ms = excluded.created_at_ms
-         WHERE (?13 = 'payment' AND excluded.amount > amount) OR (
-           ?13 = 'balance' AND excluded.report <> report
-           AND excluded.reported_at_ms >= reported_at_ms
-         )`,
+         WHERE excluded.reported_at_ms >= reported_at_ms AND CASE ?13
+           WHEN 'balance' THEN excluded.report <> report ELSE excluded.amount > amount END`,
       )
       .bind(
         payment.paymentId,
@@ -683,13 +685,19 @@ export async function insertRefund(db: D1, refund: RefundRow): Promise<boolean> 
   return changedRows(run) === 1;
 }
 
-/** Counts one more call to the rail for a refund. Returns how many there were, with this one. */
-export async function countRefundCall(db: D1, refundId: string): Promise<number> {
+/**
+ * Counts one more call to the rail for a refund that waits. Returns how many there were, with this
+ * one, or null when the refund ended: then the rail must not be asked.
+ */
+export async function countRefundCall(db: D1, refundId: string): Promise<number | null> {
   const row = await db
-    .prepare('UPDATE checkout_refunds SET calls = calls + 1 WHERE refund_id = ? RETURNING calls')
+    .prepare(
+      `UPDATE checkout_refunds SET calls = calls + 1
+       WHERE refund_id = ? AND state = 'pending' RETURNING calls`,
+    )
     .bind(refundId)
     .first<{ calls: number }>();
-  return row?.calls ?? 0;
+  return row?.calls ?? null;
 }
 
 /** Stores that the rail has a pending refund, so it is not sent again. */
