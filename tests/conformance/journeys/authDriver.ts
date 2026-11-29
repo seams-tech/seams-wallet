@@ -38,6 +38,7 @@ async function copyMethodsToAuth(): Promise<void> {
 
 class AuthDevice extends SeamsWebDevice {
   private recovered = false;
+  private signedInWith: ConformanceMethod = 'passkey';
 
   constructor(
     harness: IntendedBehaviourHarness,
@@ -55,6 +56,8 @@ class AuthDevice extends SeamsWebDevice {
   override async register(method: ConformanceMethod): Promise<void> {
     // The account and its method are made in auth. The wallet is created for that account.
     this.harness.useAccountWallet(await this.auth.signUp(method));
+    this.harness.accountUnlock = true;
+    this.signedInWith = method;
     await super.register(method);
     // The Gateway got the proof of the account, and no new method.
     expect(new Set(this.methodProofs)).toEqual(new Set(['account']));
@@ -78,11 +81,28 @@ class AuthDevice extends SeamsWebDevice {
   }
 
   override async unlock(method: ConformanceMethod, role: ConformanceMethodRole): Promise<void> {
+    if (method !== this.signedInWith && !this.recovered) {
+      await this.auth.signIn(method);
+      this.signedInWith = method;
+    }
     const before = this.emailProofs.length;
     await super.unlock(method, role);
     if (method !== 'email_otp') return;
-    // The Auth Worker checked the code, and the Gateway got only the statement.
-    expect(this.emailProofs.slice(before)).toEqual(['statement', 'release with a grant']);
+    // The Auth Worker checked the code, and the Gateway got only the statement. The wallet took
+    // its method from the account, so Google proves nothing.
+    // A recovered browser has no login session, and it still finds its wallet with Google.
+    const google = this.recovered ? ['Google'] : [];
+    expect(this.emailProofs.slice(before)).toEqual([
+      ...google,
+      'statement',
+      'release with a grant',
+    ]);
+  }
+
+  override async signInOnEmptyBrowser(): Promise<void> {
+    // The browser has no login session and no wallet. The account restores both.
+    await this.harness.syncPasskeyWalletFromEmptyStorage(() => this.auth.signInOnEmptyPage());
+    this.stage = 'post_unlock';
   }
 
   /** The wallet keeps its last method also when the Auth Worker asks to remove it. */
@@ -95,6 +115,7 @@ class AuthDevice extends SeamsWebDevice {
   }
 
   override async recoverOnEmptyBrowser(): Promise<void> {
+    this.harness.accountUnlock = false;
     await super.recoverOnEmptyBrowser();
     this.recovered = true;
     await copyMethodsToAuth();
@@ -131,6 +152,28 @@ class AppAuth {
     const [accountId] = await Promise.all([signIn, enterMethod(this.menu(), method, this.email)]);
     expect(accountId).not.toBe('');
     return accountId;
+  }
+
+  async signInOnEmptyPage(): Promise<void> {
+    await this.page().goto(`${APP_ORIGIN}/__storage-reset`);
+    await this.signIn('passkey');
+  }
+
+  /** The user signs in again, with a method that the account has. */
+  async signIn(method: ConformanceMethod): Promise<void> {
+    const signedIn = this.page().evaluate(async (app) => {
+      const { createSeamsAuth, passkey, emailCode } = await import(app.client);
+      const auth = createSeamsAuth({ ...app.config, methods: [passkey(), emailCode()] });
+      await auth.signOut();
+      const token = await auth.signIn();
+      document.querySelector('iframe[src*="/account/"]')?.remove();
+      return Boolean(token);
+    }, APP_AUTH);
+    const [done] = await Promise.all([
+      signedIn,
+      enterMethod(this.menu(), method, this.email, true),
+    ]);
+    expect(done).toBe(true);
   }
 
   /** The signed-in user adds a method to the account, and the answer is its ID. */
@@ -172,11 +215,14 @@ async function enterMethod(
   menu: FrameLocator,
   method: ConformanceMethod,
   email: string,
+  existing = false,
 ): Promise<void> {
   const step = { timeout: 20_000 };
   if (method === 'passkey') {
-    const create = /Create an account with a passkey|Add a passkey/;
-    return await menu.getByRole('button', { name: create }).click(step);
+    const name = existing
+      ? 'Continue with a passkey'
+      : /Create an account with a passkey|Add a passkey/;
+    return await menu.getByRole('button', { name }).click(step);
   }
   await menu.getByLabel('Email address').fill(email, step);
   await menu.getByRole('button', { name: 'Continue with email' }).click(step);
@@ -201,6 +247,7 @@ function methodProofOf(body: string | null): string | null {
 function emailProofOf(url: string, body: string | null): string | null {
   const { pathname } = new URL(url);
   if (pathname === '/wallet/email-otp/statement') return 'statement';
+  if (pathname === '/auth/google/verify') return 'Google';
   if (pathname !== '/wallet/email-otp/factor-release') return null;
   const { kind } = JSON.parse(body ?? '{}') as { kind?: string };
   return kind === 'verified_grant' ? 'release with a grant' : 'release with a code';

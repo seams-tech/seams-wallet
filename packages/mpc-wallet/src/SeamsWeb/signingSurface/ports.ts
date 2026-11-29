@@ -785,6 +785,7 @@ export type AccountSyncSigningSurface = LocalLoginStateSurface &
  */
 export type EmailOtpOwnerConfirmationPurpose =
   | 'create_wallet'
+  | 'unlock_wallet'
   | 'add_email_code'
   | 'add_passkey'
   | 'remove_auth_method'

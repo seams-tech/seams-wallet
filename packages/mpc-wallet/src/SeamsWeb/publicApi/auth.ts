@@ -10,6 +10,7 @@ export type WalletSessionCommands = Pick<
   | 'associateExternalAuth'
   | 'removeExternalAuth'
   | 'unlock'
+  | 'unlockAccount'
   | 'unlockWithAuthMethod'
   | 'lock'
   | 'getSession'

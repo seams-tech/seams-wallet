@@ -11,7 +11,7 @@ export class SeamsWebDevice implements ConformanceDevice {
   protected readonly harness: IntendedBehaviourHarness;
   protected readonly browser: Browser;
   /** What the harness expects of the next signature: a warm session or a fresh proof. */
-  private stage: IntendedSigningStage;
+  protected stage: IntendedSigningStage;
   private method: ConformanceMethod = 'passkey';
 
   constructor(harness: IntendedBehaviourHarness, browser: Browser, stage: IntendedSigningStage) {

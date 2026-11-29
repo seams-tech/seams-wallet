@@ -42,6 +42,7 @@ import {
 import {
   startGoogleSignIn,
   requestEmailCode,
+  startEmailUnlock,
   type GoogleEmailOtpLinkedUnlockSelection,
   type GoogleEmailOtpWalletAuthDeps,
 } from '@/SeamsWeb/operations/authMethods/emailOtp/googleEmailOtpWalletAuthFlow';
@@ -258,9 +259,10 @@ type HostEmailOtpDependencies = {
 
 export function createWalletHostEmailOtpCommands(
   deps: HostEmailOtpDependencies,
-): EmailOtpAuthCommands {
+): EmailOtpAuthCommands & Pick<HostEmailOtpCommands, 'startEmailUnlock'> {
   const commands = new HostEmailOtpCommands(deps);
   return {
+    startEmailUnlock: commands.startEmailUnlock.bind(commands),
     requestEmailCode: commands.requestEmailCode.bind(commands),
     unlockWithEmailCode,
     startGoogleSignIn: commands.startGoogleSignInDomain.bind(commands),
@@ -680,6 +682,10 @@ class HostEmailOtpCommands {
     args: Parameters<AuthCapability['requestEmailCode']>[0],
   ): ReturnType<AuthCapability['requestEmailCode']> {
     return await requestEmailCode(this.flowDependencies(), args);
+  }
+
+  async startEmailUnlock(input: Parameters<typeof startEmailUnlock>[1]) {
+    return await startEmailUnlock(this.flowDependencies(), input);
   }
 
   async startGoogleSignInDomain(

@@ -155,6 +155,21 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   - Not yet: the sink to the custody worker (rows 2.1 and 2.8), sign-in on an empty browser
     through auth, step-up (Q6). No audit row is closed: each row needs its old code deleted.
 
+  Built on 2026-11-29, part 3: **the account names the wallet and the method.**
+  - **The page:** `seams.auth.unlockAccount()`. It names no wallet, no method and no Google token.
+    The wallet's document reads the method that signed in (`walletIframe/host/accountUnlock.ts`).
+    The login session unlocks nothing: the owner proves the method again.
+  - **A passkey** unlocks as before. On a browser that has no record of it, the wallet is restored
+    from the server with the same assertion (sign-in on an empty browser).
+  - **An email code** is entered in the wallet's own prompt. On a browser with no key of the
+    method (D26) the wallet says so, and the owner links the device or uses a recovery code.
+  - Checks: the unlock and sign-in journeys with the auth driver. The driver signs in again in the
+    real auth menu before it unlocks with another method, and an email unlock that asks Google
+    fails the check.
+  - **The secret sink (rows 2.1 and 2.8).** By Slice 1 the proof code and the custody worker's
+    port are in the same document, so a sink hides the PRF result from no code there. The rows
+    close when the account frame and the wallet are one frame (Refactor 251 Slice 8).
+
 - **Slice 3: creation.** `wallet.create()` for the signed-in account (Q2, Q4): the first envelope
   from a proof with a secret sink, and the chain registration of today. Journeys: registration
   (2). Rows: 1.1, 2.2, 3.10, 5.1, 6.10.
@@ -204,8 +219,7 @@ Each one has a recommendation. The slices follow the recommendation until the ow
     Not fixed: the old registration goes away at the cutover.
   - Checks: `tests/auth/accountRegistration.unit.test.ts` (7), all 12 journeys with the auth
     driver (each one now starts with a sign-up in auth), and the email journeys on the old driver.
-  - Not yet: unlock finds an email wallet through today's Google menu (Slice 2, the rest); the
-    audit rows close at the cutover, when the old registration is deleted.
+  - Not yet: the audit rows close at the cutover, when the old registration is deleted.
 
 - **Slice 4: method envelopes.** A method that auth adds while the wallet is unlocked gets an
   envelope; one added while locked is "sign-in only" until the next unlock. The Gateway's removal

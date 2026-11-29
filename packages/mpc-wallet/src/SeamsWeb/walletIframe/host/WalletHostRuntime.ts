@@ -1,3 +1,4 @@
+import { unlockAccountWallet } from './accountUnlock';
 import { runOwnerNearOperation } from './ownerNearOperation';
 import type { OwnerNearCommand, OwnerNearOutcome } from '../shared/ownerNearOperation';
 import { confirmDeviceLinkApproval } from './deviceLinkApproval';
@@ -277,6 +278,14 @@ export class WalletHostRuntime {
       auth: {
         ...sessionCommands,
         ...emailOtpCommands,
+        unlockAccount: unlockAccountWallet.bind(null, {
+          configs: this.configs,
+          appOrigin: parentOrigin,
+          unlock: sessionCommands.unlock,
+          syncAccount: this.syncAccountDomain.bind(this),
+          startEmailUnlock: emailOtpCommands.startEmailUnlock,
+          surface: browserSigningSurface,
+        }),
       },
       registration: {
         ...registrationCommands,

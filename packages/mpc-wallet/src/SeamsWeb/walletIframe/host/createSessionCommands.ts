@@ -67,7 +67,11 @@ type WalletHostAuthContext = WalletAuthWebContext & {
 
 export type WalletHostSessionCommands = Omit<
   WalletSessionCommands,
-  'unlockWithAuthMethod' | 'authenticate' | 'associateExternalAuth' | 'removeExternalAuth'
+  | 'unlockAccount'
+  | 'unlockWithAuthMethod'
+  | 'authenticate'
+  | 'associateExternalAuth'
+  | 'removeExternalAuth'
 > & {
   authenticate(
     input: Parameters<WalletSessionCommands['authenticate']>[0],

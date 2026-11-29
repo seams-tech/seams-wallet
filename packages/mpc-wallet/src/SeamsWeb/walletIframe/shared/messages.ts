@@ -934,6 +934,7 @@ export type ParentToChildType =
   | 'PM_ADD_EMAIL_OTP'
   | 'PM_REVOKE_AUTH_METHOD'
   | 'PM_UNLOCK'
+  | 'PM_UNLOCK_ACCOUNT'
   | 'PM_UNLOCK_AUTH_METHOD'
   | 'PM_EXTERNAL_AUTH'
   | 'PM_EXTERNAL_OWNER_AUTH'
@@ -1660,6 +1661,7 @@ export type ParentToChildEnvelope =
   | RpcEnvelope<'PM_ADD_EMAIL_OTP', PMAddEmailOtpPayload>
   | RpcEnvelope<'PM_REVOKE_AUTH_METHOD', PMRevokeAuthMethodPayload>
   | RpcEnvelope<'PM_UNLOCK', PMUnlockPayload>
+  | RpcEnvelope<'PM_UNLOCK_ACCOUNT'>
   | RpcEnvelope<'PM_EXTERNAL_AUTH', import('@shared/auth/externalAuth').ExternalAuthCommand>
   | (RpcEnvelope<
       'PM_EXTERNAL_OWNER_AUTH',

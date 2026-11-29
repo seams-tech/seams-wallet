@@ -39,6 +39,8 @@ in the `seams-tech/seams-console` repository.
 - Passkeys: `/wallet/unlock/challenge` answers a nonce (`challenge`) beside the WebAuthn challenge, which is derived from the audience `wallet` and the nonce. The Wallet refuses another challenge, so deploy the Gateway and the Wallet host together.
 - Methods: the Gateway has the removal subscriber of the Auth Worker at `/wallet/method-removal`. It needs `AUTH_ISSUER` and `AUTH_JWKS_JSON`, and answers 503 without them.
 - Registration: `registerWallet({ authMethod: { kind: 'account' } })` creates the wallet of the account that is signed in to Seams Auth (Refactor 262). The wallet ID is the account ID, and the wallet's first method is the passkey or the email code that signed in. The audience `wallet` of the Auth Worker then needs `webauthn` in its `statementFactors` and the purpose `create_wallet`.
+- Unlock: `seams.auth.unlockAccount()` unlocks the wallet of the account that is signed in to Seams Auth, with the method that signed in. It also restores the wallet on an empty browser for a passkey account.
+- Methods: `addPasskey` and `addEmail` take `accountMethodId`, a method that the account has and the wallet does not. The audience `wallet` of the Auth Worker then needs the purpose `add_to_wallet`.
 - Methods: the start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it. Deploy the Gateway and the Wallet host together.
 - Deploy (`@seams/host`): apply the signer D1 migration `0002_wallet_proof_challenges.sql` before the Gateway. It adds one table and changes none.
 

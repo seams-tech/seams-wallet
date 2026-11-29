@@ -1713,6 +1713,17 @@ class IntendedPageController {
     readonly loginTarget: 'wallet' | 'wallet_sync';
     readonly google: boolean;
   }): Promise<HostedAuthMenuOutcome> {
+    if (intendedAccountUnlock()) {
+      // The page names no wallet and no method. The outcome has the shape of the menu's.
+      const { walletId } = await this.seams.auth.unlockAccount({
+        onEvent: this.recordLifecycleEvent,
+      });
+      return {
+        kind: input.loginTarget === 'wallet_sync' ? 'account_synced' : 'authenticated',
+        walletId,
+        method: input.google ? 'google_email_otp' : 'passkey',
+      } as HostedAuthMenuOutcome;
+    }
     const authMenuSessionId = hostedAuthMenuSessionIdFromBoundary(
       `${input.sessionBoundary}-${crypto.randomUUID()}`,
     );
@@ -2943,6 +2954,11 @@ function emailOtpDevOutboxUrl(input: { relayerUrl: string }): string {
 declare global {
   /** The method of the account that the next addition gives to the wallet. */
   var intendedAccountMethodId: string | undefined;
+}
+
+/** The signed-in account unlocks the wallet of this page. */
+function intendedAccountUnlock(): boolean {
+  return new URL(window.location.href).searchParams.get('unlock') === 'account';
 }
 
 /** The signed-in account founds the wallet of this page. */

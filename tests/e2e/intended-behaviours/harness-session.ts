@@ -112,13 +112,14 @@ export class SessionFlows extends SigningFlows {
     );
   }
 
-  async syncPasskeyWalletFromEmptyStorage(): Promise<void> {
+  async syncPasskeyWalletFromEmptyStorage(signIn?: () => Promise<void>): Promise<void> {
     this.recordStage('sync_passkey_wallet_from_empty_storage');
     const registration = requireNearReadyRegisteredWallet(
       requirePasskeyRegisteredWalletSnapshot(this.requireRegisteredWalletForSigning()),
       'Passkey cold sync',
     );
     await this.clearBrowserStorageForColdSync();
+    await signIn?.();
     const traceStartIndex = this.trace.length;
     const snapshot = await this.runIntendedPageAction('syncPasskeyWallet');
     const result = requirePasskeySyncResult(snapshot, registration);

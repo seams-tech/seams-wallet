@@ -58,6 +58,7 @@ type AuthWalletRequestType =
   | 'PM_RESOLVE_AUTH_MENU_EXTERNAL_AUTH'
   | 'PM_RESOLVE_WALLET_CONNECTION'
   | 'PM_UNLOCK'
+  | 'PM_UNLOCK_ACCOUNT'
   | 'PM_UNLOCK_AUTH_METHOD'
   | 'PM_EXTERNAL_AUTH'
   | 'PM_EXTERNAL_OWNER_AUTH'
@@ -372,6 +373,7 @@ export function routeWalletHostRequest(request: ParentToChildEnvelope): WalletHo
       };
     }
     case 'PM_UNLOCK':
+    case 'PM_UNLOCK_ACCOUNT':
     case 'PM_UNLOCK_AUTH_METHOD':
     case 'PM_EXTERNAL_AUTH':
     case 'PM_LOCK':

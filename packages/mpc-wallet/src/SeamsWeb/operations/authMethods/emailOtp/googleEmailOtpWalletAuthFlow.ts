@@ -724,6 +724,20 @@ export async function requestEmailCode(
     }
     return ok(result.value);
   }
+  const started = await startEmailUnlock(deps, input);
+  return started.ok ? ok(started.value.flow) : started;
+}
+
+/** Asks for the code that unlocks the wallet with the email method of this address. */
+export async function startEmailUnlock(
+  deps: GoogleEmailOtpWalletAuthDeps,
+  input: Extract<RequestEmailCodeInput, { method: 'email' }>,
+): Promise<
+  GoogleEmailOtpWalletAuthResult<{
+    readonly challengeId: string;
+    readonly flow: GoogleEmailOtpWalletAuthLoginFlow;
+  }>
+> {
   try {
     const email = input.email.trim().toLowerCase();
     if (!email) throw new Error('Email address is required');
@@ -741,16 +755,15 @@ export async function requestEmailCode(
     if (!state.linkedEmailOtpSelection) {
       return fail('unlock_failed', new Error('No active email method matches this wallet'));
     }
-    const missing = await deviceFactorMissing<GoogleEmailOtpWalletAuthLoginFlow>(deps, state);
+    const missing = await deviceFactorMissing<never>(deps, state);
     if (missing) return missing;
     const challenge = await requestLoginChallenge({ deps, state, onEvent: input.onEvent });
-    return ok(
-      createGoogleEmailOtpWalletLoginFlow(deps, {
-        state,
-        challenge,
-        input: { onEvent: input.onEvent },
-      }),
-    );
+    const flow = createGoogleEmailOtpWalletLoginFlow(deps, {
+      state,
+      challenge,
+      input: { onEvent: input.onEvent },
+    });
+    return ok({ challengeId: challenge.challengeId, flow });
   } catch (error: unknown) {
     return fail('email_otp_challenge_failed', error);
   }

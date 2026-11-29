@@ -419,6 +419,7 @@ function requestSurfaceKindForMessage(
         ? 'key_export_threshold'
         : 'key_export_near';
     case 'PM_UNLOCK':
+    case 'PM_UNLOCK_ACCOUNT':
     case 'PM_UNLOCK_AUTH_METHOD':
       return 'unlock';
     case 'PM_SCAN_AND_LINK_DEVICE':
@@ -1061,6 +1062,7 @@ function createTerminalProgressForRequest(args: {
   ]);
   const unlockRequests = new Set<ParentToChildEnvelope['type']>([
     'PM_UNLOCK',
+    'PM_UNLOCK_ACCOUNT',
     'PM_UNLOCK_AUTH_METHOD',
     'PM_REQUEST_EMAIL_OTP_CHALLENGE',
   ]);
@@ -3093,6 +3095,19 @@ export class WalletIframeRouter {
         walletAuthMethodId: payload.walletAuthMethodId,
       },
     });
+    return res.result;
+  }
+
+  async unlockAccount(
+    options: Parameters<AuthCapability['unlockAccount']>[0] = {},
+  ): ReturnType<AuthCapability['unlockAccount']> {
+    const res = await this.post<Awaited<ReturnType<AuthCapability['unlockAccount']>>>(
+      {
+        type: 'PM_UNLOCK_ACCOUNT',
+        options: { onProgress: this.wrapOnEvent(options.onEvent, isUnlockFlowEvent) },
+      },
+      { timeout: 'interactive' },
+    );
     return res.result;
   }
 

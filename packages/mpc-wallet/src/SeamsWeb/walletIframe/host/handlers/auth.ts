@@ -192,6 +192,15 @@ export function createAuthWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
       respondOkResult(deps, req.requestId, result);
     },
 
+    PM_UNLOCK_ACCOUNT: async (req: Req<'PM_UNLOCK_ACCOUNT'>) => {
+      if (deps.respondIfCancelled(req.requestId)) return;
+      const { auth } = deps.getWalletRuntime();
+      const result = await auth.unlockAccount(withProgress(deps, req.requestId, {}));
+      await deps.publishCurrentSession();
+      if (deps.respondIfCancelled(req.requestId)) return;
+      respondOkResult(deps, req.requestId, result);
+    },
+
     PM_LOCK: async (req: Req<'PM_LOCK'>) => {
       const pm = deps.getWalletRuntime();
       clearHostedWalletSessions();

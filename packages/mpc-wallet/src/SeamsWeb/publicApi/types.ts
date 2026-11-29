@@ -727,6 +727,13 @@ export interface AuthCapability {
   }): Promise<LoginAndCreateSessionResult>;
   onSessionChange(listener: (session: WalletSession) => void): () => void;
   unlock(walletId: string, options?: LoginHooksOptions): Promise<LoginAndCreateSessionResult>;
+  /**
+   * Unlocks the wallet of the account that is signed in to Seams Auth, with the method that
+   * signed in. The wallet asks for a proof of that method.
+   */
+  unlockAccount(options?: {
+    onEvent?: LoginHooksOptions['onEvent'];
+  }): Promise<{ walletId: WalletId }>;
   lock(): Promise<void>;
   getSession(walletId?: string): Promise<WalletSession>;
   getRecentUnlocks(): Promise<GetRecentUnlocksResult>;

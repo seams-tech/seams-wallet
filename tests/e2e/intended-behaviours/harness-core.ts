@@ -299,6 +299,8 @@ export class IntendedHarnessCore {
   protected readonly page: Page;
 
   private accountWallet = false;
+  /** Each unlock takes its wallet and its method from the signed-in account. */
+  accountUnlock = false;
 
   protected readonly request: IntendedGatewayRequests;
 
@@ -655,6 +657,7 @@ export class IntendedHarnessCore {
     if (this.voiceIdPluginEnabled) url.searchParams.set('authMethod', 'voiceid');
     url.searchParams.set('walletId', this.walletId);
     if (this.accountWallet) url.searchParams.set('walletTarget', 'account');
+    if (this.accountUnlock) url.searchParams.set('unlock', 'account');
     if (this.registeredWallet?.nearReadiness === 'ready') {
       url.searchParams.set('nearAccountId', this.registeredWallet.nearAccountId);
       url.searchParams.set('nearSignerSlot', String(this.nearSignerSlot));

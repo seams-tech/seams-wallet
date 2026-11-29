@@ -2209,6 +2209,12 @@ function emailOtpOwnerConfirmationCopy(
         body: `This code confirms that ${emailAddress} can unlock the new wallet.`,
         operation: 'Create wallet',
       };
+    case 'unlock_wallet':
+      return {
+        title: 'Enter email code to unlock',
+        body: 'This code unlocks your wallet on this device.',
+        operation: 'Unlock wallet',
+      };
     case 'add_email_code':
       return {
         title: 'Enter email code to add sign-in',

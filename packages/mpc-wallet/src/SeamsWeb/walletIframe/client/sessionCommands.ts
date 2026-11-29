@@ -15,6 +15,8 @@ export function createApplicationSessionCommands(
     associateExternalAuth: associateExternalAuth.bind(null, walletIframe),
     removeExternalAuth: removeExternalAuth.bind(null, walletIframe),
     unlock: unlock.bind(null, walletIframe),
+    unlockAccount: async (options) =>
+      await (await walletIframe.requireRouter()).unlockAccount(options),
     unlockWithAuthMethod: unlockWithAuthMethod.bind(null, walletIframe),
     lock: lock.bind(null, walletIframe),
     getSession: getSession.bind(null, walletIframe),

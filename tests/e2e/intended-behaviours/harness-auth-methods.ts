@@ -550,7 +550,7 @@ export class AuthMethodFlows extends RegistrationFlows {
     });
     const observedPaths = new Set(this.routerPathsSince(traceStartIndex));
     for (const expectedPath of [
-      '/auth/google/verify',
+      ...(this.accountUnlock ? [] : ['/auth/google/verify']),
       '/wallet/email-otp/challenge',
       '/wallet/email-otp/factor-release',
       '/wallet/unlock/verify',
