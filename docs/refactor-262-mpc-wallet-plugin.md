@@ -35,6 +35,15 @@ Each one has a recommendation. The slices follow the recommendation until the ow
 - **Q5. VoiceID.** Today's VoiceID host plugin becomes the `voice` gate of auth (Refactor 233,
   Section 4) in the slice that replaces its flow (Slice 2 for unlock). Recommended.
 
+- **Q7. The pinned passkey key at creation.** `wallet.create()` proves an existing passkey with
+  an assertion, and an assertion does not carry the public key that the Gateway must pin. Today
+  the key comes from the WebAuthn registration, which auth now receives. Recommended: the Auth
+  Worker's statement for the audience `wallet` carries the credential's public key, and the
+  Gateway pins it only after the assertion verifies with it. A compromised Auth Worker could
+  then pin a wrong key on a new wallet, but it has no PRF result, so it opens nothing. The other
+  answer is one WebAuthn registration that both servers check, which needs one shared challenge.
+  Slice 3 waits for this answer and for Q4.
+
 ## Facts
 
 - The journeys of `tests/conformance/journeys/journeys.ts` need registration, unlock, signing on
