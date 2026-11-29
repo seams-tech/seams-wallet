@@ -45,6 +45,7 @@ in the `seams-tech/seams-console` repository.
 - Unlock: `auth.unlock(walletId)` also unlocks a linked device. An email method that Google founded or recovered also unlocks through the account.
 - Methods: the Wallet keeps the report of a method that it made or removed until the Auth Worker answers, also when the page closes.
 - Auth menu: a page whose certificate the browser does not trust shows that passkeys are not available, not that the prompt was closed.
+- `@seams/auth`: a sign-in or a sign-out in another tab reaches `onSessionChange` of each page.
 - Registration: a setup that expired no longer blocks the next setup of the same request in that browser.
 - Methods: the Gateway has the removal subscriber of the Auth Worker at `/wallet/method-removal`. It needs `AUTH_ISSUER` and `AUTH_JWKS_JSON`, and answers 503 without them.
 - Registration: `registerWallet({ authMethod: { kind: 'account' } })` creates the wallet of the account that is signed in to Seams Auth (Refactor 262). The wallet ID is the account ID, and the wallet's first method is the passkey or the email code that signed in. The audience `wallet` of the Auth Worker then needs `webauthn` in its `statementFactors` and the purpose `create_wallet`.
@@ -53,7 +54,7 @@ in the `seams-tech/seams-console` repository.
 - Methods: `registration.addAccountMethod` gives the wallet to a method that the account has and the wallet does not. The audience `wallet` of the Auth Worker then needs the purpose `add_to_wallet`.
 - Methods: the start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it. Deploy the Gateway and the Wallet host together.
 - `@seams/host` has the Auth Worker (`/auth-worker`), the account origin (`/account-origin`) and the D1 migrations of the Auth Worker (`/migrations/d1-auth/*`). A deployment that sets no `AUTH_ISSUER` is as before.
-- Registration (`@seams/host`): a new setup of an account replaces a setup that has no NEAR key yet, so a setup that stopped in one browser does not keep the account from its wallet. The replaced browser gets `registration_cancelled`, and its next try is a new setup. An ECDSA request after its deadline answers `registration_expired`.
+- Registration (`@seams/host`): a new setup of an account replaces a setup that has no NEAR key yet, so a setup that stopped in one browser does not keep the account from its wallet. The replaced browser gets `registration_cancelled`, and its next try is a new setup. An ECDSA request in its last minute answers `registration_expired`, so that its activation has time.
 - Deploy (`@seams/host`): apply the signer D1 migrations `0002_wallet_proof_challenges.sql` and `0003_registration_restarts.sql` before the Gateway. They add three tables, and the second one replaces two triggers of `wallet_execution_generations`. The old Gateway works with both.
 
 ## Release 0.77.0

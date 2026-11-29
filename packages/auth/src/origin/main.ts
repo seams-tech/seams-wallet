@@ -75,6 +75,11 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
   let dialog: Dialog | null = null;
   let frameDialogs = 0;
 
+  // Another tab signed in or out. This page has the same login, so it must know.
+  sessions.onOtherPage(() => {
+    post({ type: 'session_changed', accountId: sessions.read()?.accountId ?? null });
+  });
+
   new ResizeObserver(() => {
     if (!dialog) return;
     const heightCssPx = Math.ceil(document.body.getBoundingClientRect().height);

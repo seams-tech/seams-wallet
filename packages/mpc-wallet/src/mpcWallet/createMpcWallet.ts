@@ -124,13 +124,28 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
   /** The login and the Wallet Session are separate. A wallet is open only for its own account. */
   async function lockOtherWallet(accountId: string | null): Promise<void> {
     if (accountId !== null) {
-      const { authentication } = await client.auth.getSession();
-      const open = authentication.kind === 'authenticated' ? authentication.walletId : accountId;
-      if (String(open) === accountId) return;
+      const session = await client.auth.getSession().catch(() => null);
+      if (session) {
+        const { authentication } = session;
+        const open = authentication.kind === 'authenticated' ? authentication.walletId : accountId;
+        if (String(open) === accountId) return;
+      }
     }
     await client.auth.lock();
   }
-  const stopSessionChange = auth.onSessionChange((accountId) => void lockOtherWallet(accountId));
+  /** The account of the last login that this page saw. Undefined: it saw no change yet. */
+  let account: string | null | undefined;
+  const stopSessionChange = auth.onSessionChange((accountId) => {
+    account = accountId;
+    void lockOtherWallet(accountId);
+  });
+
+  /** The login can change while a wallet opens. Then that wallet must not stay open. */
+  async function requireSameAccount(walletId: WalletId): Promise<void> {
+    if (account === undefined || account === String(walletId)) return;
+    await client.auth.lock();
+    throw new Error('Another account signed in. Unlock its wallet.');
+  }
 
   const wallet: MpcWallet = {
     configs: client.configs,
@@ -158,11 +173,13 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
         options: hooks,
       });
       if (!result.success) throw new Error(result.error);
+      await requireSameAccount(result.walletId);
       return { kind: 'created', wallet: result };
     },
     async unlock(options = {}) {
       if (!(await signedIn())) return { kind: 'cancelled' };
       const { walletId } = await client.auth.unlockAccount(options);
+      await requireSameAccount(walletId);
       return { kind: 'unlocked', walletId };
     },
     async restore(request) {

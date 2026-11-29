@@ -1,8 +1,9 @@
 -- The wallet of a Seams Auth account has one ID, so a setup that stopped must not hold that ID
 -- forever. A new setup of the account cancels it and restarts the home with its own ceremony. But
--- the SigningWorker keeps one NEAR registration of a wallet. So the Gateway records a ceremony here
--- before a NEAR key of it can exist, and such a ceremony is never replaced.
-CREATE TABLE IF NOT EXISTS wallet_registration_key_starts (
+-- the SigningWorker keeps one NEAR registration of a wallet, and a committed wallet stays. So the
+-- batch that admits a NEAR key and the batch that commits a wallet keep their ceremony here, and no
+-- setup replaces a kept ceremony. No deployment has the wallet of an account before this migration.
+CREATE TABLE IF NOT EXISTS wallet_registration_kept (
   namespace TEXT NOT NULL,
   org_id TEXT NOT NULL,
   project_id TEXT NOT NULL,
@@ -10,15 +11,6 @@ CREATE TABLE IF NOT EXISTS wallet_registration_key_starts (
   ceremony_id TEXT NOT NULL CHECK (length(ceremony_id) > 0),
   PRIMARY KEY (namespace, org_id, project_id, env_id, ceremony_id)
 );
-
--- A ceremony that got its proof before this migration can have a key.
-INSERT OR IGNORE INTO wallet_registration_key_starts
-  (namespace, org_id, project_id, env_id, ceremony_id)
-SELECT namespace, org_id, project_id, env_id, json_extract(record_json, '$.registrationCeremonyId')
-FROM registration_ceremony_records
-WHERE record_scope = 'ceremony' AND version > 1
-  AND json_extract(record_json, '$.intent.walletId') GLOB 'acct_*'
-  AND json_extract(record_json, '$.registrationCeremonyId') IS NOT NULL;
 
 -- The cancelled ceremonies, so that their late writes are refused.
 CREATE TABLE IF NOT EXISTS wallet_registration_cancellations (
@@ -45,10 +37,10 @@ WHEN NEW.namespace IS NOT OLD.namespace OR NEW.org_id IS NOT OLD.org_id
       AND NEW.state = 'registering' AND NEW.registration_completion = 'pending'
       AND NEW.origin_id != OLD.origin_id
       AND NOT EXISTS (
-        SELECT 1 FROM wallet_registration_key_starts AS start
-        WHERE start.namespace = OLD.namespace AND start.org_id = OLD.org_id
-          AND start.project_id = OLD.project_id AND start.env_id = OLD.env_id
-          AND start.ceremony_id = OLD.origin_id))
+        SELECT 1 FROM wallet_registration_kept AS kept
+        WHERE kept.namespace = OLD.namespace AND kept.org_id = OLD.org_id
+          AND kept.project_id = OLD.project_id AND kept.env_id = OLD.env_id
+          AND kept.ceremony_id = OLD.origin_id))
     AND (NEW.origin_id IS NOT OLD.origin_id
       OR (NEW.state != OLD.state AND NOT (
         (OLD.state = 'registering' AND NEW.state IN ('active', 'retired')) OR

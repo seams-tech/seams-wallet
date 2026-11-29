@@ -3612,6 +3612,13 @@ export async function respondWalletRegistration(
     headers: args.headers,
     body: walletRegistrationRespondBody(args),
     onServerTiming: args.onServerTiming,
+  }).catch(async (error: unknown) => {
+    // This ceremony cannot complete any more, so the next setup starts again.
+    const code = readParsedJsonField(error, 'code');
+    if (code === 'registration_expired' || code === 'wallet_home_unavailable') {
+      await registrationSetupRepository.dropCeremony(args.registrationCeremonyId);
+    }
+    throw error;
   });
   return parseWalletRegistrationRespondResponseV2(response);
 }

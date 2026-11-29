@@ -72,6 +72,34 @@ test('a new passkey signs in through the account frame and the app page gets a l
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 });
 
+test('a sign-out in another frame of the browser reaches each page that has the login', async ({
+  page,
+}) => {
+  app = await openAuthApp(page);
+  await signUpWithPasskey(page);
+  const heard = await page.evaluate(
+    async ({ accountOrigin }) => {
+      const clientPath = '/auth-client.js';
+      const { createSeamsAuth, passkey } = await import(clientPath);
+      // Another tab has a frame of its own, as this second client has.
+      const other = createSeamsAuth({
+        accountOrigin,
+        publishableKey: 'pk_test_auth_1',
+        environmentId: 'project-1:production',
+        methods: [passkey()],
+      });
+      const signedIn = (await other.session())?.accountId;
+      const changed = new Promise<string | null>((resolve) =>
+        globalThis.auth.onSessionChange(resolve),
+      );
+      await other.signOut();
+      return { signedIn: Boolean(signedIn), changed: await changed };
+    },
+    { accountOrigin: ACCOUNT_ORIGIN },
+  );
+  expect(heard).toEqual({ signedIn: true, changed: null });
+});
+
 test('an email code signs in, and a wrong code shows its text and reports the raw error to the page', async ({
   page,
 }) => {

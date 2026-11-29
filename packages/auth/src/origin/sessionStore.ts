@@ -12,6 +12,8 @@ export type SessionStore = {
   read(): StoredSession | null;
   write(session: Omit<StoredSession, 'authApiUrl'>): void;
   clear(): void;
+  /** Calls the listener when another page of this browser changed the session. */
+  onOtherPage(listener: () => void): void;
 };
 
 export function createSessionStore(environmentId: string, authApiUrl = ''): SessionStore {
@@ -42,6 +44,12 @@ export function createSessionStore(environmentId: string, authApiUrl = ''): Sess
       } catch {
         // Nothing is stored.
       }
+    },
+    onOtherPage(listener) {
+      window.addEventListener('storage', (event) => {
+        // A null key: the whole storage was cleared.
+        if (event.key === key || event.key === null) listener();
+      });
     },
   };
 }

@@ -164,20 +164,33 @@ export class RegistrationSetupRepository {
     );
   }
 
+  /** Forgets the operation of a ceremony that can no longer complete. */
+  async dropCeremony(registrationCeremonyId: string): Promise<void> {
+    await this.deleteAccepted(
+      (attempt) => attempt.registrationCeremonyId === registrationCeremonyId,
+    );
+  }
+
   async complete(input: {
     readonly walletId: WalletId;
     readonly registrationCeremonyId: string;
   }): Promise<void> {
+    await this.deleteAccepted(
+      (attempt) =>
+        attempt.walletId === input.walletId &&
+        attempt.registrationCeremonyId === input.registrationCeremonyId,
+    );
+  }
+
+  private async deleteAccepted(
+    matches: (attempt: Extract<SetupAttempt, { state: 'accepted' }>) => boolean,
+  ): Promise<void> {
     const database = await this.manager.getDB();
     const transaction = database.transaction(SEAMS_WALLET_STORES.appState, 'readwrite');
     const records = await transaction.store.getAll(IDBKeyRange.bound(PREFIX, `${PREFIX}\uffff`));
     const attempts = records.map(parseAttempt);
     for (const attempt of attempts) {
-      if (
-        attempt.state === 'accepted' &&
-        attempt.walletId === input.walletId &&
-        attempt.registrationCeremonyId === input.registrationCeremonyId
-      ) {
+      if (attempt.state === 'accepted' && matches(attempt)) {
         await transaction.store.delete(storageKey(attempt.scopeDigest, attempt.requestDigest));
       }
     }

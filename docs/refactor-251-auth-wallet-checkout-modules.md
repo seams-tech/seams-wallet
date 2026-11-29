@@ -1217,13 +1217,15 @@ Rules for the cleanup:
       follow each other. To replace it too, the Router and the SigningWorker must accept a new
       registration at a later ownership generation. Today only a wallet move makes one, and each
       store without it counts as generation 1.
-    - **A fresh review of this code (2026-11-29) found 12 faults.** None let another party take,
-      cancel or reopen a wallet that exists. Fixed: an account without a wallet after an expired or a
-      refused ECDSA request; two browsers that replaced each other's setup; a NEAR key that started
-      with no record (`beginKeys` now comes first, in one batch with the fence); old records of other
-      wallets; a ceremony ID in a refusal; a 500 for the slower of two setups; a method report that
-      was lost after a 503; a wallet that stayed open after another account signed in. Not changed:
-      the Console counts a replaced ceremony as in flight until it expires.
+    - **Two fresh reviews of this code (2026-11-29).** The first found 12 faults, and the second
+      read the fixes and found three more. None let another party take, cancel or reopen a wallet.
+      Fixed: an account without a wallet after an expired or a refused ECDSA request; two browsers
+      that replaced each other's setup; a NEAR key with no record; an EVM-only wallet that committed
+      while another setup replaced it; old records of other wallets; a ceremony ID in a refusal; a
+      500 for the slower of two setups; a method report that was lost after a 503; a wallet that
+      stayed open after another account signed in, also in another tab. The rule is now one set of
+      statements (`prepareKeep`) in the batch that admits a NEAR key and in the batch that commits
+      the wallet. Not changed: the Console counts a replaced ceremony as in flight until it expires.
   - **Questions for the owner, with a recommendation:**
     - D6, D8, D9, D10, D20 and D25 are still open. Slices 5 and 6 follow each recommendation.
     - The home region of an account (U3): the Console's placement lookup keys by the account

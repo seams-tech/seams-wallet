@@ -191,18 +191,20 @@ test('a wallet that exists is not replaced, also before its directory knows it',
   expect(await home.row(walletId)).toMatchObject({ generation: 1, state: 'active' });
 });
 
-test('a setup with a NEAR key is not replaced, also when its ceremony is gone', async () => {
+test('a kept ceremony is not replaced, also when its record is gone', async () => {
   const walletId = newAccountWallet();
   const ceremonyId = await home.start(setupInput(walletId));
-  // A proof alone gives the signer Workers no key. The Gateway records the key before it starts.
-  const ceremony = `record_scope = 'ceremony'
-    AND json_extract(record_json, '$.registrationCeremonyId') = ?`;
   const key = { walletId, ceremonyId };
-  expect(await home.home.beginKeys(key)).toEqual({ ok: true });
-  expect(await home.home.beginKeys(key)).toEqual({ ok: true });
+  // The batch that admits a NEAR key or commits the wallet holds these statements.
+  await home.database.batch([...home.home.prepareKeep(key)]);
+  await home.database.batch([...home.home.prepareKeep(key)]);
   const refusal = { ok: false, code: 'wallet_conflict' };
   expect(await home.setup(setupInput(walletId))).toMatchObject(refusal);
-  await home.run(`DELETE FROM registration_ceremony_records WHERE ${ceremony}`, ceremonyId);
+  await home.run(
+    `DELETE FROM registration_ceremony_records WHERE record_scope = 'ceremony'
+       AND json_extract(record_json, '$.registrationCeremonyId') = ?`,
+    ceremonyId,
+  );
   expect(await home.setup(setupInput(walletId))).toMatchObject(refusal);
   expect(await home.row(walletId)).toMatchObject({ origin_id: ceremonyId, state: 'registering' });
   // Also the cancellation of a refused proof gives the home to no other ceremony.
@@ -211,9 +213,10 @@ test('a setup with a NEAR key is not replaced, also when its ceremony is gone', 
   expect(await home.row(walletId)).toMatchObject({ origin_id: ceremonyId, state: 'retired' });
 });
 
-test('a setup with a proof and no key is replaced, and then gets no key', async () => {
+test('a ceremony that is replaced can get no key and commit no wallet', async () => {
   const walletId = newAccountWallet();
   const ceremonyId = await home.start(setupInput(walletId));
+  // Its proof alone does not keep it.
   await home.run(
     `UPDATE registration_ceremony_records SET version = version + 1
      WHERE record_scope = 'ceremony'
@@ -221,9 +224,16 @@ test('a setup with a proof and no key is replaced, and then gets no key', async 
     ceremonyId,
   );
   const current = await home.start(setupInput(walletId));
-  const refusal = { ok: false, code: 'registration_cancelled' };
-  expect(await home.home.beginKeys({ walletId, ceremonyId })).toMatchObject(refusal);
-  expect(await home.home.beginKeys({ walletId, ceremonyId: current })).toEqual({ ok: true });
+  // A batch of the old ceremony fails as a whole.
+  const written = home.database
+    .prepare(`UPDATE registration_ceremony_records SET updated_at_ms = 1 WHERE record_id LIKE ?`)
+    .bind(`%${current}`);
+  const keep = home.home.prepareKeep({ walletId, ceremonyId });
+  await expect(home.database.batch([written, ...keep])).rejects.toThrow(/UNIQUE constraint/);
+  await home.database.batch([...home.home.prepareKeep({ walletId, ceremonyId: current })]);
+  // A wallet with an ID of its own has nothing to keep.
+  const named = requireParsed(parseWalletId('brave-fox-abc234'), 'test');
+  expect(home.home.prepareKeep({ walletId: named, ceremonyId })).toEqual([]);
 });
 
 test('a late request of a replaced setup replaces nothing', async () => {
