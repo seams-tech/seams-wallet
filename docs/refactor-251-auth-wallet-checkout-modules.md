@@ -718,15 +718,14 @@ Rules for the cleanup:
   - The bundle check of the inventory: Rolldown (Vite 8) and esbuild show no growth for an app
     that imports only the old root or only one old React path. Bun does not drop the modules
     that `/client` re-exports, so a Bun bundle of `SeamsWeb` alone grows from 87,665 to
-    102,434 bytes gzip, and a Bun bundle of the auth menu alone keeps the QR libraries. Open
-    for the owner: accept this, or keep `/runtime` as its own path.
+    102,434 bytes gzip, and a Bun bundle of the auth menu alone keeps the QR libraries. The
+    owner accepted this for 0.77.0 (2026-11-28).
   - Done on 2026-11-28: the versions, the publish of the three new names (U1 says what is
     known about the first publish) and the Console commit (`7d04f995` in `seams-console` pins
     the three packages at 0.77.0).
   - Done by the owner on 2026-11-29: `@seams/cli` 0.29.0 is on npm. The three 0.77.0 packages
     trust `release-wallet-packages.yml`. Every version of `@seams/wallet`,
     `@seams/wallet-server`, `@seams/voiceid` and `@seams/wallet-cli` names its new package.
-  - The owner accepted the growth of the Bun bundle above for 0.77.0 (2026-11-28).
 - **Slice 2: the conformance suite.** The journeys, the record fixtures and the route checks of
   Section 2, with the driver for the old API. The suite passes against the old code.
 
