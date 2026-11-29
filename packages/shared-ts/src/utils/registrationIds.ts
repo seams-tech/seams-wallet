@@ -171,6 +171,8 @@ const SERVER_ALLOCATED_WALLET_NOUNS = [
 
 const SERVER_ALLOCATED_WALLET_SUFFIX_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 const SERVER_ALLOCATED_WALLET_ID_PATTERN = /^([a-z]+)-([a-z]+)-([a-z0-9]{6})$/;
+/** The ID of a Seams Auth account. The wallet of the account has the same ID. */
+const ACCOUNT_WALLET_ID_PATTERN = /^acct_[A-Za-z0-9_-]{22}$/;
 const SERVER_ALLOCATED_WALLET_ADJECTIVE_SET = new Set<string>(SERVER_ALLOCATED_WALLET_ADJECTIVES);
 const SERVER_ALLOCATED_WALLET_NOUN_SET = new Set<string>(SERVER_ALLOCATED_WALLET_NOUNS);
 
@@ -198,6 +200,9 @@ function parseServerAllocatedWalletId(raw: unknown): ServerAllocatedWalletIdPars
   const parsed = parseWalletId(raw);
   if (!parsed.ok) return parsed;
   const value = String(parsed.value);
+  if (ACCOUNT_WALLET_ID_PATTERN.test(value)) {
+    return { ok: true, value: parsed.value as ServerAllocatedWalletId };
+  }
   const match = SERVER_ALLOCATED_WALLET_ID_PATTERN.exec(value);
   const adjective = match?.[1] || '';
   const noun = match?.[2] || '';
@@ -212,7 +217,7 @@ function parseServerAllocatedWalletId(raw: unknown): ServerAllocatedWalletIdPars
       ok: false,
       error: {
         message:
-          'server-allocated walletId must match the approved readable word-word-suffix allocation format',
+          'server-allocated walletId must be an account ID or have the approved readable word-word-suffix format',
       },
     };
   }

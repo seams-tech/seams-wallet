@@ -33,7 +33,7 @@ import type { CreateEvmFamilyCommands } from './evmFamilyCommands';
 import type { CreateNearCommands } from './nearCommands';
 import { prepareReviewedOwnerNearTransaction } from './ownerNearOperation';
 import { registerTransactionReviewBridge } from './transactionReview';
-import type { RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
+import type { WalletRegistrationTarget } from '@shared/utils/registrationAuthMethodInput';
 import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
 import { buildConfiguredWalletRegistrationSignerSetSelection } from '../operations/registration/registrationSignerSet';
 import { toError } from '@shared/utils/errors';
@@ -44,7 +44,7 @@ export type WalletRegistrationCommand = Omit<
   'wallet' | 'signerSelection'
 > & {
   readonly completion: import('@shared/utils/registrationIntent').RegistrationCompletion;
-  readonly wallet: RegisterWalletInput;
+  readonly wallet: WalletRegistrationTarget;
   readonly signerSelection: RegistrationSignerSetSelection;
 };
 
@@ -151,7 +151,7 @@ async function registerWallet(
 ): ReturnType<RegistrationCapability['registerWallet']> {
   let command: WalletRegistrationCommand;
   try {
-    const wallet: RegisterWalletInput =
+    const wallet: WalletRegistrationTarget =
       args.wallet === undefined ? { kind: 'server_allocated' } : args.wallet;
     const signerSelection =
       args.signerSelection === undefined

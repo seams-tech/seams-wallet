@@ -236,6 +236,7 @@ export class WalletHostRuntime {
     const registrationCommands = createWalletHostRegistrationCommands(
       this.getContext.bind(this),
       sessionCommands,
+      parentOrigin,
     );
     this.registerWalletCommand = registrationCommands.registerWallet;
     this.prefillRestoredSession = prefillWalletHostPresignatures.bind(

@@ -21,7 +21,7 @@ import type {
 } from '@shared/utils/registrationAuthMethodInput';
 import type { WalletCustodyCeremonyCommitPayload } from '@shared/passkey-custody';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
-import type { WebAuthnRegistrationCredential } from '@/core/types/webauthn';
+import type { RegistrationPasskeyCredential } from '@/core/types/webauthn';
 import type { RegistrationWebContext } from '@/SeamsWeb/signingSurface/types';
 import type {
   WalletRegistrationActivateResponseV2,
@@ -68,7 +68,7 @@ export function requireWebAuthnRpId(value: string): WebAuthnRpId {
 
 export function requireFinalizedPasskeyCredentialPublicKeyB64u(args: {
   finalized: WalletRegistrationFinalizeResponse;
-  credential: WebAuthnRegistrationCredential;
+  credential: RegistrationPasskeyCredential;
 }): string {
   const authMethod = args.finalized.authMethod;
   if (!authMethod || authMethod.kind !== 'passkey') {
@@ -103,7 +103,7 @@ export type RegistrationPersistenceAuth =
   | {
       kind: 'passkey';
       rpId: string;
-      credential: WebAuthnRegistrationCredential;
+      credential: RegistrationPasskeyCredential;
       credentialPublicKeyB64u: string;
       email?: never;
       registrationAuthorityId?: never;

@@ -1,3 +1,4 @@
+import { parseAccountProof } from '../../../accountLayer/accountRegistrationProof';
 import {
   parseOptionalWalletSessionBudget,
   type WalletSessionBudget,
@@ -434,7 +435,21 @@ function parseWalletRegistrationSetupWallet(
   if (!walletId.ok) {
     return { ok: false, code: 'invalid_body', message: 'walletId is required' };
   }
-  return { ok: true, value: { kind: 'provided', walletId: walletId.value } };
+  if (raw.accountMethodId === undefined) {
+    return { ok: true, value: { kind: 'provided', walletId: walletId.value } };
+  }
+  const accountMethodId = parseWalletAuthMethodId(raw.accountMethodId);
+  if (!accountMethodId.ok) {
+    return { ok: false, code: 'invalid_body', message: 'wallet.accountMethodId is invalid' };
+  }
+  return {
+    ok: true,
+    value: {
+      kind: 'provided',
+      walletId: walletId.value,
+      accountMethodId: accountMethodId.value,
+    },
+  };
 }
 
 export function parseWalletRegistrationSetupRequest(
@@ -2181,6 +2196,12 @@ function parseWalletRegistrationAuthorityProof(
 ): ParseResult<WalletRegistrationAuthorityInput> {
   const hasWebAuthn = Object.prototype.hasOwnProperty.call(body, 'webauthn_registration');
   const hasEmailOtp = Object.prototype.hasOwnProperty.call(body, 'emailOtpRegistrationProof');
+  if (Object.prototype.hasOwnProperty.call(body, 'accountProof')) {
+    const accountProof = hasWebAuthn || hasEmailOtp ? null : parseAccountProof(body.accountProof);
+    return accountProof
+      ? { ok: true, value: { kind: 'account', accountProof } }
+      : { ok: false, code: 'invalid_body', message: 'accountProof is invalid' };
+  }
   if (hasWebAuthn === hasEmailOtp) {
     return {
       ok: false,

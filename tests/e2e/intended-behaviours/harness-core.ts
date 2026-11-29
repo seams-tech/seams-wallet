@@ -298,6 +298,8 @@ export class IntendedHarnessCore {
 
   protected readonly page: Page;
 
+  private accountWallet = false;
+
   protected readonly request: IntendedGatewayRequests;
 
   protected readonly networkMode: 'managed_local' | 'external_staging' | 'hosted_product';
@@ -410,6 +412,12 @@ export class IntendedHarnessCore {
     this.request = args.request;
     this.config = intendedHarnessConfigFromEnv();
     this.walletId = uniqueWalletId();
+  }
+
+  /** The wallet is the wallet of a signed-in account, with the ID of the account. */
+  useAccountWallet(accountId: string): void {
+    this.walletId = accountId;
+    this.accountWallet = true;
   }
 
   async initialize(): Promise<void> {
@@ -638,6 +646,7 @@ export class IntendedHarnessCore {
     url.searchParams.set('flow', this.flow);
     if (this.voiceIdPluginEnabled) url.searchParams.set('authMethod', 'voiceid');
     url.searchParams.set('walletId', this.walletId);
+    if (this.accountWallet) url.searchParams.set('walletTarget', 'account');
     if (this.registeredWallet?.nearReadiness === 'ready') {
       url.searchParams.set('nearAccountId', this.registeredWallet.nearAccountId);
       url.searchParams.set('nearSignerSlot', String(this.nearSignerSlot));

@@ -256,18 +256,26 @@ export class AuthService extends AuthMethodChanges {
       challenge: input.challenge,
       purpose: proven.purpose || null,
       emailHashHex: proven.method.kind === 'email_otp' ? proven.method.identifier : null,
+      passkey:
+        proven.method.kind === 'passkey' && proven.method.publicKeyB64u
+          ? {
+              credentialIdB64u: proven.method.identifier,
+              publicKeyB64u: proven.method.publicKeyB64u,
+            }
+          : null,
     });
     return { ok: true, statement, expiresAtMs: nowMs + STATEMENT_TTL_MS };
   }
 
-  /** The account of a login session and its methods. */
+  /** The account of a login session, the method that signed in, and the account's methods. */
   async account(
     sessionToken: unknown,
-  ): Promise<Result<{ accountId: string; methods: PublicAuthMethod[] }>> {
+  ): Promise<Result<{ accountId: string; methodId: string | null; methods: PublicAuthMethod[] }>> {
     const session = await this.liveSession(sessionToken);
     if (!session) return authFailure('unauthorized');
     const methods = await this.store.activeMethodsOfAccount(session.accountId);
-    return { ok: true, accountId: session.accountId, methods: methods.map(publicMethod) };
+    const { accountId, methodId } = session;
+    return { ok: true, accountId, methodId, methods: methods.map(publicMethod) };
   }
 
   /** A new login token for a live session. */

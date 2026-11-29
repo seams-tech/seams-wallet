@@ -100,6 +100,7 @@ function createWalletOriginMiddleware(walletAssetHost: boolean): WalletOriginMid
       if (pathname === '/wallet-service' || pathname === '/wallet-service/') {
         request.url = '/wallet-service/index.html';
       }
+      if (pathname === '/account/') request.url = '/account/index.html';
       next();
       return;
     }

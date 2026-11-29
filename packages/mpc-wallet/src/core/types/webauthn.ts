@@ -29,6 +29,11 @@ export interface WebAuthnRegistrationCredential {
   clientExtensionResults: AuthenticationExtensionsClientOutputs;
 }
 
+/** What a registration keeps of the passkey. The server's answer has the public key. */
+export type RegistrationPasskeyCredential = Pick<WebAuthnRegistrationCredential, 'id' | 'rawId'> & {
+  readonly response: Pick<WebAuthnRegistrationCredential['response'], 'transports'>;
+};
+
 // === WEBAUTHN EXTENSION TYPES (Based on WebAuthn Level 2 Specification) ===
 
 /**

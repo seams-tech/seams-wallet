@@ -36,9 +36,10 @@ const PASSKEY_SCOPE = { rpId: RP_ID, origin: ACCOUNT_ORIGIN } as const;
 export const AUDIENCES: Record<string, AuthAudienceConfig> = {
   // The checkout has no key of its own for a customer, so it takes a statement for each factor.
   checkout: { statementFactors: ['webauthn', 'email_code', 'device_key'], purposes: {} },
-  // The wallet server pins the key of a passkey and of a device, and it checks them itself.
+  // The wallet server checks a passkey and a device with the key that it pinned. It takes the
+  // statement of a passkey once, to pin the key of a new wallet.
   wallet: {
-    statementFactors: ['email_code'],
+    statementFactors: ['webauthn', 'email_code'],
     purposes: {
       wallet_unlock: { en: 'unlock your wallet', ja: 'ウォレットのロック解除' },
       export_key: { en: 'export a wallet key', ja: 'ウォレットの鍵のエクスポート' },

@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -21,6 +21,7 @@ async function loadModules() {
     stdin: {
       contents: `
         export { createAuthWorker } from './packages/host/src/authWorkerEnv';
+        export { accountFrameHtml } from './packages/auth/src/origin/document';
         export { copyWalletMethodsToAuth } from './packages/host/src/migration/copyWalletMethodsToAuth';
         export { generateTokenSigningJwk, importTokenSigner, issueRemovalNotice } from './packages/auth/src/proofs/tokens';
       `,
@@ -35,6 +36,24 @@ async function loadModules() {
     alias: { '@shared': path.join(repoRoot, 'packages/shared-ts/src') },
   });
   return await import(pathToFileURL(outfile).href);
+}
+
+/** The account frame of the Wallet origin, and the client that a test page loads to sign up. */
+async function writeAccountOrigin(directory, html) {
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, 'index.html'), html);
+  await build({
+    entryPoints: {
+      'account-frame': path.join(repoRoot, 'packages/auth/src/origin/main.ts'),
+      'auth-client': path.join(repoRoot, 'packages/auth/src/client/index.ts'),
+    },
+    outdir: directory,
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    tsconfig: path.join(repoRoot, 'packages/auth/tsconfig.json'),
+  });
 }
 
 async function openAuthDatabase() {
@@ -96,6 +115,8 @@ export async function prepareIntendedAuthWorker(authUrl) {
   };
 
   async function start(options) {
+    const account = { authApiUrl: authUrl, rpId: 'localhost', purposes: {} };
+    await writeAccountOrigin(options.accountDirectory, modules.accountFrameHtml(account));
     const database = await openAuthDatabase();
     const mailbox = [];
     const worker = await modules.createAuthWorker(
@@ -131,7 +152,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
         AUTH_EMAIL_CODE_SECRET: randomBytes(32).toString('hex'),
         AUTH_AUDIENCES_JSON: JSON.stringify({
           wallet: {
-            statementFactors: ['email_code'],
+            statementFactors: ['webauthn', 'email_code'],
             purposes: {
               wallet_unlock: { en: 'unlock your wallet', ja: 'ウォレットのロック解除' },
             },

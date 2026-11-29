@@ -1,3 +1,4 @@
+import type { WalletAccount } from '@/account/walletAccount';
 import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
 import { openPasskeyRegistrationEd25519Material, passkeyRegistrationLocalMaterialIdentity, prepareOwnerRegistrationPublication } from './registrationPasskeyMaterial';
 import { publicationInputFromPending } from './pendingRegistrationRecovery';
@@ -180,8 +181,10 @@ import {
   type WalletAddSignerStartResponse,
 } from '@/core/rpcClients/relayer/walletRegistration';
 import {
+  collectAccountPasskeyAuthority,
   collectPasskeyRegistrationAuthority,
   collectPasskeyRegistrationAuthorityFromCredential,
+  type RegistrationPasskeyProof,
 } from '@/SeamsWeb/operations/authMethods/passkey/registrationAuthority';
 import { showWalletRecoveryCodeBackupUi } from '@/SeamsWeb/operations/recovery/walletRecoveryCodeBackup';
 import {
@@ -708,7 +711,7 @@ const hostedPasskeyRegistrationStates = new WeakMap<
 >();
 
 type RegisterWalletPasskeyExecution =
-  | { kind: 'collect_during_registration' }
+  | { kind: 'collect_during_registration'; account: WalletAccount | null }
   | {
       kind: 'use_hosted_preparation';
       prepared: HostedPasskeyRegistrationPrepared;
@@ -956,6 +959,13 @@ async function resolvePasskeyRegistrationAuthority(args: {
 }): Promise<Awaited<ReturnType<typeof collectPasskeyRegistrationAuthority>>> {
   if (args.passkeyExecution?.kind === 'use_hosted_preparation') {
     return await args.passkeyExecution.authority;
+  }
+  if (args.passkeyExecution?.account) {
+    return await collectAccountPasskeyAuthority({
+      context: args.context,
+      account: args.passkeyExecution.account,
+      registrationIntentDigestB64u: args.registrationIntentDigestB64u,
+    });
   }
   return await collectPasskeyRegistrationAuthority({
     context: args.context,
@@ -1551,7 +1561,7 @@ function emailOtpProviderFromRegistrationProof(proof: EmailOtpRegistrationProof)
 type RegistrationThreeRouteAuthority =
   | {
       kind: 'passkey';
-      webauthnRegistration: unknown;
+      proof: RegistrationPasskeyProof;
       walletCustodyFactorJson: string;
       walletCustodyFactorSecret: ArrayBuffer;
     }
@@ -1566,7 +1576,7 @@ function registrationThreeRouteAuthorityPayload(authority: RegistrationThreeRout
     case 'passkey':
       return {
         kind: 'passkey' as const,
-        webauthnRegistration: authority.webauthnRegistration,
+        proof: authority.proof,
       };
     case 'email_otp':
       return {
@@ -2350,7 +2360,7 @@ function pendingRegistrationAuthFromRegistrationInputs(args: {
       credentialIdB64u: String(
         args.passkeyAuthority.credential.rawId || args.passkeyAuthority.credential.id || '',
       ).trim(),
-      transports: [...args.passkeyAuthority.webauthnRegistration.response.transports],
+      transports: [...args.passkeyAuthority.credential.response.transports],
     };
   }
   return {
@@ -3913,7 +3923,7 @@ async function registerEcdsaOrMixedWallet(
       }
       startAuthority = {
         kind: 'passkey',
-        webauthnRegistration: passkeyAuthority.webauthnRegistration,
+        proof: passkeyAuthority.proof,
         walletCustodyFactorJson: JSON.stringify({
           envelopeId: `wallet-custody-envelope:${crypto.randomUUID()}`,
           factor: buildPasskeyEnvelopeFactor({
@@ -4943,7 +4953,7 @@ async function registerPasskeyEd25519YaoWalletOnly(args: {
             ...buildWalletHomeRoutingHeaders(setup.home),
           },
           kind: 'passkey',
-          webauthnRegistration: authority.webauthnRegistration,
+          proof: authority.proof,
           ...(ed25519Execution ? { ed25519Execution } : {}),
           onServerTiming: recordRegistrationServerTimingBuckets.bind(undefined, registrationTiming),
         }),
@@ -5076,7 +5086,7 @@ async function registerPasskeyEd25519YaoWalletOnly(args: {
         kind: 'passkey',
         rpId: args.authMethod.rpId,
         credentialIdB64u: parsedCredentialId.value,
-        transports: [...passkeyAuthority.webauthnRegistration.response.transports],
+        transports: [...passkeyAuthority.credential.response.transports],
       },
       localMaterial: {
         keyFamilies: ['ed25519'],
@@ -5478,7 +5488,7 @@ function commitSuccessfulWalletAuthentication(
 }
 
 export async function registerWallet(
-  args: RegisterWalletOperationInput,
+  args: RegisterWalletOperationInput & { readonly account: WalletAccount | null },
 ): Promise<RegistrationResult> {
   try {
     const result = await registerWalletInternal({
@@ -5494,6 +5504,7 @@ export async function registerWallet(
         : {}),
       passkeyExecution: {
         kind: 'collect_during_registration',
+        account: args.account,
       },
     });
     return result;

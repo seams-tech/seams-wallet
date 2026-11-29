@@ -14,7 +14,7 @@ import { sha256HexUtf8 } from '@shared/utils/digests';
 import type { EmailOtpWalletAuthAuthority } from '@shared/utils/walletAuthAuthority';
 import type { NearClient } from '@/core/rpcClients/near/NearClient';
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
-import type { WebAuthnRegistrationCredential } from '@/core/types';
+import type { RegistrationPasskeyCredential } from '@/core/types';
 import { buildNearAccountRefs } from '@/core/accountData/near/accountRefs';
 import {
   getLastSelectedNearAccountProjection,
@@ -83,7 +83,7 @@ export type StoreWalletEd25519RegistrationInput = {
   nearAccountId: AccountId;
   nearEd25519SigningKeyId: string;
   rpId: WebAuthnRpId;
-  credential: WebAuthnRegistrationCredential;
+  credential: RegistrationPasskeyCredential;
   credentialPublicKeyB64u: string;
   signerSlot: number;
   operationalPublicKey: string;
@@ -189,7 +189,7 @@ export type StoreWalletEcdsaSignerRecordsInput = {
 
 export type StoreWalletEcdsaRegistrationInput = StoreWalletEcdsaSignerRecordsInput & {
   rpId: WebAuthnRpId;
-  credential: WebAuthnRegistrationCredential;
+  credential: RegistrationPasskeyCredential;
   credentialPublicKeyB64u: string;
 };
 

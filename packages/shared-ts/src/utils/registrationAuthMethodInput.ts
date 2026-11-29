@@ -6,6 +6,7 @@ import {
   type OrgId,
   parseWebAuthnRpId,
   type ProviderSubject,
+  type WalletAuthMethodId,
   type WalletId,
   type WebAuthnRpId,
 } from './domainIds';
@@ -20,7 +21,15 @@ export type RegisterWalletInput =
   | {
       kind: 'provided';
       walletId: WalletId;
+      /** The method of the signed-in account that founds the wallet. Its ID stays the same. */
+      accountMethodId?: WalletAuthMethodId;
     };
+
+/** `account`: the wallet of the signed-in account. Its ID is the account ID. */
+export type WalletRegistrationTarget =
+  | Extract<RegisterWalletInput, { kind: 'server_allocated' }>
+  | { kind: 'provided'; walletId: WalletId }
+  | { kind: 'account'; walletId?: never };
 
 export type PasskeyRegistrationAuthMethodInput = {
   kind: 'passkey';

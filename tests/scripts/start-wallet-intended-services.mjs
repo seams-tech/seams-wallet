@@ -50,6 +50,7 @@ async function main() {
     publishableKey: 'pk_local',
     gatewayUrl,
     gatewayStateRoot: path.join(runtimeRoot, '.local/cloudflare-state/wallet-gateway'),
+    accountDirectory: path.join(walletPublicDirectory, 'account'),
   });
   await waitForHttp(
     `${gatewayUrl}/readyz`,

@@ -1,3 +1,5 @@
+import { readWalletAccount, type WalletAccount } from '@/account/walletAccount';
+import type { RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
 import { prepareVoiceIdActivation } from '@/core/authMethods/voiceId/prepareActivation';
 import {
   readVoiceIdAvailability,
@@ -35,9 +37,11 @@ import { readOperationCredential } from './handlers/speakToSignPorts';
 export function createWalletHostRegistrationCommands(
   getContext: () => RegistrationWebContext,
   auth: Pick<WalletSessionCommands, 'lock' | 'getSession'>,
+  /** The origin of the app page that embeds this wallet. */
+  appOrigin: string,
 ): WalletRegistrationCommands {
   return {
-    registerWallet: registerWallet.bind(null, getContext),
+    registerWallet: registerWallet.bind(null, getContext, appOrigin),
     getNearAccountState: getNearAccountState.bind(null, getContext),
     addSigner: addSigner.bind(null, getContext),
     addPasskey: addPasskey.bind(null, getContext),
@@ -49,16 +53,28 @@ export function createWalletHostRegistrationCommands(
   };
 }
 
+function accountWalletInput(account: WalletAccount | null): RegisterWalletInput {
+  if (!account) throw new Error('The wallet has no account');
+  return { kind: 'provided', walletId: account.walletId, accountMethodId: account.methodId };
+}
+
 async function registerWallet(
   getContext: () => RegistrationWebContext,
+  appOrigin: string,
   args: WalletRegistrationCommand,
 ): Promise<RegistrationResult> {
   const context = getContext();
+  const { publishableKey, projectEnvironmentId } = context.configs.registration;
+  const account =
+    args.wallet.kind === 'account'
+      ? await readWalletAccount({ publishableKey, environmentId: projectEnvironmentId, appOrigin })
+      : null;
   return await registerWalletWithUnifiedCeremony({
     context,
     completion: args.completion,
     authMethod: args.authMethod,
-    wallet: args.wallet,
+    wallet: args.wallet.kind === 'account' ? accountWalletInput(account) : args.wallet,
+    account,
     signerSelection: args.signerSelection,
     options: args.options || {},
     authenticatorOptions: cloneAuthenticatorOptions(context.configs.webauthn.authenticatorOptions),

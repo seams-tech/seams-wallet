@@ -1,3 +1,4 @@
+import { verifyAccountPasskeyRegistration } from '../../../../accountLayer/accountRegistrationProof';
 import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
 import {
   answerRemovalNotice,
@@ -1857,6 +1858,19 @@ export class CloudflareD1WalletAuthMethodService {
   }): Promise<WalletAuthMethodAuthorityResult> {
     const authority = input.authority;
     switch (authority.kind) {
+      case 'account': {
+        const verified = await verifyAccountPasskeyRegistration({
+          authWorker: this.authWorker,
+          proof: authority.accountProof,
+          intent: input.intent,
+          intentDigestB64u: input.expectedDigestB64u,
+          expectedOrigin: input.expectedOrigin,
+          nowMs: Date.now(),
+          userAgent: input.userAgent,
+        });
+        if (!verified.ok) return verified;
+        return (await this.duplicatePasskey(verified.authority)) ?? verified;
+      }
       case 'passkey':
         return await this.verifyRegistrationPasskeyAuthority({
           authority,
@@ -2658,6 +2672,20 @@ export class CloudflareD1WalletAuthMethodService {
     };
   }
 
+  /** A refusal when a wallet already has this passkey, else null. */
+  private async duplicatePasskey(passkey: {
+    readonly rpId: string;
+    readonly credentialIdB64u: string;
+  }): Promise<WalletAuthMethodError | null> {
+    return (await this.getWalletAuthMethodStore().getPasskeyV2(passkey))
+      ? {
+          ok: false,
+          code: 'duplicate_auth_method',
+          message: 'Passkey credential is already registered',
+        }
+      : null;
+  }
+
   private async verifyRegistrationPasskeyAuthority(input: {
     readonly authority: PasskeyWalletRegistrationAuthorityInput;
     readonly expectedDigestB64u: string;
@@ -2680,17 +2708,11 @@ export class CloudflareD1WalletAuthMethodService {
       userAgent: input.userAgent,
     });
     if (!verified.ok) return verified;
-    const duplicateCredential = await this.getWalletAuthMethodStore().getPasskeyV2({
+    const duplicate = await this.duplicatePasskey({
       rpId: input.intent.authMethod.rpId,
       credentialIdB64u: verified.credential.credentialIdB64u,
     });
-    if (duplicateCredential) {
-      return {
-        ok: false,
-        code: 'duplicate_auth_method',
-        message: 'Passkey credential is already registered',
-      };
-    }
+    if (duplicate) return duplicate;
     return {
       ok: true,
       authority: {

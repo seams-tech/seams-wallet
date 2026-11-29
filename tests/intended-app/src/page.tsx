@@ -548,10 +548,10 @@ class IntendedPageController {
     try {
       const registrationStartedAt = performance.now();
       const result = await this.registerWallet({
-        wallet: {
-          kind: 'provided',
-          walletId: toWalletId(this.walletId),
-        },
+        wallet:
+          new URL(window.location.href).searchParams.get('walletTarget') === 'account'
+            ? { kind: 'account' }
+            : { kind: 'provided', walletId: toWalletId(this.walletId) },
         authMethod: { kind: 'passkey', rpId: intendedRegistrationRpId() },
         signerSelection: intendedPasskeySignerSelection(this.passkeyEcdsaTargetProfile),
         options: {

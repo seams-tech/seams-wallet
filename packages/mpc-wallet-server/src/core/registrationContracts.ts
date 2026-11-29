@@ -1,3 +1,4 @@
+import type { AccountProof } from '../accountLayer/accountRegistrationProof';
 import type {
   PasskeyCustodyEnvelopeRecord,
   WalletCustodyRegistrationOutcome,
@@ -155,7 +156,16 @@ type AddAuthMethodExistingAuth =
       authorityRef: WalletAuthAuthorityRef;
     };
 
+/** The proof of a signed-in account. The proof of a new passkey or email needs no account. */
+export type AccountWalletRegistrationAuthorityInput = {
+  kind: 'account';
+  accountProof: AccountProof;
+  emailOtpRegistrationProof?: never;
+  webauthnRegistration?: never;
+};
+
 export type WalletRegistrationAuthorityInput =
+  | AccountWalletRegistrationAuthorityInput
   | {
       kind: typeof WALLET_AUTH_METHODS.passkey;
       webauthnRegistration: unknown;

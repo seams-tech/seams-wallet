@@ -1,5 +1,12 @@
+import { webauthnChallengeB64u } from '../../../../../../auth/src/proofs/audience';
+import { WALLET_AUDIENCE, type AccountProof, type WalletAccount } from '@/account/walletAccount';
+import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
+import type { PasskeyLoginAssertionSurface } from '@/SeamsWeb/operations/authMethods/passkey/loginAssertion';
 import type { RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
-import type { WebAuthnRegistrationCredential } from '@/core/types/webauthn';
+import type {
+  RegistrationPasskeyCredential,
+  WebAuthnRegistrationCredential,
+} from '@/core/types/webauthn';
 import type { ConfirmationConfig } from '@/core/types/signer-worker';
 import type { RegistrationConfirmationDiagnostics } from '@/core/signingEngine/stepUpConfirmation/types';
 import type { WebAuthnRegistrationConfirmationSurface } from '@/SeamsWeb/signingSurface/types';
@@ -7,10 +14,15 @@ import type { WalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget'
 import { requirePasskeyPrfFirstB64u } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
 import { redactedPasskeyRegistrationCredential } from '@/core/signingEngine/webauthnAuth/credentials/helpers';
 
+/** A new passkey of this registration, or a passkey of the signed-in account. */
+export type RegistrationPasskeyProof =
+  | { readonly kind: 'new'; readonly webauthnRegistration: WebAuthnRegistrationCredential }
+  | { readonly kind: 'account'; readonly accountProof: AccountProof };
+
 type PasskeyRegistrationAuthorityMaterial = {
   kind: 'passkey';
-  credential: WebAuthnRegistrationCredential;
-  webauthnRegistration: WebAuthnRegistrationCredential;
+  credential: RegistrationPasskeyCredential;
+  proof: RegistrationPasskeyProof;
   prfFirstB64u: string;
   diagnostics: PasskeyRegistrationAuthorityDiagnostics;
 };
@@ -64,6 +76,33 @@ function zeroRegistrationConfirmationDiagnostics(): RegistrationConfirmationDiag
   };
 }
 
+function confirmationDiagnostics(
+  diagnostics: RegistrationConfirmationDiagnostics,
+): PasskeyRegistrationAuthorityDiagnostics {
+  return {
+    kind: 'passkey_registration_authority_diagnostics_v1',
+    requestConfirmationMs: 0,
+    prfExtractionMs: 0,
+    credentialRedactionMs: 0,
+    confirmationWorkerReadyMs: diagnostics.workerReadyMs,
+    confirmationWorkerRequestRoundTripMs: diagnostics.workerRequestRoundTripMs,
+    confirmationWorkerResponseValidationMs: diagnostics.workerResponseValidationMs,
+    confirmationRequestSetupMs: diagnostics.requestSetupMs,
+    confirmationPromptUserMs: diagnostics.promptUserMs,
+    confirmationPromptElementDefineMs: diagnostics.promptElementDefineMs,
+    confirmationPromptMountMs: diagnostics.promptMountMs,
+    confirmationPromptHostFirstUpdateMs: diagnostics.promptHostFirstUpdateMs,
+    confirmationPromptHostInteractiveMs: diagnostics.promptHostInteractiveMs,
+    confirmationPromptConfirmEventMs: diagnostics.promptConfirmEventMs,
+    confirmationPromptDecisionWaitMs: diagnostics.promptDecisionWaitMs,
+    confirmationCredentialCreateStartMs: diagnostics.credentialCreateStartMs,
+    confirmationCredentialCreateMs: diagnostics.credentialCreateMs,
+    confirmationCredentialSerializeMs: diagnostics.credentialSerializeMs,
+    confirmationDuplicateRetryCount: diagnostics.duplicateRetryCount,
+    confirmationMainThreadTotalMs: diagnostics.mainThreadTotalMs,
+  };
+}
+
 function buildPasskeyRegistrationAuthorityMaterial(args: {
   credential: WebAuthnRegistrationCredential;
   diagnostics: RegistrationConfirmationDiagnostics;
@@ -81,29 +120,13 @@ function buildPasskeyRegistrationAuthorityMaterial(args: {
   return {
     kind: 'passkey',
     credential: args.credential,
-    webauthnRegistration,
+    proof: { kind: 'new', webauthnRegistration },
     prfFirstB64u,
     diagnostics: {
-      kind: 'passkey_registration_authority_diagnostics_v1',
+      ...confirmationDiagnostics(args.diagnostics),
       requestConfirmationMs: args.requestConfirmationMs,
       prfExtractionMs,
       credentialRedactionMs,
-      confirmationWorkerReadyMs: args.diagnostics.workerReadyMs,
-      confirmationWorkerRequestRoundTripMs: args.diagnostics.workerRequestRoundTripMs,
-      confirmationWorkerResponseValidationMs: args.diagnostics.workerResponseValidationMs,
-      confirmationRequestSetupMs: args.diagnostics.requestSetupMs,
-      confirmationPromptUserMs: args.diagnostics.promptUserMs,
-      confirmationPromptElementDefineMs: args.diagnostics.promptElementDefineMs,
-      confirmationPromptMountMs: args.diagnostics.promptMountMs,
-      confirmationPromptHostFirstUpdateMs: args.diagnostics.promptHostFirstUpdateMs,
-      confirmationPromptHostInteractiveMs: args.diagnostics.promptHostInteractiveMs,
-      confirmationPromptConfirmEventMs: args.diagnostics.promptConfirmEventMs,
-      confirmationPromptDecisionWaitMs: args.diagnostics.promptDecisionWaitMs,
-      confirmationCredentialCreateStartMs: args.diagnostics.credentialCreateStartMs,
-      confirmationCredentialCreateMs: args.diagnostics.credentialCreateMs,
-      confirmationCredentialSerializeMs: args.diagnostics.credentialSerializeMs,
-      confirmationDuplicateRetryCount: args.diagnostics.duplicateRetryCount,
-      confirmationMainThreadTotalMs: args.diagnostics.mainThreadTotalMs,
     },
   };
 }
@@ -146,4 +169,40 @@ export async function collectPasskeyRegistrationAuthority(args: {
     diagnostics: confirmationDiagnostics,
     requestConfirmationMs,
   });
+}
+
+/**
+ * Proves the passkey of the signed-in account for this registration. One assertion serves both
+ * servers: the Auth Worker states which passkey it is, and the Gateway checks the assertion again
+ * with the stated key before it pins the key.
+ */
+export async function collectAccountPasskeyAuthority(args: {
+  context: { signingEngine: PasskeyLoginAssertionSurface };
+  account: WalletAccount;
+  registrationIntentDigestB64u: string;
+}): Promise<PasskeyRegistrationAuthorityMaterial> {
+  const { account, registrationIntentDigestB64u } = args;
+  if (!account.credentialIdB64u) {
+    throw new Error('Sign in with the passkey before the wallet is created.');
+  }
+  const startedAt = performance.now();
+  const transports: AuthenticatorTransport[] = [];
+  const credential = await args.context.signingEngine.getAuthenticationCredentialsSerialized({
+    subjectId: String(account.walletId),
+    challengeB64u: await webauthnChallengeB64u(WALLET_AUDIENCE, registrationIntentDigestB64u),
+    allowCredentials: [{ id: account.credentialIdB64u, type: 'public-key', transports }],
+    includeSecondPrfOutput: false,
+  });
+  const assertion = redactCredentialExtensionOutputs(credential);
+  const statement = await account.statePasskeyProof(registrationIntentDigestB64u, assertion);
+  return {
+    kind: 'passkey',
+    credential: { id: credential.id, rawId: credential.rawId, response: { transports } },
+    proof: { kind: 'account', accountProof: { statement, assertion } },
+    prfFirstB64u: requirePasskeyPrfFirstB64u(credential, 'Account passkey authority'),
+    diagnostics: {
+      ...confirmationDiagnostics(zeroRegistrationConfirmationDiagnostics()),
+      requestConfirmationMs: roundDurationMs(startedAt),
+    },
+  };
 }

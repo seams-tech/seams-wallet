@@ -38,6 +38,7 @@ in the `seams-tech/seams-console` repository.
 - Email OTP: a deployment can have an Auth Worker that sends and checks the code of a wallet unlock (Refactor 262). The Gateway trusts it through `AUTH_ISSUER` and `AUTH_JWKS_JSON`, and takes its statement at the new route `/wallet/email-otp/statement`. With neither variable the Gateway sends the code, as before. A router that sends wallet requests to a home region must also send this path there, by the `walletId` of its body.
 - Passkeys: `/wallet/unlock/challenge` answers a nonce (`challenge`) beside the WebAuthn challenge, which is derived from the audience `wallet` and the nonce. The Wallet refuses another challenge, so deploy the Gateway and the Wallet host together.
 - Methods: the Gateway has the removal subscriber of the Auth Worker at `/wallet/method-removal`. It needs `AUTH_ISSUER` and `AUTH_JWKS_JSON`, and answers 503 without them.
+- Registration: `registerWallet` can create the wallet of the account that is signed in to Seams Auth (Refactor 262). The wallet ID is the account ID, and the Gateway pins the passkey that the Auth Worker's statement names. The audience `wallet` of the Auth Worker then needs `webauthn` in its `statementFactors`.
 - Deploy (`@seams/host`): apply the signer D1 migration `0002_wallet_proof_challenges.sql` before the Gateway. It adds one table and changes none.
 
 ## Release 0.77.0

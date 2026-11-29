@@ -9,7 +9,7 @@ import {
   type RegistrationSignerSetSelection,
   type RegistrationSignerRequest,
 } from '@shared/utils/registrationSignerPlan';
-import { type RegisterWalletInput } from '@shared/utils/registrationAuthMethodInput';
+import { type WalletRegistrationTarget } from '@shared/utils/registrationAuthMethodInput';
 import { parseNamedNearAccountId } from '@shared/utils/near';
 import type {
   SeamsConfigsReadonly,
@@ -45,7 +45,7 @@ export function buildNearWalletRegistrationSignerSetSelection(args: {
 
 export function buildConfiguredWalletRegistrationSignerSetSelection(args: {
   configs: SeamsConfigsReadonly;
-  wallet: RegisterWalletInput;
+  wallet: WalletRegistrationTarget;
   options: RegistrationHooksOptions;
 }): RegistrationSignerSetSelection {
   let accountProvisioning: RegistrationNearAccountProvisioning | null = null;
@@ -126,7 +126,7 @@ function relayerNamedSubaccountProvisioningFromWalletId(args: {
 
 export function resolvePasskeyRegistrationAccountProvisioning(args: {
   configs: SeamsConfigsReadonly;
-  wallet: RegisterWalletInput;
+  wallet: WalletRegistrationTarget;
   preference?: SeamsRegistrationNearAccountProvisioning;
 }): RegistrationNearAccountProvisioning {
   const preference = args.preference ?? args.configs.registration.nearAccountProvisioning;

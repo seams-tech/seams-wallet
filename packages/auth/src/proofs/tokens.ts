@@ -286,6 +286,8 @@ export type ProofStatement = {
   readonly purpose: string | null;
   /** For an email code: the SHA-256 digest (hex) of the address that received the code. */
   readonly emailHashHex: string | null;
+  /** For a passkey: its ID and public key, so that a server can pin the key of a new wallet. */
+  readonly passkey: { readonly credentialIdB64u: string; readonly publicKeyB64u: string } | null;
   readonly expiresAtMs: number;
 };
 
@@ -307,6 +309,9 @@ export async function issueProofStatement(
     factor: input.factor,
     ...(input.purpose ? { purpose: input.purpose } : {}),
     ...(input.emailHashHex ? { email_hash: input.emailHashHex } : {}),
+    ...(input.passkey
+      ? { credential_id: input.passkey.credentialIdB64u, public_key: input.passkey.publicKeyB64u }
+      : {}),
   });
 }
 
@@ -329,6 +334,8 @@ export async function verifyProofStatement(
   const methodId = text(claims.method_id);
   const method = parseAuthMethodKind(claims.method);
   const factor = AUTH_FACTORS.find((name) => name === claims.factor);
+  const credentialIdB64u = text(claims.credential_id);
+  const publicKeyB64u = text(claims.public_key);
   if (!accountId || !methodId || !method || !factor) {
     return refused('The statement names no method');
   }
@@ -342,6 +349,7 @@ export async function verifyProofStatement(
     challenge: check.challenge,
     purpose: text(claims.purpose),
     emailHashHex: text(claims.email_hash),
+    passkey: credentialIdB64u && publicKeyB64u ? { credentialIdB64u, publicKeyB64u } : null,
     expiresAtMs: Number(claims.exp) * 1000,
   };
 }

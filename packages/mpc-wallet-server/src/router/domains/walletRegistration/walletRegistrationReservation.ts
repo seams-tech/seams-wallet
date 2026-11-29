@@ -200,7 +200,9 @@ export function proposeWalletRegistrationSetup(
     preparationId: `regprep_${secureRandomBase64Url(32)}`,
     walletAuthorityId: `wallet-authority:${secureRandomBase64Url(32)}`,
     deviceId: `device:${secureRandomBase64Url(32)}`,
-    walletAuthMethodId: `wallet-auth-method:${secureRandomBase64Url(32)}`,
+    walletAuthMethodId:
+      (input.request.wallet?.kind === 'provided' && input.request.wallet.accountMethodId) ||
+      `wallet-auth-method:${secureRandomBase64Url(32)}`,
     reservedAtMs: Date.now(),
   });
 }

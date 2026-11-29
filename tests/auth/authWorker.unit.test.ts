@@ -46,7 +46,7 @@ function tokenCheck(nowMs = worker.clock.nowMs) {
 }
 
 test('a new passkey makes an account, a login session and a login token', async () => {
-  const { session } = await worker.signUpWithPasskey();
+  const { passkey, session } = await worker.signUpWithPasskey();
   expect(session.accountId).toMatch(/^acct_[A-Za-z0-9_-]{22}$/);
   expect(session.methods).toEqual([
     {
@@ -54,6 +54,7 @@ test('a new passkey makes an account, a login session and a login token', async 
       kind: 'passkey',
       label: '',
       createdAtMs: expect.any(Number),
+      credentialIdB64u: passkey.credentialIdB64u,
     },
   ]);
   const user = await verifyLoginTokenWithJwks(session.loginToken, {
@@ -307,10 +308,24 @@ test('a passkey proof for the checkout gives a statement that only the checkout 
   ).toMatchObject({ ok: false });
 });
 
-test('the Auth Worker signs no passkey statement for the wallet, and none for an unknown audience', async () => {
+test('the Auth Worker signs a passkey statement with the key, and none for an unknown audience', async () => {
   const { passkey } = await worker.signUpWithPasskey();
   const challenge = 'wallet-challenge-0123456789';
-  for (const audience of ['wallet', 'payroll', 'login']) {
+  const proven = await worker.call('/v1/proofs', {
+    audience: 'wallet',
+    challenge,
+    proof: await worker.passkeyProof(passkey, 'wallet', challenge),
+  });
+  const { statement } = worker.requireOk<{ statement: string }>(proven);
+  expect(
+    await verifyProofStatement(statement, { ...tokenCheck(), audience: 'wallet', challenge }),
+  ).toMatchObject({
+    passkey: {
+      credentialIdB64u: passkey.credentialIdB64u,
+      publicKeyB64u: passkey.publicKeyB64u,
+    },
+  });
+  for (const audience of ['payroll', 'login']) {
     expect(
       await worker.call('/v1/proofs', {
         audience,

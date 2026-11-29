@@ -1,3 +1,4 @@
+import type { RegistrationPasskeyProof } from '@/SeamsWeb/operations/authMethods/passkey/registrationAuthority';
 import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
 import { WALLET_REGISTRATION_SETUP_PATH } from './walletRegistrationSetupPrewarm';
 import { parseWalletSessionHome } from '@shared/device-linking/activeWalletSession';
@@ -2833,13 +2834,13 @@ export type WalletRegistrationEcdsaWalletKey = {
 type WalletRegistrationStartAuthority =
   | {
       kind: 'passkey';
-      webauthnRegistration: unknown;
+      proof: RegistrationPasskeyProof;
       emailOtpRegistrationProof?: never;
     }
   | {
       kind: 'email_otp';
       emailOtpRegistrationProof: EmailOtpRegistrationProof;
-      webauthnRegistration?: never;
+      proof?: never;
     };
 
 export type WalletRegistrationEcdsaDerivationRespondBootstrap = {
@@ -3554,6 +3555,18 @@ type RespondWalletRegistrationArgs =
       ed25519Execution?: never;
     });
 
+/** The fields of a registration proof in a request body. The Gateway takes exactly one. */
+function registrationProofBody(authority: WalletRegistrationStartAuthority) {
+  switch (authority.kind) {
+    case 'passkey':
+      return authority.proof.kind === 'new'
+        ? { webauthn_registration: authority.proof.webauthnRegistration }
+        : { accountProof: authority.proof.accountProof };
+    case 'email_otp':
+      return { emailOtpRegistrationProof: authority.emailOtpRegistrationProof };
+  }
+}
+
 function walletRegistrationRespondBody(
   args: RespondWalletRegistrationArgs,
 ): Record<string, unknown> {
@@ -3562,14 +3575,7 @@ function walletRegistrationRespondBody(
     signedSetup: args.signedSetup,
     kind: args.signerPlanKind,
   };
-  switch (args.kind) {
-    case 'passkey':
-      body.webauthn_registration = args.webauthnRegistration;
-      break;
-    case 'email_otp':
-      body.emailOtpRegistrationProof = args.emailOtpRegistrationProof;
-      break;
-  }
+  Object.assign(body, registrationProofBody(args));
   body.ecdsa = args.ecdsa;
   if (args.ed25519Execution !== undefined) body.ed25519Execution = args.ed25519Execution;
   return body;
@@ -3595,14 +3601,7 @@ export async function authorizeWalletRegistrationNearAdmission(
     registrationCeremonyId: args.registrationCeremonyId,
     signedSetup: args.signedSetup,
   };
-  switch (args.kind) {
-    case 'passkey':
-      body.webauthn_registration = args.webauthnRegistration;
-      break;
-    case 'email_otp':
-      body.emailOtpRegistrationProof = args.emailOtpRegistrationProof;
-      break;
-  }
+  Object.assign(body, registrationProofBody(args));
   const response = await postJson({
     relayerUrl: args.relayerUrl,
     path: WALLET_REGISTRATION_NEAR_ADMISSION_PATH,

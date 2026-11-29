@@ -1,8 +1,8 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
 Status: 2026-11-29. Two parts of Slice 2 are built: the passkey and the email unlock prove
-through auth. The server part of Slice 4 (the removal subscriber) is built. The other slices are
-not built. This is the browser half of
+through auth. Part 1 of Slice 3 is built: a passkey account creates its wallet. The server part
+of Slice 4 (the removal subscriber) is built. The other slices are not built. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
 251 depend on it. The owner chose a separate plan on 2026-11-29.
 
@@ -35,14 +35,10 @@ Each one has a recommendation. The slices follow the recommendation until the ow
 - **Q5. VoiceID.** Today's VoiceID host plugin becomes the `voice` gate of auth (Refactor 233,
   Section 4) in the slice that replaces its flow (Slice 2 for unlock). Recommended.
 
-- **Q7. The pinned passkey key at creation.** `wallet.create()` proves an existing passkey with
-  an assertion, and an assertion does not carry the public key that the Gateway must pin. Today
-  the key comes from the WebAuthn registration, which auth now receives. Recommended: the Auth
-  Worker's statement for the audience `wallet` carries the credential's public key, and the
-  Gateway pins it only after the assertion verifies with it. A compromised Auth Worker could
-  then pin a wrong key on a new wallet, but it has no PRF result, so it opens nothing. The other
-  answer is one WebAuthn registration that both servers check, which needs one shared challenge.
-  Slice 3 waits for this answer and for Q4.
+- **Q7. The pinned passkey key at creation. Decided by the owner on 2026-11-29, as recommended.**
+  The Auth Worker's statement for the audience `wallet` carries the passkey's public key. The
+  Gateway pins that key only after the assertion verifies with it. A compromised Auth Worker
+  could pin a wrong key on a new wallet, but it has no PRF result, so it opens nothing.
 
 ## Facts
 
@@ -100,6 +96,7 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   dialog must own its frame. One frame needs the overlay on the stage dialog, and the overlay
   does more than the stage dialog does (Facts): rows 7.12 and 7.13, about 3,600 lines of old
   code. The account layer does not need it.
+
 - **Slice 2: unlock.** Each unlock proof is a proof of auth for the audience `wallet`, checked
   against the wallet's pinned keys (`verifyWalletFactorProof`), and the factor secret goes into
   the custody worker through a sink, not through the main thread (rows 2.1, 2.8). Step-up uses
@@ -149,9 +146,37 @@ Each one has a recommendation. The slices follow the recommendation until the ow
     driver, and the 3 unlock journeys with no Auth Worker.
   - Not yet: the sink to the custody worker (rows 2.1 and 2.8), sign-in on an empty browser
     through auth, step-up (Q6). No audit row is closed: each row needs its old code deleted.
+
 - **Slice 3: creation.** `wallet.create()` for the signed-in account (Q2, Q4): the first envelope
   from a proof with a secret sink, and the chain registration of today. Journeys: registration
   (2). Rows: 1.1, 2.2, 3.10, 5.1, 6.10.
+
+  Built on 2026-11-29, part 1: **a passkey account creates its wallet.**
+  - **The flow.** The wallet's document reads the login session of the account frame (both are
+    on the account origin) and asks `/v1/account` for the account and the method that signed in.
+    The setup names the account ID as the wallet ID, and the account's method ID as the founding
+    method. The user gives one assertion for the intent digest. The Auth Worker states it, and
+    the Gateway gets the statement and the assertion (`accountProof`). So sign-up has two
+    prompts: one in auth, one for the wallet (Q4).
+  - **The Gateway** (`accountLayer/accountRegistrationProof.ts`) checks that the statement names
+    this account, this method and this intent, and then the assertion with the stated key.
+  - **Auth.** The statement has `credential_id` and `public_key` for a passkey; `/v1/account`
+    answers the method that signed in; a method carries its credential ID. The audience `wallet`
+    must list `webauthn` in its `statementFactors`. An unlock still takes no statement for a
+    passkey (`verifyWalletFactorProof`).
+  - **The wallet ID.** An implicit NEAR key ID was made only from an ID that the Gateway gave.
+    It now also takes an account ID (`acct_...`), which auth gives with 128 random bits.
+  - **The auth driver** signs up in the real account frame on the Wallet origin, and then it
+    creates the wallet. It requires that the Gateway got the proof of the account, and no new
+    passkey.
+  - **For the owner to know:** until the cutover removes the old registration, a caller with a
+    publishable key can register a wallet with a chosen ID, so also with the ID of an account
+    that has no wallet. And a statement lives 2 minutes, so a retry after that needs a new
+    assertion.
+  - Checks: `tests/auth/accountRegistration.unit.test.ts` (5, with the real Auth Worker), the
+    statement check in `tests/auth/authWorker.unit.test.ts`, and all 12 journeys with the auth
+    driver.
+
 - **Slice 4: method envelopes.** A method that auth adds while the wallet is unlocked gets an
   envelope; one added while locked is "sign-in only" until the next unlock. The Gateway's removal
   subscriber route uses `answerMethodRemoval`. Journeys: add and remove a method (2). Rows: 2.3,
@@ -171,6 +196,7 @@ Each one has a recommendation. The slices follow the recommendation until the ow
     linking journey with the auth driver, and the storage transfer scenario. The add-and-remove
     journeys send real notices: 200 for the removed method and 409 for the last one.
   - Not yet: the account menu removes through auth, and each envelope for an added method.
+
 - **Slice 5: device linking.** The new device's own method in auth, the envelope copies, and the
   owner proof through `prove('wallet')`. Journey: device linking. Rows: 2.4, 5.8, 5.9, 5.12,
   6.14, 6.24.

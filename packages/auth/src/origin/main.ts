@@ -71,7 +71,7 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
     environmentId: init.environmentId,
     appOrigin,
   });
-  const sessions = createSessionStore(init.environmentId);
+  const sessions = createSessionStore(init.environmentId, config.authApiUrl);
   let dialog: Dialog | null = null;
   let frameDialogs = 0;
 
