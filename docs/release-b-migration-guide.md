@@ -48,6 +48,8 @@ if (token) await wallet.unlock();
 
 - A sign-out locks the wallet. `wallet.create()` and `wallet.unlock()` ask the user to sign in when
   nobody is signed in, and answer `{ kind: 'cancelled' }` when the user closed the menu.
+- `wallet.create` shows the recovery codes after the wallet exists, unless the app asks for the dialog
+  before it. Keep the default until the open point of Slice 9 is closed.
 - `auth.methods.add` gives the account a sign-in method. It does not give the method the wallet. Call
   `wallet.methods.add` too, or the method signs in and cannot open the wallet.
 - The wallet refuses to lose its last method, and auth then refuses the removal.

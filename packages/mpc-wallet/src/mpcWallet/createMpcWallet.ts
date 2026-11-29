@@ -195,6 +195,8 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
       switch (outcome.kind) {
         case 'authenticated':
         case 'account_synced':
+          // A restore needs no login. But it opens no wallet beside the login of another account.
+          if (account) await requireSameAccount(outcome.walletId);
           return { kind: 'restored', walletId: outcome.walletId };
         case 'cancelled':
           return { kind: 'cancelled' };

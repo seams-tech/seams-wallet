@@ -1213,12 +1213,15 @@ Rules for the cleanup:
     - **Open: a setup that stops after its NEAR key started and before it activates.** The
       SigningWorker keeps one NEAR registration of a wallet. A replacement would give a wallet whose
       NEAR key never works (a contract showed it), so it is refused with `wallet_conflict`. The same
-      browser can still finish that setup. The time is short: the respond and activate requests
-      follow each other. To replace it too, the Router and the SigningWorker must accept a new
+      browser can still finish that setup while its ceremony lives (10 minutes). With the default
+      recovery code backup the respond and activate requests follow each other, so the time is short.
+      With `show_builtin_dialog` or `custom_handler` the user reads the codes between them: a page
+      that closes there, or an ECDSA deadline that passes there, leaves the account with no wallet.
+      **This must be fixed before Release B.** The Router and the SigningWorker must accept a new
       registration at a later ownership generation. Today only a wallet move makes one, and each
       store without it counts as generation 1.
-    - **Two fresh reviews of this code (2026-11-29).** The first found 12 faults, and the second
-      read the fixes and found three more. None let another party take, cancel or reopen a wallet.
+    - **Three fresh reviews of this code (2026-11-29).** The first found 12 faults. The second and
+      the third read the fixes and found five more. None let another party take, cancel or reopen a wallet.
       Fixed: an account without a wallet after an expired or a refused ECDSA request; two browsers
       that replaced each other's setup; a NEAR key with no record; an EVM-only wallet that committed
       while another setup replaced it; old records of other wallets; a ceremony ID in a refusal; a

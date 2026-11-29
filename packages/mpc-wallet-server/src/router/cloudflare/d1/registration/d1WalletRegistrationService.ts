@@ -6142,7 +6142,7 @@ export class CloudflareD1WalletRegistrationService {
           ...(yaoDecision
             ? this.yaoLifecycleDecisions.prepareDecideStatements(yaoDecision, now)
             : []),
-          // Not for the NEAR key that follows: the wallet can be in another home by then.
+          // Also for the NEAR key that follows. The home of the registration admits it only here.
           ...(foundingAuthorityRecords ? this.prepareKeep(ceremony) : []),
         ];
         const persistenceTiming = startD1RegistrationRouteTiming('relayPersistenceMs');
