@@ -245,6 +245,7 @@ export class AuthService extends AuthMethodChanges {
     if (session && proven.method.accountId !== session.accountId) return authFailure('forbidden');
     const nowMs = this.ports.now();
     const statement = await issueProofStatement(this.config.signer, {
+      environmentId: this.context.environmentId,
       issuer: this.config.issuer,
       nowMs,
       ttlMs: STATEMENT_TTL_MS,

@@ -16,7 +16,7 @@ import {
   type MethodRevocationPorts,
 } from '../../packages/mpc-wallet-server/src/accountLayer/methodRevocation';
 import { recordedCalls, routerWith } from '../conformance/routes/routeHarness';
-import { ISSUER } from './harness';
+import { ENVIRONMENT_ID, ISSUER } from './harness';
 
 // The removal subscriber of the wallet server: what it answers, and what it revokes before it
 // agrees. The stores are fakes; the journeys run the same batch over the real database.
@@ -43,7 +43,11 @@ function emailMethod(id: string) {
 
 async function removal(options: { methods: string[]; commit?: string }) {
   const signer = await importTokenSigner(await generateTokenSigningJwk());
-  const trust = { issuer: ISSUER, jwks: { keys: [signer.publicJwk] } };
+  const trust = {
+    issuer: ISSUER,
+    jwks: { keys: [signer.publicJwk] },
+    environmentId: ENVIRONMENT_ID,
+  };
   const methods = options.methods.map(emailMethod);
   const batches: unknown[] = [];
   const ports = {
@@ -76,6 +80,7 @@ async function removal(options: { methods: string[]; commit?: string }) {
   const notice = (methodId: string, accountId: string = WALLET_ID) =>
     issueRemovalNotice(signer, {
       issuer: ISSUER,
+      environmentId: ENVIRONMENT_ID,
       nowMs: Date.now(),
       ttlMs: 60_000,
       subscriberUrl: SUBSCRIBER_URL,

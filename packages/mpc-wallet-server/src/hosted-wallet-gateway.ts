@@ -577,6 +577,7 @@ async function createStagingRouterApiAuthComposition(
     authWorker: parseAuthWorkerTrust(
       readEnvString(env, 'AUTH_ISSUER'),
       readEnvString(env, 'AUTH_JWKS_JSON'),
+      scope.envId,
     ),
     sessionRouting: dependencies.sessionRouting,
     walletSessionLimits: stagingWalletSessionLimits(env, scope),

@@ -138,6 +138,8 @@ export function parseAuthJwks(value: unknown): AuthJwks | null {
 }
 
 type TokenCheck = {
+  /** The project environment that the token must name. A server of one environment sets it. */
+  readonly environmentId?: string;
   readonly jwks: AuthJwks;
   readonly issuer: string;
   readonly audience: string;
@@ -191,6 +193,9 @@ async function verifyToken(
   const nowSeconds = Math.floor(check.nowMs / 1000);
   if (claims.iss !== check.issuer) return refused('The token has another issuer');
   if (claims.aud !== check.audience) return refused('The token has another audience');
+  if (check.environmentId !== undefined && claims.env_id !== check.environmentId) {
+    return refused('The token is of another environment');
+  }
   if (typeof claims.exp !== 'number' || claims.exp <= nowSeconds) {
     return refused('The token has expired');
   }
@@ -212,11 +217,23 @@ export function parseAuthMethodKind(value: unknown): AuthMethodKind | null {
   return AUTH_METHOD_KINDS.find((kind) => kind === value) ?? null;
 }
 
-type IssuedAt = { readonly issuer: string; readonly nowMs: number; readonly ttlMs: number };
+type IssuedAt = {
+  readonly issuer: string;
+  readonly nowMs: number;
+  readonly ttlMs: number;
+  /** The project environment of the account. Each message to another server names it. */
+  readonly environmentId?: string;
+};
 
-function timeClaims(input: IssuedAt): { iss: string; iat: number; exp: number } {
+function timeClaims(input: IssuedAt): { iss: string; iat: number; exp: number; env_id?: string } {
   const iat = Math.floor(input.nowMs / 1000);
-  return { iss: input.issuer, iat, exp: iat + Math.ceil(input.ttlMs / 1000) };
+  const env_id = input.environmentId;
+  return {
+    iss: input.issuer,
+    iat,
+    exp: iat + Math.ceil(input.ttlMs / 1000),
+    ...(env_id ? { env_id } : {}),
+  };
 }
 
 export type LoginTokenUser = {

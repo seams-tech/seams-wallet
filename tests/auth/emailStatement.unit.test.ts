@@ -15,7 +15,7 @@ import { createEmailStatementService } from '../../packages/mpc-wallet-server/sr
 import { CloudflareD1EmailOtpGrantStore } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpGrantStore';
 import type { ScopedD1Prepare } from '../../packages/mpc-wallet-server/src/core/emailOtpD1Statements';
 import { openSignerD1 } from '../fixtures/signer-d1.mjs';
-import { ISSUER, openAuthWorker, type AuthWorkerHarness } from './harness';
+import { ENVIRONMENT_ID, ISSUER, openAuthWorker, type AuthWorkerHarness } from './harness';
 
 // The proof of an Email OTP method by a statement of the real Auth Worker, over the real signer
 // database: the wallet server issues the challenge, uses it once and answers a login grant.
@@ -61,7 +61,7 @@ async function emailWallet(options: { pinnedEmail?: string; limited?: boolean } 
       .bind('namespace-1', 'org-1', 'project-1', 'env-1', ...values) as never;
   const grants = new CloudflareD1EmailOtpGrantStore({ prepare });
   const ports = {
-    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks)),
+    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks), ENVIRONMENT_ID),
     prepare,
     readMethod: async (id: string) => (id === walletAuthMethodId ? method : null),
     consumeRateLimit: async () =>
@@ -202,7 +202,7 @@ test('an expired challenge, another address and another signer are refused', asy
   const { publicJwk } = await importTokenSigner(await generateTokenSigningJwk());
   const untrusted = createEmailStatementService({
     ...wallet.ports,
-    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify({ keys: [publicJwk] })),
+    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify({ keys: [publicJwk] }), ENVIRONMENT_ID),
   });
   expect(
     await untrusted.verifyEmailStatement({ ...wallet.scope(), challenge, statement }),
@@ -216,7 +216,7 @@ test('a deployment with no Auth Worker, and a limited caller, get no challenge',
   });
   const without = createEmailStatementService({
     ...limited.ports,
-    authWorker: parseAuthWorkerTrust(undefined, undefined),
+    authWorker: parseAuthWorkerTrust(undefined, undefined, ENVIRONMENT_ID),
   });
   expect(await without.createEmailStatementChallenge(limited.scope())).toMatchObject({
     code: 'not_configured',
@@ -224,6 +224,6 @@ test('a deployment with no Auth Worker, and a limited caller, get no challenge',
   expect(
     await without.verifyEmailStatement({ ...limited.scope(), challenge: 'x', statement: 'x' }),
   ).toMatchObject({ code: 'not_configured' });
-  expect(() => parseAuthWorkerTrust(ISSUER, undefined)).toThrow();
-  expect(() => parseAuthWorkerTrust(ISSUER, '{"keys":[]}')).toThrow();
+  expect(() => parseAuthWorkerTrust(ISSUER, undefined, ENVIRONMENT_ID)).toThrow();
+  expect(() => parseAuthWorkerTrust(ISSUER, '{"keys":[]}', ENVIRONMENT_ID)).toThrow();
 });

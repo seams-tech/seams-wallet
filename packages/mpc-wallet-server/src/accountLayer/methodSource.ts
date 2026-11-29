@@ -33,8 +33,7 @@ export async function answerMethodRequest(
 ): Promise<MethodAnswer> {
   if (!authWorker) return { status: 503, body: { ok: false, code: 'not_configured' } };
   const request = await verifyMethodRequest(input.request, {
-    jwks: authWorker.jwks,
-    issuer: authWorker.issuer,
+    ...authWorker,
     audience: input.sourceUrl,
     nowMs: ports.now(),
   });

@@ -55,8 +55,7 @@ async function verifyStatement(
   const { authWorker } = input;
   if (!authWorker) return failure('not_configured', 'This deployment has no Auth Worker');
   const statement = await verifyProofStatement(input.proof.statement, {
-    jwks: authWorker.jwks,
-    issuer: authWorker.issuer,
+    ...authWorker,
     audience: WALLET_AUDIENCE,
     challenge: input.intentDigestB64u,
     nowMs: input.nowMs,

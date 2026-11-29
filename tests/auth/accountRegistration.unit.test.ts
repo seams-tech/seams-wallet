@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requireParsed } from '../../packages/shared-ts/src/passkey-custody/primitives';
 import { parseAccountMethodId, parseWalletId } from '../../packages/shared-ts/src/utils/domainIds';
 import type { RegistrationIntentV1 } from '../../packages/shared-ts/src/utils/registrationIntent';
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
@@ -11,7 +12,14 @@ import {
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';
 import { CloudflareD1WalletAuthMethodService } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthMethodService';
 import { createSoftwarePasskey } from '../conformance/ceremonies/passkeyCredentials';
-import { ACCOUNT_ORIGIN, ISSUER, RP_ID, openAuthWorker, type AuthWorkerHarness } from './harness';
+import {
+  ACCOUNT_ORIGIN,
+  ENVIRONMENT_ID,
+  ISSUER,
+  RP_ID,
+  openAuthWorker,
+  type AuthWorkerHarness,
+} from './harness';
 
 // The proof that founds the wallet of an account, with statements of the real Auth Worker. The
 // wallet pins the public key of the statement, and only when the assertion verifies with it.
@@ -68,7 +76,11 @@ function verify(
   } as unknown as RegistrationIntentV1;
   return verifyAccountRegistration({
     orgId: 'org-1',
-    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(overrides.jwks ?? worker.jwks)),
+    authWorker: parseAuthWorkerTrust(
+      ISSUER,
+      JSON.stringify(overrides.jwks ?? worker.jwks),
+      ENVIRONMENT_ID,
+    ),
     proof,
     intent,
     intentDigestB64u: overrides.intentDigestB64u ?? DIGEST,
@@ -223,19 +235,15 @@ test('a method of the account is added with a proof for that addition only', asy
   const first = await signUp();
   const proof = await prove(first);
   const trust = {
-    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks)),
+    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks), ENVIRONMENT_ID),
     intentDigestB64u: DIGEST,
     nowMs: worker.clock.nowMs,
-  };
-  const id = <T>(parsed: { ok: true; value: T } | { ok: false }): T => {
-    if (!parsed.ok) throw new Error('The test ID is invalid');
-    return parsed.value;
   };
   const passkey = {
     ...trust,
     proof,
-    walletId: id(parseWalletId(first.accountId)),
-    methodId: id(parseAccountMethodId(first.methodId)),
+    walletId: requireParsed(parseWalletId(first.accountId), 'test'),
+    methodId: requireParsed(parseAccountMethodId(first.methodId), 'test'),
     rpId: RP_ID,
     expectedOrigin: ACCOUNT_ORIGIN,
   };
@@ -245,8 +253,8 @@ test('a method of the account is added with a proof for that addition only', asy
   });
   const second = await signUp();
   for (const other of [
-    { walletId: id(parseWalletId(second.accountId)) },
-    { methodId: id(parseAccountMethodId(second.methodId)) },
+    { walletId: requireParsed(parseWalletId(second.accountId), 'test') },
+    { methodId: requireParsed(parseAccountMethodId(second.methodId), 'test') },
     { intentDigestB64u: 'another-addition-digest-0123456789ab' },
   ]) {
     expect(await verifyAccountPasskey({ ...passkey, ...other })).toMatchObject({ ok: false });
@@ -256,8 +264,8 @@ test('a method of the account is added with a proof for that addition only', asy
   const email = {
     ...trust,
     proof: { statement: await account.prove('add_to_wallet'), assertion: undefined },
-    walletId: id(parseWalletId(account.accountId)),
-    methodId: id(parseAccountMethodId(account.methodId)),
+    walletId: requireParsed(parseWalletId(account.accountId), 'test'),
+    methodId: requireParsed(parseAccountMethodId(account.methodId), 'test'),
     email: account.email,
     purpose: 'add_to_wallet',
     orgId: 'org-1',
@@ -274,6 +282,28 @@ test('a method of the account is added with a proof for that addition only', asy
     await verifyAccountEmail({ ...email, proof: { ...proof, statement: await account.prove() } }),
   ).toMatchObject({ code: 'unauthorized' });
   expect(await account.check(await account.prove('add_to_wallet'))).toMatchObject({ ok: false });
+});
+
+test('a statement of another environment of the same Auth Worker pins nothing', async () => {
+  const account = await signUp();
+  const proof = await prove(account);
+  const input = {
+    proof,
+    intentDigestB64u: DIGEST,
+    walletId: requireParsed(parseWalletId(account.accountId), 'test'),
+    methodId: requireParsed(parseAccountMethodId(account.methodId), 'test'),
+    rpId: RP_ID,
+    expectedOrigin: ACCOUNT_ORIGIN,
+    nowMs: worker.clock.nowMs,
+  };
+  const keys = JSON.stringify(worker.jwks);
+  const verifyIn = (environmentId: string) =>
+    verifyAccountPasskey({
+      ...input,
+      authWorker: parseAuthWorkerTrust(ISSUER, keys, environmentId),
+    });
+  expect(await verifyIn(ENVIRONMENT_ID)).toMatchObject({ ok: true });
+  expect(await verifyIn('project-1:staging')).toMatchObject({ ok: false, code: 'unauthorized' });
 });
 
 test('only an ID that auth makes is the ID of an account method', () => {

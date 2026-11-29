@@ -179,6 +179,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
         for (const { method_id: methodId, kind } of results) {
           const notice = await modules.issueRemovalNotice(signer, {
             issuer: authUrl,
+            environmentId: options.environmentId,
             nowMs: Date.now(),
             ttlMs: 60_000,
             subscriberUrl,

@@ -2,11 +2,8 @@ import type { WalletId } from '@shared/utils/domainIds';
 import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
 import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
 import { verifyDeviceKeySignature } from '../../../auth/src/proofs/deviceKey';
-import {
-  verifyProofStatement,
-  verifyRemovalNotice,
-  type AuthJwks,
-} from '../../../auth/src/proofs/tokens';
+import { verifyProofStatement, verifyRemovalNotice } from '../../../auth/src/proofs/tokens';
+import type { AuthWorkerTrust } from './authWorkerTrust';
 import { verifyPasskeyAssertion } from '../../../auth/src/proofs/webauthn';
 
 // The wallet's check of a proof from `auth.prove` for the audience `wallet` (D7). The wallet
@@ -28,8 +25,7 @@ export type WalletProofContext = {
   /** The origins where a passkey ceremony can run: the account origin and its related origins. */
   readonly passkeyOrigins: readonly string[];
   /** The public keys of the Auth Worker. They are configuration, not a network read. */
-  readonly authJwks: AuthJwks;
-  readonly authIssuer: string;
+  readonly authWorker: AuthWorkerTrust;
   readonly nowMs: number;
 };
 
@@ -99,8 +95,7 @@ export async function verifyWalletFactorProof(input: {
         return refused('wrong_factor', 'Email OTP proves with a statement of the Auth Worker');
       }
       const statement = await verifyProofStatement(proof.statement, {
-        jwks: context.authJwks,
-        issuer: context.authIssuer,
+        ...context.authWorker,
         audience: WALLET_AUDIENCE,
         challenge: input.challenge,
         nowMs: context.nowMs,
@@ -141,13 +136,12 @@ export async function answerMethodRemoval(input: {
   readonly notice: unknown;
   /** The URL of this subscriber, as the Auth Worker's configuration names it. */
   readonly subscriberUrl: string;
-  readonly context: Pick<WalletProofContext, 'authJwks' | 'authIssuer' | 'nowMs'>;
+  readonly context: Pick<WalletProofContext, 'authWorker' | 'nowMs'>;
   readMethod(methodId: string): Promise<WalletAuthMethodRecordV2 | null>;
   activeMethodsOfWallet(walletId: WalletId): Promise<readonly WalletAuthMethodRecordV2[]>;
 }): Promise<MethodRemovalAnswer> {
   const notice = await verifyRemovalNotice(input.notice, {
-    jwks: input.context.authJwks,
-    issuer: input.context.authIssuer,
+    ...input.context.authWorker,
     audience: input.subscriberUrl,
     nowMs: input.context.nowMs,
   });

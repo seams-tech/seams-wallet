@@ -20,7 +20,7 @@ import {
 } from '../../packages/mpc-wallet-server/src/accountLayer/methodSource';
 import { createSoftwarePasskey } from '../conformance/ceremonies/passkeyCredentials';
 import { recordedCalls, routerWith } from '../conformance/routes/routeHarness';
-import { ISSUER, openAuthWorker, RP_ID, type AuthWorkerHarness } from './harness';
+import { ENVIRONMENT_ID, ISSUER, openAuthWorker, RP_ID, type AuthWorkerHarness } from './harness';
 
 // A method that the wallet server made (a recovery, a linked device) becomes a login method of
 // the account: the real Auth Worker asks, and the real answer of the wallet server comes back.
@@ -60,7 +60,7 @@ async function walletOf(accountId: string, fields: Method, verifiedEmail: string
     readVerifiedEmail: async () => verifiedEmail,
     now: () => worker.clock.nowMs,
   };
-  const trust = { issuer: ISSUER, jwks: worker.jwks };
+  const trust = { issuer: ISSUER, jwks: worker.jwks, environmentId: ENVIRONMENT_ID };
   worker.methodSource.answer = async (body) => {
     const { request } = body as { request: string };
     const reply = await answerMethodRequest(trust, ports, { request, sourceUrl: SOURCE_URL });
@@ -165,13 +165,18 @@ test('the wallet server answers only the trusted Auth Worker, for its own URL', 
   const request = (sourceUrl: string) =>
     issueMethodRequest(signer, {
       issuer: ISSUER,
+      environmentId: ENVIRONMENT_ID,
       nowMs: worker.clock.nowMs,
       ttlMs: 60_000,
       sourceUrl,
       accountId: session.accountId,
       methodId: wallet.id,
     });
-  const trust = { issuer: ISSUER, jwks: { keys: [signer.publicJwk] } };
+  const trust = {
+    issuer: ISSUER,
+    jwks: { keys: [signer.publicJwk] },
+    environmentId: ENVIRONMENT_ID,
+  };
   const answer = async (value: unknown, trusted: AuthWorkerTrust | null = trust) =>
     await answerMethodRequest(trusted, wallet.ports, { request: value, sourceUrl: SOURCE_URL });
   expect(await answer(await request(SOURCE_URL))).toMatchObject({ status: 200 });

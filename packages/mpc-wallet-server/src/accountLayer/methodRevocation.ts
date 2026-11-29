@@ -140,7 +140,7 @@ export async function answerRemovalNotice(
   const nowMs = Date.now();
   const answer = await answerMethodRemoval({
     ...input,
-    context: { authJwks: authWorker.jwks, authIssuer: authWorker.issuer, nowMs },
+    context: { authWorker, nowMs },
     readMethod: async (methodId) => {
       const id = parseWalletAuthMethodId(methodId);
       return id.ok ? await ports.methods.readByIdV2({ walletAuthMethodId: id.value }) : null;

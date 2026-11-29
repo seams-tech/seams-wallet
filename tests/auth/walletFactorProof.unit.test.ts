@@ -25,6 +25,7 @@ import {
 } from '../conformance/ceremonies/passkeyCredentials';
 import {
   ACCOUNT_ORIGIN,
+  ENVIRONMENT_ID,
   ISSUER,
   RP_ID,
   createDeviceKey,
@@ -52,8 +53,7 @@ test.afterAll(async () => {
 function context() {
   return {
     passkeyOrigins: [ACCOUNT_ORIGIN],
-    authJwks: worker.jwks,
-    authIssuer: ISSUER,
+    authWorker: { issuer: ISSUER, jwks: worker.jwks, environmentId: ENVIRONMENT_ID },
     nowMs: worker.clock.nowMs,
   };
 }
@@ -328,7 +328,10 @@ test('the check needs no Auth Worker: it passes after the Auth Worker is gone', 
       method: record,
       challenge: WALLET_CHALLENGE,
       proof,
-      context: { ...context(), authJwks: { keys: [] } },
+      context: {
+        ...context(),
+        authWorker: { issuer: ISSUER, jwks: { keys: [] }, environmentId: ENVIRONMENT_ID },
+      },
     }),
   ).toMatchObject({ ok: true });
 });
