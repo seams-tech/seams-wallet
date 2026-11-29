@@ -31,7 +31,12 @@ import { resolveManagedRuntimeScopeBootstrap } from '@/core/config/managedRuntim
 import { IndexedDBManager } from '@/core/indexedDB';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import { resolveAddAuthMethodSourceClaimV1 } from '../addAuthMethodSourceClaim';
-import { collectEmailOtpRegistrationAuthority } from './registrationAuthority';
+import type { AccountMethod } from '@/account/walletAccount';
+import {
+  collectAccountEmailProof,
+  collectEmailOtpRegistrationAuthority,
+  type RegistrationEmailProof,
+} from './registrationAuthority';
 import {
   passkeyCredentialIdB64uFromAuthentication,
   requirePasskeyPrfFirstB64u,
@@ -94,6 +99,7 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
   readonly context: RegistrationWebContext;
   readonly walletId: WalletId;
   readonly emailAddress: string;
+  readonly account: AccountMethod | null;
   readonly options?: AddEmailOtpHooksOptions;
 }): Promise<AddEmailOtpResult> {
   const relayerUrl = String(args.context.configs.network.relayer.url || '').trim();
@@ -133,6 +139,7 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
       rpId: String(rpId),
       authMethod: { kind: 'email_otp', email: emailAddress },
       caller: { caller: 'same_device_addition', source: sourceClaim.source },
+      accountMethodId: args.account?.methodId,
     },
     auth: {
       publishableKey: managedRuntimeScope.publishableKey,
@@ -179,46 +186,7 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
     'Wallet add-email-code custody linking',
   );
 
-  /* The code is sent only after the source proof succeeds. An addition the
-     wallet could not authorize should not put a code in anyone's inbox. */
-  const sendEnrollmentCode = async (): Promise<{ challengeId: string; emailHint: string }> =>
-    await requestAddAuthMethodEmailOtpChallenge({
-      relayerUrl,
-      walletId: args.walletId,
-      addAuthMethodIntentGrant: intentResponse.addAuthMethodIntentGrant,
-      addAuthMethodIntentDigestB64u: intentResponse.addAuthMethodIntentDigestB64u,
-    });
-  const sent = await sendEnrollmentCode();
-  const confirmed = await args.context.signingEngine.requestEmailOtpOwnerConfirmation({
-    purpose: 'add_email_code',
-    walletId: String(args.walletId),
-    emailAddress,
-    challengeId: sent.challengeId,
-    ...(sent.emailHint ? { emailHint: sent.emailHint } : {}),
-    ...(args.options?.confirmerText ? { confirmerText: args.options.confirmerText } : {}),
-    ...(args.options?.confirmationConfig
-      ? { confirmationConfigOverride: args.options.confirmationConfig }
-      : {}),
-    onResend: sendEnrollmentCode,
-  });
-
-  const emailAuthority = await collectEmailOtpRegistrationAuthority({
-    authMethod: {
-      kind: 'email_otp',
-      proofKind: 'otp_challenge',
-      email: emailAddress,
-      providerSubject,
-      otpCode: confirmed.otpCode,
-      challengeId: confirmed.challengeId,
-    },
-    relayUrl: relayerUrl,
-    walletId: String(args.walletId),
-    registrationIntentDigestB64u: intentResponse.addAuthMethodIntentDigestB64u,
-    account: null,
-  });
-  if (emailAuthority.proof.kind !== 'new') {
-    throw new Error('Wallet add-email-code needs the proof of a new email method');
-  }
+  const proof = await collectAddedEmailProof({ ...args, relayerUrl, emailAddress, intentResponse });
 
   const existingFactorSecret = base64UrlDecode(passkeyPrfFirstB64u);
   try {
@@ -235,10 +203,7 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
         credential: redactCredentialExtensionOutputs(credential),
         expectedChallengeDigestB64u: intentResponse.addAuthMethodIntentDigestB64u,
       },
-      authority: {
-        kind: 'email_otp',
-        emailOtpRegistrationProof: emailAuthority.proof.emailOtpRegistrationProof,
-      },
+      authority: { kind: 'email_otp', proof },
       existingFactorSecret,
       walletAuthMethodId: intentResponse.intent.targetWalletAuthMethodId,
       providerSubject,
@@ -279,10 +244,74 @@ async function addEmailOtpWalletAuthMethodInternal(args: {
   }
 }
 
+/**
+ * The proof of the address. The code is sent only after the source proof succeeds: an addition
+ * that the wallet could not authorize should not put a code in anyone's inbox.
+ */
+async function collectAddedEmailProof(args: {
+  readonly context: RegistrationWebContext;
+  readonly walletId: WalletId;
+  readonly relayerUrl: string;
+  readonly emailAddress: string;
+  readonly account: AccountMethod | null;
+  readonly intentResponse: Awaited<ReturnType<typeof createWalletAddAuthMethodIntent>>;
+  readonly options?: AddEmailOtpHooksOptions;
+}): Promise<RegistrationEmailProof> {
+  const { intentResponse, emailAddress } = args;
+  const { addAuthMethodIntentDigestB64u, addAuthMethodIntentGrant } = intentResponse;
+  if (args.account) {
+    return await collectAccountEmailProof({
+      account: args.account,
+      surface: args.context.signingEngine,
+      email: emailAddress,
+      challenge: addAuthMethodIntentDigestB64u,
+      purpose: 'add_to_wallet',
+      prompt: 'add_email_code',
+    });
+  }
+  const sendEnrollmentCode = async (): Promise<{ challengeId: string; emailHint: string }> =>
+    await requestAddAuthMethodEmailOtpChallenge({
+      relayerUrl: args.relayerUrl,
+      walletId: args.walletId,
+      addAuthMethodIntentGrant,
+      addAuthMethodIntentDigestB64u,
+    });
+  const sent = await sendEnrollmentCode();
+  const confirmed = await args.context.signingEngine.requestEmailOtpOwnerConfirmation({
+    purpose: 'add_email_code',
+    walletId: String(args.walletId),
+    emailAddress,
+    challengeId: sent.challengeId,
+    ...(sent.emailHint ? { emailHint: sent.emailHint } : {}),
+    ...(args.options?.confirmerText ? { confirmerText: args.options.confirmerText } : {}),
+    ...(args.options?.confirmationConfig
+      ? { confirmationConfigOverride: args.options.confirmationConfig }
+      : {}),
+    onResend: sendEnrollmentCode,
+  });
+  const authority = await collectEmailOtpRegistrationAuthority({
+    authMethod: {
+      kind: 'email_otp',
+      proofKind: 'otp_challenge',
+      email: emailAddress,
+      providerSubject: providerSubjectForVerifiedAddress(emailAddress),
+      otpCode: confirmed.otpCode,
+      challengeId: confirmed.challengeId,
+    },
+    relayUrl: args.relayerUrl,
+    walletId: String(args.walletId),
+    registrationIntentDigestB64u: addAuthMethodIntentDigestB64u,
+    account: null,
+  });
+  return authority.proof;
+}
+
 export async function addEmailOtpWalletAuthMethod(args: {
   readonly context: RegistrationWebContext;
   readonly walletId: WalletId | string;
   readonly emailAddress: string;
+  /** The email method of the account that the wallet adds. Null: the Gateway sends the code. */
+  readonly account: AccountMethod | null;
   readonly options?: AddEmailOtpHooksOptions;
 }): Promise<AddEmailOtpResult> {
   const walletId = walletIdFromString(String(args.walletId || '').trim());
@@ -291,6 +320,7 @@ export async function addEmailOtpWalletAuthMethod(args: {
       context: args.context,
       walletId,
       emailAddress: args.emailAddress,
+      account: args.account,
       options: args.options,
     });
     await args.options?.afterCall?.(true, result);

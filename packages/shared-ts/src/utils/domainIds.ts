@@ -317,6 +317,20 @@ export function parseWalletAuthMethodId(raw: unknown): DomainIdParseResult<Walle
   return parseDomainId(raw, 'walletAuthMethodId');
 }
 
+/** The ID of a method of a Seams Auth account: 128 random bits behind the kind of the method. */
+const ACCOUNT_METHOD_ID = /^(passkey|email|voiceid)_[A-Za-z0-9_-]{22}$/;
+
+export function parseAccountMethodId(raw: unknown): DomainIdParseResult<WalletAuthMethodId> {
+  const parsed = parseWalletAuthMethodId(raw);
+  if (!parsed.ok || ACCOUNT_METHOD_ID.test(parsed.value)) return parsed;
+  return { ok: false, error: { code: 'invalid', message: 'methodId is not an account method' } };
+}
+
+/** A method ID that a server made from random bits, so it names nothing about the method. */
+export function isOpaqueWalletAuthMethodId(methodId: WalletAuthMethodId): boolean {
+  return methodId.startsWith('wallet-auth-method:') || ACCOUNT_METHOD_ID.test(methodId);
+}
+
 export function parseWalletAuthorityId(raw: unknown): DomainIdParseResult<WalletAuthorityId> {
   return parseDomainId(raw, 'walletAuthorityId');
 }

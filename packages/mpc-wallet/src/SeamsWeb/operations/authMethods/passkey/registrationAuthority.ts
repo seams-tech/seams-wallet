@@ -1,5 +1,5 @@
 import { webauthnChallengeB64u } from '../../../../../../auth/src/proofs/audience';
-import { WALLET_AUDIENCE, type AccountProof, type WalletAccount } from '@/account/walletAccount';
+import { WALLET_AUDIENCE, type AccountProof, type AccountMethod } from '@/account/walletAccount';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import type { PasskeyLoginAssertionSurface } from '@/SeamsWeb/operations/authMethods/passkey/loginAssertion';
 import type { RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
@@ -172,18 +172,18 @@ export async function collectPasskeyRegistrationAuthority(args: {
 }
 
 /**
- * Proves the passkey of the signed-in account for this registration. One assertion serves both
+ * Proves a passkey of the signed-in account for a registration or an addition. One assertion serves both
  * servers: the Auth Worker states which passkey it is, and the Gateway checks the assertion again
  * with the stated key before it pins the key.
  */
 export async function collectAccountPasskeyAuthority(args: {
   context: { signingEngine: PasskeyLoginAssertionSurface };
-  account: WalletAccount;
+  account: AccountMethod;
   registrationIntentDigestB64u: string;
 }): Promise<PasskeyRegistrationAuthorityMaterial> {
   const { account, registrationIntentDigestB64u } = args;
   if (!account.credentialIdB64u) {
-    throw new Error('Sign in with the passkey before the wallet is created.');
+    throw new Error('The method of the account is not a passkey.');
   }
   const startedAt = performance.now();
   const transports: AuthenticatorTransport[] = [];

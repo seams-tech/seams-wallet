@@ -147,6 +147,7 @@ import {
   type RegisterWalletInput,
 } from '@shared/utils/registrationAuthMethodInput';
 import {
+  parseAccountMethodId,
   parseWalletAuthMethodId,
   parseWalletId,
   parseWebAuthnRpId,
@@ -438,7 +439,7 @@ function parseWalletRegistrationSetupWallet(
   if (raw.accountMethodId === undefined) {
     return { ok: true, value: { kind: 'provided', walletId: walletId.value } };
   }
-  const accountMethodId = parseWalletAuthMethodId(raw.accountMethodId);
+  const accountMethodId = parseAccountMethodId(raw.accountMethodId);
   if (!accountMethodId.ok) {
     return { ok: false, code: 'invalid_body', message: 'wallet.accountMethodId is invalid' };
   }
@@ -533,14 +534,12 @@ function parseCreateAddAuthMethodIntentRequest(
   if (!caller) {
     return { ok: false, code: 'invalid_body', message: 'add-auth-method caller is invalid' };
   }
-  return {
-    ok: true,
-    value: {
-      walletId: walletIdFromString(walletId),
-      authMethod,
-      caller,
-    },
-  };
+  const request = { walletId: walletIdFromString(walletId), authMethod, caller };
+  if (body.accountMethodId === undefined) return { ok: true, value: request };
+  const accountMethodId = parseAccountMethodId(body.accountMethodId);
+  return accountMethodId.ok
+    ? { ok: true, value: { ...request, accountMethodId: accountMethodId.value } }
+    : { ok: false, code: 'invalid_body', message: 'accountMethodId is invalid' };
 }
 
 function parseInventoryKeyTargets(raw: unknown): ParseResult<
@@ -1163,6 +1162,12 @@ async function parseWalletAddAuthMethodStartBody(
       };
     }
     authority = { kind: 'passkey' };
+  } else if (Object.prototype.hasOwnProperty.call(body, 'accountProof')) {
+    const accountProof = parseAccountProof(body.accountProof);
+    if (!accountProof) {
+      return { ok: false, code: 'invalid_body', message: 'accountProof is invalid' };
+    }
+    authority = { kind: 'account', accountProof };
   } else if (Object.prototype.hasOwnProperty.call(body, 'emailOtpRegistrationProof')) {
     const proof = normalizeEmailOtpRegistrationProof(body.emailOtpRegistrationProof);
     if (!proof) {
@@ -1183,7 +1188,7 @@ async function parseWalletAddAuthMethodStartBody(
       message: 'new auth-method authority is required',
     };
   }
-  if (authority.kind !== normalizedIntent.authMethod.kind) {
+  if (authority.kind !== 'account' && authority.kind !== normalizedIntent.authMethod.kind) {
     return {
       ok: false,
       code: 'invalid_body',
@@ -1721,6 +1726,24 @@ function parseWalletAddAuthMethodFinalizeRequest(
   if (!addAuthMethodCeremonyId.ok) return addAuthMethodCeremonyId;
   const hasRegistration = Object.prototype.hasOwnProperty.call(body, 'webauthnRegistration');
   const hasEnvelope = Object.prototype.hasOwnProperty.call(body, 'custodyEnvelope');
+  if (Object.prototype.hasOwnProperty.call(body, 'accountProof')) {
+    const accountProof = hasRegistration ? null : parseAccountProof(body.accountProof);
+    if (!accountProof) {
+      return { ok: false, code: 'invalid_body', message: 'accountProof is invalid' };
+    }
+    try {
+      return {
+        ok: true,
+        value: {
+          addAuthMethodCeremonyId: addAuthMethodCeremonyId.value,
+          accountProof,
+          custodyEnvelope: parsePasskeyCustodyEnvelopeRecord(body.custodyEnvelope),
+        },
+      };
+    } catch {
+      return { ok: false, code: 'invalid_body', message: 'custodyEnvelope is invalid' };
+    }
+  }
   if (hasRegistration && !hasEnvelope) {
     return {
       ok: false,
@@ -2644,6 +2667,7 @@ export async function handleRouterApiWalletAddAuthMethodIntent(
       subject: { kind: 'wallet_auth_method_management', walletId: request.value.walletId },
       authMethod: request.value.authMethod,
       caller: request.value.caller,
+      accountMethodId: request.value.accountMethodId,
     },
     ...credential.scope,
   });

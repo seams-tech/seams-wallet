@@ -1,4 +1,8 @@
-import { verifyAccountRegistration } from '../../../../accountLayer/accountRegistrationProof';
+import {
+  verifyAccountEmail,
+  verifyAccountPasskey,
+  verifyAccountRegistration,
+} from '../../../../accountLayer/accountRegistrationProof';
 import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
 import {
   answerRemovalNotice,
@@ -911,7 +915,7 @@ export class CloudflareD1WalletAuthMethodService {
          that far. */
       const admission = admitAddWalletAuthMethod({
         sourceMethod,
-        targetFamily: request.authority.kind,
+        targetFamily: intentPreview.intent.authMethod.kind,
         activeMethodsOnAuthority: (
           await this.getWalletAuthMethodStore().listForWalletV2({ walletId })
         )
@@ -1082,13 +1086,26 @@ export class CloudflareD1WalletAuthMethodService {
           message: 'Email OTP authority requires an Email OTP add-auth-method intent',
         };
       }
-      const authority = await this.verifyAddAuthMethodEmailOtpAuthority({
-        orgId: storedIntent.orgId,
-        authority: request.authority,
-        expectedDigestB64u: storedIntent.digestB64u,
-        intent: emailOtpIntent,
-        sourceWalletAuthorityId: sourceMethod.walletAuthorityId,
-      });
+      const authority =
+        request.authority.kind === 'account'
+          ? await verifyAccountEmail({
+              authWorker: this.authWorker,
+              proof: request.authority.accountProof,
+              walletId,
+              methodId: targetWalletAuthMethodId,
+              email: emailOtpIntent.authMethod.email,
+              purpose: 'add_to_wallet',
+              intentDigestB64u: storedIntent.digestB64u,
+              orgId: storedIntent.orgId,
+              nowMs: Date.now(),
+            })
+          : await this.verifyAddAuthMethodEmailOtpAuthority({
+              orgId: storedIntent.orgId,
+              authority: request.authority,
+              expectedDigestB64u: storedIntent.digestB64u,
+              intent: emailOtpIntent,
+              sourceWalletAuthorityId: sourceMethod.walletAuthorityId,
+            });
       if (!authority.ok) return authority;
       /* The browser reseals the wallet's existing custody seed under the
          verified Email OTP factor, so this branch carries the source method's
@@ -1164,6 +1181,7 @@ export class CloudflareD1WalletAuthMethodService {
           alphabetizeStringify({
             addAuthMethodCeremonyId: request.addAuthMethodCeremonyId,
             webauthnRegistration: request.webauthnRegistration ?? null,
+            accountProof: request.accountProof ?? null,
             custodyEnvelope: request.custodyEnvelope ?? null,
             /* An addition that enrols a new address is not the same request as
                one binding to the wallet's existing enrollment, even with an
@@ -1232,7 +1250,8 @@ export class CloudflareD1WalletAuthMethodService {
       });
       if (sourceRevalidation) return sourceRevalidation;
       if (ceremony.kind === 'passkey') {
-        const hasWebAuthnRegistration = request.webauthnRegistration !== undefined;
+        const hasWebAuthnRegistration =
+          request.webauthnRegistration !== undefined || request.accountProof !== undefined;
         const hasCustodyEnvelope = request.custodyEnvelope !== undefined;
         if (!hasWebAuthnRegistration || !hasCustodyEnvelope) {
           return {
@@ -1249,12 +1268,24 @@ export class CloudflareD1WalletAuthMethodService {
             message: 'Passkey add-auth-method ceremony has no expected origin',
           };
         }
-        const verified = await this.verifyRegistrationCredentialForIntent({
-          webauthnRegistration: request.webauthnRegistration,
-          expectedChallenge: ceremony.passkeyRegistration.challengeB64u,
-          expectedOrigin,
-          rpId: requireStoredRpId(ceremony.passkeyRegistration.rpId),
-        });
+        const rpId = requireStoredRpId(ceremony.passkeyRegistration.rpId);
+        const verified = request.accountProof
+          ? await verifyAccountPasskey({
+              authWorker: this.authWorker,
+              proof: request.accountProof,
+              walletId,
+              methodId: ceremony.targetWalletAuthMethodId,
+              intentDigestB64u: ceremony.digestB64u,
+              rpId,
+              expectedOrigin,
+              nowMs: Date.now(),
+            })
+          : await this.verifyRegistrationCredentialForIntent({
+              webauthnRegistration: request.webauthnRegistration,
+              expectedChallenge: ceremony.passkeyRegistration.challengeB64u,
+              expectedOrigin,
+              rpId,
+            });
         if (!verified.ok) return verified;
         const credential = verified.credential;
         const duplicate = await this.getWalletAuthMethodStore().getPasskeyV2({
@@ -1439,7 +1470,7 @@ export class CloudflareD1WalletAuthMethodService {
           message: 'Wallet authority already has an active email_otp auth method',
         };
       }
-      if (request.webauthnRegistration !== undefined) {
+      if (request.webauthnRegistration !== undefined || request.accountProof !== undefined) {
         return {
           ok: false,
           code: 'invalid_body',

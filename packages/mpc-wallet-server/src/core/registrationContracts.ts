@@ -120,6 +120,8 @@ export type CreateAddAuthMethodIntentRequest = {
   walletId: WalletId;
   authMethod: AddAuthMethodInput;
   caller: AddAuthMethodIntentCallerV1;
+  /** The method of the account that becomes a method of the wallet. Its ID stays the same. */
+  accountMethodId?: WalletAuthMethodId;
 };
 
 export type CreateAddAuthMethodIntentResponse =
@@ -188,6 +190,7 @@ export type EmailOtpWalletRegistrationAuthorityInput = Extract<
 >;
 
 type WalletAddAuthMethodAuthorityInput =
+  | AccountWalletRegistrationAuthorityInput
   | {
       kind: typeof WALLET_AUTH_METHODS.passkey;
       webauthnRegistration?: never;
@@ -291,6 +294,12 @@ export type WalletAddAuthMethodFinalizeRequest = ExclusiveUnion<
   | {
       addAuthMethodCeremonyId: string;
       webauthnRegistration: unknown;
+      custodyEnvelope: PasskeyCustodyEnvelopeRecord;
+    }
+  | {
+      /** A passkey of the account: no credential is created for the wallet. */
+      addAuthMethodCeremonyId: string;
+      accountProof: AccountProof;
       custodyEnvelope: PasskeyCustodyEnvelopeRecord;
     }
   | {

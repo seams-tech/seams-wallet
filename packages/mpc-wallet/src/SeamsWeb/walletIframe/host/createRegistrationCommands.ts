@@ -1,4 +1,4 @@
-import { readWalletAccount, type WalletAccount } from '@/account/walletAccount';
+import { readAccountMethod, type AccountMethod } from '@/account/walletAccount';
 import { WALLET_AUTH_METHODS } from '@shared/utils/signerDomain';
 import type {
   RegisterWalletInput,
@@ -48,19 +48,19 @@ export function createWalletHostRegistrationCommands(
     registerWallet: registerWallet.bind(null, getContext, appOrigin),
     getNearAccountState: getNearAccountState.bind(null, getContext),
     addSigner: addSigner.bind(null, getContext),
-    addPasskey: addPasskey.bind(null, getContext),
+    addPasskey: addPasskey.bind(null, getContext, appOrigin),
     activateAuthMethod: activateAuthMethod.bind(null, getContext),
     getAuthMethodAvailability: getAuthMethodAvailability.bind(null, getContext),
     setAuthMethodEnabled: setAuthMethodEnabled.bind(null, getContext, auth),
     removeAuthMethod: removeAuthMethod.bind(null, getContext, auth),
-    addEmail: addEmail.bind(null, getContext),
+    addEmail: addEmail.bind(null, getContext, appOrigin),
   };
 }
 
 /** The wallet and its first method: what the page names, or the account and its method. */
 function registrationSubject(
   args: WalletRegistrationCommand,
-  account: WalletAccount | null,
+  account: AccountMethod | null,
   rpId: string,
 ): { authMethod: RegistrationAuthMethodInput; wallet: RegisterWalletInput } {
   if (args.authMethod.kind !== 'account')
@@ -87,11 +87,8 @@ async function registerWallet(
   args: WalletRegistrationCommand,
 ): Promise<RegistrationResult> {
   const context = getContext();
-  const { publishableKey, projectEnvironmentId } = context.configs.registration;
   const account =
-    args.authMethod.kind === 'account'
-      ? await readWalletAccount({ publishableKey, environmentId: projectEnvironmentId, appOrigin })
-      : null;
+    args.authMethod.kind === 'account' ? await readContextAccount(context, appOrigin) : null;
   return await registerWalletWithUnifiedCeremony({
     context,
     completion: args.completion,
@@ -127,14 +124,36 @@ async function addSigner(
   });
 }
 
+/** The method of the account that a page names for an addition. Null: the page names none. */
+async function namedAccountMethod(
+  context: RegistrationWebContext,
+  appOrigin: string,
+  methodId: string | undefined,
+): Promise<AccountMethod | null> {
+  return methodId === undefined ? null : await readContextAccount(context, appOrigin, methodId);
+}
+
+async function readContextAccount(
+  context: RegistrationWebContext,
+  appOrigin: string,
+  methodId?: string,
+): Promise<AccountMethod> {
+  const { publishableKey, projectEnvironmentId } = context.configs.registration;
+  const app = { publishableKey, environmentId: projectEnvironmentId, appOrigin };
+  return await readAccountMethod(app, methodId);
+}
+
 async function addPasskey(
   getContext: () => RegistrationWebContext,
+  appOrigin: string,
   args: Parameters<RegistrationCapability['addPasskey']>[0],
 ): Promise<Awaited<ReturnType<RegistrationCapability['addPasskey']>>> {
+  const context = getContext();
   return await addPasskeyWalletAuthMethod({
-    context: getContext(),
+    context,
     walletId: args.walletId,
     rpId: args.rpId,
+    account: await namedAccountMethod(context, appOrigin, args.accountMethodId),
     options: args.options,
   });
 }
@@ -179,12 +198,15 @@ async function removeAuthMethod(
 
 async function addEmail(
   getContext: () => RegistrationWebContext,
+  appOrigin: string,
   args: Parameters<RegistrationCapability['addEmail']>[0],
 ): Promise<Awaited<ReturnType<RegistrationCapability['addEmail']>>> {
+  const context = getContext();
   return await addEmailOtpWalletAuthMethod({
-    context: getContext(),
+    context,
     walletId: args.walletId,
     emailAddress: args.emailAddress,
+    account: await namedAccountMethod(context, appOrigin, args.accountMethodId),
     options: args.options,
   });
 }

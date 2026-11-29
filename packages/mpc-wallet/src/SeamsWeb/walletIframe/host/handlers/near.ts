@@ -155,6 +155,7 @@ export function createNearWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
       const result = await pm.registration.addPasskey({
         walletId: payload.walletId,
         rpId: payload.rpId,
+        accountMethodId: payload.accountMethodId,
         options: {
           ...hooksOptions,
           ...(payload.confirmationConfig ? { confirmationConfig: payload.confirmationConfig } : {}),
@@ -198,6 +199,7 @@ export function createNearWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
       const result = await pm.registration.addEmail({
         walletId: payload.walletId,
         emailAddress: payload.emailAddress,
+        accountMethodId: payload.accountMethodId,
         options: hooksOptions,
       });
       if (deps.respondIfCancelled(req.requestId)) return;

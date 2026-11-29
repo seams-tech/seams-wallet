@@ -126,7 +126,7 @@ export class CloudflareD1RegistrationIntentService {
       /* Allocated with the intent, so the fresh source proof taken over this
          digest names the exact method it authorizes creating. */
       const targetWalletAuthMethodId = parseWalletAuthMethodId(
-        `wallet-auth-method:${secureRandomBase64Url(32)}`,
+        input.command.accountMethodId ?? `wallet-auth-method:${secureRandomBase64Url(32)}`,
       );
       if (!targetWalletAuthMethodId.ok) {
         return failure('internal', 'Failed to allocate a target auth-method id');

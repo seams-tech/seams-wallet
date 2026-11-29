@@ -21,54 +21,11 @@ import {
   type AddAuthMethodAuth,
   type WalletAddAuthMethodRegistrationOptions,
 } from '@/core/rpcClients/relayer/walletRegistration';
-import { serializeRegistrationCredentialWithPRF } from '../webauthnAuth/credentials/helpers';
+import type { RegistrationPasskeyProof } from '@/SeamsWeb/operations/authMethods/passkey/registrationAuthority';
 import type { WebAuthnRegistrationCredential } from '@/core/types/webauthn';
-import { getPrfFirstB64uFromCredential } from '../webauthnAuth/credentials/credentialExtensions';
 import type { WalletCustodyCeremonyTransportPort } from './ceremonyStepRunner';
 import { parseResealedEnvelopeResult, type ResealedEnvelopeResult } from './resealedEnvelopeResult';
 import type { UnlockedWalletEd25519ExportRootCapabilityV1 } from '../workerManager/workerTypes';
-
-type PasskeyRegistrationCredential = ReturnType<typeof serializeRegistrationCredentialWithPRF>;
-
-function requireRegistrationCredential(value: Credential | null): PublicKeyCredential {
-  if (!value || !(value instanceof PublicKeyCredential)) {
-    throw new Error('Passkey registration did not return a public-key credential');
-  }
-  return value;
-}
-
-function publicKeyCreationOptions(
-  options: WalletAddAuthMethodRegistrationOptions,
-): PublicKeyCredentialCreationOptions {
-  return {
-    challenge: base64UrlDecode(options.challengeB64u),
-    rp: { id: options.rpId, name: options.rpId },
-    user: {
-      id: base64UrlDecode(options.user.idB64u),
-      name: options.user.name,
-      displayName: options.user.displayName,
-    },
-    pubKeyCredParams: options.pubKeyCredParams.map((parameter) => ({
-      type: parameter.type,
-      alg: parameter.alg,
-    })),
-    authenticatorSelection: options.authenticatorSelection,
-    timeout: options.timeoutMs,
-    attestation: options.attestation,
-    excludeCredentials: options.excludeCredentials.map((credential) => ({
-      type: credential.type,
-      id: base64UrlDecode(credential.id),
-    })),
-    extensions: {
-      prf: {
-        eval: {
-          first: base64UrlDecode(options.extensions.prf.eval.firstB64u),
-          second: base64UrlDecode(options.extensions.prf.eval.secondB64u),
-        },
-      },
-    },
-  };
-}
 
 function requireUnlockedCapabilitySource(
   source: WalletCustodySealSourceV1,
@@ -87,6 +44,16 @@ function requireCredentialId(value: string): WebAuthnCredentialIdB64u {
 }
 
 /**
+ * The passkey that the wallet adds: a new one, or a passkey of the account. The options serve a
+ * new one only.
+ */
+export type PasskeyLinkTarget = (registration: WalletAddAuthMethodRegistrationOptions) => Promise<{
+  readonly credential: Pick<WebAuthnRegistrationCredential, 'id' | 'rawId'>;
+  readonly proof: RegistrationPasskeyProof;
+  readonly prfFirstB64u: string;
+}>;
+
+/**
  * Where the seed being resealed comes from.
  *
  * A Passkey source hands over the PRF it just collected. An Email OTP source
@@ -103,7 +70,7 @@ type WalletCustodySealSourceV1 =
     };
 
 /**
- * Creates a new PRF-backed passkey, opens the existing wallet seed in the
+ * Takes the proof and the PRF result of the target passkey, opens the existing wallet seed in the
  * custody worker, and returns ciphertext sealed under the new factor. The
  * seed and both factor secrets stay inside WASM; only the opaque ciphertext
  * crosses back to the caller for the atomic server finalize.
@@ -112,29 +79,17 @@ async function createPasskeyCustodyLinkEnvelope(input: {
   readonly registration: WalletAddAuthMethodRegistrationOptions;
   /** The server-allocated target method this envelope will belong to. */
   readonly walletAuthMethodId: WalletAuthMethodId;
-  readonly registrationCredential?: WebAuthnRegistrationCredential;
+  readonly target: PasskeyLinkTarget;
   readonly existingEnvelope: PasskeyCustodyEnvelopeRecord;
   readonly sealSource: WalletCustodySealSourceV1;
   readonly worker: WalletCustodyCeremonyTransportPort;
   readonly nowMs?: () => number;
 }): Promise<{
-  readonly registration: PasskeyRegistrationCredential;
+  readonly passkeyProof: RegistrationPasskeyProof;
   readonly custodyEnvelope: PasskeyCustodyEnvelopeRecord;
 }> {
-  const registration = input.registrationCredential
-    ? input.registrationCredential
-    : serializeRegistrationCredentialWithPRF({
-        credential: requireRegistrationCredential(
-          await navigator.credentials.create({
-            publicKey: publicKeyCreationOptions(input.registration),
-          }),
-        ),
-        firstPrfOutput: true,
-        secondPrfOutput: false,
-      });
-  const prfFirstB64u = getPrfFirstB64uFromCredential(registration);
-  if (!prfFirstB64u) throw new Error('New passkey did not return PRF.first');
-  const credentialId = requireCredentialId(registration.rawId || registration.id);
+  const { credential, proof: passkeyProof, prfFirstB64u } = await input.target(input.registration);
+  const credentialId = requireCredentialId(credential.rawId || credential.id);
   const envelopeIdResult = parsePasskeyEnvelopeId(
     secureRandomId('wallet-custody-envelope', 24, 'wallet custody envelope ids'),
   );
@@ -194,7 +149,7 @@ async function createPasskeyCustodyLinkEnvelope(input: {
   }
   const nowMs = (input.nowMs ?? Date.now)();
   return {
-    registration,
+    passkeyProof,
     custodyEnvelope: parsePasskeyCustodyEnvelopeRecord(
       buildPasskeyCustodyEnvelopeRecord({
         envelopeId: envelopeIdResult.value,
@@ -228,9 +183,7 @@ export async function linkWalletPasskeyCustody(input: {
   readonly sealSource: WalletCustodySealSourceV1;
   readonly walletAuthMethodId: WalletAuthMethodId;
   readonly worker: WalletCustodyCeremonyTransportPort;
-  readonly createRegistrationCredential?: (
-    registration: WalletAddAuthMethodRegistrationOptions,
-  ) => Promise<WebAuthnRegistrationCredential>;
+  readonly target: PasskeyLinkTarget;
   readonly nowMs?: () => number;
 }): Promise<{ readonly finalized: Awaited<ReturnType<typeof finalizeWalletAddAuthMethod>> }> {
   const started = await startWalletAddAuthMethod({
@@ -253,16 +206,14 @@ export async function linkWalletPasskeyCustody(input: {
     existingEnvelope: started.custodyEnvelope,
     sealSource: input.sealSource,
     worker: input.worker,
-    ...(input.createRegistrationCredential
-      ? { registrationCredential: await input.createRegistrationCredential(started.registration) }
-      : {}),
+    target: input.target,
     nowMs: input.nowMs,
   });
   const finalized = await finalizeWalletAddAuthMethod({
     relayerUrl: input.relayerUrl,
     walletId: input.walletId,
     addAuthMethodCeremonyId: started.addAuthMethodCeremonyId,
-    webauthnRegistration: linked.registration,
+    passkeyProof: linked.passkeyProof,
     custodyEnvelope: linked.custodyEnvelope,
   });
   return { finalized };

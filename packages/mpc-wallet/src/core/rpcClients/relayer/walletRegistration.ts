@@ -32,7 +32,6 @@ import type {
 import type {
   AddAuthMethodInput,
   WalletAddAuthMethodEmailOtpTargetV1,
-  EmailOtpRegistrationProof,
   RegistrationAuthMethodInput,
   RegisterWalletInput,
 } from '@shared/utils/registrationAuthMethodInput';
@@ -1416,6 +1415,8 @@ export type CreateAddAuthMethodIntentRequest = {
    * linked-device ceremony.
    */
   caller: AddAuthMethodIntentCallerV1;
+  /** The method of the account that becomes a method of the wallet. */
+  accountMethodId?: WalletAuthMethodId;
 };
 
 function parseCreateAddAuthMethodIntentResponse(value: unknown): CreateAddAuthMethodIntentSuccess {
@@ -1553,16 +1554,7 @@ export type AddAuthMethodAuth =
     };
 
 export type WalletAddAuthMethodAuthority =
-  | {
-      kind: 'passkey';
-      webauthnRegistration?: never;
-      emailOtpRegistrationProof?: never;
-    }
-  | {
-      kind: 'email_otp';
-      emailOtpRegistrationProof: EmailOtpRegistrationProof;
-      webauthnRegistration?: never;
-    };
+  { kind: 'passkey' } | { kind: 'email_otp'; proof: RegistrationEmailProof };
 
 /**
  * Declared once in the shared package. The server mints these options, this
@@ -3294,6 +3286,7 @@ export async function createWalletAddAuthMethodIntent(args: {
       walletId: args.request.walletId,
       rpId: args.request.rpId,
       authMethod: args.request.authMethod,
+      accountMethodId: args.request.accountMethodId,
       ...callerBody,
     },
   });
@@ -4296,7 +4289,7 @@ function addAuthMethodAuthorityBody(
     case 'passkey':
       return {};
     case 'email_otp':
-      return { emailOtpRegistrationProof: authority.emailOtpRegistrationProof };
+      return registrationProofBody(authority);
   }
 }
 
@@ -4540,7 +4533,7 @@ export async function finalizeWalletAddAuthMethod(
         relayerUrl: string;
         walletId: WalletId;
         addAuthMethodCeremonyId: string;
-        webauthnRegistration: unknown;
+        passkeyProof: RegistrationPasskeyProof;
         custodyEnvelope: PasskeyCustodyEnvelopeRecord;
         emailOtpTarget?: never;
       }
@@ -4552,7 +4545,7 @@ export async function finalizeWalletAddAuthMethod(
         relayerUrl: string;
         walletId: WalletId;
         addAuthMethodCeremonyId: string;
-        webauthnRegistration?: never;
+        passkeyProof?: never;
         custodyEnvelope: PasskeyCustodyEnvelopeRecord;
         emailOtpTarget: WalletAddAuthMethodEmailOtpTargetV1;
       }
@@ -4560,7 +4553,7 @@ export async function finalizeWalletAddAuthMethod(
         relayerUrl: string;
         walletId: WalletId;
         addAuthMethodCeremonyId: string;
-        webauthnRegistration?: never;
+        passkeyProof?: never;
         custodyEnvelope?: never;
         emailOtpTarget?: never;
       },
@@ -4570,7 +4563,7 @@ export async function finalizeWalletAddAuthMethod(
   const body =
     args.custodyEnvelope === undefined
       ? { addAuthMethodCeremonyId: args.addAuthMethodCeremonyId }
-      : args.webauthnRegistration === undefined
+      : args.passkeyProof === undefined
         ? {
             addAuthMethodCeremonyId: args.addAuthMethodCeremonyId,
             custodyEnvelope: parsePasskeyCustodyEnvelopeRecord(args.custodyEnvelope),
@@ -4578,7 +4571,9 @@ export async function finalizeWalletAddAuthMethod(
           }
         : {
             addAuthMethodCeremonyId: args.addAuthMethodCeremonyId,
-            webauthnRegistration: args.webauthnRegistration,
+            ...(args.passkeyProof.kind === 'new'
+              ? { webauthnRegistration: args.passkeyProof.webauthnRegistration }
+              : { accountProof: args.passkeyProof.accountProof }),
             custodyEnvelope: parsePasskeyCustodyEnvelopeRecord(args.custodyEnvelope),
           };
   const request = {

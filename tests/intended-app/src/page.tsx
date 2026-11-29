@@ -811,6 +811,7 @@ class IntendedPageController {
       const result = await this.seams.registration.addEmail({
         walletId: toWalletId(walletId),
         emailAddress,
+        accountMethodId: globalThis.intendedAccountMethodId,
         options: { onEvent: this.recordLifecycleEvent },
       });
       this.dispatch({
@@ -944,6 +945,7 @@ class IntendedPageController {
       const result = await this.seams.registration.addPasskey({
         walletId: toWalletId(walletId),
         rpId: intendedRegistrationRpId(),
+        accountMethodId: globalThis.intendedAccountMethodId,
         options: { onEvent: this.recordLifecycleEvent },
       });
       this.dispatch({
@@ -2938,6 +2940,11 @@ function emailOtpDevOutboxUrl(input: { relayerUrl: string }): string {
  * other flow's challenges belong to the Google subject the id token carries,
  * and overriding them would make those unreadable.
  */
+declare global {
+  /** The method of the account that the next addition gives to the wallet. */
+  var intendedAccountMethodId: string | undefined;
+}
+
 /** The signed-in account founds the wallet of this page. */
 function intendedAccountWallet(): boolean {
   return new URL(window.location.href).searchParams.get('walletTarget') === 'account';

@@ -3,8 +3,11 @@ import type {
   EmailOtpRegistrationAuthMethodInput,
   EmailOtpRegistrationProof,
 } from '@shared/utils/registrationAuthMethodInput';
-import type { AccountProof, WalletAccount } from '@/account/walletAccount';
-import type { EmailOtpOwnerConfirmationSurface } from '@/SeamsWeb/signingSurface/ports';
+import type { AccountEmailPurpose, AccountMethod, AccountProof } from '@/account/walletAccount';
+import type {
+  EmailOtpOwnerConfirmationPurpose,
+  EmailOtpOwnerConfirmationSurface,
+} from '@/SeamsWeb/signingSurface/ports';
 import { requestEmailOtpEnrollmentChallenge } from '@/SeamsWeb/operations/authMethods/emailOtp/challenge';
 
 /** A proof of this registration, or the proof of the email method of the signed-in account. */
@@ -30,6 +33,33 @@ function requireTrimmedField(value: unknown, label: string): string {
   return text;
 }
 
+/**
+ * The Auth Worker sends a code for the challenge, the owner enters it in the wallet's prompt, and
+ * the Gateway gets only the statement.
+ */
+export async function collectAccountEmailProof(args: {
+  account: AccountMethod;
+  surface: EmailOtpOwnerConfirmationSurface;
+  email: string;
+  challenge: string;
+  purpose: AccountEmailPurpose;
+  prompt: EmailOtpOwnerConfirmationPurpose;
+}): Promise<RegistrationEmailProof> {
+  const { account, challenge, purpose } = args;
+  let sent = await account.sendEmailCode(challenge, purpose);
+  const entered = await args.surface.requestEmailOtpOwnerConfirmation({
+    purpose: args.prompt,
+    walletId: String(account.walletId),
+    emailAddress: args.email,
+    challengeId: challenge,
+    onResend: async () => {
+      sent = await account.sendEmailCode(challenge, purpose);
+      return { challengeId: challenge };
+    },
+  });
+  return { kind: 'account', accountProof: { statement: await sent.state(entered.otpCode) } };
+}
+
 export async function collectEmailOtpRegistrationAuthority(args: {
   authMethod: EmailOtpRegistrationAuthMethodInput;
   relayUrl: string;
@@ -37,7 +67,7 @@ export async function collectEmailOtpRegistrationAuthority(args: {
   registrationIntentDigestB64u: string;
   fetchImpl?: FetchLike;
   /** The signed-in account that founds the wallet, and the prompt for its code. */
-  account: { account: WalletAccount; surface: EmailOtpOwnerConfirmationSurface } | null;
+  account: { account: AccountMethod; surface: EmailOtpOwnerConfirmationSurface } | null;
 }): Promise<EmailOtpRegistrationAuthorityMaterial> {
   const email = requireTrimmedField(args.authMethod.email, 'email').toLowerCase();
   const providerSubject = requireTrimmedField(args.authMethod.providerSubject, 'providerSubject');
@@ -49,24 +79,15 @@ export async function collectEmailOtpRegistrationAuthority(args: {
   );
   if (args.authMethod.proofKind === 'account') {
     if (!args.account) throw new Error('The wallet has no account');
-    const { account, surface } = args.account;
-    let sent = await account.sendEmailCode(registrationIntentDigestB64u);
-    const prompt = await surface.requestEmailOtpOwnerConfirmation({
-      purpose: 'create_wallet',
-      walletId,
-      emailAddress: email,
-      challengeId: registrationIntentDigestB64u,
-      onResend: async () => {
-        sent = await account.sendEmailCode(registrationIntentDigestB64u);
-        return { challengeId: registrationIntentDigestB64u };
-      },
-    });
     return {
       kind: 'email_otp',
-      proof: {
-        kind: 'account',
-        accountProof: { statement: await sent.state(prompt.otpCode) },
-      },
+      proof: await collectAccountEmailProof({
+        ...args.account,
+        email,
+        challenge: registrationIntentDigestB64u,
+        purpose: 'create_wallet',
+        prompt: 'create_wallet',
+      }),
       // The Gateway names this authority with the digest that the statement is bound to.
       registrationAuthorityId: registrationIntentDigestB64u,
       providerSubject,

@@ -16,7 +16,12 @@ import {
   parsePasskeyCustodyEnvelopeRecord,
   type PasskeyCustodyEnvelopeRecord,
 } from '@shared/passkey-custody';
-import { parseWalletId, type WalletAuthMethodId, type WalletId } from '@shared/utils/domainIds';
+import {
+  isOpaqueWalletAuthMethodId,
+  parseWalletId,
+  type WalletAuthMethodId,
+  type WalletId,
+} from '@shared/utils/domainIds';
 import type { RecoveryCodeReservationId } from '@shared/wallet-recovery/recoveryCodeReservation';
 import {
   parseRecoveryCodeLocatorV1,
@@ -1107,7 +1112,7 @@ export class CloudflareD1WalletCustodyCommitStore {
       input.authenticatorCommit.binding.rpId !== targetMethod.rpId ||
       input.authenticatorCommit.binding.credentialIdB64u !== targetMethod.credentialIdB64u ||
       input.authenticatorCommit.authenticator.credentialIdB64u !== targetMethod.credentialIdB64u ||
-      !String(targetMethod.walletAuthMethodId).startsWith('wallet-auth-method:')
+      !isOpaqueWalletAuthMethodId(targetMethod.walletAuthMethodId)
     ) {
       return {
         kind: 'inconsistent',
@@ -1386,7 +1391,7 @@ export class CloudflareD1WalletCustodyCommitStore {
       targetMethod.walletAuthorityId !== input.authority.authorityId ||
       targetMethod.walletAuthMethodId !== recovery.targetWalletAuthMethodId ||
       targetMethod.registrationAuthorityId !== recovery.challengeId ||
-      !String(targetMethod.walletAuthMethodId).startsWith('wallet-auth-method:')
+      !isOpaqueWalletAuthMethodId(targetMethod.walletAuthMethodId)
     ) {
       return { kind: 'inconsistent', reason: 'recovery Email method is not target-bound' };
     }

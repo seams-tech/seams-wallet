@@ -4,6 +4,8 @@ import {
   parseEmailOtpChallengeId,
   parseOrgId,
   parseProviderSubject,
+  type WalletAuthMethodId,
+  type WalletId,
 } from '@shared/utils/domainIds';
 import { failure } from '@shared/utils/failure';
 import { isPlainObject } from '@shared/utils/validation';
@@ -16,9 +18,9 @@ import { verifyPasskeyAssertion } from '../../../auth/src/proofs/webauthn';
 import type { AuthWorkerTrust } from './authWorkerTrust';
 import { WALLET_AUDIENCE } from './walletFactorProof';
 
-// The proof of a signed-in account that founds its wallet. The account ID is the wallet ID and
-// the account's method is the wallet's first method, with the same ID. The challenge is the
-// digest of the registration intent, so a proof serves one ceremony.
+// The proof of a method of the signed-in account that becomes a method of the account's wallet:
+// the first one, or an added one. The account ID is the wallet ID, and the method keeps its ID.
+// The challenge is the digest of the intent, so a proof serves one ceremony.
 
 export type AccountProof = { readonly statement: string; readonly assertion: unknown };
 
@@ -30,26 +32,27 @@ export function parseAccountProof(value: unknown): AccountProof | null {
 
 type Refusal = { readonly ok: false; readonly code: string; readonly message: string };
 
-/** The purpose of the email code that founds a wallet. A code for an unlock does not serve. */
-const FOUNDING_PURPOSE = 'create_wallet';
+/** An email code is for one of these purposes. A code for an unlock does not serve. */
+type EmailPurpose = 'create_wallet' | 'add_to_wallet';
 
-type RegistrationInput = {
+type AccountMethodInput = {
+  readonly authWorker: AuthWorkerTrust | null;
   readonly proof: AccountProof;
-  readonly intent: RegistrationIntentV1;
+  readonly walletId: WalletId;
+  readonly methodId: WalletAuthMethodId;
   readonly intentDigestB64u: string;
-  readonly expectedOrigin: string;
-  readonly orgId: string;
-  readonly userAgent?: string;
+  readonly nowMs: number;
 };
 
-/** Checks that the proof is of the account and the method that the intent names. */
-export async function verifyAccountRegistration(
-  input: RegistrationInput & {
-    readonly authWorker: AuthWorkerTrust | null;
-    readonly nowMs: number;
-  },
-): Promise<{ readonly ok: true; readonly authority: RegistrationAuthority } | Refusal> {
-  const { authWorker, intent } = input;
+type AccountPasskey = Pick<
+  Extract<RegistrationAuthority, { kind: 'passkey' }>,
+  'credentialIdB64u' | 'credentialPublicKeyB64u' | 'counter' | 'device'
+>;
+
+async function verifyStatement(
+  input: AccountMethodInput,
+): Promise<({ readonly ok: true } & ProofStatement) | Refusal> {
+  const { authWorker } = input;
   if (!authWorker) return failure('not_configured', 'This deployment has no Auth Worker');
   const statement = await verifyProofStatement(input.proof.statement, {
     jwks: authWorker.jwks,
@@ -59,42 +62,38 @@ export async function verifyAccountRegistration(
     nowMs: input.nowMs,
   });
   if (!statement.ok) return failure('unauthorized', statement.reason);
-  if (
-    statement.accountId !== intent.walletId ||
-    statement.methodId !== intent.foundingWalletAuthMethodId
-  ) {
-    return failure('unauthorized', 'The statement names another account or another method');
-  }
-  return intent.authMethod.kind === 'passkey'
-    ? await passkeyAuthority(input, statement, intent.authMethod.rpId)
-    : await emailAuthority(input, statement, intent.authMethod);
+  return statement.accountId === input.walletId && statement.methodId === input.methodId
+    ? statement
+    : failure('unauthorized', 'The statement names another account or another method');
 }
 
 /**
  * The Auth Worker's statement names the passkey and its public key. The wallet pins that key
  * only after the assertion verifies with it here.
  */
-async function passkeyAuthority(
-  input: RegistrationInput,
-  { factor, passkey }: ProofStatement,
-  rpId: Extract<RegistrationIntentV1['authMethod'], { kind: 'passkey' }>['rpId'],
-): Promise<{ readonly ok: true; readonly authority: RegistrationAuthority } | Refusal> {
-  if (factor !== 'webauthn' || !passkey) {
+export async function verifyAccountPasskey(
+  input: AccountMethodInput & {
+    readonly rpId: string;
+    readonly expectedOrigin: string;
+    readonly userAgent?: string;
+  },
+): Promise<{ readonly ok: true; readonly credential: AccountPasskey } | Refusal> {
+  const statement = await verifyStatement(input);
+  if (!statement.ok) return statement;
+  const { passkey } = statement;
+  if (statement.factor !== 'webauthn' || !passkey) {
     return failure('unauthorized', 'The statement names another kind of method');
   }
   const verified = await verifyPasskeyAssertion({
     assertion: input.proof.assertion,
-    scope: { rpId, origins: [input.expectedOrigin] },
+    scope: { rpId: input.rpId, origins: [input.expectedOrigin] },
     expectedChallengeB64u: await webauthnChallengeB64u(WALLET_AUDIENCE, input.intentDigestB64u),
     key: { ...passkey, counter: 0 },
   });
   if (!verified.ok) return failure(verified.code, verified.message);
   return {
     ok: true,
-    authority: {
-      kind: 'passkey',
-      walletId: input.intent.walletId,
-      rpId,
+    credential: {
       credentialIdB64u: passkey.credentialIdB64u,
       credentialPublicKeyB64u: passkey.publicKeyB64u,
       counter: verified.newCounter,
@@ -105,35 +104,39 @@ async function passkeyAuthority(
         backedUp: undefined,
         transports: [],
       }),
-      registrationIntentDigestB64u: input.intentDigestB64u,
     },
   };
 }
 
 /**
- * The Auth Worker checked a code that it sent to the address of the intent. The provider subject
- * of the method is the address, and no other subject, because the statement proves only that.
+ * The Auth Worker checked a code that it sent to this address. The provider subject of the
+ * method is the address, and no other subject, because the statement proves only that.
  */
-async function emailAuthority(
-  input: RegistrationInput,
-  statement: ProofStatement,
-  method: Extract<RegistrationIntentV1['authMethod'], { kind: 'email_otp' }>,
-): Promise<{ readonly ok: true; readonly authority: RegistrationAuthority } | Refusal> {
-  const email = method.email.toLowerCase();
+export async function verifyAccountEmail(
+  input: AccountMethodInput & {
+    readonly email: string;
+    readonly purpose: EmailPurpose;
+    readonly orgId: string;
+  },
+): Promise<
+  | { readonly ok: true; readonly authority: Extract<RegistrationAuthority, { kind: 'email_otp' }> }
+  | Refusal
+> {
+  const statement = await verifyStatement(input);
+  if (!statement.ok) return statement;
+  const { walletId, intentDigestB64u } = input;
+  const email = input.email.toLowerCase();
   const emailHashHex = await sha256HexUtf8(email);
   if (
-    method.proofKind !== 'account' ||
-    method.providerSubject !== email ||
     statement.factor !== 'email_code' ||
-    statement.purpose !== FOUNDING_PURPOSE ||
+    statement.purpose !== input.purpose ||
     statement.emailHashHex !== emailHashHex
   ) {
     return failure('unauthorized', 'The statement names another address or another purpose');
   }
-  const { walletId } = input.intent;
   const providerSubject = parseProviderSubject(email);
   const challengeSubjectId = parseChallengeSubjectId(email);
-  const challengeId = parseEmailOtpChallengeId(input.intentDigestB64u);
+  const challengeId = parseEmailOtpChallengeId(intentDigestB64u);
   const orgId = parseOrgId(input.orgId);
   if (!providerSubject.ok || !challengeSubjectId.ok || !challengeId.ok || !orgId.ok) {
     return failure('invalid_body', 'The email method of the account is invalid');
@@ -153,9 +156,42 @@ async function emailAuthority(
       originalWalletId: walletId,
       finalWalletId: walletId,
       orgId: orgId.value,
-      ownerProofBindingDigest: input.intentDigestB64u,
+      ownerProofBindingDigest: intentDigestB64u,
       challengePurpose: 'registration',
-      registrationIntentDigestB64u: input.intentDigestB64u,
+      registrationIntentDigestB64u: intentDigestB64u,
+    },
+  };
+}
+
+/** Checks that the proof is of the account and the method that the registration intent names. */
+export async function verifyAccountRegistration(
+  input: Omit<AccountMethodInput, 'walletId' | 'methodId'> & {
+    readonly intent: RegistrationIntentV1;
+    readonly expectedOrigin: string;
+    readonly orgId: string;
+    readonly userAgent?: string;
+  },
+): Promise<{ readonly ok: true; readonly authority: RegistrationAuthority } | Refusal> {
+  const { walletId, foundingWalletAuthMethodId, authMethod } = input.intent;
+  const method = { ...input, walletId, methodId: foundingWalletAuthMethodId };
+  if (authMethod.kind === 'email_otp') {
+    return authMethod.proofKind === 'account' &&
+      authMethod.providerSubject === authMethod.email.toLowerCase()
+      ? await verifyAccountEmail({ ...method, email: authMethod.email, purpose: 'create_wallet' })
+      : failure('unauthorized', 'The intent names no email method of the account');
+  }
+  const { rpId } = authMethod;
+  const verified = await verifyAccountPasskey({ ...method, rpId });
+  if (!verified.ok) return verified;
+  const registrationIntentDigestB64u = input.intentDigestB64u;
+  return {
+    ok: true,
+    authority: {
+      kind: 'passkey',
+      walletId,
+      rpId,
+      ...verified.credential,
+      registrationIntentDigestB64u,
     },
   };
 }

@@ -1,4 +1,10 @@
-import { expect, type Browser, type BrowserContext, type FrameLocator } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type FrameLocator,
+  type Page,
+} from '@playwright/test';
 import type { IntendedBehaviourHarness } from '../../e2e/intended-behaviours/harness';
 import type { ConformanceMethod, ConformanceMethodRole } from './driver';
 import { SeamsWebDevice } from './seamsWebDriver';
@@ -31,31 +37,44 @@ async function copyMethodsToAuth(): Promise<void> {
 }
 
 class AuthDevice extends SeamsWebDevice {
+  private recovered = false;
+
   constructor(
     harness: IntendedBehaviourHarness,
     browser: Browser,
     /** The requests of this browser that carry an email code or its statement. */
     private readonly emailProofs: readonly string[],
     private readonly walletId: () => Promise<string | null>,
-    private readonly signUp: (method: ConformanceMethod) => Promise<string>,
-    /** What the requests of this browser that found a wallet prove. */
-    private readonly foundingProofs: readonly string[],
+    private readonly auth: AppAuth,
+    /** What the requests of this browser that give the wallet a method prove. */
+    private readonly methodProofs: readonly string[],
   ) {
     super(harness, browser, 'post_registration');
   }
 
   override async register(method: ConformanceMethod): Promise<void> {
     // The account and its method are made in auth. The wallet is created for that account.
-    this.harness.useAccountWallet(await this.signUp(method));
+    this.harness.useAccountWallet(await this.auth.signUp(method));
     await super.register(method);
     // The Gateway got the proof of the account, and no new method.
-    expect(new Set(this.foundingProofs)).toEqual(new Set(['account']));
+    expect(new Set(this.methodProofs)).toEqual(new Set(['account']));
     await copyMethodsToAuth();
   }
 
   override async addMethod(method: ConformanceMethod): Promise<void> {
+    // A recovered browser has no login session, and the account has the address already.
+    if (!this.recovered) await this.giveMethodFromAuth(method);
     await super.addMethod(method);
+    if (!this.recovered) expect(new Set(this.methodProofs)).toEqual(new Set(['account']));
     await copyMethodsToAuth();
+  }
+
+  /** The account gets the method in auth first, and the wallet adds that method. */
+  private async giveMethodFromAuth(method: ConformanceMethod): Promise<void> {
+    const methodId = await this.auth.addMethod(method);
+    await this.auth.page().evaluate((id) => {
+      globalThis.intendedAccountMethodId = id;
+    }, methodId);
   }
 
   override async unlock(method: ConformanceMethod, role: ConformanceMethodRole): Promise<void> {
@@ -77,31 +96,30 @@ class AuthDevice extends SeamsWebDevice {
 
   override async recoverOnEmptyBrowser(): Promise<void> {
     await super.recoverOnEmptyBrowser();
+    this.recovered = true;
     await copyMethodsToAuth();
   }
 }
 
-/**
- * The sign-up of an app: a page of the app origin opens the auth menu, and the user makes a
- * passkey or enters an email code there. The account origin is the Wallet origin.
- */
-async function signUp(
-  context: BrowserContext,
-  method: ConformanceMethod,
-  email: string,
-): Promise<string> {
-  const page = context.pages()[0];
-  if (!page) throw new Error('The browser has no page');
-  await page.goto(`${APP_ORIGIN}/__storage-reset`);
-  const signIn = page.evaluate(
-    async ({ accountOrigin, clientPath }) => {
-      const { createSeamsAuth, passkey, emailCode } = await import(clientPath);
-      const auth = createSeamsAuth({
-        accountOrigin,
-        publishableKey: 'pk_local',
-        environmentId: 'local-smoke-project:dev',
-        methods: [passkey(), emailCode()],
-      });
+/** The auth client of an app page. The account origin is the Wallet origin. */
+class AppAuth {
+  constructor(
+    private readonly context: BrowserContext,
+    private readonly email: string,
+  ) {}
+
+  page(): Page {
+    const page = this.context.pages()[0];
+    if (!page) throw new Error('The browser has no page');
+    return page;
+  }
+
+  /** The user opens the auth menu and makes an account with a passkey or an email code. */
+  async signUp(method: ConformanceMethod): Promise<string> {
+    await this.page().goto(`${APP_ORIGIN}/__storage-reset`);
+    const signIn = this.page().evaluate(async (app) => {
+      const { createSeamsAuth, passkey, emailCode } = await import(app.client);
+      const auth = createSeamsAuth({ ...app.config, methods: [passkey(), emailCode()] });
       const failed = new Promise((_resolve, reject) => {
         const report = (event: Event) =>
           reject(new Error(JSON.stringify((event as CustomEvent).detail)));
@@ -109,16 +127,46 @@ async function signUp(
       });
       await Promise.race([auth.signIn(), failed]);
       return String((await auth.session())?.accountId ?? '');
-    },
-    { accountOrigin: WALLET_ORIGIN, clientPath: `${WALLET_ORIGIN}/account/auth-client.js` },
-  );
-  const [accountId] = await Promise.all([
-    signIn,
-    enterMethod(page.frameLocator('iframe'), method, email),
-  ]);
-  expect(accountId).not.toBe('');
-  return accountId;
+    }, APP_AUTH);
+    const [accountId] = await Promise.all([signIn, enterMethod(this.menu(), method, this.email)]);
+    expect(accountId).not.toBe('');
+    return accountId;
+  }
+
+  /** The signed-in user adds a method to the account, and the answer is its ID. */
+  async addMethod(method: ConformanceMethod): Promise<string> {
+    const added = this.page().evaluate(
+      async ({ app, kind }) => {
+        const { createSeamsAuth, passkey, emailCode } = await import(app.client);
+        const auth = createSeamsAuth({ ...app.config, methods: [passkey(), emailCode()] });
+        const { methods: before } = await auth.methods.list();
+        const result = await auth.methods.add({ method: kind });
+        const known = new Set(before.map((known: { id: string }) => known.id));
+        const id = result.methods?.find((found: { id: string }) => !known.has(found.id))?.id;
+        if (!id) throw new Error(JSON.stringify(result));
+        // The harness looks for the wallet's prompt in the last frame of the page.
+        document.querySelector('iframe[src*="/account/"]')?.remove();
+        return String(id);
+      },
+      { app: APP_AUTH, kind: method === 'passkey' ? 'passkey' : 'email_code' },
+    );
+    const [id] = await Promise.all([added, enterMethod(this.menu(), method, this.email)]);
+    return id;
+  }
+
+  private menu(): FrameLocator {
+    return this.page().frameLocator('iframe[src*="/account/"]');
+  }
 }
+
+const APP_AUTH = {
+  client: `${WALLET_ORIGIN}/account/auth-client.js`,
+  config: {
+    accountOrigin: WALLET_ORIGIN,
+    publishableKey: 'pk_local',
+    environmentId: 'local-smoke-project:dev',
+  },
+};
 
 async function enterMethod(
   menu: FrameLocator,
@@ -127,7 +175,8 @@ async function enterMethod(
 ): Promise<void> {
   const step = { timeout: 20_000 };
   if (method === 'passkey') {
-    return await menu.getByRole('button', { name: 'Create an account with a passkey' }).click(step);
+    const create = /Create an account with a passkey|Add a passkey/;
+    return await menu.getByRole('button', { name: create }).click(step);
   }
   await menu.getByLabel('Email address').fill(email, step);
   await menu.getByRole('button', { name: 'Continue with email' }).click(step);
@@ -138,10 +187,14 @@ async function enterMethod(
   await menu.getByRole('button', { name: 'Continue', exact: true }).click(step);
 }
 
-/** What a request that founds a wallet proves, or null for another request. */
-function foundingProofOf(body: string | null): string | null {
+/** What a request that gives the wallet a method proves, or null for another request. */
+function methodProofOf(body: string | null): string | null {
   if (body?.includes('"accountProof":')) return 'account';
-  return body?.includes('"webauthn_registration":') ? 'new passkey' : null;
+  return /"(webauthn_registration|webauthnRegistration|emailOtpRegistrationProof)":/.test(
+    body ?? '',
+  )
+    ? 'new method'
+    : null;
 }
 
 /** What a request of an email unlock proves, or null for another request. */
@@ -159,13 +212,13 @@ export async function openAuthDevice(
   context: BrowserContext,
 ): Promise<AuthDevice> {
   const emailProofs: string[] = [];
-  const foundingProofs: string[] = [];
+  const methodProofs: string[] = [];
   context.on('request', (request) => {
     if (request.method() !== 'POST') return;
     const proof = emailProofOf(request.url(), request.postData());
     if (proof) emailProofs.push(proof);
-    const founding = foundingProofOf(request.postData());
-    if (founding) foundingProofs.push(founding);
+    const founding = methodProofOf(request.postData());
+    if (founding) methodProofs.push(founding);
   });
   // The test app reads each code from the Gateway's outbox. A code of the Auth Worker is in the
   // mailbox of the Auth Worker.
@@ -185,12 +238,6 @@ export async function openAuthDevice(
   const walletId = async () =>
     (await context.pages()[0]?.getByTestId('intended-e2e-page').getAttribute('data-wallet-id')) ??
     null;
-  return new AuthDevice(
-    harness,
-    browser,
-    emailProofs,
-    walletId,
-    (method) => signUp(context, method, harness.emailAddress()),
-    foundingProofs,
-  );
+  const auth = new AppAuth(context, harness.emailAddress());
+  return new AuthDevice(harness, browser, emailProofs, walletId, auth, methodProofs);
 }

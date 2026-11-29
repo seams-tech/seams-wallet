@@ -1,4 +1,4 @@
-import type { WalletAccount } from '@/account/walletAccount';
+import type { AccountMethod } from '@/account/walletAccount';
 import type { WalletEmailOtpEnrollmentMaterialV1 } from '@shared/utils/registrationAuthMethodInput';
 import { openPasskeyRegistrationEd25519Material, passkeyRegistrationLocalMaterialIdentity, prepareOwnerRegistrationPublication } from './registrationPasskeyMaterial';
 import { publicationInputFromPending } from './pendingRegistrationRecovery';
@@ -711,7 +711,7 @@ const hostedPasskeyRegistrationStates = new WeakMap<
 >();
 
 type RegisterWalletPasskeyExecution =
-  | { kind: 'collect_during_registration'; account: WalletAccount | null }
+  | { kind: 'collect_during_registration'; account: AccountMethod | null }
   | {
       kind: 'use_hosted_preparation';
       prepared: HostedPasskeyRegistrationPrepared;
@@ -5495,7 +5495,7 @@ function commitSuccessfulWalletAuthentication(
 }
 
 export async function registerWallet(
-  args: RegisterWalletOperationInput & { readonly account: WalletAccount | null },
+  args: RegisterWalletOperationInput & { readonly account: AccountMethod | null },
 ): Promise<RegistrationResult> {
   try {
     const result = await registerWalletInternal({

@@ -1,4 +1,5 @@
 import {
+  isOpaqueWalletAuthMethodId,
   parseWebAuthnRpId,
   type WalletAuthMethodId,
   type WalletAuthorityId,
@@ -719,7 +720,7 @@ export class D1WalletAuthMethodStore implements WalletAuthMethodStore, WalletAut
     if (!parsed || parsed.status !== 'active') {
       throw new Error('V2 insert requires an active V2 auth-method record');
     }
-    if (!String(parsed.walletAuthMethodId).startsWith('wallet-auth-method:')) {
+    if (!isOpaqueWalletAuthMethodId(parsed.walletAuthMethodId)) {
       throw new Error('V2 insert requires an opaque auth-method id');
     }
     const insert = prepareD1WalletAuthMethodV2PutStatement({

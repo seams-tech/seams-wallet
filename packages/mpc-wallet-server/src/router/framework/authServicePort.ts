@@ -275,6 +275,8 @@ export type CreateAddAuthMethodIntentCommand = Readonly<{
    * signs.
    */
   caller: AddAuthMethodIntentCallerV1;
+  /** The method of the account that becomes a method of the wallet. */
+  accountMethodId?: WalletAuthMethodId;
 }>;
 
 type WalletSignerManagementSubject = Readonly<{

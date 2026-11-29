@@ -95,6 +95,8 @@ export type PublicAuthMethod = {
   readonly createdAtMs: number;
   /** The ID of a passkey, so that the account origin can ask for this passkey only. */
   readonly credentialIdB64u: string | null;
+  /** The address of an email method. The account origin does not give it to the app page. */
+  readonly email: string | null;
 };
 
 export type SignedIn = {
@@ -177,6 +179,7 @@ export function publicMethod(method: AuthMethodRecord): PublicAuthMethod {
     label: method.email ? maskEmail(method.email) : '',
     createdAtMs: method.createdAtMs,
     credentialIdB64u: method.kind === 'passkey' ? method.identifier : null,
+    email: method.kind === 'email_otp' ? method.email : null,
   };
 }
 

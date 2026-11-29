@@ -154,6 +154,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
           wallet: {
             statementFactors: ['webauthn', 'email_code'],
             purposes: {
+              add_to_wallet: { en: 'add a way into your wallet', ja: 'ウォレットへの追加' },
               create_wallet: { en: 'create your wallet', ja: 'ウォレットの作成' },
               wallet_unlock: { en: 'unlock your wallet', ja: 'ウォレットのロック解除' },
             },

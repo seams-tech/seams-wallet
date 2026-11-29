@@ -1174,6 +1174,7 @@ interface PMAddWalletSignerPayload {
 interface PMAddPasskeyPayload {
   walletId: WalletId | string;
   rpId: string;
+  accountMethodId?: string;
   confirmationConfig?: Partial<ConfirmationConfig>;
   options?: Record<string, unknown>;
 }
@@ -1186,6 +1187,7 @@ interface PMActivateAuthMethodPayload {
 interface PMAddEmailOtpPayload {
   walletId: WalletId | string;
   emailAddress: string;
+  accountMethodId?: string;
   options?: Record<string, unknown>;
 }
 

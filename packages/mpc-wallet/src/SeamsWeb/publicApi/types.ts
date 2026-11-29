@@ -784,6 +784,11 @@ export interface RegistrationCapability {
   addPasskey(args: {
     walletId: WalletId | string;
     rpId: string;
+    /**
+     * A passkey of the signed-in account that has no access to the wallet yet. The wallet makes
+     * no new passkey.
+     */
+    accountMethodId?: string;
     options?: AddPasskeyHooksOptions;
   }): Promise<AddPasskeyResult>;
   /**
@@ -795,6 +800,8 @@ export interface RegistrationCapability {
   addEmail(args: {
     walletId: WalletId | string;
     emailAddress: string;
+    /** The email method of the signed-in account that has no access to the wallet yet. */
+    accountMethodId?: string;
     options?: AddEmailOtpHooksOptions;
   }): Promise<AddEmailOtpResult>;
   /**

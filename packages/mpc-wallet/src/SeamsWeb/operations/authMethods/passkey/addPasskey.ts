@@ -28,7 +28,15 @@ import {
   requirePasskeyPrfFirstB64u,
 } from './ecdsaBootstrap';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
-import { linkWalletPasskeyCustody } from '@/core/signingEngine/walletCustody/passkeyLink';
+import {
+  linkWalletPasskeyCustody,
+  type PasskeyLinkTarget,
+} from '@/core/signingEngine/walletCustody/passkeyLink';
+import type { AccountMethod } from '@/account/walletAccount';
+import {
+  collectAccountPasskeyAuthority,
+  collectPasskeyRegistrationAuthorityFromCredential,
+} from './registrationAuthority';
 import { resolveAddAuthMethodSourceClaimV1 } from '../addAuthMethodSourceClaim';
 import { requestAddAuthMethodEmailOtpChallenge } from '@/core/rpcClients/relayer/walletRegistration';
 import { readUnlockedWalletEd25519ExportRootCapabilityV1 } from '@/core/signingEngine/walletCustody/unlockedEd25519ExportRootCapability';
@@ -100,6 +108,7 @@ async function addPasskeyWalletAuthMethodInternal(args: {
   readonly context: RegistrationWebContext;
   readonly walletId: WalletId;
   readonly rpId: WebAuthnRpId;
+  readonly account: AccountMethod | null;
   readonly options?: AddPasskeyHooksOptions;
 }): Promise<AddPasskeyResult> {
   const relayerUrl = String(args.context.configs.network.relayer.url || '').trim();
@@ -126,6 +135,7 @@ async function addPasskeyWalletAuthMethodInternal(args: {
       rpId: args.rpId,
       authMethod: { kind: 'passkey', rpId: args.rpId },
       caller: { caller: 'same_device_addition', source: sourceClaim.source },
+      accountMethodId: args.account?.methodId,
     },
     auth: {
       publishableKey: managedRuntimeScope.publishableKey,
@@ -152,6 +162,28 @@ async function addPasskeyWalletAuthMethodInternal(args: {
   ) {
     throw new Error('Wallet add-passkey requires an initialized wallet profile');
   }
+  const linkTarget: PasskeyLinkTarget = async (registration) => {
+    if (args.account) {
+      return await collectAccountPasskeyAuthority({
+        context: args.context,
+        account: args.account,
+        registrationIntentDigestB64u: intentResponse.addAuthMethodIntentDigestB64u,
+      });
+    }
+    const confirmation = await args.context.signingEngine.requestRegistrationCredentialConfirmation(
+      {
+        walletId: String(args.walletId),
+        signerSlot: profile.defaultSignerSlot,
+        confirmerText: args.options?.confirmerText,
+        confirmationConfigOverride: args.options?.confirmationConfig,
+        registrationOptions: registration,
+      },
+    );
+    if (!confirmation.confirmed) throw new Error('Wallet add-passkey registration was cancelled');
+    return await collectPasskeyRegistrationAuthorityFromCredential(
+      Promise.resolve(confirmation.credential),
+    );
+  };
   /* `email_otp_to_passkey`: the source is the wallet's Email OTP method,
      so the fresh proof is a one-time code taken over this intent's digest
      rather than an assertion. The seed itself is not re-released — the Email
@@ -164,6 +196,7 @@ async function addPasskeyWalletAuthMethodInternal(args: {
       rpId: args.rpId,
       relayerUrl,
       profile,
+      linkTarget,
       sourceWalletAuthorityId: sourceClaim.source.walletAuthorityId,
       sourceWalletAuthMethodId: sourceClaim.source.walletAuthMethodId,
       intentResponse,
@@ -202,20 +235,7 @@ async function addPasskeyWalletAuthMethodInternal(args: {
       sealSource: { kind: 'factor_secret', existingFactorSecret },
       walletAuthMethodId: intentResponse.intent.targetWalletAuthMethodId,
       worker: walletCustodyWorkerTransport(args.context),
-      createRegistrationCredential: async (registration) => {
-        const confirmation =
-          await args.context.signingEngine.requestRegistrationCredentialConfirmation({
-            walletId: String(args.walletId),
-            signerSlot: profile.defaultSignerSlot,
-            confirmerText: args.options?.confirmerText,
-            confirmationConfigOverride: args.options?.confirmationConfig,
-            registrationOptions: registration,
-          });
-        if (!confirmation.confirmed) {
-          throw new Error('Wallet add-passkey registration was cancelled');
-        }
-        return confirmation.credential;
-      },
+      target: linkTarget,
     });
     return await persistAddedPasskey({
       walletId: args.walletId,
@@ -247,6 +267,7 @@ async function addPasskeyFromEmailOtpSource(args: {
   readonly rpId: WebAuthnRpId;
   readonly relayerUrl: string;
   readonly profile: { readonly defaultSignerSlot: number };
+  readonly linkTarget: PasskeyLinkTarget;
   readonly sourceWalletAuthorityId: WalletAuthorityId;
   readonly sourceWalletAuthMethodId: Parameters<
     typeof copyWalletCustodyEcdsaContinuityToAuthMethod
@@ -305,20 +326,7 @@ async function addPasskeyFromEmailOtpSource(args: {
     sealSource: { kind: 'unlocked_capability', capability },
     walletAuthMethodId: args.intentResponse.intent.targetWalletAuthMethodId,
     worker: walletCustodyWorkerTransport(args.context),
-    createRegistrationCredential: async (registration) => {
-      const confirmation =
-        await args.context.signingEngine.requestRegistrationCredentialConfirmation({
-          walletId: String(args.walletId),
-          signerSlot: args.profile.defaultSignerSlot,
-          confirmerText: args.options?.confirmerText,
-          confirmationConfigOverride: args.options?.confirmationConfig,
-          registrationOptions: registration,
-        });
-      if (!confirmation.confirmed) {
-        throw new Error('Wallet add-passkey registration was cancelled');
-      }
-      return confirmation.credential;
-    },
+    target: args.linkTarget,
   });
   const finalized = linked.finalized;
   if (
@@ -365,6 +373,8 @@ export async function addPasskeyWalletAuthMethod(args: {
   readonly context: RegistrationWebContext;
   readonly walletId: WalletId | string;
   readonly rpId: string;
+  /** The passkey of the account that the wallet adds. Null: the wallet makes a new passkey. */
+  readonly account: AccountMethod | null;
   readonly options?: AddPasskeyHooksOptions;
 }): Promise<AddPasskeyResult> {
   const walletId = walletIdFromString(String(args.walletId || '').trim());
@@ -375,6 +385,7 @@ export async function addPasskeyWalletAuthMethod(args: {
       context: args.context,
       walletId,
       rpId: parsedRpId.value,
+      account: args.account,
       options: args.options,
     });
     await args.options?.afterCall?.(true, result);

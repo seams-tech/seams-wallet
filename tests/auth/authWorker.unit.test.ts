@@ -55,6 +55,7 @@ test('a new passkey makes an account, a login session and a login token', async 
       label: '',
       createdAtMs: expect.any(Number),
       credentialIdB64u: passkey.credentialIdB64u,
+      email: null,
     },
   ]);
   const user = await verifyLoginTokenWithJwks(session.loginToken, {

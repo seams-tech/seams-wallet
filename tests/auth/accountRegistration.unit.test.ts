@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { parseAccountMethodId, parseWalletId } from '../../packages/shared-ts/src/utils/domainIds';
 import type { RegistrationIntentV1 } from '../../packages/shared-ts/src/utils/registrationIntent';
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
 import {
   parseAccountProof,
+  verifyAccountEmail,
+  verifyAccountPasskey,
   verifyAccountRegistration,
 } from '../../packages/mpc-wallet-server/src/accountLayer/accountRegistrationProof';
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';
@@ -213,6 +216,71 @@ test('an email statement serves only its address, its purpose and its ceremony',
     expect(await refused).toMatchObject({ ok: false, code: 'unauthorized' });
   }
   expect(await account.check(statement)).toMatchObject({ ok: true });
+});
+
+test('a method of the account is added with a proof for that addition only', async () => {
+  const first = await signUp();
+  const proof = await prove(first);
+  const trust = {
+    authWorker: parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks)),
+    intentDigestB64u: DIGEST,
+    nowMs: worker.clock.nowMs,
+  };
+  const id = <T>(parsed: { ok: true; value: T } | { ok: false }): T => {
+    if (!parsed.ok) throw new Error('The test ID is invalid');
+    return parsed.value;
+  };
+  const passkey = {
+    ...trust,
+    proof,
+    walletId: id(parseWalletId(first.accountId)),
+    methodId: id(parseAccountMethodId(first.methodId)),
+    rpId: RP_ID,
+    expectedOrigin: ACCOUNT_ORIGIN,
+  };
+  expect(await verifyAccountPasskey(passkey)).toMatchObject({
+    ok: true,
+    credential: { credentialPublicKeyB64u: first.passkey.publicKeyB64u },
+  });
+  const second = await signUp();
+  for (const other of [
+    { walletId: id(parseWalletId(second.accountId)) },
+    { methodId: id(parseAccountMethodId(second.methodId)) },
+    { intentDigestB64u: 'another-addition-digest-0123456789ab' },
+  ]) {
+    expect(await verifyAccountPasskey({ ...passkey, ...other })).toMatchObject({ ok: false });
+  }
+
+  const account = await emailAccount();
+  const email = {
+    ...trust,
+    proof: { statement: await account.prove('add_to_wallet'), assertion: undefined },
+    walletId: id(parseWalletId(account.accountId)),
+    methodId: id(parseAccountMethodId(account.methodId)),
+    email: account.email,
+    purpose: 'add_to_wallet',
+    orgId: 'org-1',
+  } as const;
+  expect(await verifyAccountEmail(email)).toMatchObject({
+    ok: true,
+    authority: { providerSubject: account.email },
+  });
+  // A code that founds a wallet does not add a method, and the reverse.
+  expect(await verifyAccountEmail({ ...email, purpose: 'create_wallet' })).toMatchObject({
+    code: 'unauthorized',
+  });
+  expect(
+    await verifyAccountEmail({ ...email, proof: { ...proof, statement: await account.prove() } }),
+  ).toMatchObject({ code: 'unauthorized' });
+  expect(await account.check(await account.prove('add_to_wallet'))).toMatchObject({ ok: false });
+});
+
+test('only an ID that auth makes is the ID of an account method', () => {
+  const id = `passkey_${'A'.repeat(22)}`;
+  expect(parseAccountMethodId(id)).toMatchObject({ ok: true });
+  for (const value of ['wallet-auth-method:abc', 'passkey_short', `${id}x`, `acct_${id}`, '', 1]) {
+    expect(parseAccountMethodId(value)).toMatchObject({ ok: false });
+  }
 });
 
 test('the body of an account proof needs a statement', () => {

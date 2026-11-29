@@ -225,7 +225,27 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   - Checks: `tests/auth/methodRemoval.unit.test.ts` (4), the two add-and-remove journeys and the
     linking journey with the auth driver, and the storage transfer scenario. The add-and-remove
     journeys send real notices: 200 for the removed method and 409 for the last one.
-  - Not yet: the account menu removes through auth, and each envelope for an added method.
+  - Not yet: the account menu removes through auth.
+
+  Built on 2026-11-29, the browser part: **a method of the account becomes a method of the
+  wallet.**
+  - **The page:** `addPasskey` and `addEmail` take `accountMethodId`, the ID that
+    `auth.methods.add` gave. The wallet makes no second passkey, and no second enrollment of the
+    address. The owner proves an existing method of the wallet, as before, and then the new one.
+  - **The proof** is the one of Slice 3, with the digest of the addition as the challenge. An
+    email code has the purpose `add_to_wallet`. `accountRegistrationProof.ts` has one check for
+    each kind of method, and the creation and the addition use the same ones.
+  - **The ID.** The wallet's method gets the ID of the account's method. The Gateway takes only an
+    ID that auth makes (`passkey_`, `email_` or `voiceid_` and 22 characters).
+  - **The removal** stays in the wallet's own menu: the owner proves another method there. A
+    removal in auth works on the server (above), but the browser keeps its local record of the
+    method until the next unlock. The plugin contract needs a call after a removal for that (row
+    7.10, Refactor 251 Slice 8).
+  - **The prompts.** The owner of an email account who adds a passkey makes it in auth, enters a
+    code for the wallet, and then proves the new passkey for the wallet. The answer to Q8 also
+    decides whether the last step can go away.
+  - Checks: `tests/auth/accountRegistration.unit.test.ts` (9), and the journeys with the auth
+    driver. The driver adds each method in the real auth menu first.
 
 - **Slice 5: device linking.** The new device's own method in auth, the envelope copies, and the
   owner proof through `prove('wallet')`. Journey: device linking. Rows: 2.4, 5.8, 5.9, 5.12,

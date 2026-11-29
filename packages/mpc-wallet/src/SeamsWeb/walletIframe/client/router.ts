@@ -3016,6 +3016,7 @@ export class WalletIframeRouter {
       payload: {
         walletId: payload.walletId,
         rpId: payload.rpId,
+        accountMethodId: payload.accountMethodId,
         options: safeOptions,
         ...(confirmationConfig ? { confirmationConfig } : {}),
       },
@@ -3070,6 +3071,7 @@ export class WalletIframeRouter {
         payload: {
           walletId: payload.walletId,
           emailAddress: payload.emailAddress,
+          accountMethodId: payload.accountMethodId,
           options: safeOptions,
         },
         options: {
