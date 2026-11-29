@@ -402,6 +402,7 @@ function requestSurfaceKindForMessage(
     case 'PM_OWNER_NEAR_TRANSACTION':
       return isObject(payload) && payload.action === 'recover' ? null : 'owner_approval';
     case 'PM_ADD_EMAIL_OTP':
+    case 'PM_ADD_ACCOUNT_METHOD':
       return 'email_otp_enrollment';
     case 'PM_GET_WALLET_RECOVERY_CODE_STATUS':
     case 'PM_ACKNOWLEDGE_WALLET_RECOVERY_CODE_BACKUP':
@@ -3018,7 +3019,6 @@ export class WalletIframeRouter {
       payload: {
         walletId: payload.walletId,
         rpId: payload.rpId,
-        accountMethodId: payload.accountMethodId,
         options: safeOptions,
         ...(confirmationConfig ? { confirmationConfig } : {}),
       },
@@ -3063,6 +3063,26 @@ export class WalletIframeRouter {
     return response.result;
   }
 
+  async addAccountMethod(
+    payload: Parameters<RegistrationCapability['addAccountMethod']>[0],
+  ): ReturnType<RegistrationCapability['addAccountMethod']> {
+    const res = await this.post<Awaited<ReturnType<RegistrationCapability['addAccountMethod']>>>(
+      {
+        type: 'PM_ADD_ACCOUNT_METHOD',
+        payload: {
+          walletId: payload.walletId,
+          methodId: payload.methodId,
+          options: removeFunctionsFromOptions(payload.options),
+        },
+        options: {
+          onProgress: this.wrapOnEvent(payload.options?.onEvent, isRegistrationFlowEvent),
+        },
+      },
+      { timeout: 'interactive' },
+    );
+    return res.result;
+  }
+
   async addEmail(
     payload: Parameters<RegistrationCapability['addEmail']>[0],
   ): Promise<AddEmailOtpResult> {
@@ -3073,7 +3093,6 @@ export class WalletIframeRouter {
         payload: {
           walletId: payload.walletId,
           emailAddress: payload.emailAddress,
-          accountMethodId: payload.accountMethodId,
           options: safeOptions,
         },
         options: {

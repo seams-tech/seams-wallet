@@ -436,7 +436,6 @@ const walletMessages = [
     'ウォレットを復元しました。ロックを解除して続けてください。',
   ],
   ['Back to recovery code', 'リカバリーコードに戻る'],
-  ['Back to unlock wallet', 'ウォレットのロック解除に戻る'],
   ['Already have a wallet?', 'すでにウォレットをお持ちですか？'],
   ['Unlock wallet', 'ウォレットのロックを解除'],
   ["Don't have a wallet?", 'ウォレットをお持ちでないですか？'],

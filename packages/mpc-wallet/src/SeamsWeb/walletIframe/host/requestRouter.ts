@@ -45,6 +45,7 @@ type NearWalletRequestType =
   | 'PM_GET_AUTH_METHOD_AVAILABILITY'
   | 'PM_SET_AUTH_METHOD_ENABLED'
   | 'PM_ADD_EMAIL_OTP'
+  | 'PM_ADD_ACCOUNT_METHOD'
   | 'PM_REVOKE_AUTH_METHOD'
   | 'PM_GET_NEAR_PROVISIONING_STATE'
   | 'PM_SIGN_TX_WITH_ACTIONS'
@@ -287,6 +288,7 @@ export function routeWalletHostRequest(request: ParentToChildEnvelope): WalletHo
     case 'PM_GET_AUTH_METHOD_AVAILABILITY':
     case 'PM_SET_AUTH_METHOD_ENABLED':
     case 'PM_ADD_EMAIL_OTP':
+    case 'PM_ADD_ACCOUNT_METHOD':
     case 'PM_REVOKE_AUTH_METHOD':
     case 'PM_GET_NEAR_PROVISIONING_STATE':
     case 'PM_SEND_TRANSACTION':

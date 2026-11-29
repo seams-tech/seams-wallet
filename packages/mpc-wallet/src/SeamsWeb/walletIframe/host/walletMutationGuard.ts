@@ -40,6 +40,7 @@ export function walletForHostRequest(
     case 'PM_ACTIVATE_AUTH_METHOD':
     case 'PM_SET_AUTH_METHOD_ENABLED':
     case 'PM_ADD_EMAIL_OTP':
+    case 'PM_ADD_ACCOUNT_METHOD':
     case 'PM_REVOKE_AUTH_METHOD':
     case 'PM_ACKNOWLEDGE_WALLET_RECOVERY_CODE_BACKUP':
     case 'PM_ROTATE_WALLET_RECOVERY_CODES':

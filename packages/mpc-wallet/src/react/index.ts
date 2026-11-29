@@ -24,6 +24,11 @@
  * ```
  */
 
+export {
+  MpcWalletProvider,
+  useMpcWallet,
+  type MpcWalletProviderProps,
+} from './context/MpcWalletProvider';
 export { SeamsContextProvider, useSeams } from './context';
 export {
   SeamsWebProvider,

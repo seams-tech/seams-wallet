@@ -20,6 +20,7 @@ export const CONFORMANCE_AUTH_MENU_SESSION_ID = 'conformance-auth-menu-session';
 
 export type HostedAuthMenuOpenOptions = {
   readonly initialMode?: 'login' | 'register';
+  readonly onlyView?: 'recovery' | 'link_device';
   readonly showRegistrationInput?: boolean;
   readonly copy?: HostedAuthMenuCopyInput;
   /** The app's `appearance.theme.shape` tokens. */
@@ -40,6 +41,7 @@ type ConformanceWindow = Window & {
   __conformanceAuthMenu?: {
     router: { dispose(): void };
     events: RecordedHostEvent[];
+    outcome: unknown;
   };
 };
 
@@ -114,15 +116,22 @@ async function openInPage(args: {
       targetIsAnchor: event.target === anchor,
     });
   });
-  testWindow.__conformanceAuthMenu = { router, events };
+  const menu = { router, events, outcome: null as unknown };
+  testWindow.__conformanceAuthMenu = menu;
   const request = buildHostedAuthMenuOpenRequest({
     authMenuSessionId: args.authMenuSessionId,
     initialMode: args.options.initialMode ?? 'login',
     showRegistrationInput: args.options.showRegistrationInput ?? false,
+    ...(args.options.onlyView ? { onlyView: args.options.onlyView } : {}),
     ...(args.options.copy ? { copy: args.options.copy } : {}),
     ...(args.options.chrome ? { chrome: args.options.chrome } : {}),
   });
-  void router.openHostedAuthMenu(request, anchor, { layer: 'page' }).catch(() => {});
+  void router
+    .openHostedAuthMenu(request, anchor, { layer: 'page' })
+    .then((outcome: unknown) => {
+      menu.outcome = outcome;
+    })
+    .catch(() => {});
 }
 
 export function hostedAuthMenuFrame(page: Page): FrameLocator {
@@ -132,6 +141,13 @@ export function hostedAuthMenuFrame(page: Page): FrameLocator {
 export async function recordedHostEvents(page: Page): Promise<RecordedHostEvent[]> {
   return await page.evaluate(
     () => (window as unknown as ConformanceWindow).__conformanceAuthMenu?.events ?? [],
+  );
+}
+
+/** How the menu ended, or null while it is open. */
+export async function hostedAuthMenuOutcome(page: Page): Promise<unknown> {
+  return await page.evaluate(
+    () => (window as unknown as ConformanceWindow).__conformanceAuthMenu?.outcome ?? null,
   );
 }
 

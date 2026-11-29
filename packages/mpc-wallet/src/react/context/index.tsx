@@ -30,6 +30,7 @@ const SeamsContext = createContext<SeamsContextValue | undefined>(undefined);
 export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
   children,
   config,
+  client,
   theme,
 }) => {
   const [loginState, setLoginState] = useState<LoginState>({
@@ -45,7 +46,10 @@ export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
   const [walletIframeConnected, setWalletIframeConnected] = useState<boolean>(false);
 
   const nearClient = useNearClient();
-  const seams = useMemo(() => getOrCreateSeamsManager(config, nearClient), [config, nearClient]);
+  const seams = useMemo(
+    () => client ?? getOrCreateSeamsManager(config, nearClient),
+    [client, config, nearClient],
+  );
 
   useWalletIframeLifecycle({
     seams,

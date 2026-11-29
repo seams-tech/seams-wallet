@@ -41,11 +41,15 @@ in the `seams-tech/seams-console` repository.
 - Breaking: a registration with a wallet ID of the form `acct_` and 22 characters needs the proof of that Seams Auth account, and its setup needs the login token of the account. A method ID of the form `passkey_`, `email_` or `voiceid_` and 22 characters also needs the proof of the account.
 - Auth messages: each login token, proof statement, removal notice and method request has the claim `env_id`, and the Gateway refuses another environment. A removal notice names the method that proved the removal, and an email statement must name the operation of the wallet as its purpose.
 - Security: `getWalletServiceHtml` takes the Gateway origin of the deployment, and the Wallet document then refuses each other Gateway that a page names.
+- Unlock: `auth.unlock(walletId)` also unlocks a linked device. An email method that Google founded or recovered also unlocks through the account.
+- Methods: the Wallet keeps the report of a method that it made or removed until the Auth Worker answers, also when the page closes.
+- Auth menu: a page whose certificate the browser does not trust shows that passkeys are not available, not that the prompt was closed.
 - Registration: a setup that expired no longer blocks the next setup of the same request in that browser.
 - Methods: the Gateway has the removal subscriber of the Auth Worker at `/wallet/method-removal`. It needs `AUTH_ISSUER` and `AUTH_JWKS_JSON`, and answers 503 without them.
 - Registration: `registerWallet({ authMethod: { kind: 'account' } })` creates the wallet of the account that is signed in to Seams Auth (Refactor 262). The wallet ID is the account ID, and the wallet's first method is the passkey or the email code that signed in. The audience `wallet` of the Auth Worker then needs `webauthn` in its `statementFactors` and the purpose `create_wallet`.
 - Unlock: `seams.auth.unlockAccount()` unlocks the wallet of the account that is signed in to Seams Auth, with the method that signed in. It also restores the wallet on an empty browser for a passkey account.
-- Methods: `addPasskey` and `addEmail` take `accountMethodId`, a method that the account has and the wallet does not. The audience `wallet` of the Auth Worker then needs the purpose `add_to_wallet`.
+- `@seams/mpc-wallet/client` has `createMpcWallet({ auth, ...config })`, and `/react` has `MpcWalletProvider` and `useMpcWallet`. The account that is signed in to Seams Auth names the wallet, so `wallet.create()`, `wallet.unlock()` and `wallet.methods.add({ id })` take no wallet ID. `wallet.restore({ with })` opens the wallet on a new browser with a recovery code or with another device. A sign-out locks the wallet. `SeamsWeb` goes away in Release B.
+- Methods: `registration.addAccountMethod` gives the wallet to a method that the account has and the wallet does not. The audience `wallet` of the Auth Worker then needs the purpose `add_to_wallet`.
 - Methods: the start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it. Deploy the Gateway and the Wallet host together.
 - Deploy (`@seams/host`): apply the signer D1 migration `0002_wallet_proof_challenges.sql` before the Gateway. It adds one table and changes none.
 

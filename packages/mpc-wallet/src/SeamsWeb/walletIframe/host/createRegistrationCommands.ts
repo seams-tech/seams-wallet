@@ -49,12 +49,13 @@ export function createWalletHostRegistrationCommands(
     registerWallet: registerWallet.bind(null, getContext, appOrigin),
     getNearAccountState: getNearAccountState.bind(null, getContext),
     addSigner: addSigner.bind(null, getContext),
-    addPasskey: addPasskey.bind(null, getContext, appOrigin),
+    addPasskey: addPasskey.bind(null, getContext),
     activateAuthMethod: activateAuthMethod.bind(null, getContext),
     getAuthMethodAvailability: getAuthMethodAvailability.bind(null, getContext),
     setAuthMethodEnabled: setAuthMethodEnabled.bind(null, getContext, auth),
     removeAuthMethod: removeAuthMethod.bind(null, getContext, auth),
-    addEmail: addEmail.bind(null, getContext, appOrigin),
+    addEmail: addEmail.bind(null, getContext),
+    addAccountMethod: addAccountMethod.bind(null, getContext, appOrigin),
   };
 }
 
@@ -126,19 +127,29 @@ async function addSigner(
 }
 
 /**
- * Adds a method to the wallet: the method of the account that the page names, or a new one. A new
- * one is reported, so that it also becomes a method of the account.
+ * Adds a method of the signed-in account. The account has it already, so there is nothing to
+ * report.
  */
-async function addMethod<Added extends WalletMethod>(
-  context: RegistrationWebContext,
+async function addAccountMethod(
+  getContext: () => RegistrationWebContext,
   appOrigin: string,
-  accountMethodId: string | undefined,
-  add: (account: AccountMethod | null) => Promise<Added>,
-): Promise<Added> {
-  if (accountMethodId !== undefined) {
-    return await add(await readContextAccount(context, appOrigin, accountMethodId));
+  args: Parameters<RegistrationCapability['addAccountMethod']>[0],
+): ReturnType<RegistrationCapability['addAccountMethod']> {
+  const context = getContext();
+  const { walletId, options } = args;
+  const account = await readContextAccount(context, appOrigin, args.methodId);
+  if (account.credentialIdB64u) {
+    const rpId = context.signingEngine.getRpId();
+    return await addPasskeyWalletAuthMethod({ context, walletId, rpId, account, options });
   }
-  const added = await add(null);
+  if (!account.email) throw new Error('This sign-in method does not unlock a wallet.');
+  const emailAddress = account.email;
+  return await addEmailOtpWalletAuthMethod({ context, walletId, emailAddress, account, options });
+}
+
+/** A new method is reported, so that it also becomes a method of the account. */
+async function reported<Added extends WalletMethod>(adding: Promise<Added>): Promise<Added> {
+  const added = await adding;
   walletMethodChanged(added);
   return added;
 }
@@ -155,13 +166,12 @@ async function readContextAccount(
 
 async function addPasskey(
   getContext: () => RegistrationWebContext,
-  appOrigin: string,
   args: Parameters<RegistrationCapability['addPasskey']>[0],
 ): Promise<Awaited<ReturnType<RegistrationCapability['addPasskey']>>> {
   const context = getContext();
   const { walletId, rpId, options } = args;
-  return await addMethod(context, appOrigin, args.accountMethodId, (account) =>
-    addPasskeyWalletAuthMethod({ context, walletId, rpId, account, options }),
+  return await reported(
+    addPasskeyWalletAuthMethod({ context, walletId, rpId, account: null, options }),
   );
 }
 
@@ -206,13 +216,12 @@ async function removeAuthMethod(
 
 async function addEmail(
   getContext: () => RegistrationWebContext,
-  appOrigin: string,
   args: Parameters<RegistrationCapability['addEmail']>[0],
 ): Promise<Awaited<ReturnType<RegistrationCapability['addEmail']>>> {
   const context = getContext();
   const { walletId, emailAddress, options } = args;
-  return await addMethod(context, appOrigin, args.accountMethodId, (account) =>
-    addEmailOtpWalletAuthMethod({ context, walletId, emailAddress, account, options }),
+  return await reported(
+    addEmailOtpWalletAuthMethod({ context, walletId, emailAddress, account: null, options }),
   );
 }
 

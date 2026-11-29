@@ -791,13 +791,17 @@ export interface RegistrationCapability {
   addPasskey(args: {
     walletId: WalletId | string;
     rpId: string;
-    /**
-     * A passkey of the signed-in account that has no access to the wallet yet. The wallet makes
-     * no new passkey.
-     */
-    accountMethodId?: string;
     options?: AddPasskeyHooksOptions;
   }): Promise<AddPasskeyResult>;
+  /**
+   * Gives the wallet to a method of the signed-in account that has no access to it yet. The wallet
+   * makes no new method: the user proves the one that auth has.
+   */
+  addAccountMethod(args: {
+    walletId: WalletId | string;
+    methodId: string;
+    options?: Pick<AddPasskeyHooksOptions, 'onEvent'>;
+  }): Promise<AddPasskeyResult | AddEmailOtpResult>;
   /**
    * Adds an Email OTP method to a wallet that already unlocks with a passkey.
    * The selected Wallet Session supplies the source method and authority; the
@@ -807,8 +811,6 @@ export interface RegistrationCapability {
   addEmail(args: {
     walletId: WalletId | string;
     emailAddress: string;
-    /** The email method of the signed-in account that has no access to the wallet yet. */
-    accountMethodId?: string;
     options?: AddEmailOtpHooksOptions;
   }): Promise<AddEmailOtpResult>;
   /**

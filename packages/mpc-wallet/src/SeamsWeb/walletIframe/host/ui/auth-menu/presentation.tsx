@@ -85,8 +85,8 @@ export function recoveryAnnouncement(viewModel: AuthMenuRecoveryViewModel): stri
 }
 
 export function recoveryBackLabel(viewModel: AuthMenuViewModel): string {
-  if (viewModel.kind !== 'recovery') return 'Back';
-  return viewModel.stage === 'choose_method' ? 'Back to recovery code' : 'Back to unlock wallet';
+  const choosing = viewModel.kind === 'recovery' && viewModel.stage === 'choose_method';
+  return choosing ? 'Back to recovery code' : 'Back';
 }
 
 export function recoveryNavigationLocked(viewModel: AuthMenuViewModel): boolean {

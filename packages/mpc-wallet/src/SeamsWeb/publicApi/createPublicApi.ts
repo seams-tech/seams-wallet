@@ -58,6 +58,7 @@ export type WalletRegistrationCommands = Pick<
   | 'activateAuthMethod'
   | 'removeAuthMethod'
   | 'addEmail'
+  | 'addAccountMethod'
 > & {
   registerWallet(
     args: WalletRegistrationCommand,
@@ -127,6 +128,7 @@ export function createPublicApi(
       getAuthMethodAvailability: deps.registration.getAuthMethodAvailability,
       setAuthMethodEnabled: deps.registration.setAuthMethodEnabled,
       addEmail: deps.registration.addEmail,
+      addAccountMethod: deps.registration.addAccountMethod,
       removeAuthMethod: deps.registration.removeAuthMethod,
       registerOwnerWallet: registerOwnerWallet.bind(null, deps.registration),
       registerWallet: registerWallet.bind(null, deps.registration, deps.configs),

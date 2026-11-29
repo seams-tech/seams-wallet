@@ -290,6 +290,8 @@ export interface SeamsContextProviderProps {
   // Config overrides; provider resolves defaults and validates required fields.
   // Includes optional `appearance` defaults (`theme`, `palette`).
   config: SeamsConfigsInput;
+  /** The client of `createMpcWallet`. Without it the provider makes its own. */
+  client?: SeamsWeb;
   // Controlled theme from host app (optional).
   theme?: {
     theme: ThemeMode;

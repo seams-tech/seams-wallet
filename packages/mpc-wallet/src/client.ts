@@ -9,6 +9,12 @@ export type {
   WalletPlacementResult,
   WalletRegion,
 } from './SeamsWeb/publicApi/placement';
+export {
+  createMpcWallet,
+  type MpcWallet,
+  type MpcWalletAuth,
+  type MpcWalletConfig,
+} from './mpcWallet/createMpcWallet';
 export { SeamsWeb } from './SeamsWeb';
 export type {
   WalletAuthMethodPlugin,

@@ -106,7 +106,8 @@ function showPasskeyFault(context: FlowContext, error: unknown): void {
   if (error instanceof PasskeyCancelledError) {
     context.menu.showError('passkey_cancelled', context.text.passkeyCancelled);
   } else if (error instanceof PasskeyUnsupportedError) {
-    context.menu.showError('passkey_unsupported', context.text.passkeyUnsupported);
+    const { passkeyUnsupported } = context.text;
+    context.menu.showError('passkey_unsupported', passkeyUnsupported, error.message || undefined);
   } else {
     throw error;
   }

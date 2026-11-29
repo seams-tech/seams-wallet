@@ -351,3 +351,28 @@ one is taken as recommended. Q7 was decided on its own before.
   menu for each contract and each journey (`harness-account.ts`), and the local system always
   runs the Auth Worker. The old driver and `SEAMS_CONFORMANCE_DRIVER` are gone. The journeys also
   check that auth follows each removal in the wallet. Refactor 251 Slice 8 starts here.
+
+- **Slice 7: the page API (D10).** Built on 2026-11-29: `createMpcWallet({ auth, ...config })`
+  (`packages/mpc-wallet/src/mpcWallet/createMpcWallet.ts`), with `MpcWalletProvider` and
+  `useMpcWallet`. `auth` is the object of `createSeamsAuth`, by its shape
+  (`tests/typecheck/mpc-wallet-auth.typecheck.ts`). The wallet takes the account's ID and its
+  methods, so no call names a wallet. `registration.addAccountMethod` (`PM_ADD_ACCOUNT_METHOD`)
+  replaces the provisional `accountMethodId`. Each contract creates and unlocks through it.
+- **What the contracts found when they moved to accounts** (105 contracts, each alone):
+  - A linked device did not unlock: its authority has no capability subjects of its own.
+    `auth.unlock` now opens a linked device, as the old menu did.
+  - An email method that Google founded or recovered is bound to the Google subject, and the
+    account unlock looked for the address. The device's own record now gives the subject. This
+    matters for the migration: each Email OTP wallet in production is founded by Google.
+  - A report that a page did not finish was lost, and the next sign-in then made another account.
+    The wallet keeps a report until auth answers.
+  - The auth menu said "The passkey prompt was closed" for a page with a bad certificate.
+  - **Open:** an email account cannot recover with Google (`provider_identity_mismatch`), because
+    its method is bound to the address. It recovers with a code and a passkey. The recovery by
+    email code through auth replaces the Google recovery (row 5.15).
+  - **The recovery and linking screens (rows 7.4 and 7.6).** `wallet.restore({ with })` opens one
+    of them alone (`onlyView` of the menu's request): no sign-in is in it, and Back ends it. Each
+    passkey recovery contract goes through it. The screens still live in the old menu's code. When
+    the menu goes, only these two views of it stay. The Google recovery still starts in the menu.
+  - Not changed: the terminal-failure contract needs a dev-profile Router, and some VoiceID
+    contracts fail since before Release A.

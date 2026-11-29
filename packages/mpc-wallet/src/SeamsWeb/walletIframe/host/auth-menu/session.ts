@@ -1100,6 +1100,8 @@ export class AuthMenuSession {
     }
     const root = document.body || document.documentElement;
     if (!root) throw new Error('Wallet host document has no mount root');
+    if (this.request.onlyView === 'recovery') this.openRecovery();
+    if (this.request.onlyView === 'link_device') this.openLinkDevice();
     this.surface = mountAuthMenuSurface({
       parent: root,
       viewModel: this.currentViewModel(),
@@ -2042,6 +2044,7 @@ export class AuthMenuSession {
   private closeRecovery(): void {
     const state = this.stateValue;
     if (state.kind !== 'recovery') return;
+    if (this.request.onlyView) return this.cancel('close_button');
     const returnState = state.returnState;
     this.invalidateRecovery();
     this.recoveryReturnState = null;
@@ -3254,6 +3257,7 @@ export class AuthMenuSession {
     this.targetEmailOtpActivation = null;
     this.linkedDeviceEmailOtpSendStarted = false;
     void this.cancelDeviceLinking().catch(() => {});
+    if (this.request.onlyView) return this.cancel('close_button');
     this.stateValue = state.returnState;
     this.updateElement();
     this.startPasskeyPreparation();

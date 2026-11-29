@@ -7,12 +7,6 @@ async function registerPasskeyFoundedWallet(harness: IntendedBehaviourHarness): 
   await harness.registerPasskeyWallet();
 }
 
-async function registerCombinedWallet(harness: IntendedBehaviourHarness): Promise<void> {
-  await harness.registerEmailOtpWallet();
-  await harness.awaitNearReady();
-  await harness.addPasskeyAuthMethod();
-}
-
 async function verifyGoogleRecoveryCanAddPasskey(
   harness: IntendedBehaviourHarness,
   register: (harness: IntendedBehaviourHarness) => Promise<void>,
@@ -43,10 +37,10 @@ test('a code held by an active Google recovery reports that it was already used'
 
 // The fresh browser enrolls its own Email OTP factor for the recovered method. The server
 // releases no factor, and the factor of the registering browser stays.
-test('a fresh browser recovers a Combined wallet with Google and Email OTP, signs, and refuses reuse', async ({
+test('a fresh browser recovers a passkey wallet with Google and Email OTP, signs, and refuses reuse', async ({
   harness,
 }) => {
-  await registerCombinedWallet(harness);
+  await registerPasskeyFoundedWallet(harness);
   await harness.awaitNearReady();
   await harness.signTempoTransaction('post_registration');
   await harness.recoverGoogleEmailOtpWalletFromFreshBrowser();

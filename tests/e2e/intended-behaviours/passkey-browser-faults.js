@@ -1,7 +1,8 @@
 // Inject browser rejections, and an assertion without user verification. Successful calls use
 // the existing authenticator.
 class PasskeyBrowserFaults {
-  nextCreate = 'security';
+  // The first registration of a tab meets the fault, also in a frame that loads again.
+  nextCreate = sessionStorage.getItem('seams-e2e-passkey-create-fault') || 'security';
   nextGet = sessionStorage.getItem('seams-e2e-passkey-get-fault') || 'none';
   observations = [];
   nativeCreate = navigator.credentials.create.bind(navigator.credentials);
@@ -31,6 +32,7 @@ class PasskeyBrowserFaults {
   create(options) {
     const error = this.takeFault('create', this.nextCreate);
     this.nextCreate = 'none';
+    sessionStorage.setItem('seams-e2e-passkey-create-fault', 'none');
     if (error) return Promise.reject(error);
     return this.nativeCreate(options);
   }

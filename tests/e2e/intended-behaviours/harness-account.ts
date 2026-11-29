@@ -92,6 +92,19 @@ export class HarnessAccount {
     return id;
   }
 
+  async hasMethod(method: AccountMethodKind): Promise<boolean> {
+    return await this.page.evaluate(
+      async ({ app, kind }) => {
+        const { createSeamsAuth, passkey, emailCode } = await import(app.client);
+        const auth = createSeamsAuth({ ...app.config, methods: [passkey(), emailCode()] });
+        const { methods } = await auth.methods.list();
+        document.querySelector('iframe[src*="/account/"]')?.remove();
+        return methods.some((known: { method: string }) => known.method === kind);
+      },
+      { app: APP_AUTH, kind: method === 'passkey' ? 'passkey' : 'email_code' },
+    );
+  }
+
   private async openBlankAppPage(): Promise<void> {
     await this.page.goto(`${APP_ORIGIN}/__storage-reset`);
   }

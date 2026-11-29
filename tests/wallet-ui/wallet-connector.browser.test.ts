@@ -226,7 +226,7 @@ test('combined menu rejects Meteor, connects EVM, and ignores a cancelled sessio
   await expect(
     auth.getByRole('alert').filter({ hasText: 'Meteor Wallet did not connect' }),
   ).toHaveCount(0);
-  await auth.getByRole('button', { name: 'Back to unlock wallet', exact: true }).click();
+  await auth.getByRole('button', { name: 'Back', exact: true }).click();
   await meteor.click();
   await page.waitForFunction('window.__meteorAttempts === 2');
   await page.evaluate('window.__lateMeteor = window.__resolveMeteor');

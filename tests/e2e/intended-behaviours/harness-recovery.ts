@@ -1081,8 +1081,11 @@ async function fillHostedRecoveryCode(
   target: IntendedRecoveryTargetKind,
 ): Promise<FrameLocator> {
   const frame = await hostedAuthMenuFrame(page);
-  await frame.getByText('Recover or link wallet', { exact: true }).click({ timeout: 15_000 });
-  await frame.getByRole('button', { name: 'Recover wallet' }).click({ timeout: 15_000 });
+  // `wallet.restore` opens on the code. The Google recovery still starts in the sign-in menu.
+  if (target === 'google_email_otp') {
+    await frame.getByText('Recover or link wallet', { exact: true }).click({ timeout: 15_000 });
+    await frame.getByRole('button', { name: 'Recover wallet' }).click({ timeout: 15_000 });
+  }
   await frame.locator('[data-recovery-code]').fill(recoveryCode);
   await frame.locator('[data-recovery-continue]').click({ timeout: 15_000 });
   await frame.locator(`[data-recovery-target="${target}"]`).click({ timeout: 30_000 });

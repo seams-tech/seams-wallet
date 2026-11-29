@@ -705,6 +705,7 @@ class HostEmailOtpCommands {
       loginWithEmailOtpEcdsaCapability: this.loginWithEmailOtpEcdsaCapabilityDomain.bind(this),
       loginWithEmailOtpEd25519YaoCapability:
         this.loginWithEmailOtpEd25519YaoCapabilityDomain.bind(this),
+      resolveEmailProviderSubject: this.resolveEmailProviderSubject.bind(this),
       resolveLinkedEmailOtpWalletAuth: this.resolveLinkedEmailOtpWalletAuthDomain.bind(this),
       loginWithLinkedEmailOtpWallet: this.loginWithLinkedEmailOtpWalletDomain.bind(this),
       getWalletSession: this.getGoogleEmailOtpWalletSessionDomain.bind(this),
@@ -725,6 +726,25 @@ class HostEmailOtpCommands {
       publishableKey: this.deps.getContext().configs.registration.publishableKey,
       ...(args.restartRegistrationOffer === true ? { restartRegistrationOffer: true } : {}),
     });
+  }
+
+  /**
+   * A method that Google founded or recovered is bound to the Google subject. Each other email
+   * method is bound to its address.
+   */
+  private async resolveEmailProviderSubject(
+    walletId: string,
+    email: string,
+    proven: string,
+  ): Promise<string> {
+    const emailHashHex = await this.emailOtpEmailHashHex(email);
+    const factors = await IndexedDBManager.listWalletAuthMethodsForWallet(walletId);
+    for (const { kind, status, emailHashHex: hash, authority } of factors) {
+      if (kind !== 'email_otp' || status !== 'active') continue;
+      if (hash?.toLowerCase() !== emailHashHex || !authority) continue;
+      if (isEmailOtpWalletAuthAuthority(authority)) return authority.factor.providerUserId;
+    }
+    return proven;
   }
 
   private async resolveLinkedEmailOtpWalletAuthDomain(args: {

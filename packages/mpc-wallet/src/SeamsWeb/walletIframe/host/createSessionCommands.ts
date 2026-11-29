@@ -31,6 +31,8 @@ import {
   getRecentUnlocks as getRecentUnlocksCore,
   unlockResolvedWalletSubjectSet as unlockCoreWithSubjectSet,
   lock as lockCore,
+  resolveLinkedDevicePasskeyAuthoritySelection,
+  unlockLinkedDevicePasskey,
 } from '@/SeamsWeb/operations/auth/login';
 import { IndexedDBManager } from '@/core/indexedDB';
 import type {
@@ -263,6 +265,10 @@ async function unlock(
   const pending = await readPendingEcdsaRegistrationForWallet(toWalletId(resolvedWalletId));
   if (pending) return await unlockPendingRegistration({ context, pending, options });
 
+  // A linked device has an authority of its own, and its unlock opens what that authority has.
+  if (await resolveLinkedDevicePasskeyAuthoritySelection(resolvedWalletId)) {
+    return await unlockLinkedDevicePasskey(context, resolvedWalletId, options);
+  }
   const subjectSet = await requireWalletUnlockSubjectSet({
     relayerUrl: context.configs.network.relayer.url,
     walletId: resolvedWalletId,

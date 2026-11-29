@@ -178,10 +178,15 @@ export type HostedAuthMenuCopyInput = {
   common?: Partial<HostedAuthMenuCopy['common']>;
 };
 
+/** The menu with one screen only. It has no sign-in: Back and Close end it. */
+export type HostedAuthMenuOnlyView = 'recovery' | 'link_device';
+
 export type HostedAuthMenuOpenRequest = {
   kind: 'hosted_auth_menu_open_v1';
   authMenuSessionId: HostedAuthMenuSessionId;
   initialMode: HostedAuthMenuMode;
+  /** Absent: the whole menu. */
+  onlyView?: HostedAuthMenuOnlyView;
   initialHeightCssPx?: number;
   loginTarget: HostedAuthMenuLoginTarget;
   registrationAccountInput: HostedAuthMenuRegistrationAccountInput;
@@ -560,6 +565,7 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
       'kind',
       'authMenuSessionId',
       'initialMode',
+      'onlyView',
       'initialHeightCssPx',
       'loginTarget',
       'registrationAccountInput',
@@ -580,6 +586,8 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
   const chrome = parseDrawnWalletStepChrome(record.chrome);
   const authMenuSessionId = hostedAuthMenuSessionIdFromBoundary(record.authMenuSessionId);
   const initialMode = parseAuthMenuMode(record.initialMode);
+  const { onlyView } = record;
+  if (onlyView !== undefined && onlyView !== 'recovery' && onlyView !== 'link_device') return null;
   const initialHeightCssPx = record.initialHeightCssPx;
   if (
     initialHeightCssPx !== undefined &&
@@ -633,6 +641,7 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
     kind: 'hosted_auth_menu_open_v1',
     authMenuSessionId,
     initialMode,
+    ...(onlyView ? { onlyView } : {}),
     initialHeightCssPx,
     loginTarget,
     registrationAccountInput,
@@ -650,6 +659,7 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
 export function buildHostedAuthMenuOpenRequest(args: {
   authMenuSessionId: HostedAuthMenuSessionId;
   initialMode?: HostedAuthMenuMode;
+  onlyView?: HostedAuthMenuOnlyView;
   initialHeightCssPx?: number;
   loginTarget?: HostedAuthMenuLoginTarget;
   registrationAccountInput?: HostedAuthMenuRegistrationAccountInput;
@@ -671,6 +681,7 @@ export function buildHostedAuthMenuOpenRequest(args: {
     !hasOnlyKeys(argsRecord, [
       'authMenuSessionId',
       'initialMode',
+      'onlyView',
       'initialHeightCssPx',
       'loginTarget',
       'registrationAccountInput',
@@ -694,6 +705,7 @@ export function buildHostedAuthMenuOpenRequest(args: {
     kind: 'hosted_auth_menu_open_v1',
     authMenuSessionId: parsedSessionId,
     initialMode: args.initialMode ?? 'login',
+    ...(args.onlyView ? { onlyView: args.onlyView } : {}),
     initialHeightCssPx: args.initialHeightCssPx,
     loginTarget: args.loginTarget ?? { kind: 'discoverable' },
     registrationAccountInput: args.registrationAccountInput ?? 'implicit_wallet',
@@ -932,6 +944,7 @@ export type ParentToChildType =
   | 'PM_GET_AUTH_METHOD_AVAILABILITY'
   | 'PM_SET_AUTH_METHOD_ENABLED'
   | 'PM_ADD_EMAIL_OTP'
+  | 'PM_ADD_ACCOUNT_METHOD'
   | 'PM_REVOKE_AUTH_METHOD'
   | 'PM_UNLOCK'
   | 'PM_UNLOCK_ACCOUNT'
@@ -1175,7 +1188,13 @@ interface PMAddWalletSignerPayload {
 interface PMAddPasskeyPayload {
   walletId: WalletId | string;
   rpId: string;
-  accountMethodId?: string;
+  confirmationConfig?: Partial<ConfirmationConfig>;
+  options?: Record<string, unknown>;
+}
+
+interface PMAddAccountMethodPayload {
+  walletId: WalletId | string;
+  methodId: string;
   confirmationConfig?: Partial<ConfirmationConfig>;
   options?: Record<string, unknown>;
 }
@@ -1188,7 +1207,6 @@ interface PMActivateAuthMethodPayload {
 interface PMAddEmailOtpPayload {
   walletId: WalletId | string;
   emailAddress: string;
-  accountMethodId?: string;
   options?: Record<string, unknown>;
 }
 
@@ -1659,6 +1677,7 @@ export type ParentToChildEnvelope =
   | RpcEnvelope<'PM_GET_AUTH_METHOD_AVAILABILITY', PMActivateAuthMethodPayload>
   | RpcEnvelope<'PM_SET_AUTH_METHOD_ENABLED', PMActivateAuthMethodPayload & { enabled: boolean }>
   | RpcEnvelope<'PM_ADD_EMAIL_OTP', PMAddEmailOtpPayload>
+  | RpcEnvelope<'PM_ADD_ACCOUNT_METHOD', PMAddAccountMethodPayload>
   | RpcEnvelope<'PM_REVOKE_AUTH_METHOD', PMRevokeAuthMethodPayload>
   | RpcEnvelope<'PM_UNLOCK', PMUnlockPayload>
   | RpcEnvelope<'PM_UNLOCK_ACCOUNT'>

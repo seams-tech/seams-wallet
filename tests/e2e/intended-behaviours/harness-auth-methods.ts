@@ -1,10 +1,9 @@
-import { expect, type Route } from '@playwright/test';
+import type { Route } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { isRequestTraceEntry, routePathAtRouter } from './harness-core';
 import { type LostFinalizeResponse, RegistrationFlows } from './harness-registration';
 import { type IntendedPageSnapshot, requireEndedResult } from './intended-page-snapshot';
 
-const GOOGLE_EMAIL_OTP_VERIFY_PATH_V1 = '/auth/google/verify';
 /* The Gateway steps of an Email OTP unlock after Google verification. */
 const EMAIL_OTP_UNLOCK_GATEWAY_PATHS_V1: ReadonlySet<string> = new Set([
   '/wallet/email-otp/challenge',
@@ -328,9 +327,8 @@ export class AuthMethodFlows extends RegistrationFlows {
    * The wallet's Email OTP method was revoked: a fresh code must no longer
    * open the wallet, and the refusal must come from the revocation, not from
    * some unrelated failure.
-   * - `registered`, a wallet registered with Email OTP: the auth menu still
-   *   offers Google for it, so the Gateway's Google verification must refuse
-   *   this wallet, whose Email OTP enrollment the revocation removed.
+   * - `registered`, a wallet registered with Email OTP: auth follows the
+   *   removal, so the address is no method of this account any more.
    * - `added`, a wallet that gained the method later: its session no longer
    *   lists the method, so the unlock finds no Email OTP method to open.
    * Either way the unlock never reaches an Email OTP challenge, a factor
@@ -358,43 +356,19 @@ export class AuthMethodFlows extends RegistrationFlows {
   }
 
   /**
-   * Google verification refuses the selected wallet after revocation removes
-   * its enrollment. The harness closes the menu after checking that refusal.
+   * The address is no method of the account any more, so a sign-in with it makes another account.
+   * The wallet of this account stays closed for it.
    */
   private async refuseRevokedRegisteredEmailOtpUnlock(): Promise<string> {
-    const verification = this.page.waitForResponse(
-      (response) =>
-        response.request().method() === 'POST' &&
-        routePathAtRouter(response.url(), this.config.routerUrl) ===
-          GOOGLE_EMAIL_OTP_VERIFY_PATH_V1,
-      { timeout: 60_000 },
-    );
-    const action = this.runIntendedPageAction('unlockEmailOtpWallet', {
+    await this.signInAccount('email_otp');
+    const snapshot = await this.runIntendedPageAction('unlockEmailOtpWallet', {
       expectedOutcome: 'error',
     });
-    /* Settled below, once the menu is closed. */
-    action.catch(() => undefined);
-    const response = await verification;
-    expect(response.request().postDataJSON()).toMatchObject({ wallet_id: this.walletId });
-    expect(response.status()).toBe(400);
-    expect(await response.json()).toMatchObject({
-      ok: false,
-      mode: 'wallet_identity_mismatch',
-      code: 'wallet_identity_mismatch',
-      walletId: this.walletId,
-    });
-    await this.page
-      .locator('iframe[allow*="publickey-credentials-get"]')
-      .last()
-      .contentFrame()
-      .locator('.auth-menu-root')
-      .press('Escape');
-    const snapshot = await action;
     const detail = snapshot.action.status === 'error' ? snapshot.action.error : '';
-    if (detail !== 'Google Email OTP unlock ended with cancelled') {
+    if (detail !== 'No active email method matches this wallet') {
       throw new Error(`revoked Email OTP unlock ended for another reason: ${detail}`);
     }
-    return `Google verification refused the revoked enrollment for ${this.walletId}`;
+    return 'the address opens another account, which has no wallet';
   }
 
   /** The wallet's session no longer lists the revoked method. */

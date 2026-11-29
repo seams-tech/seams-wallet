@@ -145,6 +145,11 @@ export type GoogleEmailOtpWalletAuthDeps = {
   loginWithEmailOtpEd25519YaoCapability(
     args: GoogleLoginEmailOtpEd25519YaoCapabilityArgs,
   ): Promise<void>;
+  /**
+   * The subject that this device's email method of the wallet is bound to. A device with no record
+   * of it answers `proven`, the subject that the caller proved.
+   */
+  resolveEmailProviderSubject(walletId: string, email: string, proven: string): Promise<string>;
   resolveLinkedEmailOtpWalletAuth?(args: {
     walletId: string;
     email: string;
@@ -409,20 +414,27 @@ async function selectLinkedEmailOtpWalletAuth(args: {
   if (args.state.mode !== 'login' || !args.deps.resolveLinkedEmailOtpWalletAuth) {
     return args.state;
   }
+  const walletId = String(args.state.walletId);
+  const providerSubject = await args.deps.resolveEmailProviderSubject(
+    walletId,
+    args.state.emailHint,
+    args.state.providerSubject,
+  );
+  const state = { ...args.state, providerSubject };
   const selection = await args.deps.resolveLinkedEmailOtpWalletAuth({
-    walletId: String(args.state.walletId),
-    email: args.state.emailHint,
+    walletId,
+    email: state.emailHint,
     provider: emailOtpProviderForResolvedSubject({
-      providerSubject: args.state.providerSubject,
-      verifiedEmail: args.state.emailHint,
+      providerSubject,
+      verifiedEmail: state.emailHint,
     }),
-    providerSubjectId: args.state.providerSubject,
+    providerSubjectId: providerSubject,
   });
   switch (selection.kind) {
     case 'none':
-      return args.state;
+      return state;
     case 'selected':
-      return { ...args.state, linkedEmailOtpSelection: selection };
+      return { ...state, linkedEmailOtpSelection: selection };
     case 'rejected':
       throw new Error(selection.message);
     default:

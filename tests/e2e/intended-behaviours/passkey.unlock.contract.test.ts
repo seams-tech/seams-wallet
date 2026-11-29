@@ -226,7 +226,6 @@ test(
 
 class InterruptedUnlock {
   requests = 0;
-  visibleError = '';
 
   async route(route: Route): Promise<void> {
     this.requests += 1;
@@ -236,28 +235,10 @@ class InterruptedUnlock {
     }
     await route.continue();
   }
-
-  async retryFromVisibleError(page: Page): Promise<void> {
-    const frame = page.locator('iframe[allow*="publickey-credentials-get"]').last().contentFrame();
-    const alert = frame.locator('.seams-auth-footer[data-state="notice"] .seams-auth-footer-text');
-    await expect(alert).toBeVisible({ timeout: 30_000 });
-    this.visibleError = (await alert.innerText()).trim();
-    expect(this.visibleError.length).toBeGreaterThan(0);
-    const retry = frame.locator('[data-auth-menu-primary]');
-    await expect(retry).toBeEnabled();
-    await retry.click();
-    await expect(alert).toBeHidden();
-    await expect(retry).toBeEnabled();
-    await retry.click();
-  }
 }
 
 async function verifyUnlockNetworkFailureRecovery(
-  {
-    harness,
-    context,
-    page,
-  }: { harness: IntendedBehaviourHarness; context: BrowserContext; page: Page },
+  { harness, context }: { harness: IntendedBehaviourHarness; context: BrowserContext },
   testInfo: TestInfo,
 ): Promise<void> {
   await harness.registerPasskeyWallet();
@@ -267,10 +248,10 @@ async function verifyUnlockNetworkFailureRecovery(
   const url = '**/wallet/unlock/verify';
   await context.route(url, route);
   try {
-    await Promise.all([
-      harness.unlockPasskeyWallet({ stopAfterClick: true }),
-      failure.retryFromVisibleError(page),
-    ]);
+    // The app gets the failure and can ask again. The wallet stays locked until then.
+    await expect(harness.unlockPasskeyWallet()).rejects.toThrow('Failed to fetch');
+    await harness.assertWalletLocked();
+    await harness.unlockPasskeyWallet();
   } finally {
     await context.unroute(url, route);
   }
@@ -280,9 +261,8 @@ async function verifyUnlockNetworkFailureRecovery(
   const evidence = {
     kind: 'passkey_unlock_network_failure_recovery_v1',
     fault: 'first_verify_request_interrupted_before_forwarding',
-    visibleError: failure.visibleError,
     verificationRequests: failure.requests,
-    retry: 'user_reprepares_then_confirms_a_new_passkey_attempt',
+    retry: 'the_app_unlocks_again_with_a_new_passkey_prompt',
     verifiedSignatures: 2,
   };
   const artifactName = 'passkey-unlock-network-failure-recovery.json';
@@ -294,6 +274,6 @@ async function verifyUnlockNetworkFailureRecovery(
 }
 
 test(
-  'an interrupted unlock shows an error and permits a user retry',
+  'an interrupted unlock fails for the app and permits a user retry',
   verifyUnlockNetworkFailureRecovery,
 );

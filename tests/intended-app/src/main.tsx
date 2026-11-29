@@ -2,9 +2,13 @@ import { ApplicationAuthPage } from './ApplicationAuthPage';
 import { voiceIdAuthMethod } from '@seams/mpc-wallet/voiceid';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import type { SpokenApprovalPlugin } from '@seams/mpc-wallet/client';
 import {
-  SeamsWebProvider,
+  createMpcWallet,
+  type MpcWalletAuth,
+  type SpokenApprovalPlugin,
+} from '@seams/mpc-wallet/client';
+import {
+  MpcWalletProvider,
   TransactionReviewHost,
   defineSeamsConfig,
 } from '@seams/mpc-wallet/react';
@@ -121,18 +125,47 @@ const config = defineSeamsConfig({
   },
 });
 
+const wallet = createMpcWallet({ ...config, auth: accountAuth() });
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
 createRoot(root).render(
   <React.StrictMode>
-    <SeamsWebProvider config={config}>
+    <MpcWalletProvider wallet={wallet}>
       <TransactionReviewHost>
         <IntendedRoutes />
       </TransactionReviewHost>
-    </SeamsWebProvider>
+    </MpcWalletProvider>
   </React.StrictMode>,
 );
+
+/**
+ * The account of the page. The harness finds the wallet's prompts in the last frame of the page,
+ * so the account frame goes after each call.
+ */
+function accountAuth(): MpcWalletAuth {
+  const call = async (run: (auth: MpcWalletAuth) => Promise<string | null>) => {
+    const client = `${walletOrigin}/account/auth-client.js`;
+    const { createSeamsAuth, passkey, emailCode } = await import(/* @vite-ignore */ client);
+    const auth = createSeamsAuth({
+      accountOrigin: walletOrigin,
+      publishableKey: requiredEnvironmentValue('VITE_SEAMS_PUBLISHABLE_KEY'),
+      environmentId: requiredEnvironmentValue('VITE_SEAMS_PROJECT_ENVIRONMENT_ID'),
+      methods: [passkey(), emailCode()],
+    });
+    try {
+      return await run(auth);
+    } finally {
+      document.querySelector('iframe[src*="/account/"]')?.remove();
+    }
+  };
+  return {
+    token: () => call((auth) => auth.token()),
+    signIn: () => call((auth) => auth.signIn()),
+    onSessionChange: () => () => {},
+  };
+}
 
 function IntendedRoutes(): React.ReactNode {
   if (window.location.pathname === '/application-auth') return <ApplicationAuthPage walletRpId={new URL(walletOrigin).hostname} />;

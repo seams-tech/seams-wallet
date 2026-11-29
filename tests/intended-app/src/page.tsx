@@ -9,6 +9,7 @@ import type {
   WalletMoveStatusResult,
   WalletMoveRequest,
 } from '@seams/mpc-wallet/client';
+import type { MpcWallet } from '@seams/mpc-wallet/client';
 import {
   parseWalletMoveId,
   buildHostedAuthMenuOpenRequest,
@@ -23,6 +24,7 @@ import {
 } from '@seams/mpc-wallet/client';
 import {
   ActionType,
+  useMpcWallet,
   useSeams,
   type AddedNearEd25519SignerCapability,
   type GoogleEmailOtpWalletAuthEcdsaTargets,
@@ -163,7 +165,7 @@ type IntendedPageControllerArgs = {
   passkeyEcdsaTargetProfile: IntendedPasskeyEcdsaTargetProfile;
   emailOtpEcdsaTargetProfile: IntendedEmailOtpEcdsaTargetProfile;
   seams: ReturnType<typeof useSeams>['seams'];
-  registerWallet: ReturnType<typeof useSeams>['registerWallet'];
+  wallet: MpcWallet;
   refreshSession: ReturnType<typeof useSeams>['refreshSession'];
   dispatch: React.Dispatch<IntendedPageAction>;
 };
@@ -287,7 +289,7 @@ export const IntendedBehaviourE2EPage: React.FC = () => {
     passkeyEcdsaTargetProfile: query.passkeyEcdsaTargetProfile,
     emailOtpEcdsaTargetProfile: query.emailOtpEcdsaTargetProfile,
     seams: seamsContext.seams,
-    registerWallet: seamsContext.registerWallet,
+    wallet: useMpcWallet(),
     refreshSession: seamsContext.refreshSession,
     dispatch,
   });
@@ -369,7 +371,7 @@ class IntendedPageController {
 
   private readonly seams: ReturnType<typeof useSeams>['seams'];
 
-  private readonly registerWallet: ReturnType<typeof useSeams>['registerWallet'];
+  private readonly wallet: MpcWallet;
 
   private readonly refreshSession: ReturnType<typeof useSeams>['refreshSession'];
 
@@ -383,7 +385,7 @@ class IntendedPageController {
     this.passkeyEcdsaTargetProfile = args.passkeyEcdsaTargetProfile;
     this.emailOtpEcdsaTargetProfile = args.emailOtpEcdsaTargetProfile;
     this.seams = args.seams;
-    this.registerWallet = args.registerWallet;
+    this.wallet = args.wallet;
     this.refreshSession = args.refreshSession;
     this.dispatch = args.dispatch;
   }
@@ -546,13 +548,9 @@ class IntendedPageController {
     this.dispatch({ kind: 'action_started', action });
     try {
       const registrationStartedAt = performance.now();
-      const result = await this.registerWallet({
-        authMethod: { kind: 'account' },
-        signerSelection: intendedPasskeySignerSelection(this.passkeyEcdsaTargetProfile),
-        options: {
-          recoveryCodeBackup: { kind: 'show_builtin_dialog' },
-          onEvent: this.recordLifecycleEvent,
-        },
+      const result = await this.createWallet({
+        signers: intendedPasskeySignerSelection(this.passkeyEcdsaTargetProfile),
+        recoveryCodeBackup: { kind: 'show_builtin_dialog' },
       });
       recordNearBenchmarkDuration('near_sdk_registration_timing', registrationStartedAt);
       const registration = assertPasskeyRegistrationSucceeded({
@@ -614,9 +612,8 @@ class IntendedPageController {
       if (sdkTargets.kind !== 'explicit') {
         throw new Error('ECDSA-only registration requires configured chain targets');
       }
-      const result = await this.seams.registration.registerWallet({
-        authMethod: { kind: 'account' },
-        signerSelection: {
+      const result = await this.createWallet({
+        signers: {
           kind: 'signer_set',
           signers: [
             {
@@ -626,9 +623,7 @@ class IntendedPageController {
             },
           ],
         },
-        options: { onEvent: this.recordLifecycleEvent },
       });
-      if (!result.success) throw new Error(result.error || 'ECDSA-only registration failed');
       if (
         result.kind !== 'wallet_registered' ||
         result.capabilities.length !== 1 ||
@@ -665,13 +660,7 @@ class IntendedPageController {
     this.dispatch({ kind: 'action_started', action });
     try {
       const registrationStartedAt = performance.now();
-      const result = await this.registerWallet({
-        authMethod: { kind: 'account' },
-        signerSelection: intendedEd25519YaoSignerSelection(),
-        options: {
-          onEvent: this.recordLifecycleEvent,
-        },
-      });
+      const result = await this.createWallet({ signers: intendedEd25519YaoSignerSelection() });
       recordNearBenchmarkDuration('near_sdk_registration_timing', registrationStartedAt);
       const registration = assertPasskeyRegistrationSucceeded({
         result,
@@ -793,13 +782,18 @@ class IntendedPageController {
       const walletId = this.walletId;
       if (!walletId) throw new Error('add-email-code requires a registered wallet');
       const emailAddress = intendedGoogleEmailAddress(requireGoogleIdToken(this.googleIdToken));
-      intendedEmailOtpChallengeSubjectOverride = emailAddress;
-      const result = await this.seams.registration.addEmail({
-        walletId: toWalletId(walletId),
-        emailAddress,
-        accountMethodId: globalThis.intendedAccountMethodId,
-        options: { onEvent: this.recordLifecycleEvent },
-      });
+      const methodId = globalThis.intendedAccountMethodId;
+      const result = methodId
+        ? {
+            ...(await this.addAccountMethod(methodId)),
+            emailAddress,
+            authMethod: { kind: 'email_otp', status: 'active' } as const,
+          }
+        : await this.seams.registration.addEmail({
+            walletId: toWalletId(walletId),
+            emailAddress,
+            options: { onEvent: this.recordLifecycleEvent },
+          });
       this.dispatch({
         kind: 'action_succeeded',
         action,
@@ -884,8 +878,6 @@ class IntendedPageController {
     try {
       const walletId = this.walletId;
       if (!walletId) throw new Error('added email-code unlock requires a registered wallet');
-      const emailAddress = intendedGoogleEmailAddress(requireGoogleIdToken(this.googleIdToken));
-      intendedEmailOtpChallengeSubjectOverride = emailAddress;
       /* Read before locking: the unlock names the exact method it opens, and
          once the wallet is locked there is no session left to ask. */
       const openSession = await this.seams.auth.getSession(walletId);
@@ -928,12 +920,19 @@ class IntendedPageController {
       if (!walletId) throw new Error('add-passkey requires a registered wallet');
       /* No source proof is assembled here. The wallet resolves its own selected
          Email OTP method, sends the intent-bound code, and prompts for it. */
-      const result = await this.seams.registration.addPasskey({
-        walletId: toWalletId(walletId),
-        rpId: intendedRegistrationRpId(),
-        accountMethodId: globalThis.intendedAccountMethodId,
-        options: { onEvent: this.recordLifecycleEvent },
-      });
+      const methodId = globalThis.intendedAccountMethodId;
+      const rpId = intendedRegistrationRpId();
+      const result = methodId
+        ? {
+            ...(await this.addAccountMethod(methodId)),
+            rpId,
+            authMethod: { kind: 'passkey', status: 'active' } as const,
+          }
+        : await this.seams.registration.addPasskey({
+            walletId: toWalletId(walletId),
+            rpId,
+            options: { onEvent: this.recordLifecycleEvent },
+          });
       this.dispatch({
         kind: 'action_succeeded',
         action,
@@ -1169,18 +1168,12 @@ class IntendedPageController {
     const action: IntendedActionName = 'recoverPasskeyWallet';
     this.dispatch({ kind: 'action_started', action });
     try {
-      const outcome = await this.openWalletAuthMenu({
-        action: 'recoverPasskeyWallet',
-        label: 'Passkey recovery',
-        sessionBoundary: 'intended-passkey-recovery',
-        loginTarget: 'wallet',
-        google: false,
-      });
-      if (outcome.kind !== 'authenticated') {
+      const outcome = await this.wallet.restore({ with: 'recovery_code' });
+      if (outcome.kind !== 'restored') {
         throw new Error(`Passkey recovery ended with ${outcome.kind}`);
       }
-      if (String(outcome.walletId) !== this.walletId || outcome.method !== 'passkey') {
-        throw new Error('Passkey recovery returned the wrong wallet or auth method');
+      if (String(outcome.walletId) !== this.walletId) {
+        throw new Error('Passkey recovery returned the wrong wallet');
       }
       await this.refreshSession(String(outcome.walletId));
       const recoveryStatus = await this.seams.recovery.getCodeStatus({
@@ -1493,13 +1486,7 @@ class IntendedPageController {
    * bound to the exact device removal; the harness answers the wallet prompt.
    */
   private async revokeLinkedDeviceWithEmailOtp(): Promise<void> {
-    await this.removeNamedLinkedDevice('revokeLinkedDeviceWithEmailOtp', () => {
-      /* The code is sent under the added method's derived address, as for
-         the other added-method flows. */
-      intendedEmailOtpChallengeSubjectOverride = intendedGoogleEmailAddress(
-        requireGoogleIdToken(this.googleIdToken),
-      );
-    });
+    await this.removeNamedLinkedDevice('revokeLinkedDeviceWithEmailOtp', () => {});
   }
 
   /** Removes the linked-device method the harness named, with the proof `action` collects. */
@@ -1592,18 +1579,10 @@ class IntendedPageController {
       signerSelection && !signerSelection.signers.some(isEvmFamilyEcdsaSigner)
         ? { kind: 'none', sdkTargets: { kind: 'none' }, chainTargets: [] }
         : this.emailOtpEcdsaTargetProfile;
-    intendedEmailOtpChallengeSubjectOverride = intendedGoogleEmailAddress(
-      requireGoogleIdToken(this.googleIdToken),
-    );
-    const registration = await this.seams.registration.registerWallet({
-      authMethod: { kind: 'account' },
-      ...(signerSelection ? { signerSelection } : {}),
-      options: {
-        recoveryCodeBackup: { kind: 'show_builtin_dialog' },
-        onEvent: this.recordLifecycleEvent,
-      },
+    const registration = await this.createWallet({
+      ...(signerSelection ? { signers: signerSelection } : {}),
+      recoveryCodeBackup: { kind: 'show_builtin_dialog' },
     });
-    if (!registration.success) throw new Error(registration.error);
     const nearProvisioning = await this.seams.registration.getNearAccountState({
       walletId: registration.walletId,
     });
@@ -1622,10 +1601,22 @@ class IntendedPageController {
 
   /** The signed-in account names the wallet and the method. */
   private async unlockAccountWallet(): Promise<string> {
-    const { walletId } = await this.seams.auth.unlockAccount({
-      onEvent: this.recordLifecycleEvent,
-    });
-    return String(walletId);
+    const unlocked = await this.wallet.unlock({ onEvent: this.recordLifecycleEvent });
+    if (unlocked.kind === 'cancelled') throw new Error('The user did not sign in');
+    return String(unlocked.walletId);
+  }
+
+  /** Gives the wallet to a method that the account got in the auth menu. */
+  private async addAccountMethod(id: string) {
+    const { walletAuthMethodId } = await this.wallet.methods.add({ id });
+    return { walletId: this.walletId, walletAuthMethodId };
+  }
+
+  /** Creates the wallet of the signed-in account. */
+  private async createWallet(options: Parameters<MpcWallet['create']>[0]) {
+    const created = await this.wallet.create({ ...options, onEvent: this.recordLifecycleEvent });
+    if (created.kind === 'cancelled') throw new Error('The user did not sign in');
+    return created.wallet;
   }
 
   /**
@@ -1711,13 +1702,11 @@ class IntendedPageController {
       const json = await response.json();
       return parseEmailOtpOutboxSuccess(json).otpCode;
     };
-    if (lookup.kind === 'challenge' && intendedEmailOtpChallengeSubjectOverride) {
-      /* The override names the derived address an added Email OTP method
-         challenges under. A method that reuses the founding Google enrollment
-         (a recovery-installed method) challenges under the Google subject, so
-         the same lookup falls back to the token's identity. */
+    if (lookup.kind === 'challenge') {
+      /* The method of an account challenges under its address. A method that a Google recovery
+         installed challenges under the Google subject, so the lookup falls back to it. */
       try {
-        return await readOutbox(intendedEmailOtpChallengeSubjectOverride);
+        return await readOutbox(intendedGoogleEmailAddress(idToken));
       } catch {
         return await readOutbox(null);
       }
@@ -2846,21 +2835,10 @@ function emailOtpDevOutboxUrl(input: { relayerUrl: string }): string {
   return new URL('/wallet/email-otp/dev/otp-outbox', input.relayerUrl).href;
 }
 
-/**
- * The subject the dev outbox should read for a factor added by verified address.
- *
- * Module scope, not controller state: the controller is rebuilt on every
- * render, so the instance the page installed on `window` is not necessarily
- * the one an action mutated. Only an addition by address sets this; every
- * other flow's challenges belong to the Google subject the id token carries,
- * and overriding them would make those unreadable.
- */
 declare global {
   /** The method of the account that the next addition gives to the wallet. */
   var intendedAccountMethodId: string | undefined;
 }
-
-let intendedEmailOtpChallengeSubjectOverride: string | null = null;
 
 type IntendedDeferred<T> = {
   readonly promise: Promise<T>;

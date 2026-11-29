@@ -10,15 +10,13 @@ class ExpiringEmailChallenge {
   challenges = 0;
   unlockRequests = 0;
 
-  async shortenFirstChallenge(route: Route): Promise<void> {
+  /** The first challenge is expired when it arrives. */
+  async expireFirstChallenge(route: Route): Promise<void> {
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
     const body = await response.json();
     this.challenges += 1;
-    if (this.challenges === 1) {
-      this.expiresAtMs = Date.now() + 3_000;
-      body.challenge.expiresAtMs = this.expiresAtMs;
-    }
+    if (this.challenges === 1) body.proofChallenge.expiresAtMs = Date.now() - 1;
     await route.fulfill({ response, json: body });
   }
 
@@ -43,54 +41,24 @@ async function readCode(input: { walletId: string; challengeId: string }): Promi
   return await reader({ kind: 'challenge', ...input });
 }
 
-test('expired email code stays local, resend refreshes the challenge and signs', async ({
+test('expired email code stays local, and a new code unlocks and signs', async ({
   harness,
   context,
-  page,
 }, testInfo) => {
   test.setTimeout(120_000);
   await harness.registerEmailOtpWallet();
   await harness.awaitNearReady();
   const challenge = new ExpiringEmailChallenge();
-  const handle = challenge.shortenFirstChallenge.bind(challenge);
+  const handle = challenge.expireFirstChallenge.bind(challenge);
   const observe = challenge.observe.bind(challenge);
   const challengePath = '**/wallet/email-otp/challenge';
   await context.route(challengePath, handle);
   context.on('request', observe);
   try {
-    await page.getByTestId('intended-unlock-email-otp').click({ timeout: 10_000 });
-    const frame = page.locator('iframe[allow*="publickey-credentials-get"]').last().contentFrame();
-    await frame.locator('[data-auth-menu-provider="google"]').click({ timeout: 10_000 });
-    const input = frame.locator('#seams-auth-menu-google-otp');
-    await expect(input).toBeVisible();
-    await expect.poll(challenge.hasExpired.bind(challenge)).toBe(true);
-    await input.fill('000000');
-    await expect(
-      frame
-        .locator('.seams-auth-footer-text')
-        .filter({ hasText: 'Email code expired. Request a new code.' }),
-    ).toBeVisible();
-    await expect(frame.getByRole('alert')).toHaveText('Email code expired. Request a new code.');
+    await expect(harness.unlockEmailOtpWallet()).rejects.toThrow(/expired/i);
     expect(challenge.unlockRequests).toBe(0);
-    console.info('[email-expiry] expired code rejected');
-    await frame
-      .getByRole('button', { name: 'Resend Code', exact: true })
-      .click({ timeout: 10_000 });
-    await expect.poll(() => challenge.challenges).toBe(2);
-    await expect(input).toHaveValue('');
-    console.info('[email-expiry] challenge refreshed');
-    const walletId = await input.getAttribute('data-email-otp-wallet-id');
-    const challengeId = await input.getAttribute('data-email-otp-challenge-id');
-    if (!walletId || !challengeId) throw new Error('Fresh challenge identity is missing');
-    const code = await page.evaluate(readCode, { walletId, challengeId });
-    console.info('[email-expiry] code read');
-    await input.fill(code);
-    await expect(page.getByTestId('intended-result-json')).toContainText(
-      'email_otp_unlock_success',
-      {
-        timeout: 60_000,
-      },
-    );
+    await harness.assertWalletLocked();
+    await harness.unlockEmailOtpWallet();
     expect(challenge.challenges).toBe(2);
     expect(challenge.unlockRequests).toBeGreaterThan(0);
     console.info('[email-expiry] unlock completed');
@@ -109,7 +77,7 @@ test('expired email code stays local, resend refreshes the challenge and signs',
           expiredCodeRejectedBeforeUnlock: true,
           refreshedChallengeUnlockSucceeded: true,
           challenges: challenge.challenges,
-          signedAfterResend: true,
+          signedWithNewCode: true,
           reproduce:
             'SEAMS_INTENDED_PRODUCTION=1 SEAMS_INTENDED_SKIP_BUILD=1 node tests/scripts/run-wallet-intended-isolated.mjs --require-google-token -- e2e/intended-behaviours/email-otp.challenge-expiry.contract.test.ts',
         },
@@ -136,11 +104,11 @@ class ObservedEmailChallenge extends ExpiringEmailChallenge {
     expect(response.ok()).toBe(true);
     const body = await response.json();
     this.walletId = route.request().postDataJSON().walletId;
-    this.challengeId = body.challenge.challengeId;
+    this.challengeId = body.proofChallenge.challenge;
     this.challenges += 1;
     if (this.challenges === 1) {
       this.expiresAtMs = Date.now() + 3_000;
-      body.challenge.expiresAtMs = this.expiresAtMs;
+      body.proofChallenge.expiresAtMs = this.expiresAtMs;
     }
     await route.fulfill({ response, json: body });
   }

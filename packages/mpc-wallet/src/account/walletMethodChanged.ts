@@ -1,3 +1,4 @@
+import { isPlainObject } from '@shared/utils/validation';
 import { createAuthApi } from '../../../auth/src/origin/api';
 import { ACCOUNT_CONFIG_ELEMENT_ID } from '../../../auth/src/origin/document';
 import { ACCOUNT_FRAME_PATH } from '../../../auth/src/shared/protocol';
@@ -5,36 +6,81 @@ import { ACCOUNT_FRAME_PATH } from '../../../auth/src/shared/protocol';
 // A recovery and a linked device make a method in the wallet, with no login session. The wallet
 // then tells the Auth Worker its ID, and the Auth Worker asks the wallet server about it. So the
 // method also signs in to the account, and a method that the owner removes signs in no more.
-// Nothing depends on the report: the wallet opens without it.
+// The report is kept until auth answers, because the next sign-in depends on it.
 
 export type WalletMethod = { readonly walletId: string; readonly walletAuthMethodId: string };
 
-let report: ((method: WalletMethod) => void) | null = null;
-
-/** Called where the wallet made a method of its own, or removed a method. */
-export function walletMethodChanged(method: WalletMethod): void {
-  report?.(method);
-}
-
-export function reportWalletMethods(app: {
+type App = {
   readonly publishableKey: string;
   readonly environmentId: string;
   readonly appOrigin: string;
-}): void {
-  report = (method) => {
-    void tellAccount(app, method).catch((error: unknown) => {
-      console.warn('[SeamsWallet] the account did not get the changed method:', error);
-    });
-  };
+};
+
+/** The reports that auth did not answer yet. A page that closes early loses none. */
+const PENDING_KEY = 'seams-wallet-method-reports';
+
+let app: App | null = null;
+
+/** Called where the wallet made a method of its own, or removed a method. */
+export function walletMethodChanged(method: WalletMethod): void {
+  const { walletId, walletAuthMethodId } = method;
+  writePending([...readPending(), { walletId, walletAuthMethodId }]);
+  sendReports();
 }
 
-async function tellAccount(
-  app: Parameters<typeof reportWalletMethods>[0],
-  method: WalletMethod,
-): Promise<void> {
+/** The wallet runtime starts. It also sends what an earlier page could not. */
+export function reportWalletMethods(next: App): void {
+  app = next;
+  sendReports();
+}
+
+function sendReports(): void {
+  const target = app;
+  if (!target) return;
+  for (const method of readPending()) {
+    void tellAccount(target, method).then(
+      () => writePending(readPending().filter((other) => !sameMethod(other, method))),
+      (error: unknown) => {
+        console.warn('[SeamsWallet] the account did not get the changed method:', error);
+      },
+    );
+  }
+}
+
+function sameMethod(left: WalletMethod, right: WalletMethod): boolean {
+  return left.walletId === right.walletId && left.walletAuthMethodId === right.walletAuthMethodId;
+}
+
+function readPending(): readonly WalletMethod[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored.filter(isWalletMethod) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isWalletMethod(value: unknown): value is WalletMethod {
+  return (
+    isPlainObject(value) &&
+    typeof value.walletId === 'string' &&
+    typeof value.walletAuthMethodId === 'string'
+  );
+}
+
+function writePending(methods: readonly WalletMethod[]): void {
+  try {
+    if (methods.length === 0) localStorage.removeItem(PENDING_KEY);
+    else localStorage.setItem(PENDING_KEY, JSON.stringify(methods));
+  } catch {
+    // Storage can be blocked. The report then depends on this page only.
+  }
+}
+
+async function tellAccount(target: App, method: WalletMethod): Promise<void> {
   const baseUrl = await readAuthApiUrl();
   if (baseUrl === null) return;
-  const answer = await createAuthApi({ baseUrl, ...app }).post('/v1/methods/wallet', {
+  const answer = await createAuthApi({ baseUrl, ...target }).post('/v1/methods/wallet', {
     accountId: method.walletId,
     methodId: method.walletAuthMethodId,
   });

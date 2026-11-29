@@ -27,6 +27,8 @@ export function createApplicationRegistrationCommands(
     setAuthMethodEnabled: setAuthMethodEnabled.bind(null, walletIframe),
     removeAuthMethod: removeAuthMethod.bind(null, walletIframe),
     addEmail: addEmail.bind(null, walletIframe),
+    addAccountMethod: async (args) =>
+      await (await walletIframe.requireRouter()).addAccountMethod(args),
   };
 }
 

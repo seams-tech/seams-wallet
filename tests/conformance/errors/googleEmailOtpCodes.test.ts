@@ -79,6 +79,7 @@ function flowDeps(overrides: Partial<GoogleEmailOtpWalletAuthDeps>): GoogleEmail
   };
   return {
     configs: CONFIGS,
+    resolveEmailProviderSubject: async (_walletId, _email, proven) => proven,
     resolveGoogleEmailOtpProvider: async () => ({
       mode: 'existing_wallet',
       walletId: WALLET_ID,

@@ -11,6 +11,7 @@ import {
   parseMpcWalletSigningQuotaId,
   parseWalletSessionId,
 } from '@shared/authorization/capabilityKinds';
+import { expect } from '@playwright/test';
 import type {
   APIRequestContext,
   APIResponse,
@@ -302,8 +303,6 @@ export class IntendedHarnessCore {
   /** The account of this browser. It owns the wallet, and each unlock takes a method of it. */
   protected readonly account: HarnessAccount;
   private signedInWith: AccountMethodKind | null = null;
-  /** The kinds of method that the user gave to the account in the auth menu. */
-  private readonly accountMethods = new Set<AccountMethodKind>();
 
   protected readonly request: IntendedGatewayRequests;
 
@@ -424,7 +423,6 @@ export class IntendedHarnessCore {
   protected async signUpAccount(method: AccountMethodKind): Promise<void> {
     this.walletId = await this.account.signUp(method);
     this.signedInWith = method;
-    this.accountMethods.add(method);
     this.reloadIntendedPageBeforeNextAction = true;
   }
 
@@ -434,17 +432,29 @@ export class IntendedHarnessCore {
    * method on another device.
    */
   protected async giveAccountMethod(method: AccountMethodKind): Promise<void> {
-    if (this.signedInWith === null || this.accountMethods.has(method)) return;
-    const methodId = await this.account.addMethod(method);
-    this.accountMethods.add(method);
+    const adds = this.signedInWith !== null && !(await this.account.hasMethod(method));
+    const methodId = adds ? await this.account.addMethod(method) : undefined;
     await this.page.evaluate((id) => {
       globalThis.intendedAccountMethodId = id;
     }, methodId);
   }
 
+  /** A recovery and a linked device report their method, so that the account has it. */
+  private async awaitMethodReports(): Promise<void> {
+    await this.ensureIntendedPageOpen();
+    const { origin } = new URL(this.config.walletOrigin);
+    await expect
+      .poll(async () => {
+        const wallet = this.page.frames().find((frame) => frame.url().startsWith(origin));
+        return await wallet?.evaluate(() => localStorage.getItem('seams-wallet-method-reports'));
+      })
+      .toBeNull();
+  }
+
   /** The user signs in with a method of the account, unless this browser has that login. */
   protected async signInAccount(method: AccountMethodKind): Promise<void> {
     if (this.signedInWith === method) return;
+    if (this.signedInWith === null) await this.awaitMethodReports();
     await this.account.signIn(method);
     this.signedInWith = method;
     this.latestPageSnapshot = null;

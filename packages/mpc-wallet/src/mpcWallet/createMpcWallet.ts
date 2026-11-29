@@ -1,0 +1,214 @@
+import type { RegistrationResult, SeamsConfigsInput, WalletSession } from '@/core/types/seams';
+import type { LoginHooksOptions, RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
+import { SeamsWeb } from '@/SeamsWeb';
+import type { RegistrationCapability } from '@/SeamsWeb/signingSurface/types';
+import {
+  buildHostedAuthMenuOpenRequest,
+  hostedAuthMenuSessionIdFromBoundary,
+} from '@/SeamsWeb/walletIframe/shared/messages';
+import type { RegistrationSignerSetSelection } from '@shared/utils/registrationSignerPlan';
+import type { WalletId } from '@shared/utils/domainIds';
+
+// The MPC wallet of an app, for the account that is signed in to Seams Auth. The account names the
+// wallet and the methods that open it, so a call names neither. The page gets only results: the
+// wallet runs on the account origin.
+
+/** What the wallet needs of `createSeamsAuth`. */
+export type MpcWalletAuth = {
+  /** The login token of the signed-in user, or null. It opens no dialog. */
+  token(): Promise<string | null>;
+  /** Opens the auth menu. Null: the user closed it. */
+  signIn(): Promise<string | null>;
+  onSessionChange(listener: (accountId: string | null) => void): () => void;
+};
+
+export type MpcWalletConfig = SeamsConfigsInput & { readonly auth: MpcWalletAuth };
+
+type Cancelled = { readonly kind: 'cancelled' };
+
+type Methods = Pick<
+  RegistrationCapability,
+  'getAuthMethodAvailability' | 'setAuthMethodEnabled' | 'activateAuthMethod'
+>;
+
+export type MpcWallet = Pick<
+  SeamsWeb,
+  | 'configs'
+  | 'theme'
+  | 'near'
+  | 'tempo'
+  | 'evm'
+  | 'assets'
+  | 'keys'
+  | 'recovery'
+  | 'devices'
+  | 'placement'
+  | 'preferences'
+  | 'config'
+  | 'events'
+  | 'connection'
+> & {
+  /**
+   * Makes the wallet of the account. It asks the user to sign in when nobody is signed in. The
+   * wallet's first method is the one that signed in.
+   */
+  create(options?: {
+    /** Omit to use the configured chains. */
+    readonly signers?: RegistrationSignerSetSelection;
+    readonly onEvent?: RegistrationHooksOptions['onEvent'];
+    readonly recoveryCodeBackup?: RegistrationHooksOptions['recoveryCodeBackup'];
+  }): Promise<{ readonly kind: 'created'; readonly wallet: CreatedWallet } | Cancelled>;
+  /**
+   * Unlocks the wallet of the account. The wallet asks for a proof of the method that signed in.
+   * The login itself unlocks nothing.
+   */
+  unlock(options?: {
+    readonly onEvent?: LoginHooksOptions['onEvent'];
+  }): Promise<{ readonly kind: 'unlocked'; readonly walletId: WalletId } | Cancelled>;
+  /**
+   * Opens the wallet on a browser that has no method of it, with a recovery code or with another
+   * device of the user. The wallet makes a new passkey for this browser.
+   */
+  restore(request: {
+    readonly with: 'recovery_code' | 'linked_device';
+  }): Promise<{ readonly kind: 'restored'; readonly walletId: WalletId } | Cancelled>;
+  lock(): Promise<void>;
+  session(walletId?: string): Promise<WalletSession>;
+  onSessionChange(listener: (session: WalletSession) => void): () => void;
+  /** The methods that open the wallet. */
+  readonly methods: Methods & {
+    /** Gives the wallet to a method of the account. `id` is the ID that `auth.methods` gives. */
+    add(request: { readonly id: string }): Promise<{ readonly walletAuthMethodId: string }>;
+    /** Takes the wallet from a method. Another method of the wallet proves the removal. */
+    remove(request: { readonly id: string }): Promise<void>;
+  };
+  readonly signers: { add: RegistrationCapability['addSigner'] };
+  readonly nearAccount: {
+    state: RegistrationCapability['getNearAccountState'];
+    onChange: RegistrationCapability['onNearAccountChange'];
+    wait: RegistrationCapability['waitForNearAccount'];
+  };
+  /** Closes the wallet frame. The object cannot be used after this. */
+  dispose(): void;
+};
+
+type CreatedWallet = Extract<RegistrationResult, { success: true }>;
+
+type WalletInternals = { readonly client: SeamsWeb; readonly config: SeamsConfigsInput };
+
+/** What the React components of this package need of a wallet. */
+const internals = new WeakMap<MpcWallet, WalletInternals>();
+
+export function walletInternals(wallet: MpcWallet): WalletInternals {
+  const found = internals.get(wallet);
+  if (!found) throw new Error('The wallet was not made by createMpcWallet of this package');
+  return found;
+}
+
+export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
+  const { auth, ...configs } = config;
+  const client = new SeamsWeb(configs);
+  const { registration } = client;
+
+  /** False: the user closed the auth menu. */
+  async function signedIn(): Promise<boolean> {
+    return Boolean((await auth.token()) ?? (await auth.signIn()));
+  }
+
+  async function currentWalletId(): Promise<string> {
+    const { authentication } = await client.auth.getSession();
+    if (authentication.kind !== 'authenticated') throw new Error('Unlock the wallet first.');
+    return String(authentication.walletId);
+  }
+
+  // The login and the Wallet Session are separate. A signed-out user has no open wallet.
+  const stopSignOut = auth.onSessionChange((accountId) => {
+    if (accountId === null) void client.auth.lock();
+  });
+
+  const wallet: MpcWallet = {
+    configs: client.configs,
+    get theme() {
+      return client.theme;
+    },
+    near: client.near,
+    tempo: client.tempo,
+    evm: client.evm,
+    assets: client.assets,
+    keys: client.keys,
+    recovery: client.recovery,
+    devices: client.devices,
+    placement: client.placement,
+    preferences: client.preferences,
+    config: client.config,
+    events: client.events,
+    connection: client.connection,
+    async create(options = {}) {
+      if (!(await signedIn())) return { kind: 'cancelled' };
+      const { signers, ...hooks } = options;
+      const result = await registration.registerWallet({
+        authMethod: { kind: 'account' },
+        ...(signers ? { signerSelection: signers } : {}),
+        options: hooks,
+      });
+      if (!result.success) throw new Error(result.error);
+      return { kind: 'created', wallet: result };
+    },
+    async unlock(options = {}) {
+      if (!(await signedIn())) return { kind: 'cancelled' };
+      const { walletId } = await client.auth.unlockAccount(options);
+      return { kind: 'unlocked', walletId };
+    },
+    async restore(request) {
+      const authMenuSessionId = hostedAuthMenuSessionIdFromBoundary(crypto.randomUUID());
+      if (!authMenuSessionId) throw new Error('The restore session has no ID');
+      const outcome = await client.authMenu.open(
+        buildHostedAuthMenuOpenRequest({
+          authMenuSessionId,
+          onlyView: request.with === 'recovery_code' ? 'recovery' : 'link_device',
+          chrome: 'close',
+        }),
+      );
+      switch (outcome.kind) {
+        case 'authenticated':
+        case 'account_synced':
+          return { kind: 'restored', walletId: outcome.walletId };
+        case 'cancelled':
+          return { kind: 'cancelled' };
+        case 'failed':
+          throw new Error(outcome.message);
+        default:
+          throw new Error('The wallet was not restored');
+      }
+    },
+    lock: () => client.auth.lock(),
+    session: (walletId) => client.auth.getSession(walletId),
+    onSessionChange: (listener) => client.auth.onSessionChange(listener),
+    methods: {
+      getAuthMethodAvailability: registration.getAuthMethodAvailability,
+      setAuthMethodEnabled: registration.setAuthMethodEnabled,
+      activateAuthMethod: registration.activateAuthMethod,
+      async add({ id }) {
+        const walletId = await currentWalletId();
+        const added = await registration.addAccountMethod({ walletId, methodId: id });
+        return { walletAuthMethodId: String(added.walletAuthMethodId) };
+      },
+      async remove({ id }) {
+        const walletId = await currentWalletId();
+        await registration.removeAuthMethod({ walletId, walletAuthMethodId: id });
+      },
+    },
+    signers: { add: registration.addSigner },
+    nearAccount: {
+      state: registration.getNearAccountState,
+      onChange: registration.onNearAccountChange,
+      wait: registration.waitForNearAccount,
+    },
+    dispose() {
+      stopSignOut();
+      client.connection.dispose();
+    },
+  };
+  internals.set(wallet, { client, config: configs });
+  return wallet;
+}

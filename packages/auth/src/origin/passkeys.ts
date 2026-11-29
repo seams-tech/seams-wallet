@@ -29,6 +29,8 @@ async function runCeremony<Result>(ceremony: () => Promise<Result>): Promise<Res
   } catch (error) {
     if (error instanceof PasskeyCancelledError) throw error;
     const name = error instanceof Error ? error.name : '';
+    // A browser also answers NotAllowedError for a page whose certificate it does not trust.
+    if (/TLS certificate/i.test(String(error))) throw new PasskeyUnsupportedError(String(error));
     if (name === 'NotAllowedError' || name === 'AbortError') throw new PasskeyCancelledError();
     throw error;
   }
