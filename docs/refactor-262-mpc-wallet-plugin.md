@@ -1,8 +1,13 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
-Status: 2026-11-29. Two parts of Slice 2 are built: the passkey and the email unlock prove
-through auth. Slice 3 is built: a passkey or an email account creates its wallet. The server part
-of Slice 4 (the removal subscriber) is built. The other slices are not built. This is the browser half of
+Status: 2026-11-29. Slices 1 to 7 are built and committed on `dev`. Slice 1 has no commit of its
+own: its proofs for the audience `wallet` came with Slice 2. The commits are Slice 2 `d830b87da`,
+`14f8f89e1`, `f5ebd314b`; Slice 3 `ed64d571c`, `dcb37faf1`; Slice 4 `391890c34`, `c3cb4b26d`;
+Slices 5 and 6 `bef44e0ab`; the security review `efa74a78a`, `28daa7146`, `3c6f28df2`; one driver
+`762a805ba`; Slice 7 `a99f03e68`, `257d6f254`. Not built: step-up through `prove('wallet')` (Q6,
+after Refactor 233 Slice 5), and with it the owner's approval of a linked device. The other open
+points are under "Not yet" and "Open" in the slices. No audit row closes before Refactor 251
+Slice 8 deletes the old code. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
 251 depend on it. The owner chose a separate plan on 2026-11-29.
 
