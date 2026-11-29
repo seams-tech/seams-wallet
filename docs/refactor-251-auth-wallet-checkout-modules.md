@@ -1120,7 +1120,7 @@ Rules for the cleanup:
     `env` claim of the login token. It waits, because `packages/host` is not edited until the
     Refactor 250 session reports. The test system of Refactor 262 uses one value for both.
   - **The Console commit of Release B** (in `seams-console`): the new path
-    `/wallet/email-otp/statement` in `authenticationDispatch.ts`, the renamed exports of Slice 4,
+    `/wallet/email-otp/statement` and `/wallet/method-removal` in `authenticationDispatch.ts`, the renamed exports of Slice 4,
     the Auth Worker beside each regional Gateway with its own D1 database, its email sender
     and its home-region lookup (U3), and the removal subscriber route of the Gateway.
   - **Questions for the owner, with a recommendation:**

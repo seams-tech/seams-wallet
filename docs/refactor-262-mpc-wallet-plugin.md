@@ -1,7 +1,8 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
 Status: 2026-11-29. Two parts of Slice 2 are built: the passkey and the email unlock prove
-through auth. The other slices are not built. This is the browser half of
+through auth. The server part of Slice 4 (the removal subscriber) is built. The other slices are
+not built. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
 251 depend on it. The owner chose a separate plan on 2026-11-29.
 
@@ -146,6 +147,21 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   envelope; one added while locked is "sign-in only" until the next unlock. The Gateway's removal
   subscriber route uses `answerMethodRemoval`. Journeys: add and remove a method (2). Rows: 2.3,
   5.3 to 5.7, 6.11, 7.10.
+
+  Built on 2026-11-29, the server part: **the removal subscriber.** `POST /wallet/method-removal`
+  takes the Auth Worker's signed notice. The wallet refuses its last method (409). Otherwise it
+  revokes the method with its sessions, its envelope and its Email OTP factor in one batch, and
+  then it agrees (200). A revocation that did not commit is a 503, so auth keeps the method.
+  - `accountLayer/methodRevocation.ts` holds that batch once. The owner's revocation, with a fresh
+    proof of another method, uses the same code, which left `d1WalletAuthMethodService.ts`.
+  - The body also names the account, so that a router can find the home region.
+    `seams-console` needs this path and `/wallet/email-otp/statement` before Release B.
+  - **For the owner to know:** the notice is the only proof. A compromised Auth Worker could
+    revoke each method of a wallet except the last one. It could not open the wallet.
+  - Checks: `tests/auth/methodRemoval.unit.test.ts` (4), the two add-and-remove journeys and the
+    linking journey with the auth driver, and the storage transfer scenario. The add-and-remove
+    journeys send real notices: 200 for the removed method and 409 for the last one.
+  - Not yet: the account menu removes through auth, and each envelope for an added method.
 - **Slice 5: device linking.** The new device's own method in auth, the envelope copies, and the
   owner proof through `prove('wallet')`. Journey: device linking. Rows: 2.4, 5.8, 5.9, 5.12,
   6.14, 6.24.

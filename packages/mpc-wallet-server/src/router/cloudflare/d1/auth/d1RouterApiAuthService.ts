@@ -380,10 +380,7 @@ function createD1LinkedDeviceComposition(input: {
   if (!sessionConfig && !managementConfig) return {};
 
   const scope = {
-    namespace: input.options.namespace,
-    orgId: input.options.orgId,
-    projectId: input.options.projectId,
-    envId: input.options.envId,
+    ...tenantScope(input.options),
   };
   let deviceLinking: RouterApiServiceBag['deviceLinking'];
   let ownerAuthorizationRoute: RouterApiServiceBag['deviceLinkingOwnerAuthorization'];
@@ -738,10 +735,7 @@ function getRegistrationCeremonyIntentStoreForState(
     kind: 'partitioned_d1',
     database: state.options.database,
     scope: {
-      namespace: state.options.namespace,
-      orgId: state.options.orgId,
-      projectId: state.options.projectId,
-      envId: state.options.envId,
+      ...tenantScope(state.options),
     },
     keyPrefix: 'gateway-registration:',
   });
@@ -754,10 +748,7 @@ function getWalletAuthMethodStoreForState(
   if (state.walletAuthMethodStore) return state.walletAuthMethodStore;
   state.walletAuthMethodStore = new D1WalletAuthMethodStore({
     database: state.options.database,
-    namespace: state.options.namespace,
-    orgId: state.options.orgId,
-    projectId: state.options.projectId,
-    envId: state.options.envId,
+    ...tenantScope(state.options),
   });
   return state.walletAuthMethodStore;
 }
@@ -766,12 +757,19 @@ function getWalletStoreForState(state: CloudflareD1RouterApiLazyStoreState): D1W
   if (state.walletStore) return state.walletStore;
   state.walletStore = new D1WalletStore({
     database: state.options.database,
-    namespace: state.options.namespace,
-    orgId: state.options.orgId,
-    projectId: state.options.projectId,
-    envId: state.options.envId,
+    ...tenantScope(state.options),
   });
   return state.walletStore;
+}
+
+function tenantScope(
+  options: Pick<
+    NormalizedCloudflareD1RouterApiAuthServiceOptions,
+    'namespace' | 'orgId' | 'projectId' | 'envId'
+  >,
+) {
+  const { namespace, orgId, projectId, envId } = options;
+  return { namespace, orgId, projectId, envId };
 }
 
 function scopePrepareForOptions(
@@ -1120,10 +1118,7 @@ function walletRegistrationActivateSideEffectStore(
     {
       database: options.database,
       scope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
       keyPrefix: 'wallet-registration-activate:',
       encode: (value) => value as unknown as VersionedJsonObject,
@@ -1140,10 +1135,7 @@ function walletRegistrationNearProvisioningSideEffectStore(
     {
       database: options.database,
       scope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
       keyPrefix: 'wallet-registration-near-provisioning:',
       encode: (value) => value as unknown as VersionedJsonObject,
@@ -1160,10 +1152,7 @@ function walletAddSignerStartSideEffectStore(
     {
       database: options.database,
       scope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
       keyPrefix: 'wallet-add-signer-start:',
       encode: (value) => value as unknown as VersionedJsonObject,
@@ -1180,10 +1169,7 @@ function walletAddSignerFinalizeSideEffectStore(
     {
       database: options.database,
       scope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
       keyPrefix: 'wallet-add-signer-finalize:',
       encode: (value) => value as unknown as VersionedJsonObject,
@@ -1234,10 +1220,7 @@ function createCloudflareD1RouterApiAuthAssembly(
       database: options.database,
       namespace: options.namespace,
       walletSignerScope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
       getLinkedDeviceAuthorityReader: getLinkedDeviceEd25519AuthorityReader,
     },
@@ -1252,10 +1235,7 @@ function createCloudflareD1RouterApiAuthAssembly(
   );
   const emailOtpChallenges = new CloudflareD1EmailOtpChallengeStore({
     database: options.database,
-    namespace: options.namespace,
-    orgId: options.orgId,
-    projectId: options.projectId,
-    envId: options.envId,
+    ...tenantScope(options),
   });
   const emailOtpDelivery = new CloudflareD1EmailOtpDeliveryRuntime(options.emailOtp);
   const emailOtpEnrollments = new CloudflareD1EmailOtpEnrollmentStore({ prepare });
@@ -1295,10 +1275,7 @@ function createCloudflareD1RouterApiAuthAssembly(
   const passkeyCustodyEnvelopes = new CloudflareD1PasskeyCustodyEnvelopeStore({
     database: options.database,
     scope: {
-      namespace: options.namespace,
-      orgId: options.orgId,
-      projectId: options.projectId,
-      envId: options.envId,
+      ...tenantScope(options),
     },
   });
   const authorizationTenantId = parseTenantId(options.orgId);
@@ -1310,10 +1287,7 @@ function createCloudflareD1RouterApiAuthAssembly(
   const walletAuthorityStore = new D1WalletAuthorityStore({
     database: options.database,
     scope: {
-      namespace: options.namespace,
-      orgId: options.orgId,
-      projectId: options.projectId,
-      envId: options.envId,
+      ...tenantScope(options),
     },
   });
   const walletAuthMethods = new CloudflareD1WalletAuthMethodService({
@@ -1336,15 +1310,13 @@ function createCloudflareD1RouterApiAuthAssembly(
     passkeyCustodyEnvelopes,
     sha256Bytes: sha256BytesPortable,
     webAuthnStore,
+    authWorker: options.authWorker ?? null,
     listWalletEd25519Signers: (walletId) => walletStore.listEd25519SignersForWallet({ walletId }),
     walletAuthorityStore,
     revocationReplays: new D1WalletAuthMethodRevocationReplayStoreV1({
       database: options.database,
       scope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
     }),
     orgId: options.orgId,
@@ -1366,18 +1338,12 @@ function createCloudflareD1RouterApiAuthAssembly(
   });
   const yaoLifecycleDecisions = new CloudflareD1Ed25519YaoLifecycleDecisionStoreV1({
     database: options.database,
-    namespace: options.namespace,
-    orgId: options.orgId,
-    projectId: options.projectId,
-    envId: options.envId,
+    ...tenantScope(options),
   });
   const walletRegistrationCommitStore = new CloudflareD1WalletRegistrationCommitStore({
     credentialClaims: options.credentialClaims,
     database: options.database,
-    namespace: options.namespace,
-    orgId: options.orgId,
-    projectId: options.projectId,
-    envId: options.envId,
+    ...tenantScope(options),
   });
   const walletCustodyCommitStore = createD1WalletCustodyStore(options, walletAuthMethodStore);
   const signedDelegateExecutor = new CloudflareD1SignedDelegateExecutor(options);
@@ -1406,10 +1372,7 @@ function createCloudflareD1RouterApiAuthAssembly(
       createD1Ed25519YaoLifecycleRecords({
         database: options.database,
         scope: {
-          namespace: options.namespace,
-          orgId: options.orgId,
-          projectId: options.projectId,
-          envId: options.envId,
+          ...tenantScope(options),
         },
       }),
       walletRegistrationCommitStore,
@@ -1470,10 +1433,7 @@ function createCloudflareD1RouterApiAuthAssembly(
     new CloudflareD1WalletRecoveryGoogleEmailOtpAttemptStore({
       database: options.database,
       scope: {
-        namespace: options.namespace,
-        orgId: options.orgId,
-        projectId: options.projectId,
-        envId: options.envId,
+        ...tenantScope(options),
       },
     });
   const walletRecoveryGoogleEmailOtp = new CloudflareD1WalletRecoveryGoogleEmailOtpService({
@@ -1695,10 +1655,7 @@ function createD1WalletAuthMethodRouteService(
   const voiceIdActivation = new D1VoiceIdActivation(
     assembly.options.database,
     {
-      namespace: assembly.options.namespace,
-      orgId: assembly.options.orgId,
-      projectId: assembly.options.projectId,
-      envId: assembly.options.envId,
+      ...tenantScope(assembly.options),
     },
     assembly.walletAuthMethodStore,
     assembly.passkeyCustodyEnvelopes,
@@ -1713,6 +1670,9 @@ function createD1WalletAuthMethodRouteService(
       assembly.walletAuthMethods.revokeWalletAuthMethodWithFreshProof.bind(
         assembly.walletAuthMethods,
       ),
+    answerMethodRemoval: assembly.walletAuthMethods.answerMethodRemoval.bind(
+      assembly.walletAuthMethods,
+    ),
     verifyActivePasskeyAuthority: assembly.walletAuthMethods.verifyActivePasskeyAuthority.bind(
       assembly.walletAuthMethods,
     ),
@@ -1969,10 +1929,7 @@ function createD1WalletUnlockRouteService(
   assembly: D1WalletUnlockRouteServiceAssembly,
 ): RouterApiServiceBag['walletUnlock'] {
   const scope = {
-    namespace: assembly.options.namespace,
-    orgId: assembly.options.orgId,
-    projectId: assembly.options.projectId,
-    envId: assembly.options.envId,
+    ...tenantScope(assembly.options),
   };
   const voiceIdSessions = new D1VoiceIdSessions(
     assembly.walletAuthMethodStore,

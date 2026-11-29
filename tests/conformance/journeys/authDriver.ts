@@ -34,6 +34,7 @@ class AuthDevice extends SeamsWebDevice {
     browser: Browser,
     /** The requests of this browser that carry an email code or its statement. */
     private readonly emailProofs: readonly string[],
+    private readonly walletId: () => Promise<string | null>,
   ) {
     super(harness, browser, 'post_registration');
   }
@@ -54,6 +55,15 @@ class AuthDevice extends SeamsWebDevice {
     if (method !== 'email_otp') return;
     // The Auth Worker checked the code, and the Gateway got only the statement.
     expect(this.emailProofs.slice(before)).toEqual(['statement', 'release with a grant']);
+  }
+
+  /** The wallet keeps its last method also when the Auth Worker asks to remove it. */
+  override async expectLastMethodKept(): Promise<void> {
+    await super.expectLastMethodKept();
+    // The owner removed one of the two methods, and the wallet agrees to that removal again.
+    expect(await callAuth('/test/removal-notices', { accountId: await this.walletId() })).toEqual({
+      statuses: [200, 409],
+    });
   }
 
   override async recoverOnEmptyBrowser(): Promise<void> {
@@ -97,5 +107,8 @@ export async function openAuthDevice(
       json: { ok: true, challengeId: body?.challengeId, otpCode: code },
     });
   });
-  return new AuthDevice(harness, browser, emailProofs);
+  const walletId = async () =>
+    (await context.pages()[0]?.getByTestId('intended-e2e-page').getAttribute('data-wallet-id')) ??
+    null;
+  return new AuthDevice(harness, browser, emailProofs, walletId);
 }

@@ -1,3 +1,12 @@
+import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
+import {
+  answerRemovalNotice,
+  revokeWalletMethod,
+  walletAuthMethodRevokedResponse,
+  type MethodRemovalReply,
+  type MethodRevocationPorts,
+  type OwnerWalletSessionRevocationStatementsV1,
+} from '../../../../accountLayer/methodRevocation';
 import { alphabetizeStringify } from '@shared/utils/digests';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseWalletAddAuthMethodRegistrationOptions } from '@shared/utils/addAuthMethodRegistration';
@@ -154,11 +163,6 @@ type VerifiedFreshRevokeProofV1 =
       readonly code: string;
       readonly message: string;
     };
-type OwnerWalletSessionRevocationStatementsV1 = (input: {
-  readonly walletId: WalletId;
-  readonly walletAuthMethodId: WalletAuthMethodId;
-  readonly requestedAtMs: number;
-}) => readonly D1PreparedStatementLike[];
 /** Issues a one-time code against the wallet's existing enrollment. */
 type EmailOtpSourceChallengeIssuerV1 = (input: {
   readonly userId: string;
@@ -351,39 +355,6 @@ export function isFullOwnerAuthorityV1(authority: ActiveWalletAuthorityV1): bool
   );
 }
 
-/**
- * The answer to revoking `record`. Only its kind and relying party shape it,
- * so the answer can be recorded in the batch that revokes the method.
- */
-function walletAuthMethodRevokedResponse(
-  walletId: WalletId,
-  record: WalletAuthMethodRecordV2,
-): WalletRevokeAuthMethodResponse {
-  switch (record.kind) {
-    case 'passkey':
-      return {
-        ok: true,
-        walletId,
-        authMethod: { kind: 'passkey', status: 'revoked' },
-        rpId: record.rpId,
-      };
-    case 'email_otp':
-      return {
-        ok: true,
-        walletId,
-        authMethod: { kind: 'email_otp', status: 'revoked' },
-      };
-    case 'voiceid':
-      return {
-        ok: true,
-        walletId,
-        authMethod: { kind: 'voiceid', status: 'revoked' },
-      };
-    default:
-      return unreachableRevokedMethodKind(record);
-  }
-}
-
 function bytesToHex(bytes: Uint8Array): string {
   let hex = '';
   for (const byte of bytes) hex += byte.toString(16).padStart(2, '0');
@@ -400,10 +371,6 @@ function runtimePolicyScopeKeyForRegistrationIntent(input: unknown): string {
 
 function unreachableAddAuthMethodEmailOtpTarget(value: never): never {
   throw new Error(`Unhandled Email OTP add-auth-method target: ${String(value)}`);
-}
-
-function unreachableRevokedMethodKind(value: never): never {
-  throw new Error(`Unhandled revoked wallet auth-method kind: ${String(value)}`);
 }
 
 function unreachableRegistrationStartAuthority(value: never): never {
@@ -547,6 +514,7 @@ export class CloudflareD1WalletAuthMethodService {
   private readonly listWalletEd25519Signers: ListWalletEd25519SignersV1;
   private readonly walletAuthorityStore: D1WalletAuthorityStore;
   private readonly orgId: string;
+  private readonly authWorker: AuthWorkerTrust | null;
   private readonly verifyWebAuthnAuthenticationLite: D1FreshRevokeWebAuthnVerifierV1;
 
   private readonly prepareOwnerWalletSessionRevocation: OwnerWalletSessionRevocationStatementsV1;
@@ -566,6 +534,7 @@ export class CloudflareD1WalletAuthMethodService {
     readonly listWalletEd25519Signers: ListWalletEd25519SignersV1;
     readonly walletAuthorityStore: D1WalletAuthorityStore;
     readonly orgId: string;
+    readonly authWorker: AuthWorkerTrust | null;
     readonly verifyWebAuthnAuthenticationLite: D1FreshRevokeWebAuthnVerifierV1;
     readonly prepareOwnerWalletSessionRevocation: OwnerWalletSessionRevocationStatementsV1;
     readonly revocationReplays: D1WalletAuthMethodRevocationReplayStoreV1;
@@ -583,6 +552,7 @@ export class CloudflareD1WalletAuthMethodService {
     this.listWalletEd25519Signers = input.listWalletEd25519Signers;
     this.walletAuthorityStore = input.walletAuthorityStore;
     this.orgId = input.orgId;
+    this.authWorker = input.authWorker;
     this.verifyWebAuthnAuthenticationLite = input.verifyWebAuthnAuthenticationLite;
     this.prepareOwnerWalletSessionRevocation = input.prepareOwnerWalletSessionRevocation;
     this.revocationReplays = input.revocationReplays;
@@ -1655,14 +1625,6 @@ export class CloudflareD1WalletAuthMethodService {
   }
 
   /**
-   * The factor whose envelope a revoked method owned.
-   *
-   * Selected by the owning method the envelope itself records, so an Email
-   * method's envelope is removable without touching its sibling's even though
-   * both share one provider enrollment. Legacy unbound envelopes match nothing
-   * and survive until an open has upgraded them.
-   */
-  /**
    * Resolves which enrollment an added Email OTP method binds to.
    *
    * The wallet's Email OTP enrollment is per provider identity: every Email
@@ -1749,25 +1711,6 @@ export class CloudflareD1WalletAuthMethodService {
       default:
         return unreachableAddAuthMethodEmailOtpTarget(input.target.kind);
     }
-  }
-
-  private async prepareRevokedMethodEnvelopeStatements(input: {
-    readonly walletId: WalletId;
-    readonly method: ActiveWalletAuthMethodRecordV2;
-    readonly revokedAtMs: number;
-  }): Promise<
-    | { readonly kind: 'prepared'; readonly statements: readonly D1PreparedStatementLike[] }
-    | { readonly kind: 'refused'; readonly reason: string }
-    | { readonly kind: 'version_mismatch' }
-  > {
-    /* One rule for both families now that an envelope names its owner. The
-       Passkey branch used to select by credential and the Email branch could
-       not select at all, because Email siblings share a factor address. */
-    return await this.passkeyCustodyEnvelopes.prepareMethodEnvelopeRevocationStatements({
-      walletId: input.walletId,
-      walletAuthMethodId: input.method.walletAuthMethodId,
-      revokedAtMs: input.revokedAtMs,
-    });
   }
 
   private prepareAddAuthMethodSourceGuard(input: {
@@ -2612,6 +2555,24 @@ export class CloudflareD1WalletAuthMethodService {
     return { kind: 'answered', response: committed ?? response };
   }
 
+  /** Answers a removal notice of the Auth Worker, and revokes the method when it agrees. */
+  async answerMethodRemoval(input: {
+    readonly notice: unknown;
+    readonly subscriberUrl: string;
+  }): Promise<MethodRemovalReply> {
+    return await answerRemovalNotice(this.authWorker, this.revocationPorts(), input);
+  }
+
+  private revocationPorts(): MethodRevocationPorts {
+    return {
+      methods: this.getWalletAuthMethodStore(),
+      authorities: this.walletAuthorityStore,
+      envelopes: this.passkeyCustodyEnvelopes,
+      emailOtp: this.emailOtpChallengeVerifier,
+      prepareOwnerWalletSessionRevocation: this.prepareOwnerWalletSessionRevocation,
+    };
+  }
+
   private async revokeWithVerifiedProof(input: {
     readonly walletId: WalletId;
     readonly targetWalletAuthMethodId: WalletAuthMethodId;
@@ -2635,66 +2596,14 @@ export class CloudflareD1WalletAuthMethodService {
            because nothing it proved was used. */
         return (
           (await this.revocationReplays.readExactAnswerV1(input.replay)) ??
-          walletAuthMethodRevokedResponse(walletId, targetMethod)
+          walletAuthMethodRevokedResponse(targetMethod)
         );
       }
-      if (targetMethod.status !== 'active') {
-        return {
-          ok: false,
-          code: 'invalid_state',
-          message: 'wallet auth method is not active',
-        };
-      }
-      const targetAuthority = await this.walletAuthorityStore.readById(
-        targetMethod.walletAuthorityId,
-      );
-      if (
-        !targetAuthority ||
-        targetAuthority.walletId !== walletId ||
-        targetAuthority.state !== 'active'
-      ) {
-        return {
-          ok: false,
-          code: 'invalid_state',
-          message: 'wallet auth method authority is not active',
-        };
-      }
-      /* The method's sealed envelope becomes unusable in the same transaction
-         as the method and its sessions. Revocation used to leave it active in
-         D1 — the function written for it had no callers — so a revoked factor's
-         ciphertext stayed fetchable by the factor that could still open it.
-         The statements ride in the authority store's batch rather than running
-         on their own, because a second batch is a second outcome. */
-      const envelopeRevocation = await this.prepareRevokedMethodEnvelopeStatements({
-        walletId,
+      return await revokeWalletMethod(this.revocationPorts(), {
         method: targetMethod,
-        revokedAtMs: input.requestedAtMs,
-      });
-      if (envelopeRevocation.kind === 'refused') {
-        return { ok: false, code: 'invalid_state', message: envelopeRevocation.reason };
-      }
-      if (envelopeRevocation.kind === 'version_mismatch') {
-        return {
-          ok: false,
-          code: 'conflict',
-          message: 'wallet custody envelope changed; retry revocation',
-        };
-      }
-      const response = walletAuthMethodRevokedResponse(walletId, targetMethod);
-      const revoked = await this.walletAuthorityStore.revokeWalletAuthMethod({
-        walletId,
-        authorityId: targetAuthority.authorityId,
-        walletAuthMethodId: input.targetWalletAuthMethodId,
-        expectedAuthorityRevocationEpoch: targetAuthority.revocationEpoch,
         requestedAtMs: input.requestedAtMs,
-        sessionRevocationStatements: [
-          ...this.prepareOwnerWalletSessionRevocation({
-            walletId,
-            walletAuthMethodId: input.targetWalletAuthMethodId,
-            requestedAtMs: input.requestedAtMs,
-          }),
-          ...envelopeRevocation.statements,
-          // Source authorization, proof consumption and the answer share this commit.
+        // Source authorization, proof consumption and the answer share this commit.
+        commitStatements: (response) => [
           ...input.commitPrerequisites,
           ...this.revocationReplays.prepareRecordAnswerStatements({
             identity: input.replay,
@@ -2702,33 +2611,8 @@ export class CloudflareD1WalletAuthMethodService {
             response,
             committedAtMs: Date.now(),
           }),
-          /* Last, so the reference count it tests already excludes the method
-             this batch just revoked. The revoked method's factor goes; the
-             shared enrollment goes only with its last factor or method. */
-          ...(targetMethod.kind === 'email_otp'
-            ? this.emailOtpChallengeVerifier.prepareRevokedMethodStatements({
-                walletId: String(walletId),
-                walletAuthMethodId: String(input.targetWalletAuthMethodId),
-                revokedAtMs: input.requestedAtMs,
-              })
-            : []),
         ],
       });
-      if (revoked.kind === 'would_remove_last_wallet_auth_method') {
-        return {
-          ok: false,
-          code: 'invalid_state',
-          message: 'wallet must retain at least one active auth method',
-        };
-      }
-      if (revoked.kind === 'conflict') {
-        return {
-          ok: false,
-          code: 'conflict',
-          message: 'wallet auth method changed; retry revocation',
-        };
-      }
-      return response;
     } catch (error: unknown) {
       return {
         ok: false,

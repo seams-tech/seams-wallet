@@ -22,7 +22,7 @@ async function loadModules() {
       contents: `
         export { createAuthWorker } from './packages/host/src/authWorkerEnv';
         export { copyWalletMethodsToAuth } from './packages/host/src/migration/copyWalletMethodsToAuth';
-        export { generateTokenSigningJwk, importTokenSigner } from './packages/auth/src/proofs/tokens';
+        export { generateTokenSigningJwk, importTokenSigner, issueRemovalNotice } from './packages/auth/src/proofs/tokens';
       `,
       resolveDir: repoRoot,
       loader: 'ts',
@@ -153,6 +153,35 @@ export async function prepareIntendedAuthWorker(authUrl) {
         } finally {
           gateway.close();
         }
+      },
+      /** Sends the removal notice of each method of an account, and answers the statuses. */
+      '/test/removal-notices': async ({ accountId }) => {
+        const subscriberUrl = `${options.gatewayUrl}/wallet/method-removal`;
+        const signer = await modules.importTokenSigner(signingJwk);
+        const { results } = await database
+          .prepare('SELECT method_id, kind FROM auth_methods WHERE account_id = ? ORDER BY 1')
+          .bind(String(accountId))
+          .all();
+        const statuses = [];
+        for (const { method_id: methodId, kind } of results) {
+          const notice = await modules.issueRemovalNotice(signer, {
+            issuer: authUrl,
+            nowMs: Date.now(),
+            ttlMs: 60_000,
+            subscriberUrl,
+            accountId: String(accountId),
+            methodId,
+            method: kind,
+            removalId: `removal:${methodId}`,
+          });
+          const answer = await fetch(subscriberUrl, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ accountId, notice }),
+          });
+          statuses.push(answer.status);
+        }
+        return { statuses: statuses.sort() };
       },
       /** The code that was sent for a challenge of the audience wallet. */
       '/test/code': async ({ challenge }) => {

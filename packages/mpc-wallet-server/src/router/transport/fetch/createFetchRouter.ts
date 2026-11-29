@@ -1,3 +1,4 @@
+import { handleAuthMethodRemoval } from '../../../accountLayer/methodRemovalRoute';
 import { isBillingCreditFailure } from '../../../authorization/sessionRouting';
 import { coerceRouterLogger } from '../../framework/logger';
 import { json, jsonFailure, withCors } from '../../framework/http';
@@ -394,6 +395,7 @@ export function createFetchRouter(
     handleWalletVoiceIdVerify,
     handleWalletEmailOtpChallenge,
     handleWalletEmailOtpStatement,
+    handleAuthMethodRemoval,
     handleWalletEmailOtpFactorRelease,
     handleWalletEmailOtpRegistrationFactor,
     handleWalletEmailOtpDevOutbox,

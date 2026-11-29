@@ -48,6 +48,7 @@ async function main() {
     projectId: 'local-smoke-project',
     environmentId: 'local-smoke-project:dev',
     publishableKey: 'pk_local',
+    gatewayUrl,
     gatewayStateRoot: path.join(runtimeRoot, '.local/cloudflare-state/wallet-gateway'),
   });
   await waitForHttp(

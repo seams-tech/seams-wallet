@@ -1,3 +1,4 @@
+import type { WalletId } from '@shared/utils/domainIds';
 import type { WalletAuthMethodRecordV2 } from '@shared/utils/walletAuthMethodRecord';
 import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
 import { verifyDeviceKeySignature } from '../../../auth/src/proofs/deviceKey';
@@ -142,7 +143,7 @@ export async function answerMethodRemoval(input: {
   readonly subscriberUrl: string;
   readonly context: Pick<WalletProofContext, 'authJwks' | 'authIssuer' | 'nowMs'>;
   readMethod(methodId: string): Promise<WalletAuthMethodRecordV2 | null>;
-  activeMethodsOfWallet(walletId: string): Promise<readonly WalletAuthMethodRecordV2[]>;
+  activeMethodsOfWallet(walletId: WalletId): Promise<readonly WalletAuthMethodRecordV2[]>;
 }): Promise<MethodRemovalAnswer> {
   const notice = await verifyRemovalNotice(input.notice, {
     jwks: input.context.authJwks,

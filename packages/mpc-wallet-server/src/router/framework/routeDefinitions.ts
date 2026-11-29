@@ -1124,6 +1124,19 @@ export function createRouterApiRouteDefinitions(
       ROUTER_API_EMAIL_OTP_CHALLENGE_SERVICES,
     ),
     publicRoute(
+      'wallet_method_removal',
+      'POST',
+      '/wallet/method-removal',
+      'Answer a removal notice of the Auth Worker, and revoke the method',
+      {
+        plane: 'public',
+        proof: 'challenge_exchange',
+        rationale:
+          'The notice is signed by the configured Auth Worker for the URL of this route, and it expires within a minute.',
+      },
+      ROUTER_API_EMAIL_OTP_CHALLENGE_SERVICES,
+    ),
+    publicRoute(
       'wallet_email_otp_statement',
       'POST',
       '/wallet/email-otp/statement',

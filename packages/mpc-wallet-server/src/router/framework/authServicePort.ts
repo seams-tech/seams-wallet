@@ -1,3 +1,4 @@
+import type { MethodRemovalReply } from '../../accountLayer/methodRevocation';
 import type { EmailStatementService } from '../../accountLayer/emailStatementProofs';
 import type { RouteResponse } from './routeExecutionContext';
 import type {
@@ -1246,6 +1247,11 @@ export interface RouterApiWalletAuthMethodService {
   revokeWalletAuthMethodWithFreshProof(
     input: RevokeWalletAuthMethodWithFreshProofCommand,
   ): Promise<RevokeWalletAuthMethodWithFreshProofResult>;
+  /** Answers a removal notice of the Auth Worker, and revokes the method when it agrees. */
+  answerMethodRemoval(input: {
+    readonly notice: unknown;
+    readonly subscriberUrl: string;
+  }): Promise<MethodRemovalReply>;
   verifyActivePasskeyAuthority(
     authority: import('@shared/utils/walletAuthAuthority').PasskeyWalletAuthAuthority,
   ): Promise<

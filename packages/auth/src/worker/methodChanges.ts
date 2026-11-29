@@ -224,7 +224,7 @@ export class AuthMethodChanges extends AuthCore {
         const response = await this.ports.fetch(subscriberUrl, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ notice }),
+          body: JSON.stringify({ accountId: method.accountId, notice }),
         });
         status = response.status;
         answer = await response.json();
