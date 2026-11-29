@@ -226,7 +226,7 @@ export class AuthMethodChanges extends AuthCore {
     }
     const nowMs = this.ports.now();
     const request = await issueMethodRequest(this.config.signer, {
-      environmentId: this.context.environmentId,
+      environmentId: this.scope.envId,
       issuer: this.config.issuer,
       nowMs,
       ttlMs: REMOVAL_NOTICE_TTL_MS,
@@ -307,7 +307,7 @@ export class AuthMethodChanges extends AuthCore {
   ): Promise<AuthFailure | null> {
     for (const subscriberUrl of this.config.removalSubscribers) {
       const notice = await issueRemovalNotice(this.config.signer, {
-        environmentId: this.context.environmentId,
+        environmentId: this.scope.envId,
         issuer: this.config.issuer,
         nowMs: this.ports.now(),
         ttlMs: REMOVAL_NOTICE_TTL_MS,

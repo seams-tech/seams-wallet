@@ -102,9 +102,9 @@ export function createAuthWorkerHandler(
       scope: {
         orgId: context.principal.orgId,
         projectId: context.environment.projectId,
-        envId: context.environment.key,
+        envId: context.environment.id,
       },
-      environmentId: context.environment.id,
+      environmentKey: context.environment.key,
       identityTrust: context.environment.externalAuth ?? { kind: 'disabled', revision: 0 },
     });
     const response = await handleAuthRoute(route.id, service, {

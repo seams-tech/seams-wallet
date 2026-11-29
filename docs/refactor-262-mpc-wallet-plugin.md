@@ -8,7 +8,8 @@ of Slice 4 (the removal subscriber) is built. The other slices are not built. Th
 
 ## Decisions for the owner
 
-Each one has a recommendation. The slices follow the recommendation until the owner decides.
+Each one has a recommendation. The owner asked on 2026-11-29 to complete Refactor 251, so each
+one is taken as recommended. Q7 was decided on its own before.
 
 - **Q1. The order: the transport first.** Slice 1 moves today's wallet host runtime behind the
   plugin contract (`auth.channel('mpc-wallet')`), with the old account layer inside it. Each later
@@ -312,9 +313,7 @@ Each one has a recommendation. The slices follow the recommendation until the ow
     through the auth menu, or by the report. After a recovery the driver signs in with the new
     passkey in the real auth menu.
   - Checks: `tests/auth/methodSource.unit.test.ts` (7), and all 12 journeys with the auth driver.
-  - **To do in `packages/host`, after the Refactor 250 session reports:** the variable of the
-    method source in `authWorkerEnv.ts`. Until then no deployment can turn it on; the test system
-    builds its Auth Worker from `authWorker.ts`.
+  - **The variable** of the method source is `AUTH_WALLET_METHOD_SOURCE` (`authWorkerEnv.ts`).
 
 - **The security review of 2026-11-29.** A second reviewer read Slices 2 to 6 with no knowledge of
   the design arguments. These claims held: the wallet ID rule on each path, the server's random challenges,

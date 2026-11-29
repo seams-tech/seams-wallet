@@ -48,6 +48,7 @@ import {
   routeRequiresRuntime,
   routeWalletHostRequest,
 } from './requestRouter';
+import { assertGatewayAllowed } from '../shared/gatewayPin';
 import { startCardTiming, startReviewTiming, type CardTiming } from '../shared/reviewTiming';
 import {
   parseDrawnWalletStepChrome,
@@ -381,6 +382,7 @@ export function initWalletIFrame(options: WalletHostEntryOptions = {}): void {
           new TransactionReviewError('review_identity_changed', 'The wallet session changed'),
         );
       }
+      assertGatewayAllowed(document, req.payload);
       if (!routeRequiresRuntime(route)) {
         switch (route.type) {
           case 'PING':
@@ -397,6 +399,7 @@ export function initWalletIFrame(options: WalletHostEntryOptions = {}): void {
               state.configuration,
               parseWalletConfigurationUpdate(route.request.payload),
             );
+            assertGatewayAllowed(document, { relayUrl: configuration.config.network.relayer.url });
             const previous =
               state.configuration.kind === 'configured' ? state.configuration.config : null;
             const executionChanged =

@@ -41,6 +41,12 @@ export interface AuthWorkerEnv {
   readonly AUTH_AUDIENCES_JSON?: string;
   /** The URLs that must agree before a method is removed, separated by commas. */
   readonly AUTH_REMOVAL_SUBSCRIBERS?: string;
+  /**
+   * The URL of the wallet server that answers for a method of a wallet, for example
+   * `https://wallet-api.example.com/wallet/method-source`. Unset: a method that the wallet makes
+   * itself (a recovery, a linked device) is no sign-in method.
+   */
+  readonly AUTH_WALLET_METHOD_SOURCE?: string;
   /** `dev_outbox` keeps each email in the database for a local run. It sends no email. */
   readonly AUTH_EMAIL_DELIVERY_MODE?: string;
 }
@@ -148,6 +154,7 @@ export async function createAuthWorker(
       codeKey: await importCodeKey(requireVariable(env, 'AUTH_EMAIL_CODE_SECRET')),
       audiences: parseAudiences(env.AUTH_AUDIENCES_JSON),
       removalSubscribers: list(env.AUTH_REMOVAL_SUBSCRIBERS),
+      walletMethodSource: env.AUTH_WALLET_METHOD_SOURCE?.trim() || undefined,
     },
     ports: {
       database: env.AUTH_DB,

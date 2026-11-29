@@ -217,9 +217,10 @@ function sameText(left: string, right: string): boolean {
 
 /** What the checked publishable key says about the project environment of a request. */
 export type AuthRequestContext = {
+  /** The records of one project environment. `envId` is its ID, as the app's configuration names it. */
   readonly scope: AuthScope;
-  /** The ID of the environment, as the app's configuration names it. */
-  readonly environmentId: string;
+  /** The operator's short name of the environment, for example `production`. */
+  readonly environmentKey: string;
   readonly identityTrust: IdentityTrust;
 };
 
@@ -311,13 +312,13 @@ export class AuthCore {
   ): Promise<{ token: string; expiresAtMs: number }> {
     const nowMs = this.ports.now();
     return await issueLoginToken(this.config.signer, {
-      environmentId: this.context.environmentId,
+      environmentId: this.scope.envId,
       issuer: this.config.issuer,
       nowMs,
       ttlMs: Math.min(LOGIN_TOKEN_TTL_MS, session.expiresAtMs - nowMs),
       accountId: session.accountId,
       projectId: this.scope.projectId,
-      envId: this.scope.envId,
+      envId: this.context.environmentKey,
       sessionId: session.sessionId,
       method: session.methodKind,
       email: session.email,

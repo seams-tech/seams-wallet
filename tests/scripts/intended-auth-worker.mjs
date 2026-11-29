@@ -111,9 +111,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
             orgId: options.orgId,
             projectId: options.projectId,
             environmentId: options.environmentId,
-            // The scope of the auth records is the environment key. The Gateway's records carry
-            // the environment ID, and both must be one value here.
-            environmentKey: options.environmentId,
+            environmentKey: 'dev',
             signingRootVersion: 'default',
           },
           tenantRoot: {

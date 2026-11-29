@@ -183,7 +183,7 @@ Decided by the owner on 2026-11-18:
   the Seams brand, so Release A waits for no rename. Each `@seams/...` name and each
   "Seams ..." name in this plan is final.
 
-Open, with a recommendation:
+Taken as recommended on 2026-11-29, when the owner asked to complete this plan:
 
 - **D6. The account origin keeps the Wallet origin's host.** Recommended: yes. A new host
   changes the relying party ID and breaks every existing passkey.
@@ -1100,10 +1100,10 @@ Rules for the cleanup:
   linking and recovery. All 12 journeys pass on the auth driver. The old flows still serve each
   user, and a row closes only when they go away. So the first row of Slice 8 is a breaking change
   of a released package, and these come first:
-  1. The owner's answers to Q1 to Q10 of Refactor 262 and to D6, D8, D9, D10, D20, D25 and U3.
-     Q8 and Q9 change what a user sees; D10 is the API that replaces `SeamsWeb`.
+  1. The owner's decisions. The owner asked on 2026-11-29 to complete this plan, so Q1 to Q10 of
+     Refactor 262 and D6, D8, D9, D10, D20, D25 and U3 are taken as recommended.
   2. `packages/host`: the environment scope of the auth records and the variable of the method
-     source (both in Slice 9). They wait for the Refactor 250 session.
+     source. Done on 2026-11-29.
   3. A deployed Auth Worker on staging with the copied accounts. Until then no user has an account,
      and a wallet without the old flows would have no owner who can open it.
   4. Refactor 233 Slice 5, because step-up (rows 4.6, 6.17) uses its factor table.
@@ -1125,23 +1125,19 @@ Rules for the cleanup:
     account origin. `packages/mpc-wallet-server` still publishes `@seams/host`; Release B moves
     the manifest to `packages/host` and the wallet server's code becomes a folder that `host`
     builds.
-  - **A fault in the migration of Slice 5, found on 2026-11-29 and not yet fixed.** The copy
-    keeps the `env_id` of the wallet's rows, which is the environment ID (for example
-    `project-1:production`). The Auth Worker (`packages/host/src/authWorker.ts`) scopes its
-    records with the environment key (`production`). So it would find none of the copied
-    accounts. The fix: scope the records with the environment ID, and keep the key only in the
-    `env` claim of the login token. It waits, because `packages/host` is not edited until the
-    Refactor 250 session reports. The test system of Refactor 262 uses one value for both.
-  - **The variables of the Auth Worker for the wallet** (`authWorkerEnv.ts`, the same wait):
-    `walletMethodSource` (Refactor 262, Q9) has no variable yet. `AUTH_AUDIENCES_JSON` needs, for
-    the audience `wallet`, the `statementFactors` `webauthn` and `email_code`, and the purposes
-    `wallet_unlock`, `export_key`, `create_wallet` and `add_to_wallet`. The claim `env_id` of each
-    message is the environment ID, so the Gateway's value (`SEAMS_STAGING_ENV_ID`) must be that
-    ID too; check it before `AUTH_ISSUER` is set. Do not set `AUTH_ISSUER` in a deployment with
-    linked devices before the method source has its variable: an email method that auth does
-    not have could not unlock.
-  - **Pin the Gateway URL in the wallet document** before a deployment sets the method source
-    (Refactor 262, Q9). Today the page that embeds the document names the URL.
+  - **The records of the Auth Worker carry the environment ID** (fixed on 2026-11-29). The copy of
+    Slice 5 keeps the `env_id` of the wallet's rows, which is the environment ID (for example
+    `project-1:production`). The Auth Worker used the environment key, so it would have found
+    none of the copied accounts. The key stays in the `env` claim of the login token.
+  - **The variables of the Auth Worker for the wallet.** `AUTH_WALLET_METHOD_SOURCE` is the method
+    source (Refactor 262, Q9). `AUTH_AUDIENCES_JSON` needs, for the audience `wallet`, the
+    `statementFactors` `webauthn` and `email_code`, and the purposes `wallet_unlock`,
+    `export_key`, `create_wallet` and `add_to_wallet`. The Gateway compares the claim `env_id`
+    with its environment ID. In a deployment with linked devices, set the method source and
+    `AUTH_ISSUER` together: an email method that auth does not have could not unlock.
+  - **The Gateway pin.** `getWalletServiceHtml(path, variant, gatewayOrigin)` writes the only Gateway
+    that the wallet document talks to (`walletIframe/shared/gatewayPin.ts`). A document with no pin
+    takes the Gateway of the page. A deployment sets the pin before the method source.
   - **The Console commit of Release B** (in `seams-console`): the new paths
     `/wallet/email-otp/statement`, `/wallet/method-removal` and `/wallet/method-source` in
     `authenticationDispatch.ts`, the renamed exports of Slice 4,

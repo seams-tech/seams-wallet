@@ -94,6 +94,10 @@ test('a local Auth Worker signs in with an email code from its outbox', async ()
         nowMs: Date.now(),
       }),
     ).toMatchObject({ ok: true, envId: 'dev', method: 'email_otp', email: 'owner@example.test' });
+    // The records carry the environment ID, as the records of the Wallet Gateway do. So the
+    // accounts that the migration copies are found.
+    const stored = await d1.database.prepare('SELECT DISTINCT env_id FROM auth_accounts').all();
+    expect(stored.results).toEqual([{ env_id: 'project-local:dev' }]);
   } finally {
     await d1.close();
   }
@@ -121,6 +125,44 @@ test('an Auth Worker with no email sender or no signing key does not start', asy
       new Request(`${ISSUER}${DEV_OUTBOX_PATH}`, { method: 'POST', body: '{}' }),
     );
     expect(response.status).toBe(404);
+  } finally {
+    await d1.close();
+  }
+});
+
+test('the variable of the wallet server lets it answer for a method of a wallet', async () => {
+  const d1 = await openAuthD1();
+  try {
+    const env = await localEnv(d1.database as unknown as AuthDatabase);
+    const asked: string[] = [];
+    const fetchAnswer = async (url: string) => {
+      asked.push(url);
+      return Response.json({ ok: false, code: 'not_found' }, { status: 404 });
+    };
+    const ask = async (source: string | undefined) => {
+      const worker = await createAuthWorker(
+        { ...env, AUTH_WALLET_METHOD_SOURCE: source },
+        { fetch: fetchAnswer as never },
+      );
+      const response = await worker(
+        new Request(`${ISSUER}/v1/methods/wallet`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: ACCOUNT_ORIGIN,
+            authorization: 'Bearer pk_local_1',
+            'x-seams-environment-id': 'project-local:dev',
+            'x-seams-app-origin': APP_ORIGIN,
+          },
+          body: JSON.stringify({ accountId: 'acct_1', methodId: 'wallet-auth-method:a' }),
+        }),
+      );
+      return response.status;
+    };
+    expect(await ask(undefined)).toBe(404);
+    expect(asked).toEqual([]);
+    expect(await ask(' https://api.example.test/wallet/method-source ')).toBe(404);
+    expect(asked).toEqual(['https://api.example.test/wallet/method-source']);
   } finally {
     await d1.close();
   }

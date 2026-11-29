@@ -84,7 +84,7 @@ export class AuthService extends AuthMethodChanges {
       identity = await verifyLoginHandoff({
         trust,
         assertion: proof.credential,
-        environmentId: this.context.environmentId,
+        environmentId: this.scope.envId,
         challenge,
         nowMs,
       });
@@ -246,7 +246,7 @@ export class AuthService extends AuthMethodChanges {
     if (session && proven.method.accountId !== session.accountId) return authFailure('forbidden');
     const nowMs = this.ports.now();
     const statement = await issueProofStatement(this.config.signer, {
-      environmentId: this.context.environmentId,
+      environmentId: this.scope.envId,
       issuer: this.config.issuer,
       nowMs,
       ttlMs: STATEMENT_TTL_MS,
