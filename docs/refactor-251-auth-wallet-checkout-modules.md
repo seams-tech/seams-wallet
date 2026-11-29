@@ -1094,7 +1094,7 @@ Rules for the cleanup:
     deleted. Nothing imported them.
   - Area 10 moved in Slice 4.
 
-  Closed on 2026-11-29, **area 9 (D18)**: 137 files with 31,000 lines left `packages/shared-ts`.
+  Closed on 2026-11-29, **area 9 (D18)**: 137 files with 36,700 lines left `packages/shared-ts`.
   - The wallet's contracts are `packages/mpc-wallet/src/protocol` (alias `@protocol/*`). The browser
     and the server of the wallet share them. Six folders keep their names. The contracts of `utils/`
     are now `registration/`, `router-ab/` and the root of the folder.

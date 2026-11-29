@@ -1,3 +1,4 @@
+import type { verifyAccountWalletOwner } from '../../accountLayer/accountRegistrationProof';
 import type { MethodRemovalReply } from '../../accountLayer/methodRevocation';
 import type { EmailStatementService } from '../../accountLayer/emailStatementProofs';
 import type { RouteResponse } from './routeExecutionContext';
@@ -1177,6 +1178,10 @@ export interface RouterApiWalletRegistrationService {
   readActiveEmailOtpEnrollment(
     input: RouterApiMethodTypes['readActiveEmailOtpEnrollment']['input'],
   ): Promise<RouterApiMethodTypes['readActiveEmailOtpEnrollment']['result']>;
+  /** Answers before anything is reserved: the key store of a deployment reserves with the key. */
+  refuseForeignAccountWallet(
+    input: Pick<Parameters<typeof verifyAccountWalletOwner>[0], 'wallet' | 'accountToken'>,
+  ): ReturnType<typeof verifyAccountWalletOwner>;
   setupWalletRegistration(input: WalletRegistrationSetupInput): Promise<RouteResponse>;
   respondWalletRegistration(
     input: WalletRegistrationRespondInput,

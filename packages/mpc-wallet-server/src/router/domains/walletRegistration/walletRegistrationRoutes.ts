@@ -2062,6 +2062,12 @@ export async function handleRouterApiWalletRegistrationSetup(
   }
   const request = parseWalletRegistrationSetupRequest(input.body);
   if (!request.ok) return routeError(400, request.code, request.message);
+  // The registration context of a hosted deployment also reserves the wallet. So this is first.
+  const foreign = await input.services.walletRegistration.refuseForeignAccountWallet({
+    wallet: request.value.wallet,
+    accountToken: input.body.accountToken,
+  });
+  if (foreign) return routeJson(401, foreign);
   const serverTiming: Array<readonly [string, number]> = [];
   const contextStartedAtMs = Date.now();
   const context = await resolveRegistrationContext({
@@ -2133,7 +2139,6 @@ export async function handleRouterApiWalletRegistrationSetup(
   return input.services.walletRegistration.setupWalletRegistration({
     request: request.value,
     orgId: principal.orgId,
-    accountToken: input.body.accountToken,
     expectedOrigin: origin,
     signer: session,
     runtimePolicyScope,

@@ -10,6 +10,7 @@ import {
   type D1WalletAddSignerFinalizeSideEffectRecord,
   type D1WalletAddSignerFinalizeSideEffectStore,
 } from '../wallet/d1WalletAddSignerFinalizeRecord';
+import { verifyAccountWalletOwner } from '../../../../accountLayer/accountRegistrationProof';
 import { dispatchWalletRegistrationSetup } from '../../../framework/registrationSetupDispatch';
 import {
   readActiveWalletSessionCredential,
@@ -1612,8 +1613,14 @@ function createD1WalletRegistrationRouteService(
       assembly.emailOtpRecoveryService.readActiveEmailOtpEnrollment.bind(
         assembly.emailOtpRecoveryService,
       ),
+    refuseForeignAccountWallet: (input) =>
+      verifyAccountWalletOwner({
+        ...input,
+        authWorker: assembly.options.authWorker ?? null,
+        projectId: assembly.options.projectId,
+        nowMs: Date.now(),
+      }),
     setupWalletRegistration: dispatchWalletRegistrationSetup.bind(undefined, {
-      authWorker: assembly.options.authWorker ?? null,
       dispatcher: assembly.options.registrationSetupDispatcher ?? null,
       local: assembly.walletRegistrations,
     }),

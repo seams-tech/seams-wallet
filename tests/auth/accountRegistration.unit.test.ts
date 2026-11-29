@@ -5,6 +5,7 @@ import {
   parseWalletId,
 } from '../../packages/mpc-wallet/src/protocol/domainIds';
 import type { RegistrationIntentV1 } from '../../packages/mpc-wallet/src/protocol/registration/registrationIntent';
+import { createRegistrationSetupOperationId } from '../../packages/mpc-wallet/src/protocol/registration/registrationSetupOperation';
 import type { SignedIn } from '../../packages/auth/src/worker/core';
 import { generateTokenSigningJwk, importTokenSigner } from '../../packages/auth/src/proofs/tokens';
 import {
@@ -16,6 +17,8 @@ import {
 } from '../../packages/mpc-wallet-server/src/accountLayer/accountRegistrationProof';
 import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accountLayer/authWorkerTrust';
 import { CloudflareD1WalletAuthMethodService } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/wallet/d1WalletAuthMethodService';
+import { handleRouterApiWalletRegistrationSetup } from '../../packages/mpc-wallet-server/src/router/domains/walletRegistration/walletRegistrationRoutes';
+import { createRouterApiRouteDefinitions } from '../../packages/mpc-wallet-server/src/router/framework/routeDefinitions';
 import { createSoftwarePasskey } from '../conformance/ceremonies/passkeyCredentials';
 import {
   ACCOUNT_ORIGIN,
@@ -358,6 +361,72 @@ test('only the signed-in account reserves the wallet ID that is its account ID',
       await verifyAccountWalletOwner({ ...input, wallet, accountToken: undefined }),
     ).toBeNull();
   }
+});
+
+test('the setup of another account reserves nothing', async () => {
+  const { session } = await worker.signUpWithPasskey();
+  const authWorker = parseAuthWorkerTrust(ISSUER, JSON.stringify(worker.jwks), ENVIRONMENT_ID);
+  const route = createRouterApiRouteDefinitions().find(
+    (definition) => definition.id === 'wallet_registration_setup',
+  );
+  let reservations = 0;
+  const setup = (accountToken: unknown) =>
+    handleRouterApiWalletRegistrationSetup({
+      body: {
+        registrationOperationId: createRegistrationSetupOperationId(),
+        completion: 'wallet_session',
+        wallet: { kind: 'provided', walletId: session.accountId },
+        authMethod: { kind: 'passkey', rpId: RP_ID },
+        signerSelection: {
+          kind: 'signer_set',
+          signers: [
+            {
+              kind: 'near_ed25519',
+              accountProvisioning: {
+                kind: 'implicit_account',
+                accountIdSource: 'ed25519_public_key',
+              },
+              signerSlot: 1,
+              participantIds: [1, 2],
+              derivationVersion: 1,
+            },
+          ],
+        },
+        accountToken,
+      },
+      headers: { authorization: 'Bearer pk_test_1', 'x-seams-environment-id': ENVIRONMENT_ID },
+      origin: 'https://app.example.test',
+      route,
+      services: {
+        walletRegistration: {
+          refuseForeignAccountWallet: (
+            input: Pick<Parameters<typeof verifyAccountWalletOwner>[0], 'wallet' | 'accountToken'>,
+          ) =>
+            verifyAccountWalletOwner({
+              ...input,
+              authWorker,
+              projectId: PROJECT_ID,
+              nowMs: worker.clock.nowMs,
+            }),
+        },
+        // The key store of a hosted deployment reserves the wallet with this call.
+        registrationContext: {
+          resolve: async () => {
+            reservations += 1;
+            return { ok: false, status: 403, code: 'publishable_key_invalid', message: 'stop' };
+          },
+        },
+      },
+    } as never);
+  const other = worker.requireOk<SignedIn>(
+    await worker.signInWithEmail(`setup-${crypto.randomUUID()}@example.test`),
+  );
+  for (const token of [undefined, 'not-a-token', other.loginToken]) {
+    expect(await setup(token)).toMatchObject({ status: 401 });
+  }
+  expect(reservations).toBe(0);
+  expect(await setup(session.loginToken)).toMatchObject({ status: 403 });
+  expect(reservations).toBe(1);
 });
 
 test('only an ID that auth makes is the ID of an account method', () => {

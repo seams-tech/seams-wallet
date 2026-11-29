@@ -1,5 +1,3 @@
-import { verifyAccountWalletOwner } from '../../accountLayer/accountRegistrationProof';
-import type { AuthWorkerTrust } from '../../accountLayer/authWorkerTrust';
 import type { WalletRegistrationSetupInput } from '../domains/walletRegistration/walletRegistrationInputs';
 import type { WalletRegistrationSetupResponseV2 } from '../../core/threeRouteRegistrationContracts';
 import type { RouteResponse } from './routeExecutionContext';
@@ -25,7 +23,6 @@ const SETUP_INTERNAL_FAILURE = {
 
 export async function dispatchWalletRegistrationSetup(
   context: {
-    readonly authWorker: AuthWorkerTrust | null;
     readonly dispatcher: WalletRegistrationSetupDispatcher | null;
     readonly local: {
       setupWalletRegistration(
@@ -36,14 +33,6 @@ export async function dispatchWalletRegistrationSetup(
   input: WalletRegistrationSetupInput,
 ): Promise<RouteResponse> {
   const serverTiming = input.serverTiming ?? [];
-  const ownerRefusal = await verifyAccountWalletOwner({
-    authWorker: context.authWorker,
-    wallet: input.request.wallet,
-    projectId: input.runtimePolicyScope?.projectId ?? '',
-    accountToken: input.accountToken,
-    nowMs: Date.now(),
-  });
-  if (ownerRefusal) return { status: 401, body: ownerRefusal };
   const dispatchStartedAtMs = Date.now();
   const forwarded = await context.dispatcher?.dispatch(input);
   if (forwarded) return forwarded;

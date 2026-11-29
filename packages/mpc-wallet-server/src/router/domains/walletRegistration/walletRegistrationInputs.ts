@@ -33,8 +33,6 @@ export type WalletRegistrationSetupRequest = {
 export type WalletRegistrationSetupInput = {
   readonly request: WalletRegistrationSetupRequest;
   readonly orgId: string;
-  /** The login token of the account that the wallet is for. The request digest has no part of it. */
-  readonly accountToken: unknown;
   readonly expectedOrigin: string;
   /* The Gateway session signer, supplied at the route boundary where the
      other wallet-session minting already happens. Gateway is the sole
