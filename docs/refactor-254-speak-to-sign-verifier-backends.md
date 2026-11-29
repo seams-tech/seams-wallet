@@ -841,7 +841,9 @@ Open:
   `approval: { kind: 'spoken' }` time each verify through the Gateway. It sends no transaction.
   It runs against a copy of speak-to-sign `demo/speak-to-pay` moved to the 0.77.0 names
   (`slice-6-check/speak-to-pay-0.77-copy.tgz`, with `VITE_SEAMS_RELAYER_URL` set to
-  `https://staging.api.seams.sh`).
+  `https://staging.api.seams.sh`). It is blocked: staging refuses the demo's publishable key, whose
+  project is not in the staging Console any more. The
+  [staging evidence](evidence/refactor-254-slice-6-staging-20261129.md) has what is measured.
 - **The owner's voice check:** enroll, a transfer of 10 NEAR, and a transfer above 10 NEAR. The
   owner speaks and pays; the staging account needs testnet NEAR first.
 - **The owner's npm steps:** `@seams/cli` 0.29.0 is not on npm (the Console's recovery setup
