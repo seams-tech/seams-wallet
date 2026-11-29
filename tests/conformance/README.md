@@ -32,8 +32,9 @@ each check covers are in `docs/refactor-251-slice-0-inventory.md`, "What Slice 2
   pnpm -C tests test:conformance:journeys
   ```
 
-- The journeys on a system with an Auth Worker (port 4210). The driver copies each wallet method to
-  auth, and an email unlock must prove its code there:
+- The journeys on a system with an Auth Worker (port 4210) and the account frame on the Wallet
+  origin. The driver signs up and signs in in the real auth menu. The wallet takes its ID, its
+  methods and its proofs from the account:
 
   ```bash
   SEAMS_CONFORMANCE_DRIVER=auth pnpm -C tests test:conformance:journeys

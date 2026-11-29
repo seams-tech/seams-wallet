@@ -109,6 +109,7 @@ test('Escape and the close button end a sign-in with null, and the next sign-in 
   app = await openAuthApp(page);
   await startSignIn(page);
   await expect(app.frame().getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   expect(await signInResult(page)).toBeNull();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
