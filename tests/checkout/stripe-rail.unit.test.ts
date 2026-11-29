@@ -392,6 +392,7 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
     const event = (customer: string) =>
       JSON.stringify({
         id: 'evt_9',
+        created: 1795824000,
         type: 'cash_balance.funds_available',
         data: { object: { object: 'cash_balance', customer, available: { jpy: 4000 } } },
       });
@@ -411,8 +412,10 @@ test.describe('the Stripe rail: konbini, bank transfer and PayPay', () => {
       attemptId: 'att-1',
       place: 'balance',
       ref: 'cus_1',
+      balanceRef: 'cus_1',
       amount: 4000,
       currency: 'JPY',
+      report: { id: 'evt_9', atMs: 1795824000000 },
     });
     expect(sent[0]?.url).toBe('https://api.stripe.com/v1/customers/cus_1');
     // A customer that the checkout did not make.
@@ -478,6 +481,29 @@ test.describe('the Stripe rail: refunds and disputes', () => {
     });
   });
 
+  test('a refund is found in the refunds of its payment', async () => {
+    const other = { id: 're_0', status: 'succeeded', metadata: {} };
+    for (const [status, state] of [
+      ['succeeded', 'succeeded'],
+      ['failed', 'failed'],
+      ['canceled', 'failed'],
+      ['requires_action', 'pending'],
+      ['pending', 'pending'],
+    ]) {
+      const own = { id: 're_1', status, metadata: { seams_refund: 'ref-1' } };
+      const { rail, sent } = fakeStripe([{ body: { data: [other, own], has_more: false } }]);
+      expect(await rail.readRefund('pi_1', 600, 'ref-1')).toBe(state);
+      expect(sent[0]?.url).toBe('https://api.stripe.com/v1/refunds?payment_intent=pi_1&limit=100');
+    }
+    for (const [more, state] of [
+      [false, 'none'],
+      [true, 'unknown'],
+    ] as const) {
+      const { rail } = fakeStripe([{ body: { data: [other], has_more: more } }]);
+      expect(await rail.readRefund('pi_1', 600, 'ref-1')).toBe(state);
+    }
+  });
+
   test('refund events and a dispute event name what they act on', async () => {
     const { rail } = fakeStripe([]);
     const refund = (status: string) => ({
@@ -485,17 +511,11 @@ test.describe('the Stripe rail: refunds and disputes', () => {
       status,
       metadata: { seams_refund: 'ref-1' },
     });
-    expect(await signed(rail, 'refund.updated', refund('succeeded'))).toEqual({
-      kind: 'refund',
-      refundId: 'ref-1',
-      state: 'succeeded',
-    });
-    expect(await signed(rail, 'refund.failed', refund('failed'))).toEqual({
-      kind: 'refund',
-      refundId: 'ref-1',
-      state: 'failed',
-    });
-    expect(await signed(rail, 'refund.updated', refund('pending'))).toEqual({ kind: 'ignored' });
+    // The event only names the refund: events can come in another order.
+    for (const status of ['succeeded', 'failed', 'pending']) {
+      const event = await signed(rail, 'refund.updated', refund(status));
+      expect(event).toEqual({ kind: 'refund', refundId: 'ref-1' });
+    }
     expect(
       await signed(rail, 'charge.dispute.created', { id: 'dp_1', payment_intent: 'pi_1' }),
     ).toEqual({
@@ -623,10 +643,12 @@ test('an underpaid bank transfer is reported as money that paid nothing yet', as
   const { rail } = fakeStripe([]);
   const object = intent({
     amount: 4600,
+    customer: 'cus_1',
     next_action: { display_bank_transfer_instructions: { amount_remaining: 600 } },
   });
   const text = JSON.stringify({
     id: 'evt_5',
+    created: 1795824000,
     type: 'payment_intent.partially_funded',
     data: { object },
   });
@@ -636,7 +658,9 @@ test('an underpaid bank transfer is reported as money that paid nothing yet', as
     attemptId: 'att-1',
     place: 'payment',
     ref: 'pi_1',
+    balanceRef: 'cus_1',
     amount: 4000,
     currency: 'JPY',
+    report: { id: 'evt_5', atMs: 1795824000000 },
   });
 });

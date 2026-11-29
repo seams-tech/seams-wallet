@@ -249,6 +249,7 @@ test.describe('a card payment', () => {
     expect((await checkout.session(body.clientToken)).body.attempt).toEqual({
       ...first.body,
       savesCard: false,
+      received: false,
     });
   });
 

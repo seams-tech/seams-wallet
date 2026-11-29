@@ -18,6 +18,7 @@ import {
   type CheckoutKeys,
 } from './context';
 import type { D1 } from './d1';
+import { forEachItem, runPart } from './batch';
 import { deliverDueEvents } from './events';
 import { customerOf, issueOneTapChallenge, projectIdentity } from './customers';
 import { createJwksCache, type CheckoutProofCheck, type Customer } from './identity';
@@ -25,8 +26,9 @@ import { customerOrders, operatorAct, operatorRead } from './operator';
 import { cancelOrder, createOrder } from './orders';
 import {
   applyRailPayment,
-  cancelDuePayments,
+  cancelDue,
   CheckoutError,
+  dueCancels,
   orderView,
   readSession,
   recordOtherPayment,
@@ -35,7 +37,7 @@ import {
   startAttempt,
 } from './payments';
 import { RailError, type RailModule } from './rails/rail';
-import { completeRefund, recordDispute, refundOrder } from './refunds';
+import { recordDispute, refundOrder, syncRefund } from './refunds';
 import {
   findAttemptByRef,
   getAttempt,
@@ -151,11 +153,6 @@ async function readJson(request: Request): Promise<unknown> {
   } catch {
     throw new CheckoutError('invalid_request', 'The body is not JSON');
   }
-}
-
-/** For a log: the kind of an error. A message can hold data of a request. */
-function errorName(error: unknown): string {
-  return error instanceof Error ? error.name : 'unknown';
 }
 
 function unauthorized(): CheckoutError {
@@ -343,7 +340,7 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       const refund = await getRefund(context.db, event.refundId);
       const attempt = refund ? await getAttempt(context.db, refund.attempt_id) : null;
       if (attempt && (await ownsAttempt(projectId, railId, attempt)))
-        await completeRefund(context, event.refundId, event.state);
+        await syncRefund(context, event.refundId);
     }
     if (event.kind === 'dispute') {
       const attempt = await eventAttempt(projectId, railId, event);
@@ -423,8 +420,10 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     }
     if (path === CHECKOUT_ROUTES.session && method === 'GET') {
       const { order, customer } = await browserOrder(request);
-      const withCards = url.searchParams.get('cards') !== '0';
-      return json(await readSession(context, order.order_id, customer, withCards));
+      // A poll reads the database only. A full read, or one with `refresh`, asks the provider too.
+      const cards = url.searchParams.get('cards') !== '0';
+      const reads = { cards, provider: cards || url.searchParams.get('refresh') === '1' };
+      return json(await readSession(context, order.order_id, customer, reads));
     }
     if (path === CHECKOUT_ROUTES.attempts && method === 'POST') {
       const { order, customer } = await browserOrder(request);
@@ -464,16 +463,18 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
       return response;
     },
     async scheduled() {
-      for (const orderId of await listDueOrderIds(context.db, context.now(), SETTLE_BATCH)) {
-        try {
-          await settleOrder(context, orderId);
-        } catch (error) {
-          // One order must not stop the others. The next tick tries it again.
-          console.error('checkout: an order did not settle', orderId, errorName(error));
-        }
-      }
-      await cancelDuePayments(context);
-      await deliverDueEvents(context);
+      const events = () => deliverDueEvents(context);
+      // The events come first: a provider that does not answer must not hold them back.
+      await runPart('the events', events);
+      await runPart('the orders', async () => {
+        const due = await listDueOrderIds(context.db, context.now(), SETTLE_BATCH);
+        await forEachItem('an order', due, (orderId) => settleOrder(context, orderId));
+      });
+      await runPart('the cancels', async () => {
+        const due = await dueCancels(context);
+        await forEachItem('a cancel', due, (payment) => cancelDue(context, payment));
+      });
+      await runPart('the new events', events);
     },
   };
 }

@@ -24,6 +24,7 @@ import {
   RailError,
   type PaymentRail,
   type RailAttempt,
+  type RailEvent,
   type RailPaymentState,
   type RailStarted,
 } from './rails/rail';
@@ -44,10 +45,13 @@ import {
   listRefunds,
   paidStatements,
   recordUnexpectedPayment,
+  setAttemptRetry,
   setCancelDue,
   type AttemptRow,
+  type DueCancel,
   type OrderRow,
   type RefundRow,
+  type WaitingMoney,
 } from './store';
 
 /** A challenge or a redirect in flight gets this long after the order's expiry. */
@@ -59,7 +63,10 @@ const DEFAULT_VOUCHER_DAYS = 3;
 const ROUNDS = 5;
 const CANCEL_RETRY_MS = 10 * 60_000;
 const CANCEL_FOR_MS = 60 * 24 * 60 * 60_000;
+/** How many cancels one tick makes again. */
 const CANCEL_BATCH = 20;
+/** After this time with no answer past its deadline, an attempt ends without the provider. */
+const SILENT_FOR_MS = 7 * 24 * 60 * 60_000;
 
 /** A request that the checkout refuses, with the code that the caller gets. */
 export class CheckoutError extends Error {
@@ -223,7 +230,7 @@ async function cancelEnded(
     await (await requireRail(context, projectId, attempt.rail_id)).cancel(ref);
     await setCancelDue(context.db, attempt.attempt_id, null);
   } catch (error) {
-    if (!(error instanceof RailError || error instanceof CheckoutError)) throw error;
+    if (!isNoAnswer(error)) throw error;
     const nowMs = context.now();
     const again = nowMs - attempt.created_at_ms < CANCEL_FOR_MS ? nowMs + CANCEL_RETRY_MS : null;
     await setCancelDue(context.db, attempt.attempt_id, again);
@@ -231,12 +238,17 @@ async function cancelEnded(
 }
 
 /** The work of the schedule: cancels again what a provider did not answer. */
-export async function cancelDuePayments(context: CheckoutContext): Promise<void> {
-  for (const attempt of await listDueCancels(context.db, context.now(), CANCEL_BATCH)) {
-    const order = await getOrder(context.db, attempt.order_id);
-    if (order && attempt.rail_ref)
-      await cancelEnded(context, order.project_id, attempt, attempt.rail_ref);
-  }
+export function dueCancels(context: CheckoutContext): Promise<DueCancel[]> {
+  return listDueCancels(context.db, context.now(), CANCEL_BATCH);
+}
+
+export function cancelDue(context: CheckoutContext, due: DueCancel): Promise<void> {
+  return cancelEnded(context, due.project_id, due, due.rail_ref);
+}
+
+/** The provider gave no answer, refused, or has no account here. */
+function isNoAnswer(error: unknown): boolean {
+  return error instanceof RailError || error instanceof CheckoutError;
 }
 
 /**
@@ -251,22 +263,42 @@ export async function settleOrder(context: CheckoutContext, orderId: string): Pr
   throw new Error('The order changed too often');
 }
 
+/**
+ * Ends an attempt that is past its deadline. When the payment is in its last step, or the provider
+ * gives no answer, a later settle tries again. A provider that gives none for days, for example
+ * because its account is gone, holds the order no longer: the attempt ends, and money that still
+ * arrives is an unexpected payment.
+ */
+async function endOverdue(
+  context: CheckoutContext,
+  order: OrderRow,
+  attempt: AttemptRow,
+): Promise<void> {
+  const nowMs = context.now();
+  try {
+    if (await endAttempt(context, order, attempt, 'expired')) return;
+  } catch (error) {
+    if (!isNoAnswer(error)) throw error;
+    if (nowMs - attempt.deadline_ms >= SILENT_FOR_MS) {
+      const change = { state: 'expired', cancelDueMs: nowMs + CANCEL_RETRY_MS } as const;
+      if (await changeAttempt(context.db, attempt, change, nowMs)) return;
+    }
+  }
+  await setAttemptRetry(context.db, attempt.attempt_id, nowMs + CANCEL_RETRY_MS);
+}
+
 /** Null when another writer changed the order between the read and the write. */
 async function settleOnce(context: CheckoutContext, orderId: string): Promise<LoadedOrder | null> {
   let loaded = await loadOrder(context, orderId);
   if (!loaded) throw new CheckoutError('not_found', 'No such order');
   const nowMs = context.now();
   const overdue = loaded.attempts.filter(
-    (attempt) => isActiveAttempt(attempt.state) && attempt.deadline_ms <= nowMs,
+    (attempt) =>
+      isActiveAttempt(attempt.state) &&
+      attempt.deadline_ms <= nowMs &&
+      (attempt.retry_at_ms ?? 0) <= nowMs,
   );
-  for (const attempt of overdue) {
-    try {
-      await endAttempt(context, loaded.order, attempt, 'expired');
-    } catch (error) {
-      // The provider gave no answer, or the account is gone. The next settle tries again.
-      if (!(error instanceof RailError || error instanceof CheckoutError)) throw error;
-    }
-  }
+  for (const attempt of overdue) await endOverdue(context, loaded.order, attempt);
   if (overdue.length > 0) loaded = (await loadOrder(context, orderId)) ?? loaded;
 
   const { order, attempts, refunds } = loaded;
@@ -288,38 +320,52 @@ async function recordUnexpected(
   railRef: string,
   { amount, currency }: Money,
   reason: 'attempt_not_active' | 'wrong_amount',
-  place: 'payment' | 'balance' | null = null,
+  waits: WaitingMoney | null = null,
 ): Promise<void> {
   const marked = { ...loaded, order: { ...loaded.order, needs_review: 1 } };
   const paymentId = secureRandomId('pay', 16);
   const payment = { id: paymentId, rail: attempt.rail_id, amount, currency, reason };
   await recordUnexpectedPayment(
     context.db,
-    { paymentId, attempt, railRef, amount, currency, reason, place },
+    { paymentId, attempt, railRef, amount, currency, reason, waits },
     eventOf(context, marked, 'order.unexpected_payment', `unexpected:${paymentId}`, { payment }),
   );
 }
 
 /**
  * Records money that waits at the provider and paid no payment, for example a bank transfer that
- * came after its attempt was cancelled, or the rest of a transfer that was too large.
+ * came after its attempt was cancelled, or the rest of a transfer that was too large. The record
+ * is stored only while the attempt has the state that decided what the report means.
  */
 export async function recordUnmatchedFunds(
   context: CheckoutContext,
-  attempt: AttemptRow,
-  funds: Money & { readonly ref: string; readonly place: 'payment' | 'balance' },
+  first: AttemptRow,
+  funds: Extract<RailEvent, { kind: 'unmatched_funds' }>,
 ): Promise<void> {
-  const loaded = await loadOrder(context, attempt.order_id);
-  // The payment of this report is complete, so the part of it waits no more.
-  if (!loaded || (funds.place === 'payment' && attempt.state === 'succeeded')) return;
-  const reason =
-    attempt.state === 'succeeded' || isActiveAttempt(attempt.state)
-      ? 'wrong_amount'
-      : 'attempt_not_active';
-  await recordUnexpected(context, loaded, attempt, funds.ref, funds, reason, funds.place);
+  let attempt = first;
+  for (let round = 0; round < ROUNDS; round++) {
+    const { attempt_id: id, state } = attempt;
+    const loaded = await loadOrder(context, attempt.order_id);
+    // The payment of this report is complete, so the part of it waits no more.
+    if (!loaded || (funds.place === 'payment' && state === 'succeeded')) return;
+    const active = isActiveAttempt(state);
+    const moved = funds.place === 'payment' && !active;
+    const ref = moved ? funds.balanceRef : funds.ref;
+    const reason = state === 'succeeded' || active ? 'wrong_amount' : 'attempt_not_active';
+    const kind = moved ? 'moved' : funds.place;
+    const waits = { kind, report: funds.report } as const;
+    await recordUnexpected(context, loaded, attempt, ref, funds, reason, waits);
+    const now = await getAttempt(context.db, id);
+    if (!now || now.state === state) return;
+    attempt = now;
+  }
+  throw new Error('The attempt changed too often. The provider sends the event again');
 }
 
-/** Records the money of a second provider payment that names an attempt with a payment. */
+/**
+ * A second provider payment that names an attempt with a payment. Its money is recorded, and if
+ * nobody paid it yet, it must not stay open.
+ */
 export async function recordOtherPayment(
   context: CheckoutContext,
   attempt: AttemptRow,
@@ -327,8 +373,12 @@ export async function recordOtherPayment(
   payment: RailPaymentState,
 ): Promise<void> {
   const loaded = await loadOrder(context, attempt.order_id);
-  if (!loaded || !payment.paid) return;
-  await recordUnexpected(context, loaded, attempt, railRef, payment.paid, 'attempt_not_active');
+  if (!loaded) return;
+  if (isActiveAttempt(payment.state)) {
+    await (await requireRail(context, loaded.order.project_id, attempt.rail_id)).cancel(railRef);
+  } else if (payment.paid) {
+    await recordUnexpected(context, loaded, attempt, railRef, payment.paid, 'attempt_not_active');
+  }
 }
 
 /** The loaded order with another state of one attempt, as it is after the write. */
@@ -418,6 +468,13 @@ async function applyOnce(
   if (canMoveAttempt(attempt.state, payment.state)) {
     return await move(payment.state);
   }
+  const { attempt_id: attemptId } = attempt;
+  if (!isActiveAttempt(attempt.state) && isActiveAttempt(payment.state)) {
+    // The attempt ended while its start had no answer, so nobody cancelled this payment.
+    await keepForCancel(context.db, attemptId, railRef, context.now());
+    await cancelEnded(context, order.project_id, attempt, railRef);
+    return true;
+  }
   if (attempt.state === payment.state && failureJson !== attempt.failure_json)
     return await move(attempt.state);
   return true;
@@ -488,13 +545,15 @@ function hasNextStep(attempt: AttemptRow): boolean {
 function sessionAttempt(
   attempt: AttemptRow,
   customer: Customer | null,
+  received: boolean,
 ): NonNullable<CheckoutSession['attempt']> {
   const owner = storedInput(attempt).rail.customer;
-  const own = owner?.subject === customer?.subject;
+  const own = owner?.subject === customer?.subject && owner?.issuer === customer?.issuer;
   return {
     ...attemptView(attempt),
     start: own || hasNextStep(attempt) ? startOf(attempt) : null,
     savesCard: own && owner?.save === true,
+    received,
   };
 }
 
@@ -576,6 +635,7 @@ export async function startAttempt(
     failure_json: null,
     customer_ref: null,
     deadline_ms: order.expires_at_ms + IN_FLIGHT_GRACE_MS,
+    retry_at_ms: null,
     created_at_ms: nowMs,
   };
   // The attempt is stored before the rail call, so a retry finds it.
@@ -656,8 +716,7 @@ async function storeStart(
     railRef: started.ref,
     ...(started.start ? { startJson: JSON.stringify(started.start) } : {}),
     ...(started.customerRef ? { customerRef: started.customerRef } : {}),
-    // A voucher stays payable for some time after its deadline, at the store's register.
-    ...(started.deadlineMs ? { deadlineMs: started.deadlineMs + OFFLINE_GRACE_MS } : {}),
+    ...deadlineOf(attempt, started),
   };
   const fits = attempt.rail_ref === null || attempt.rail_ref === started.ref;
   const follow = loaded ? followUps(context, loaded, attempt, state) : [];
@@ -681,6 +740,21 @@ async function storeStart(
   await keepForCancel(context.db, attemptId, started.ref, context.now());
   await cancelEnded(context, order.project_id, attempt, started.ref);
   throw new CheckoutError('order_not_open', 'The payment was cancelled while it started');
+}
+
+/**
+ * A voucher or bank details can wait longer than the order, and a store takes a voucher for some
+ * time after its deadline. Card fields can end before the order, and then the customer gets new ones.
+ */
+function deadlineOf(
+  attempt: AttemptRow,
+  { start, deadlineMs }: Pick<RailStarted, 'start' | 'deadlineMs'>,
+): { readonly deadlineMs?: number } {
+  if (deadlineMs === undefined) return {};
+  const waits = start?.kind === 'voucher' || start?.kind === 'bank_details';
+  return {
+    deadlineMs: waits ? deadlineMs + OFFLINE_GRACE_MS : Math.min(attempt.deadline_ms, deadlineMs),
+  };
 }
 
 /** An answer can repeat what the attempt has, or move it. It never moves it back. */
@@ -715,16 +789,39 @@ async function chargeSavedCard(
 }
 
 /**
+ * Reads the payment of the active attempt at the provider, for a customer who waits for it. A
+ * refusal, or the end of the payment, then shows before its webhook. Money that arrived is only
+ * reported: the webhook moves the attempt. Returns true when the provider has the money.
+ */
+async function readProvider(context: CheckoutContext, loaded: LoadedOrder): Promise<boolean> {
+  const attempt = loaded.attempts.find(({ state }) => isActiveAttempt(state));
+  if (!attempt?.rail_ref) return false;
+  try {
+    const rail = await requireRail(context, loaded.order.project_id, attempt.rail_id);
+    const payment = await rail.read(attempt.rail_ref);
+    if (payment.state === 'succeeded') return true;
+    await applyRailPayment(context, attempt, attempt.rail_ref, payment);
+  } catch (error) {
+    // With no answer of the provider, the customer sees what the Worker knows.
+    if (!isNoAnswer(error)) throw error;
+  }
+  return false;
+}
+
+/**
  * What the checkout frame reads: the order, the methods that can pay it, the active attempt.
- * `withCards`: also the saved cards, which the provider has.
+ * `cards`: also the saved cards, which the provider has. `provider`: what the provider says of
+ * the payment now.
  */
 export async function readSession(
   context: CheckoutContext,
   orderId: string,
   customer: Customer | null,
-  withCards: boolean,
+  reads: { readonly cards: boolean; readonly provider: boolean },
 ): Promise<CheckoutSession> {
-  const loaded = await settleOrder(context, orderId);
+  let loaded = await settleOrder(context, orderId);
+  const received = reads.provider && (await readProvider(context, loaded));
+  if (reads.provider) loaded = await settleOrder(context, orderId);
   const { order, attempts } = loaded;
   const view = orderView(loaded);
   const open = order.state === 'open' && context.now() < order.expires_at_ms;
@@ -753,11 +850,11 @@ export async function readSession(
       customerEmail: view.customerEmail,
     },
     methods,
-    attempt: active ? sessionAttempt(active, customer) : null,
+    attempt: active ? sessionAttempt(active, customer, received) : null,
     customer: open
       ? await customerView(context, order, config?.identity ?? null, customer, {
           rail: routing.card,
-          withCards,
+          withCards: reads.cards,
         })
       : { kind: 'none' },
   };

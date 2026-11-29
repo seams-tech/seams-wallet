@@ -1,8 +1,8 @@
 import { CHECKOUT_ROUTES, type CheckoutOrder } from '../shared/api';
-import { isArray, isPlainObject, isString } from '@shared/utils/validation';
+import { isPlainObject, isString } from '@shared/utils/validation';
 import { connectRail, projectConfig, type CheckoutContext } from './context';
 import { CheckoutError, loadOrder, orderView, settleOrder } from './payments';
-import { refundOrder } from './refunds';
+import { decideRefund, refundOrder } from './refunds';
 import {
   clearReview,
   getOrder,
@@ -58,10 +58,12 @@ export async function operatorRead(
     for (const id of ids) orders.push(orderView(await settleOrder(context, id)));
     return { orders };
   }
-  const order = await projectOrder(context, projectId, orderId);
+  const loaded = await settleOrder(context, await projectOrder(context, projectId, orderId));
   return {
-    order: orderView(await settleOrder(context, order)),
-    unexpectedPayments: await listUnexpectedPayments(context.db, order),
+    order: orderView(loaded),
+    unexpectedPayments: await listUnexpectedPayments(context.db, orderId),
+    // Read before the payments, so the review of a newer payment stays open.
+    reviewVersion: loaded.order.review_version,
   };
 }
 
@@ -93,7 +95,7 @@ export async function customerOrders(
   return { orders };
 }
 
-/** An action of the operator on one order: a refund, or the end of a review. */
+/** An action of the operator on one order: a refund, the end of one, or the end of a review. */
 export async function operatorAct(
   context: CheckoutContext,
   projectId: string,
@@ -118,14 +120,15 @@ export async function operatorAct(
   if (area !== 'orders' || !orderId) throw new CheckoutError('not_found', 'No such route');
   const order = await projectOrder(context, projectId, orderId);
   if (action === 'refunds') return orderView(await refundOrder(context, order, body));
+  if (action === 'refund-result') return orderView(await decideRefund(context, order, body));
   if (action === 'review') {
     // The merchant refunded or accepted the unexpected payments. The records stay. A payment that
-    // came after the operator read the order keeps the review open.
-    const paymentIds =
-      isPlainObject(body) && isArray(body.paymentIds) ? body.paymentIds.filter(isString) : null;
-    if (!paymentIds) throw new CheckoutError('invalid_request', 'The review needs paymentIds');
-    if (!(await clearReview(context.db, order, paymentIds))) {
-      throw new CheckoutError('review_outdated', 'The order has a newer unexpected payment');
+    // came after the operator read the order, or a refund that came back, keeps the review open.
+    const version = isPlainObject(body) ? body.reviewVersion : null;
+    if (!Number.isInteger(version))
+      throw new CheckoutError('invalid_request', 'The review needs a reviewVersion');
+    if (!(await clearReview(context.db, order, Number(version)))) {
+      throw new CheckoutError('review_outdated', 'The order changed after the review was read');
     }
     const loaded = await loadOrder(context, order);
     if (loaded) return orderView(loaded);

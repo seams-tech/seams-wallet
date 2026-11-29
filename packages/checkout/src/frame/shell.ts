@@ -18,6 +18,8 @@ export type Shell = {
     children: readonly Child[],
     next?: { readonly focus?: HTMLElement | null; readonly announce?: string },
   ): Screen;
+  /** The screen that is shown now. */
+  current(): Pick<Screen, 'isCurrent'>;
   /** The visible status line of the current screen. */
   readonly status: HTMLElement;
 };
@@ -79,6 +81,10 @@ export function createShell(
   let leave: (() => void)[] = [];
   return {
     status,
+    current() {
+      const own = current;
+      return { isCurrent: () => own === current };
+    },
     show(children, next = {}) {
       const own = ++current;
       const work = leave;

@@ -107,7 +107,7 @@ export type CheckoutResult = { readonly kind: 'paid' | 'pending' | 'cancelled' |
 export type MountedCheckout = {
   /** Settles when the payment is complete or pending, or when the order cannot be paid. */
   readonly result: Promise<CheckoutResult>;
-  /** Removes the checkout from the page. */
+  /** Removes the checkout from the page. The result is `pending` when a payment was made. */
   unmount(): void;
 };
 
@@ -142,7 +142,8 @@ export type HeadlessCheckout = {
   /**
    * Selects a method with the customer details that it needs. Card fields and a wallet button
    * appear in the frame at once. Another method starts at `pay`, because a start issues a
-   * voucher.
+   * voucher. While a voucher or another payment waits, each method starts at `pay`, because a
+   * start cancels that payment: the card fields then appear, and the next `pay` submits them.
    */
   select(method: CheckoutMethod, details?: CustomerDetails): void;
   /** Submits the card fields, or starts the selected method. */
@@ -282,10 +283,18 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       if (connection && ready) connection.port.postMessage(command);
       else waiting.push(command);
     };
+    /** Ends the session. A frame that comes later must not take a payment that nobody waits for. */
     const fail = (): void => {
       if (abort.signal.aborted) return;
+      stop();
       session.onStatus('failed');
       session.onClose();
+      session.frame.remove();
+    };
+    const stop = (): void => {
+      clearTimeout(firstAnswer);
+      abort.abort();
+      connection?.close();
     };
     // The frame never answers when its origin cannot be reached, or when its policy does not name
     // this page. Later the frame can be at a provider for a long time.
@@ -331,14 +340,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       for (const command of waiting.splice(0)) connection.port.postMessage(command);
     };
     void connect();
-    return {
-      stop() {
-        clearTimeout(firstAnswer);
-        abort.abort();
-        connection?.close();
-      },
-      post,
-    };
+    return { stop, post };
   }
 
   /** The checkout in the dialog. A dialog has one, and a second click on Pay gets the first. */
@@ -437,6 +439,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       });
       // A page that only waits for the result does not have to handle the rejection.
       readyPromise.catch(() => {});
+      let reached: CheckoutStatus = 'open';
       const session = run({
         frame,
         open,
@@ -444,6 +447,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           if (named === stage) frame.style.height = `${Math.ceil(heightCssPx)}px`;
         },
         onStatus(status) {
+          reached = status;
           const waits = status === 'confirming' || status === 'submitting';
           emit({ kind: 'status', status: waits ? 'pending' : status });
           if (status !== 'paid' && status !== 'failed') return;
@@ -472,7 +476,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           session.stop();
           frame.remove();
           notReady(new Error('The page removed the checkout'));
-          settle({ kind: 'cancelled' });
+          settle({ kind: RESULTS[reached] });
         },
       };
     },
@@ -486,6 +490,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
       const result = new Promise<CheckoutResult>((resolve) => {
         settle = resolve;
       });
+      let reached: CheckoutStatus = 'open';
       const { stop } = run({
         frame,
         open,
@@ -493,6 +498,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
           if (named === stage) frame.style.height = `${Math.ceil(heightCssPx)}px`;
         },
         onStatus(status) {
+          reached = status;
           if (status === 'paid' || status === 'pending' || status === 'failed')
             settle({ kind: RESULTS[status] });
         },
@@ -504,7 +510,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         unmount() {
           stop();
           frame.remove();
-          settle({ kind: 'cancelled' });
+          settle({ kind: RESULTS[reached] });
         },
       };
     },

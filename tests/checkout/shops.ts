@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { CheckoutMethod, CustomerField } from '../../packages/checkout/src/shared/methods';
-import { openShop } from './browser';
+import { DECLINED_CARD, openShop } from './browser';
 import { FakeProvider, fakeRail } from './fakeRail';
 import { CHECKOUT_ORIGIN, openCheckout, type TestCheckout } from './harness';
 import { IDENTITY, createIssuer, readProof } from './identityKeys';
@@ -96,6 +96,52 @@ export async function loginShop(
   const order = async () =>
     (await checkout.createOrder({ reference: 'the-order', ...options.order })).body;
   return { checkout, provider, issuer, login, useLogin, saveCard, order };
+}
+
+/**
+ * The provider answers the browser at once, as a real one does, and the Worker gets its webhook
+ * only when the test sends it.
+ */
+export async function lateWebhooks(page: Page, provider: FakeProvider): Promise<void> {
+  let refusals = 0;
+  function declines(ref: string, card: string): boolean {
+    const payment = provider.payments.get(ref)!;
+    const declined = card === DECLINED_CARD;
+    if (!declined) provider.pay(ref);
+    const message = 'Your card was declined.';
+    payment.failure = declined ? { code: 'card_declined', message, id: `ch_${++refusals}` } : null;
+    return declined;
+  }
+  const serve = (url: string, answer: (ref: string, card: string) => object) =>
+    page.route(url, (route) => {
+      const { clientSecret, sessionId, card } = JSON.parse(route.request().postData() ?? '{}');
+      const ref = sessionId ?? String(clientSecret).replace('_secret', '');
+      return route.fulfill({
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(answer(ref, card)),
+      });
+    });
+  await serve('https://api.stripe.com/fake/confirm', (ref, card) =>
+    declines(ref, card) ? { error: { message: 'Your card was declined.' } } : {},
+  );
+  await serve('https://komoju.com/fake/pay', (ref, card) =>
+    declines(ref, card)
+      ? { error: { message: 'KOMOJU declined the card.' } }
+      : { redirect_url: `${CHECKOUT_ORIGIN}/return?session_id=${ref}` },
+  );
+}
+
+/** Makes a limit of time of the page or the frame shorter, so that a test does not wait for it. */
+export async function shortLimits(page: Page, limitMs: number): Promise<void> {
+  await page.addInitScript((shortMs) => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => timeout(Math.min(ms, shortMs));
+    const later = window.setTimeout.bind(window);
+    // The limit for the first answer of the frame.
+    window.setTimeout = ((work: () => void, ms?: number) =>
+      later(work, ms === 15_000 ? shortMs : ms)) as typeof window.setTimeout;
+  }, limitMs);
 }
 
 /** Delays the calls of one route before they reach the Worker: `plan[0]` ms for the first call. */

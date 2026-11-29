@@ -27,16 +27,20 @@ test.afterEach(async () => {
 const errorCode = (body: unknown): string => (body as CheckoutErrorBody).error.code;
 const webhook = (ref: string) => checkout.webhook(ref, 'fake', provider);
 
-const unexpected = async (orderId: string) => {
+async function operatorRead(orderId: string) {
   const path = `/checkout/projects/${PROJECT}/orders/${orderId}`;
-  type Detail = { unexpectedPayments: { payment_id: string; amount: number }[] };
-  return (await checkout.operator<Detail>('GET', path)).body.unexpectedPayments;
-};
-/** The operator saw each unexpected payment and ends the review. */
-async function endReview(orderId: string): Promise<void> {
-  const paymentIds = (await unexpected(orderId)).map((payment) => payment.payment_id);
+  type Detail = { unexpectedPayments: { amount: number }[]; reviewVersion: number };
+  return (await checkout.operator<Detail>('GET', path)).body;
+}
+const unexpected = async (orderId: string) => (await operatorRead(orderId)).unexpectedPayments;
+/** The operator ends the review that they read. */
+async function endReview(orderId: string, reviewVersion: number) {
   const path = `/checkout/projects/${PROJECT}/orders/${orderId}/review`;
-  expect((await checkout.operator('POST', path, { paymentIds })).status).toBe(200);
+  return await checkout.operator('POST', path, { reviewVersion });
+}
+async function reviewNow(orderId: string): Promise<void> {
+  const { reviewVersion } = await operatorRead(orderId);
+  expect((await endReview(orderId, reviewVersion)).status).toBe(200);
 }
 
 /** The provider makes the payment, and its answer is lost on the way back. */
@@ -93,7 +97,7 @@ test('a repeated webhook does not reopen a review that the operator ended', asyn
   const { ref } = provider.last;
   provider.pay(ref, 5000);
   await webhook(ref);
-  await endReview(order.id);
+  await reviewNow(order.id);
   await webhook(ref);
   expect((await checkout.getOrder(order.id)).needsReview).toBe(false);
 });
@@ -131,6 +135,32 @@ test('a refund is not sent again after the idempotency key of the provider is go
   const late = await refund();
   expect(errorCode(late.body)).toBe('refund_not_possible');
   expect(provider.calls).toHaveLength(calls);
+});
+
+test('a payment whose start had no answer is cancelled when its event names it', async () => {
+  const { body: order } = await checkout.createOrder();
+  loseNextAnswer();
+  await checkout.start(order.clientToken);
+  const lost = provider.last;
+  await checkout.start(order.clientToken, { method: 'card', details: { email: 'x@example.com' } });
+  await webhook(lost.ref);
+  expect(lost.state).toBe('cancelled');
+  expect(provider.last.state).toBe('created');
+});
+
+test('a cancel of such a payment that had no answer is made again', async () => {
+  const { body: order } = await checkout.createOrder();
+  loseNextAnswer();
+  await checkout.start(order.clientToken);
+  const lost = provider.last;
+  await checkout.start(order.clientToken, { method: 'card', details: { email: 'x@example.com' } });
+  provider.cancelAnswer = 'no_answer';
+  await webhook(lost.ref);
+  provider.cancelAnswer = 'cancelled';
+  expect(lost.state).toBe('created');
+  checkout.clock.nowMs += 11 * 60_000;
+  await checkout.tick();
+  expect(lost.state).toBe('cancelled');
 });
 
 test('a second payment for an attempt that has one is recorded', async () => {
@@ -181,6 +211,71 @@ test('money that moves from a payment to the balance is recorded once', async ()
   expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
 });
 
+test('a late report of a part of a transfer is not a second record of money in the balance', async () => {
+  const { body: order } = await checkout.createOrder();
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  // The customer sent a part, and the delivery of its event failed. Then they take another card.
+  const part = await provider.fundsWebhook(ref, 1000, 'payment');
+  await checkout.start(order.clientToken, { method: 'card', details: { email: 'x@example.com' } });
+  await checkout.webhook(ref, 'fake', provider, 1000, 'balance');
+  await checkout.send(part);
+  await checkout.send(part);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 1000 }]);
+  expect(checkout.eventTypes()).toEqual(['order.unexpected_payment']);
+});
+
+test('a part of a transfer whose payment ended first is recorded once', async () => {
+  const { body: order } = await checkout.createOrder();
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  const first = await provider.fundsWebhook(ref, 1000, 'payment');
+  const second = await provider.fundsWebhook(ref, 3000, 'payment');
+  await checkout.send(first);
+  await checkout.start(order.clientToken, { method: 'card', details: { email: 'x@example.com' } });
+  // The provider sends no event for the move to the balance.
+  await checkout.send(first);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 1000 }]);
+  await checkout.send(second);
+  await checkout.send(first);
+  expect(await unexpected(order.id)).toMatchObject([{ amount: 3000 }]);
+});
+
+test('a report of a part that comes while the rest pays the order records nothing', async () => {
+  const { body: order } = await checkout.createOrder();
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  const part = await provider.fundsWebhook(ref, 1000, 'payment');
+  const race = beforeNext(checkout, 'INTO checkout_unexpected_payments', async () => {
+    provider.pay(ref);
+    await webhook(ref);
+  });
+  await checkout.send(part);
+  expect(race.happened()).toBe(true);
+  expect(await unexpected(order.id)).toEqual([]);
+  expect(await checkout.getOrder(order.id)).toMatchObject({ state: 'paid', needsReview: false });
+});
+
+test('a second late transfer of the same amount is new money', async () => {
+  const { body: order } = await checkout.createOrder();
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  provider.pay(ref);
+  await webhook(ref);
+  const report = await provider.fundsWebhook(ref, 4600);
+  await checkout.send(report);
+  await reviewNow(order.id);
+  // The merchant sent the money back. A repeat of the first report is not new.
+  await checkout.send(report);
+  expect((await checkout.getOrder(order.id)).needsReview).toBe(false);
+  await checkout.webhook(ref, 'fake', provider, 4600);
+  expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
+  // An old report that comes late is not new either.
+  await reviewNow(order.id);
+  await checkout.send(report);
+  expect((await checkout.getOrder(order.id)).needsReview).toBe(false);
+});
+
 test('a project cannot hide an unexpected payment of another project', async () => {
   const second = await openSecondProject();
   const { body: order } = await checkout.createOrder();
@@ -199,13 +294,11 @@ test('a new payment keeps a review open that the operator ends', async () => {
   const { ref } = provider.last;
   provider.pay(ref, 5000);
   await webhook(ref);
-  const seen = (await unexpected(order.id)).map((payment) => payment.payment_id);
+  const { reviewVersion } = await operatorRead(order.id);
   await checkout.webhook(ref, 'fake', provider, 700);
-  const path = `/checkout/projects/${PROJECT}/orders/${order.id}/review`;
-  const answer = await checkout.operator('POST', path, { paymentIds: seen });
-  expect(errorCode(answer.body)).toBe('review_outdated');
+  expect(errorCode((await endReview(order.id, reviewVersion)).body)).toBe('review_outdated');
   expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
-  await endReview(order.id);
+  await reviewNow(order.id);
 });
 
 /** A second project of the same rail, with its own order and attempt. */
@@ -232,8 +325,9 @@ async function openSecondProject() {
   ]);
   return {
     async report(ref: string, amount: number) {
-      const funds = { attempt: 'att-2', place: 'payment', ref, amount, currency: 'JPY' };
-      const event = await provider.sign({ funds });
+      const funds = { attempt: 'att-2', place: 'payment', ref, balanceRef: 'b', currency: 'JPY' };
+      const report = { id: 'evt_other', atMs: 1 };
+      const event = await provider.sign({ funds: { ...funds, amount, report } });
       const answer = await checkout.call('POST', '/checkout/webhooks/fake/project-2', {
         raw: event.body,
         headers: { 'fake-signature': event.signature },
@@ -259,6 +353,97 @@ test('one project with no account does not stop the schedule for the others', as
     .first();
   expect(row).toEqual({ state: 'expired' });
   expect(checkout.eventTypes()).toContain('order.expired');
+});
+
+/** The account of the project cannot be opened any more, as after a change of the key. */
+const breakAccount = () =>
+  checkout.db
+    .prepare(`UPDATE checkout_rail_accounts SET secrets_sealed = ? WHERE project_id = ?`)
+    .bind(`v1.${'A'.repeat(16)}.${'A'.repeat(32)}`, PROJECT)
+    .run();
+const stateOf = async (orderId: string) =>
+  (
+    await checkout.db
+      .prepare('SELECT state FROM checkout_orders WHERE order_id = ?')
+      .bind(orderId)
+      .first<{ state: string }>()
+  )?.state;
+
+test('an account that cannot be opened does not stop the schedule', async () => {
+  const { body: first } = await checkout.createOrder();
+  await checkout.start(first.clientToken);
+  provider.cancelAnswer = 'no_answer';
+  provider.during.start = async () => {
+    provider.cancelAnswer = 'cancelled';
+    await checkout.start(first.clientToken, { method: 'card', details: { email: 'x@y.example' } });
+    provider.cancelAnswer = 'no_answer';
+  };
+  provider.cancelAnswer = 'cancelled';
+  await checkout.start(first.clientToken, { method: 'card', details: { email: 'z@y.example' } });
+  const due = await checkout.db
+    .prepare('SELECT count(*) AS due FROM checkout_attempts WHERE cancel_due_ms IS NOT NULL')
+    .first();
+  expect(due).toEqual({ due: 1 });
+  const { body: second } = await checkout.createOrder({ reference: 'two', expiresInMinutes: 5 });
+  await breakAccount();
+  checkout.clock.nowMs += 20 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(second.id)).toBe('expired');
+  expect(checkout.eventTypes()).toEqual(['order.expired']);
+});
+
+test('an order whose account cannot be opened can still be read', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken);
+  await breakAccount();
+  checkout.clock.nowMs += 60 * 60_000;
+  expect((await checkout.getOrder(order.id)).state).toBe('open');
+  expect((await checkout.session(order.clientToken)).status).toBe(200);
+});
+
+test('an attempt of an account that never answers ends after a week', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken);
+  const { ref } = provider.last;
+  provider.cancelAnswer = 'no_answer';
+  checkout.clock.nowMs += 60 * 60_000;
+  const cancels = () => provider.calls.filter((call) => call.startsWith('cancel:')).length;
+  await checkout.tick();
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('open');
+  // The provider is not asked again at each tick.
+  expect(cancels()).toBe(1);
+  checkout.clock.nowMs += 7 * 24 * 60 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('expired');
+  // Its payment is cancelled when the provider answers again.
+  provider.cancelAnswer = 'cancelled';
+  checkout.clock.nowMs += 11 * 60_000;
+  await checkout.tick();
+  expect(provider.payments.get(ref)!.state).toBe('cancelled');
+});
+
+test('many orders of a merchant whose provider is silent do not hold back the others', async () => {
+  await openSecondProject();
+  const { db, clock } = checkout;
+  const { body: order } = await checkout.createOrder({ reference: 'healthy', expiresInMinutes: 5 });
+  const ids = Array.from({ length: 500 }, (_, index) => `silent-${index}`);
+  const orders = db.prepare(
+    `INSERT INTO checkout_orders (order_id, project_id, reference, currency, amount, lines_json,
+       shipping_amount, state, expires_at_ms, created_at_ms)
+     VALUES (?1, 'project-2', ?1, 'JPY', 100, '[]', 0, 'open', ?2, ?2)`,
+  );
+  const attempts = db.prepare(
+    `INSERT INTO checkout_attempts (attempt_id, order_id, method, rail_id, state, input_json,
+       rail_ref, deadline_ms, created_at_ms, updated_at_ms)
+     VALUES (?1, ?1, 'card', 'fake', 'created', '{}', ?1, ?2, ?2, ?2)`,
+  );
+  await db.batch(ids.map((id) => orders.bind(id, clock.nowMs)));
+  await db.batch(ids.map((id) => attempts.bind(id, clock.nowMs)));
+  provider.cancelAnswer = 'no_answer';
+  clock.nowMs += 10 * 60_000;
+  await checkout.tick();
+  expect(await stateOf(order.id)).toBe('expired');
 });
 
 test.describe('a saved card', () => {

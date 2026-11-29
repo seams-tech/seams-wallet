@@ -32,6 +32,8 @@ const SLOW_POLL_MS = 10_000;
 const FAST_POLLS = 240;
 /** A provider that sent the customer back with no payment: the page can try again. */
 const RETURN_POLLS = 8;
+/** How often the frame asks the provider while it waits for a payment, in reads. */
+const REFRESH_EVERY = 4;
 /** The methods whose provider part opens when the page selects them. */
 const EAGER_METHODS: readonly CheckoutMethod[] = ['card', 'apple_pay', 'google_pay'];
 
@@ -67,8 +69,13 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   let loading: Promise<void> = Promise.resolve();
   /** A payment is at the provider, so a second `pay` does nothing. */
   let busy = false;
+  /** A voucher, bank details or a wallet app wait for the customer. Only `pay` replaces them. */
+  let waits = false;
+  let ended = false;
   let turn = 0;
   let known: string | null = null;
+  /** The provider refused, and the frame could not read which refusal that was. */
+  let unsure = false;
   let polling: { stop(): void } | null = null;
 
   function clear(): void {
@@ -82,7 +89,10 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   /** The order ended, or it can still be paid. Returns true when it ended. */
   function reportEnd({ order }: CheckoutSession): boolean {
     if (order.state === 'open') return false;
-    report(order.state === 'expired' || order.state === 'cancelled' ? 'failed' : 'paid');
+    if (!ended)
+      report(order.state === 'expired' || order.state === 'cancelled' ? 'failed' : 'paid');
+    ended = true;
+    clear();
     return true;
   }
 
@@ -91,42 +101,53 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     report(status);
     polling?.stop();
     const own = turn;
-    let settled = false;
+    let received = false;
     const onSession = (session: CheckoutSession, round: number): boolean => {
-      if (own !== turn) return true;
-      if (reportEnd(session)) return true;
+      if (own !== turn || reportEnd(session)) return true;
+      if (session.attempt?.received) received = true;
       const outcome = outcomeOf(session, known);
-      const noPayment = returned && session.attempt?.state === 'created' && round >= RETURN_POLLS;
-      if (!settled && (outcome === 'refused' || noPayment)) {
-        settled = true;
+      const noPayment =
+        returned && !received && session.attempt?.state === 'created' && round >= RETURN_POLLS;
+      if (outcome === 'refused' || noPayment) {
         known = refusalOf(session.attempt);
+        waits = false;
         report('open');
         if (outcome === 'refused') fail('declined', session.attempt?.failure?.message ?? null);
-      } else if (!settled && round === FAST_POLLS) {
-        settled = true;
-        report('pending');
-      } else return false;
-      // A late event, also of an earlier payment, can still end the order.
-      polling = poll(api, SLOW_POLL_MS, (later) => onSession(later, 0));
+        return true;
+      }
+      if (round < FAST_POLLS) return false;
+      report('pending');
       return true;
     };
-    polling = poll(api, POLL_MS, onSession);
+    // A store payment takes hours, and the provider does not have to be asked for it.
+    polling = poll(api, POLL_MS, onSession, status === 'pending' ? undefined : REFRESH_EVERY);
+  }
+
+  /**
+   * Reads the refusal that the provider has now. Its webhook can come much later, and then it must
+   * not be taken for the answer to the customer's next card.
+   */
+  async function readRefusal(): Promise<CheckoutSession | null> {
+    const session = await api.session('refresh').catch(() => null);
+    unsure = session === null;
+    if (session) known = refusalOf(session.attempt);
+    return session;
   }
 
   async function settle(work: () => Promise<CardSubmit>): Promise<void> {
     const own = turn;
-    keepRefusal(known);
     busy = true;
     report('submitting');
+    if (unsure) await readRefusal();
+    keepRefusal(known);
     const result = await work().catch((): CardSubmit => ({ kind: 'refused', message: null }));
+    const refused = result.kind === 'refused' ? await readRefusal() : null;
     busy = false;
-    if (own !== turn) return;
-    if (result.kind === 'submitted') return waitForRail('confirming');
+    if (own !== turn || (refused && reportEnd(refused))) return;
+    // The browser can lose the answer of a charge that was made.
+    if (result.kind === 'submitted' || refused?.attempt?.received) return waitForRail('confirming');
     report('open');
-    if (result.kind === 'invalid') return;
-    fail('declined', result.message);
-    const session = await api.session('poll').catch(() => null);
-    if (own === turn && session) known = refusalOf(session.attempt);
+    if (result.kind === 'refused') fail('declined', result.message);
   }
 
   async function showStart(method: CheckoutMethod, start: RailStart, own: number): Promise<void> {
@@ -161,6 +182,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
       if (!start.actionNeeded) return waitForRail('confirming');
       return await settle(() => handleCardAction(start, open.locale));
     }
+    waits = true;
     send({ type: 'next_step', method, step: start });
     waitForRail(start.kind === 'redirect' ? 'confirming' : 'pending');
   }
@@ -170,12 +192,22 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     try {
       const attempt = await starts.start({ method, details, locale: open.locale });
       if (!attempt?.start || own !== turn) return;
-      known = refusalOf({ ...attempt, savesCard: false });
+      // The payment that waited is cancelled, and the new one needs the customer.
+      if (waits) report('open');
+      waits = false;
+      known = refusalOf({ ...attempt, savesCard: false, received: false });
       await showStart(method, attempt.start, own);
     } catch (error) {
-      if (own === turn) fail(errorCodeOf(error) ?? 'unavailable');
+      if (own !== turn) return;
+      const code = errorCodeOf(error) ?? 'unavailable';
+      fail(code);
+      // Another payment cannot be cancelled any more. It decides the order.
+      if (code === 'order_not_open') waitForRail('confirming');
     }
   }
+
+  const startsAtSelect = (method: CheckoutMethod): boolean =>
+    EAGER_METHODS.includes(method) && !waits;
 
   async function pay(): Promise<void> {
     if (!selected) return fail('no_method');
@@ -184,18 +216,20 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     await loading;
     if (own !== turn || busy) return;
     if (part?.submit) return await settle(part.submit);
-    // A method without card fields starts at pay, because a start issues a voucher.
-    if (!EAGER_METHODS.includes(selected.method)) await start(selected);
+    // A method without card fields starts at pay, because a start issues a voucher. A start also
+    // ends the payment before it, so over a payment that waits each method starts at pay.
+    if (!startsAtSelect(selected.method)) await start(selected);
     else if (!part) fail('unavailable');
   }
 
   function command(message: PageCommand): void {
+    if (message.type !== 'pay' && message.type !== 'select') return;
+    if (ended) return fail('order_not_open');
     if (message.type === 'pay') return void pay();
-    if (message.type !== 'select') return;
     if (busy) return fail('order_not_open');
     clear();
     selected = { method: message.method, details: message.details };
-    loading = EAGER_METHODS.includes(message.method) ? start(selected) : Promise.resolve();
+    loading = startsAtSelect(message.method) ? start(selected) : Promise.resolve();
   }
 
   /** The commands of the page that came before the order was read. */
@@ -210,11 +244,13 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   async function boot(): Promise<void> {
     let session: CheckoutSession;
     try {
-      session = await api.session();
+      session = await api.session('full');
     } catch {
       return report('failed');
     }
     if (reportEnd(session)) return;
+    // The login is of no use for this order, for example because another customer has it.
+    if (session.customer.kind === 'guest') api.setLoginToken(null);
     send({ type: 'methods', order: session.order, methods: offeredMethods(session.methods, open) });
     const { attempt } = session;
     const resume = attempt?.start;
@@ -222,13 +258,18 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     known = returned ? keptRefusal() : refusalOf(attempt);
     const waiting = early ?? [];
     early = null;
-    if (attempt && resume && isNextStep(resume)) {
+    if (attempt?.received) {
+      waitForRail('confirming');
+    } else if (attempt && resume && isNextStep(resume)) {
+      waits = true;
       send({ type: 'next_step', method: attempt.method, step: resume });
       waitForRail(resume.kind === 'redirect' ? 'confirming' : 'pending');
     } else if (isInFlight(attempt) || (returned && attempt)) {
       waitForRail('confirming', returned);
     }
     for (const message of waiting) command(message);
+    // Another tab, or a late event of an earlier payment, can end the order at any time.
+    poll(api, SLOW_POLL_MS, (now) => ended || reportEnd(now));
   }
   void boot();
 }

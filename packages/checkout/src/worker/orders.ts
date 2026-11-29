@@ -82,6 +82,7 @@ function parseOrder(context: CheckoutContext, projectId: string, input: unknown)
     customer_email: email,
     state: 'open',
     needs_review: 0,
+    review_version: 0,
     disputed: 0,
     expires_at_ms: nowMs + minutes * 60_000,
     cancelled_at_ms: null,

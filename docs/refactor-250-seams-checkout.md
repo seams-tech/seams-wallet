@@ -3,9 +3,9 @@
 Status: 2026-11-29. Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens and the
 deploy, are built on `dev`: the checkout Worker, the Stripe and KOMOJU rails (cards, konbini,
 bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's server client, the
-page SDK, the React path, the checkout frame and an example shop. Two independent reviews found
-50 more faults on the same day. Section 8 says how each was fixed. Section 8 has the result of
-each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
+page SDK, the React path, the checkout frame and an example shop. Three independent reviews and a
+simulator found 63 more faults on the same day. Section 8 says how each was fixed. Section 8 has
+the result of each slice and what each open slice waits for. The plan was revised on 2026-11-18 after a review
 of the architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18).
 With them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish
 Slice 0. This plan builds on [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), which
@@ -1195,6 +1195,10 @@ stateDiagram-v2
 - **An attempt and its order change in one statement.** The database stores an attempt only for
   an order that is open, not cancelled and not past its expiry, and an order expires or is
   cancelled only while it has no active or paid attempt. One unique index covers both kinds.
+- **The customer's own frame can ask the provider.** A read of the session with `refresh`, or a
+  full read, reads the payment of the active attempt. A refusal or the end of a payment then shows
+  before its webhook. For money that arrived, the session only says `received`, and the frame
+  waits for the webhook.
 - **A change of method cancels the old attempt.** The Worker calls the rail's `cancel`. When the
   provider gives no answer, the schedule cancels the payment again. A
   voucher that the rail cannot cancel stays payable. At Stripe, a bank transfer that arrives
@@ -1210,16 +1214,23 @@ stateDiagram-v2
   `order.unexpected_payment`. The merchant refunds it or accepts it. No such payment is lost,
   and none changes the order state alone.
   Money that waits in a payment for the rest of a transfer, or in the balance of the provider's
-  customer, has one record for each place. A new amount replaces it. The operator ends a review
-  with the IDs of the payments, so a newer payment keeps it open.
+  customer, has one record for each place. A larger part of the transfer, or a newer report of the
+  balance, replaces it. A report of a part counts only while its payment is open. The operator ends
+  a review with the version that they read, so a newer cause keeps it open.
+- **A refund whose result is not sure** stays `pending` and keeps its amount: a call with no
+  answer, with a fault of the provider, or with a refusal after another call. It ends as `failed`
+  only when the one call was refused, or when the provider has no such refund after the life of
+  the idempotency key. A refund event only names the refund: the Worker reads its state.
 - **A refund that comes back.** A bank can give back the money of a complete refund. The refund
-  is then `failed`, the order has `needs_review`, and the merchant gets `order.refund_failed`.
+  is then `failed`, the order has `needs_review`, and the merchant gets `order.refund_failed`. A
+  refund that the provider made after all becomes `succeeded` in the same way.
 - **A dispute** from a rail sets the order's `disputed` mark and sends `order.disputed`.
 - A konbini or bank order keeps its stock reservation until `expired`. The merchant chooses the
   deadline within the provider's limits.
 - Each state change sends one signed event to the merchant: `order.paid`, `order.pending`,
   `order.expired`, `order.cancelled`, `order.refunded`, `order.refund_failed`,
-  `order.unexpected_payment`, `order.disputed`. Delivery retries until the merchant answers 2xx.
+  `order.unexpected_payment`, `order.disputed`. Delivery retries until the merchant answers 2xx,
+  for 30 days.
   A delivery claims the event first, so two requests do not send it twice at the same time.
 
 ## 6. Shared code: the stage dialog
@@ -1562,9 +1573,10 @@ Each slice ships alone and keeps the invariants of Section 9.
     | `PUT /checkout/projects/{project}/rails/{rail}` | Connects a provider account. The rail checks the keys |
     | `GET /checkout/projects/{project}` | The configuration, the loaded rails with their methods, and each connected account with its public key and its webhook URL. No provider key |
     | `GET /checkout/projects/{project}/orders` | The newest 50 orders; `before` pages, `needsReview=1` filters |
-    | `GET /checkout/projects/{project}/orders/{order}` | One order with its unexpected payments |
+    | `GET /checkout/projects/{project}/orders/{order}` | One order with its unexpected payments and the version of its review |
     | `POST /checkout/projects/{project}/orders/{order}/refunds` | A refund through the rail |
-    | `POST /checkout/projects/{project}/orders/{order}/review` | Ends the review of the unexpected payments that the body names (`paymentIds`). The records stay |
+    | `POST /checkout/projects/{project}/orders/{order}/review` | Ends the review that the operator read (`reviewVersion` of the order). The records stay |
+    | `POST /checkout/projects/{project}/orders/{order}/refund-result` | Decides a refund that waits for an answer, and that the rail cannot find at the provider |
 
   - **Built on 2026-11-29: the service in `packages/host`.** `src/checkoutService.ts` builds
     the checkout Worker and the checkout origin from `packages/checkout`, beside the Auth
@@ -1633,15 +1645,15 @@ Known limits, not fixed:
   alone, because Section 9 lets only a verified webhook or a confirmed transfer pay an order.
 - `cash_balance.funds_available` gives Stripe's balance, not one transfer. Two late transfers
   for one attempt give one record with the sum, and one event each.
-- A refund that stays `pending` for more than 23 hours keeps its amount until the provider's
-  event. KOMOJU sends none for it, so the merchant checks it at KOMOJU.
+- A refund that the provider accepted, and that waits for the customer's bank details, keeps its
+  amount until the provider's event.
 
 ### Two independent reviews (2026-11-29)
 
 Two reviewers who did not write the code read it, one the Worker and one the browser side. They
 proved most of their 50 findings with scripts and browser probes; a few are from code reading,
-and the report says which. Each finding is fixed. 58 of the Worker's tests and 41 of the 42 new browser cases fail on the code before the
-fixes.
+and the report says which. Each finding is fixed. 58 of the Worker's tests and 41 of the 42 new
+browser cases fail on the code before the fixes.
 
 Before the reviews, two more faults came out:
 
@@ -1688,18 +1700,51 @@ The frame and the page SDK (`630e81f6c`). The most important faults:
 Also found: **the Console's client could not work in the Workers runtime**, which has no redirect
 mode `error`. The first test ran in Node only. The fix has a test in workerd.
 
-Two points were open after these commits, and are fixed now. The Worker sends an event for 30 days
-at most. In the frame kit, the frame answers after the load of its document, so a late `load` event
+Two points were open after these commits (`d618469ce`). The Worker sends an event for 30 days at
+most. In the frame kit, the frame answers after the load of its document, so a late `load` event
 no longer closes a connection.
 
-Not proven: what KOMOJU calls the customer fee in a real payment (T1), and each provider call in a
-test account.
+### A third review, and a simulator (2026-11-29)
+
+A reviewer who did not write the code read the fixes above and found 12 more faults. A simulator
+found one more: `tests/checkout/interleavings.ts` runs the requests, webhooks and schedule ticks of
+one order in random orders over the real Worker, loses answers of the provider, and checks the
+rules of the money at the end. It also runs in the tests, with 1600 seeds. For a check of the
+simulator, 11 guards were removed from the code, one at a time. It found 9 of them in 6,400 seeds,
+and `races.unit.test.ts` and `money-safety.unit.test.ts` found the other two. No order was paid
+twice in 35,000 runs of the reviewer's own simulator and in the runs here.
+
+| Fault | Fix |
+| --- | --- |
+| A refund whose first answer was lost became `failed` when the repeat was refused. The merchant then refunded a second time | Only the answer to the one call can end it. The Worker reads the refund at the provider |
+| A refund that the provider answered with a fault kept its amount for ever | After the life of the idempotency key, the provider's list decides. The operator decides what the rail cannot find (`refund-result`) |
+| Two refund events at the same time: the second was lost | An event only names the refund, and a write that was not first decides again |
+| A second card that was charged showed "Your card was declined", and the result was `cancelled`, when the webhook of the first refusal was late | The frame reads the refusal at the provider |
+| After one declined card, a KOMOJU session that had expired or was cancelled counted as open for ever | The end of the session decides |
+| A KOMOJU session older than 24 hours was given to the customer again | Card fields have a deadline of their own |
+| One account that cannot be opened stopped the schedule and the events of all merchants | Each part and each item fails alone, the events come first, and each project gets its turn. An attempt of an account that never answers ends after a week |
+| In a shop with one method, the frame asked again and again while a payment was in its last step | The list selects nothing, and the frame waits when the provider has the money |
+| Headless: after a selection or a refusal nobody followed the order, and a selection alone cancelled a voucher | One slow poll always runs. Over a payment that waits, each method starts at `pay` |
+| Money that waits was recorded twice after a late report, and a second transfer of the same amount was not recorded | Each report has its name and time, and a part counts only while its payment is open |
+| A voucher whose start had no answer stayed payable after its event named it | The event cancels it |
+| A late read of the list replaced the receipt, and a proof that was approved after the customer left charged the card | A read counts only for its own screen, and the exit ends the form |
+| One call that hung stopped each later start, or the polls | Each call has a limit of time |
+| An order that expired while the merchant cancelled it sent both events (the simulator) | The state change checks the cancel that the writer read |
+
+Smaller points, also fixed: an unmount during a payment gives `pending`, an inline frame that
+answers too late is removed, the review of a refund that came back cannot be ended by an older look,
+another login with the same customer name gets no card next step, and a signed-in customer pays the
+order of another customer as a guest. Each of the new tests fails on the code before.
+
+Not proven: what KOMOJU calls the customer fee in a real payment, that KOMOJU keeps the description
+of a refund (without it the operator decides a lost refund), what KOMOJU answers to the cancel of a
+session that ended, and each provider call in a test account (T1).
 
 ### What the open work waits for (2026-11-29)
 
 Built and committed on `dev`: Slices 2 to 5 and 7 to 9, and Slice 10 except the Console screens
-and the deploy. Tests: `pnpm -C tests test:checkout`, 353 cases, green on 2026-11-29: 280 in
-Chromium, and the 73 browser cases again in WebKit (one is for Chromium only). Firefox has not
+and the deploy. Tests: `pnpm -C tests test:checkout`, 430 cases, green on 2026-11-29: 335 in
+Chromium, and the 95 browser cases again in WebKit (one is for Chromium only). Firefox has not
 run: it is not installed here, and the new CI step of Validate Wallet has not run because nothing
 is pushed.
 

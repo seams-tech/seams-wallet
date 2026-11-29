@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { CheckoutErrorBody } from '../../packages/checkout/src/shared/api';
+import { RailError } from '../../packages/checkout/src/worker/rails/rail';
 import { FakeProvider, fakeRail } from './fakeRail';
 import { SECRET_KEY, openCheckout, type TestCheckout } from './harness';
 import { beforeNext } from './races';
@@ -321,4 +322,120 @@ test('a failed 3-D Secure check is kept, and the same payment takes another card
   });
   await pay(ref);
   expect((await checkout.getOrder(order.id)).state).toBe('paid');
+});
+
+test('an order that is cancelled while it expires ends once', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  await checkout.start(order.clientToken, KONBINI);
+  // The customer's frame reads the order. Before it writes the expiry, the merchant cancels.
+  checkout.clock.nowMs += 10 * MINUTE;
+  await checkout.db.prepare(`UPDATE checkout_attempts SET state = 'cancelled'`).run();
+  const race = beforeNext(checkout, 'SET state = ?2', async () => {
+    await checkout.db
+      .prepare('UPDATE checkout_orders SET cancelled_at_ms = ? WHERE order_id = ?')
+      .bind(checkout.clock.nowMs, order.id)
+      .run();
+  });
+  await checkout.session(order.clientToken);
+  expect(race.happened()).toBe(true);
+  expect((await checkout.getOrder(order.id)).state).toBe('cancelled');
+  await checkout.tick();
+  expect(checkout.eventTypes()).toEqual(['order.pending', 'order.cancelled']);
+});
+
+test('an order that expired meanwhile cannot be cancelled', async () => {
+  const { body: order } = await checkout.createOrder({ expiresInMinutes: 5 });
+  const race = beforeNext(checkout, 'SET cancelled_at_ms', async () => {
+    checkout.clock.nowMs += 10 * MINUTE;
+    await checkout.session(order.clientToken);
+  });
+  expect(errorCode((await cancel(order.id)).body)).toBe('order_not_open');
+  expect(race.happened()).toBe(true);
+  await checkout.tick();
+  expect(checkout.eventTypes()).toEqual(['order.expired']);
+});
+
+test('card fields that end before the order give way to new ones', async () => {
+  const sessions = new FakeProvider();
+  const rail = fakeRail(sessions, 'fake', ['card'], [], 'komoju');
+  const DAY_LONG = 24 * 60;
+  const dayLong = await openCheckout({
+    rails: [
+      {
+        ...rail,
+        connect: (...account) => {
+          const connected = rail.connect(...account);
+          return {
+            ...connected,
+            async start(attempt) {
+              const started = await connected.start(attempt);
+              return { ...started, deadlineMs: attempt.createdAtMs + DAY_LONG * MINUTE };
+            },
+          };
+        },
+      },
+    ],
+  });
+  try {
+    await dayLong.setUp();
+    const { body: order } = await dayLong.createOrder({ expiresInMinutes: 3 * DAY_LONG });
+    const first = await dayLong.start(order.clientToken, CARD);
+    dayLong.clock.nowMs += DAY_LONG * MINUTE;
+    const second = await dayLong.start(order.clientToken, CARD);
+    expect(second.status).toBe(201);
+    expect(second.body?.id).not.toBe(first.body?.id);
+    expect(sessions.payments.get('fp_1')!.state).toBe('cancelled');
+    // An order that ends first still ends its payment.
+    const { body: short } = await dayLong.createOrder({ reference: 'short', expiresInMinutes: 5 });
+    await dayLong.start(short.clientToken, CARD);
+    dayLong.clock.nowMs += 30 * MINUTE;
+    expect((await dayLong.getOrder(short.id)).state).toBe('expired');
+  } finally {
+    await dayLong.close();
+  }
+});
+
+test.describe('what the provider says of the payment now', () => {
+  test('a refusal and the end of a payment show before their webhooks', async () => {
+    const { body: order } = await checkout.createOrder();
+    await checkout.start(order.clientToken, CARD);
+    const { ref } = provider.last;
+    const read = async (kind: 'poll' | 'refresh') =>
+      (await checkout.session(order.clientToken, undefined, kind)).body;
+    provider.decline(ref);
+    expect((await read('poll')).attempt?.failure).toBeNull();
+    expect((await read('refresh')).attempt).toMatchObject({
+      state: 'created',
+      received: false,
+      failure: { code: 'card_declined' },
+    });
+    provider.set(ref, 'expired');
+    expect((await read('refresh')).attempt).toBeNull();
+    expect((await checkout.getOrder(order.id)).attempts[0]?.state).toBe('expired');
+  });
+
+  test('money that arrived is reported, and only the webhook pays the order', async () => {
+    const { body: order } = await checkout.createOrder();
+    await checkout.start(order.clientToken, CARD);
+    const { ref } = provider.last;
+    provider.pay(ref);
+    for (const kind of ['poll', 'refresh'] as const) {
+      const { body } = await checkout.session(order.clientToken, undefined, kind);
+      expect(body.attempt?.received).toBe(kind === 'refresh');
+      expect(body.order.state).toBe('open');
+    }
+    await webhook(ref);
+    expect((await checkout.getOrder(order.id)).state).toBe('paid');
+  });
+
+  test('with no answer of the provider, the customer sees what the Worker knows', async () => {
+    const { body: order } = await checkout.createOrder();
+    await checkout.start(order.clientToken, CARD);
+    provider.read = () => {
+      throw new RailError('unavailable', 'no_answer', 'No answer');
+    };
+    const { status, body } = await checkout.session(order.clientToken, undefined, 'refresh');
+    expect(status).toBe(200);
+    expect(body.attempt).toMatchObject({ state: 'created', received: false });
+  });
 });

@@ -181,8 +181,9 @@ test.describe('bank transfer', () => {
     const order = await mixedProject();
     await checkout.start(order.clientToken, { method: 'bank_transfer' });
     // The provider keeps the payment open and reports the money that it could not apply.
-    await checkout.webhook(japan.last.ref, 'fake2', japan, 4000);
-    await checkout.webhook(japan.last.ref, 'fake2', japan, 4000);
+    const report = await japan.fundsWebhook(japan.last.ref, 4000);
+    await checkout.send(report, 'fake2');
+    await checkout.send(report, 'fake2');
     const review = await checkout.getOrder(order.id);
     expect(review).toMatchObject({ state: 'open', needsReview: true });
     expect(review.attempts[0]?.state).toBe('pending_offline');

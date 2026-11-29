@@ -5,7 +5,7 @@ import { formatAmount } from '../shared/money';
 import type { CheckoutStatus } from '../shared/protocol';
 import { errorCodeOf, withFreshToken, type FrameContext, type ListOptions } from './context';
 import { detailFields, isValidDetail, type DetailFields, type Details } from './detailFields';
-import { isInFlight, keepRefusal, outcomeOf, poll, refusalOf } from './progress';
+import { isInFlight, keepRefusal, poll, refusalOf } from './progress';
 import { handleCardAction, mountCardFields, mountWalletButton, type CardSubmit } from './providers';
 import { showNextStep } from './screens';
 import { el, offeredMethods } from './view';
@@ -88,7 +88,11 @@ export function showMethodForm(
     type: 'button',
     textContent: texts.otherMethod,
     hidden: true,
-    onclick: () => void context.chooseAgain(),
+    onclick() {
+      // What the form waits for, such as a proof, counts no more: the customer left it.
+      turn += 1;
+      void context.chooseAgain();
+    },
   });
   const panel = el('div', { className: 'co-panel' }, inputs, provider, error, exit);
   const button = el('button', {
@@ -140,6 +144,8 @@ export function showMethodForm(
   /** The payment that the part belongs to, and its last refusal that the customer saw. */
   let attemptId = active?.id ?? null;
   let known = refusalOf(active);
+  /** The provider refused, and the frame could not read which refusal that was. */
+  let unsure = false;
   /** A payment is at the provider. */
   let busy = false;
   let exitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -219,15 +225,29 @@ export function showMethodForm(
     say('');
   }
 
+  /**
+   * Reads the refusal that the provider has now. Its webhook can come much later, and then it must
+   * not be taken for the answer to the customer's next card.
+   */
+  async function readRefusal(): Promise<CheckoutSession | null> {
+    const now = await api.session('refresh').catch(() => null);
+    unsure = now === null;
+    if (now) known = refusalOf(now.attempt);
+    return now;
+  }
+
   /** What the customer sees of a payment that the provider refused. */
   async function afterRefusal(message: string | null): Promise<void> {
-    lock(false);
+    const own = turn;
     report(idle);
     error.textContent = message ?? texts.errorDeclined;
-    const own = turn;
-    const now = await api.session('poll').catch(() => null);
-    if (!now || !isCurrent(own)) return;
-    known = refusalOf(now.attempt);
+    const now = await readRefusal();
+    if (!isCurrent(own)) return;
+    lock(false);
+    if (step === 'fields') button.disabled = false;
+    if (!now) return;
+    // The browser lost the answer of a charge that was made.
+    if (now.attempt?.received) return context.route(now);
     // The order or its payment ended meanwhile, so the fields on the screen can pay no more.
     if (now.order.state !== 'open') context.route(now);
     else if (now.attempt?.id !== attemptId)
@@ -356,15 +376,16 @@ export function showMethodForm(
       );
       if (!attempt || !isCurrent(own)) return;
       attemptId = attempt.id;
-      known = refusalOf({ ...attempt, savesCard: false });
+      known = refusalOf({ ...attempt, savesCard: false, received: false });
       idle = 'open';
       report(idle);
       if (!attempt.start) throw new Error('The attempt has no next step');
       await mount(method, attempt.start, own);
     } catch (failure) {
       if (!isCurrent(own)) return;
+      // Another payment cannot be cancelled any more. A method that selects itself would ask again.
       if (errorCodeOf(failure) === 'order_not_open')
-        return void context.boot({ error: texts.errorLastStep });
+        return void context.boot({ error: texts.errorLastStep, hold: true });
       showStartError(method, failure);
     }
   }
@@ -445,12 +466,14 @@ export function showMethodForm(
     error.textContent = '';
     lock(true);
     report('submitting');
+    if (unsure) await readRefusal();
+    if (!isCurrent(own)) return;
     keepRefusal(known);
     const result = await submit().catch((): CardSubmit => ({ kind: 'refused', message: null }));
     if (!isCurrent(own)) return;
     if (result.kind === 'submitted') return context.confirm(known);
-    button.disabled = false;
     if (result.kind === 'refused') return void (await afterRefusal(result.message));
+    button.disabled = false;
     lock(false);
     report(idle);
   }
@@ -475,7 +498,12 @@ export function showMethodForm(
   }
 
   const polling = poll(api, LIST_POLL_MS, (now) => {
-    if (busy || outcomeOf(now, known) !== 'ended') return false;
+    if (busy) return false;
+    if (now.order.state === 'open') {
+      // The webhook of a refusal that the customer saw before.
+      if (now.attempt?.id === attemptId) known = refusalOf(now.attempt);
+      return false;
+    }
     context.route(now);
     return true;
   });
@@ -488,7 +516,8 @@ export function showMethodForm(
     start && !isNextStep(start) && start.kind !== 'card_action' && !isInFlight(active);
   const resume = active && resumable && rows.has(active.method) ? active : null;
   const wanted = list.select && rows.has(list.select) ? list.select : null;
-  const first = wanted ?? resume?.method ?? (ordered.length === 1 ? ordered[0]!.method : null);
+  const only = ordered.length === 1 && !list.hold ? ordered[0]!.method : null;
+  const first = wanted ?? resume?.method ?? only;
   if (first) {
     radios.get(first)!.checked = true;
     select(first, resume?.method === first ? start : null);

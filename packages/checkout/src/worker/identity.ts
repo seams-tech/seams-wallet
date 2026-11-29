@@ -19,7 +19,11 @@ export type IdentityConfig = {
   readonly environment?: string;
 };
 
-export type Customer = { readonly subject: string; readonly email: string | null };
+export type Customer = {
+  readonly issuer: string;
+  readonly subject: string;
+  readonly email: string | null;
+};
 
 const JWKS_TTL_MS = 5 * 60_000;
 /** A token with an unknown key loads the key set again, at most once in this time. */
@@ -183,7 +187,11 @@ export async function verifyIdentityToken(
   if (typeof claims.iat === 'number' && claims.iat > nowSeconds + CLOCK_ALLOWANCE_SECONDS)
     return null;
   if (!isString(claims.sub) || !claims.sub) return null;
-  return { subject: claims.sub, email: isString(claims.email) ? claims.email : null };
+  return {
+    issuer: identity.issuer,
+    subject: claims.sub,
+    email: isString(claims.email) ? claims.email : null,
+  };
 }
 
 /**

@@ -128,6 +128,12 @@ function paymentState(intent: Record<string, unknown>): RailPaymentState {
   return { state, paid, failure: id ? { ...failure, id } : failure };
 }
 
+/** A refund of a konbini payment or a bank transfer waits for the customer's bank details. */
+function refundState(refund: Record<string, unknown>): 'pending' | 'succeeded' | 'failed' {
+  if (refund.status === 'succeeded') return 'succeeded';
+  return refund.status === 'failed' || refund.status === 'canceled' ? 'failed' : 'pending';
+}
+
 function intentPath(ref: string): string {
   return `/v1/payment_intents/${encodeURIComponent(ref)}`;
 }
@@ -297,6 +303,7 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
     if (!valid) return null;
     const event = asRecord(JSON.parse(webhook.body)) ?? {};
     const object = asRecord(asRecord(event.data)?.object) ?? {};
+    const report = { id: String(event.id), atMs: Number(event.created) * 1000 || 0 };
     if (event.type === 'cash_balance.funds_available' && isString(object.customer)) {
       // Money is in the customer's cash balance, and Stripe applied it to no payment.
       const customer = await http.get(`/v1/customers/${encodeURIComponent(object.customer)}`);
@@ -308,8 +315,10 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         attemptId,
         place: 'balance',
         ref: object.customer,
+        balanceRef: object.customer,
         amount: Number(amount),
         currency: currency.toUpperCase(),
+        report,
       };
     }
     if (event.type === 'payment_intent.partially_funded') {
@@ -323,16 +332,15 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         attemptId: underpaid,
         place: 'payment',
         ref: String(object.id),
+        balanceRef: optionalText(object.customer) ?? String(object.id),
         amount,
         currency: String(object.currency).toUpperCase(),
+        report,
       };
     }
     const refundId = asRecord(object.metadata)?.[REFUND_METADATA];
-    if (String(event.type).startsWith('refund.') && isString(refundId)) {
-      if (object.status === 'succeeded') return { kind: 'refund', refundId, state: 'succeeded' };
-      const ended = object.status === 'failed' || object.status === 'canceled';
-      return ended ? { kind: 'refund', refundId, state: 'failed' } : { kind: 'ignored' };
-    }
+    if (String(event.type).startsWith('refund.') && isString(refundId))
+      return { kind: 'refund', refundId };
     if (event.type === 'charge.dispute.created' && isString(object.payment_intent)) {
       const disputeRef = requireNonEmptyString(object.id, 'dispute id');
       return { kind: 'dispute', attemptId: null, ref: object.payment_intent, disputeRef };
@@ -438,11 +446,20 @@ function connectStripe(account: RailAccount, fetcher: typeof fetch): PaymentRail
         { payment_intent: ref, amount, metadata: { [REFUND_METADATA]: refundId } },
         refundId,
       );
-      if (refund.status === 'failed' || refund.status === 'canceled') {
+      const state = refundState(refund);
+      if (state === 'failed')
         throw new RailError('refused', 'refund_failed', 'Stripe did not make the refund');
-      }
-      // A konbini or bank transfer refund waits for the customer's bank details.
-      return { kind: 'refunded', state: refund.status === 'succeeded' ? 'succeeded' : 'pending' };
+      return { kind: 'refunded', state };
+    },
+    async readRefund(ref, _amount, refundId) {
+      const list = await http.get(
+        `/v1/refunds?payment_intent=${encodeURIComponent(ref)}&limit=100`,
+      );
+      const refund = (isArray(list.data) ? list.data : [])
+        .map(asRecord)
+        .find((item) => asRecord(item?.metadata)?.[REFUND_METADATA] === refundId);
+      if (refund) return refundState(refund);
+      return list.has_more === true ? 'unknown' : 'none';
     },
     async cancel(ref) {
       try {

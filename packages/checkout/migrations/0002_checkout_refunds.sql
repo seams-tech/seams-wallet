@@ -12,6 +12,8 @@ CREATE TABLE checkout_refunds (
   state TEXT NOT NULL CHECK (state IN ('pending', 'succeeded', 'failed')),
   -- 1: the rail answered that it has the refund.
   accepted INTEGER NOT NULL DEFAULT 0 CHECK (accepted IN (0, 1)),
+  -- How many times the rail was asked. Only the answer to the one call can say that it failed.
+  calls INTEGER NOT NULL DEFAULT 0,
   created_at_ms INTEGER NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   UNIQUE (order_id, reference)

@@ -10,8 +10,10 @@ import {
   type RailAttempt,
   type RailStarted,
   type RailCancel,
+  type RailFailure,
   type RailModule,
   type RailRefund,
+  type RailRefundState,
   type RailPaymentState,
 } from '../../packages/checkout/src/worker/rails/rail';
 
@@ -20,7 +22,7 @@ type FakePayment = {
   readonly attempt: RailAttempt;
   state: AttemptState;
   paidAmount: number | null;
-  failure: { code: string; message: string } | null;
+  failure: RailFailure | null;
   customerRef: string | null;
 };
 
@@ -44,7 +46,17 @@ export class FakeProvider {
   cancelAnswer: RailCancel['kind'] | 'no_answer' = 'cancelled';
   /** `lost`: the provider charges the card, and its answer is lost on the way back. */
   chargeAnswer: 'ok' | 'no_answer' | 'lost' | 'refused' = 'ok';
-  refundAnswer: 'succeeded' | 'pending' | 'not_supported' | 'no_answer' | 'refused' = 'succeeded';
+  /** `lost`: the provider makes the refund, and its answer is lost. `broken`: it makes none. */
+  refundAnswer:
+    | 'succeeded'
+    | 'pending'
+    | 'not_supported'
+    | 'no_answer'
+    | 'lost'
+    | 'broken'
+    | 'refused' = 'succeeded';
+  /** The refunds that this provider made, by the ID of the checkout. */
+  readonly refunds = new Map<string, { amount: number; state: RailRefundState }>();
   readonly walletDomains: string[] = [];
   private nextRef = 1;
   /** Work of a test that runs once while a call of the rail is in flight, before its answer. */
@@ -139,12 +151,27 @@ export class FakeProvider {
 
   refund(ref: string, amount: number, refundId: string): RailRefund {
     this.calls.push(`refund:${ref}:${amount}:${refundId}`);
-    if (this.refundAnswer === 'no_answer')
-      throw new RailError('unavailable', 'no_answer', 'No answer');
-    if (this.refundAnswer === 'refused')
-      throw new RailError('refused', 'not_refundable', 'Refused');
-    if (this.refundAnswer === 'not_supported') return { kind: 'not_supported' };
-    return { kind: 'refunded', state: this.refundAnswer };
+    const noAnswer = new RailError('unavailable', 'no_answer', 'No answer');
+    switch (this.refundAnswer) {
+      case 'no_answer':
+        throw noAnswer;
+      case 'broken':
+        throw new RailError('broken', 'api_error', 'A fault');
+      case 'refused':
+        throw new RailError('refused', 'not_refundable', 'Refused');
+      case 'not_supported':
+        return { kind: 'not_supported' };
+    }
+    const state = this.refundAnswer === 'pending' ? 'pending' : 'succeeded';
+    // A repeat with the same ID is the same refund.
+    if (!this.refunds.has(refundId)) this.refunds.set(refundId, { amount, state });
+    if (this.refundAnswer === 'lost') throw noAnswer;
+    return { kind: 'refunded', state };
+  }
+
+  /** The bank ends a refund, or gives its money back. */
+  endRefund(refundId: string, state: 'succeeded' | 'failed'): void {
+    this.refunds.get(refundId)!.state = state;
   }
 
   /** A signed webhook with any event of the fake provider. */
@@ -170,9 +197,12 @@ export class FakeProvider {
     this.payments.get(ref)!.state = state;
   }
 
+  private reports = 0;
+
   /**
    * The signed webhook for money that waits at the provider: in the customer's balance, or in its
-   * payment, where it waits for the rest. `amount` is all that waits there.
+   * payment, where it waits for the rest. `amount` is all that waits there. Each call is a new
+   * report. A test sends one again when it keeps the answer.
    */
   async fundsWebhook(
     ref: string,
@@ -180,12 +210,15 @@ export class FakeProvider {
     place: 'payment' | 'balance' = 'balance',
   ): Promise<{ body: string; signature: string }> {
     const attempt = this.payments.get(ref)!.attempt;
+    const report = ++this.reports;
     const funds = {
       attempt: attempt.id,
       place,
       ref: `${place}_of_${ref}`,
+      balanceRef: `balance_of_${ref}`,
       amount,
       currency: attempt.currency,
+      report: { id: `evt_${report}`, atMs: report },
     };
     const body = JSON.stringify({ funds });
     return { body, signature: await hmacSha256Hex(WEBHOOK_SECRET, body) };
@@ -314,6 +347,8 @@ export function fakeRail(
         return answer;
       },
       refund: async (ref, amount, refundId) => provider.refund(ref, amount, refundId),
+      readRefund: async (_ref, _amount, refundId) =>
+        provider.refunds.get(refundId)?.state ?? 'none',
       savedCards: async (customerRef) => provider.savedCards(customerRef),
       async registerWalletDomain(domain) {
         provider.walletDomains.push(domain);

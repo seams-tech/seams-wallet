@@ -1,5 +1,6 @@
 import { SIGNATURE_HEADER } from '../shared/events';
 import { signTimestamped } from '../shared/signature';
+import { forEachItem } from './batch';
 import { eventSecretSlot, projectConfig, type CheckoutContext } from './context';
 import { claimEvent, getProject, listDueEvents, recordEventDelivery, type EventRow } from './store';
 import { unseal } from './vault';
@@ -9,10 +10,9 @@ const FIRST_RETRY_MS = 30_000;
 const LONGEST_RETRY_MS = 60 * 60_000;
 /** An event that no server took in this time is sent no more. */
 const LIFETIME_MS = 30 * 24 * 60 * 60_000;
-/** How many events one tick sends, in all and for each project, and how many at one time. */
+/** How many events one tick sends, in all and for each project. */
 const BATCH = 50;
 const PROJECT_BATCH = 5;
-const AT_ONE_TIME = 5;
 /** An event that one delivery took is due again after this time, if the Worker stopped. */
 const CLAIM_MS = 3 * DELIVERY_TIMEOUT_MS;
 
@@ -70,10 +70,5 @@ export async function deliverDueEvents(context: CheckoutContext): Promise<void> 
     projectLimit: PROJECT_BATCH,
     limit: BATCH,
   });
-  const next = due.values();
-  const sendAll = async (): Promise<void> => {
-    for (const event of next) await deliverOnce(context, event);
-  };
-  // The Workers runtime has 6 connections for one request. More would only wait for each other.
-  await Promise.all(Array.from({ length: AT_ONE_TIME }, sendAll));
+  await forEachItem('an event', due, (event) => deliverOnce(context, event));
 }

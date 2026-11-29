@@ -5,6 +5,9 @@ import { outcomeOf, poll, POLL_MS } from './progress';
 import type { FrameTexts } from './texts';
 import { el, type Child } from './view';
 
+/** How often a screen that waits for the provider asks it, in reads of the screen. */
+const REFRESH_EVERY = 4;
+const SLOW_REFRESH_EVERY = 6;
 /** How long the frame shows that it confirms a payment, before it says that this takes longer. */
 const CONFIRM_POLLS = 40;
 /** A provider that sent the customer back with no payment: the customer can try again. */
@@ -117,31 +120,41 @@ function follow(
   screen: ReturnType<FrameContext['shell']['show']>,
   everyMs: number,
   onSession: (session: CheckoutSession, round: number) => boolean,
+  refreshEvery?: number,
 ): void {
   const polling = poll(
     context.api,
     everyMs,
     (session, round) => screen.isCurrent() && onSession(session, round),
+    refreshEvery,
   );
   screen.onLeave(() => polling.stop());
 }
 
-/** Waits for the rail's event. The provider's answer in the browser is only a hint. */
+/**
+ * Waits for the rail's event. The provider's answer in the browser is only a hint. `received`: the
+ * provider has the money, so there is nothing that the customer can choose.
+ */
 export function showConfirming(
   context: FrameContext,
   known: string | null,
-  start: 'submitted' | 'returned' = 'submitted',
+  start: 'submitted' | 'returned' | 'received' = 'submitted',
 ): void {
   const { texts } = context;
   context.report('confirming');
   const other = otherMethodButton(context);
   other.hidden = true;
+  let received = start === 'received';
   const screen = screenOf(context, spinner(), texts.confirming, null, other);
   const timer = setTimeout(() => {
-    other.hidden = false;
+    other.hidden = received;
   }, OTHER_METHOD_AFTER_MS);
   screen.onLeave(() => clearTimeout(timer));
-  follow(context, screen, POLL_MS, (session, round) => {
+  const onSession = (session: CheckoutSession, round: number): boolean => {
+    if (session.attempt?.received) {
+      received = true;
+      other.hidden = true;
+    }
     const outcome = outcomeOf(session, known);
     if (outcome === 'ended') {
       context.route(session);
@@ -154,19 +167,20 @@ export function showConfirming(
       });
       return true;
     }
-    const noPayment = start === 'returned' && session.attempt?.state === 'created';
+    const noPayment = start === 'returned' && !received && session.attempt?.state === 'created';
     if (noPayment && round >= RETURN_POLLS) {
       void context.chooseAgain();
       return true;
     }
     if (round < CONFIRM_POLLS) return false;
-    showPending(context, known);
+    showPending(context, known, received);
     return true;
-  });
+  };
+  follow(context, screen, POLL_MS, onSession, REFRESH_EVERY);
 }
 
 /** The confirmation takes longer. The screen still changes when the rail reports the payment. */
-export function showPending(context: FrameContext, known: string | null): void {
+export function showPending(context: FrameContext, known: string | null, received: boolean): void {
   const { texts } = context;
   context.report('pending');
   const screen = screenOf(
@@ -175,15 +189,16 @@ export function showPending(context: FrameContext, known: string | null): void {
     texts.pendingTitle,
     texts.pendingBody,
     doneButton(context),
-    otherMethodButton(context),
+    received ? null : otherMethodButton(context),
   );
-  follow(context, screen, OFFLINE_POLL_MS, (session) => {
+  const onSession = (session: CheckoutSession): boolean => {
     const outcome = outcomeOf(session, known);
     if (outcome === 'waiting') return false;
     if (outcome === 'ended') context.route(session);
     else void context.chooseAgain({ error: texts.errorDeclined });
     return true;
-  });
+  };
+  follow(context, screen, OFFLINE_POLL_MS, onSession, SLOW_REFRESH_EVERY);
 }
 
 const fact = (label: string, value: string | null): HTMLElement | null =>

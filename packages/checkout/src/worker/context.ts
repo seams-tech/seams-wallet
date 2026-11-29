@@ -9,7 +9,7 @@ import {
   type IdentityConfig,
   type JwksCache,
 } from './identity';
-import type { PaymentRail, RailAccount, RailModule } from './rails/rail';
+import { RailError, type PaymentRail, type RailAccount, type RailModule } from './rails/rail';
 import { getRailAccount, type ProjectRow } from './store';
 import { unseal } from './vault';
 
@@ -120,7 +120,11 @@ export function railEncryptionKey(context: CheckoutContext, railId: string): str
   return key;
 }
 
-/** The rail of a project, connected to the merchant's account. Null when no account is set. */
+/**
+ * The rail of a project, connected to the merchant's account. Null when no account is set. An
+ * account that this Worker cannot open, or whose rail it does not load, is as a provider that
+ * does not answer: its orders wait, and the others go on.
+ */
 export async function connectRail(
   context: CheckoutContext,
   projectId: string,
@@ -128,14 +132,23 @@ export async function connectRail(
 ): Promise<PaymentRail | null> {
   const row = await getRailAccount(context.db, projectId, railId);
   if (!row) return null;
-  const secrets = await unseal(
-    railEncryptionKey(context, railId),
-    railAccountSlot(projectId, railId),
-    row.secrets_sealed,
-  );
-  const account: RailAccount = {
-    public: JSON.parse(row.public_json),
-    secrets: JSON.parse(secrets),
-  };
-  return railModule(context, railId).connect(account, { fetch: context.fetch, now: context.now });
+  let account: RailAccount;
+  let module: RailModule;
+  try {
+    module = railModule(context, railId);
+    const secrets = await unseal(
+      railEncryptionKey(context, railId),
+      railAccountSlot(projectId, railId),
+      row.secrets_sealed,
+    );
+    account = { public: JSON.parse(row.public_json), secrets: JSON.parse(secrets) };
+  } catch {
+    // The cause can hold a secret, so it is not kept.
+    throw new RailError(
+      'unavailable',
+      'account_not_readable',
+      `The ${railId} account cannot be opened`,
+    );
+  }
+  return module.connect(account, { fetch: context.fetch, now: context.now });
 }

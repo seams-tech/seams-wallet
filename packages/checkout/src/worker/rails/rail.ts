@@ -77,6 +77,12 @@ export type RailCancel =
   /** The payment is past the point where a cancel works, for example because it is paid. */
   | { readonly kind: 'too_late' };
 
+/**
+ * The state of a refund at the provider. `none`: the provider has no such refund. `unknown`: it
+ * has one that can be this one, and the rail cannot tell.
+ */
+export type RailRefundState = 'pending' | 'succeeded' | 'failed' | 'none' | 'unknown';
+
 export type RailRefund =
   /** The rail took the refund. `pending`: the money is not back yet, and an event follows. */
   | { readonly kind: 'refunded'; readonly state: 'succeeded' | 'pending' }
@@ -103,11 +109,15 @@ export type RailEvent =
       readonly place: 'payment' | 'balance';
       /** The provider's name for the place. */
       readonly ref: string;
+      /** The provider's name for the balance that gets the money when the payment ends. */
+      readonly balanceRef: string;
       readonly amount: MinorUnits;
       readonly currency: string;
+      /** The provider's name for this report, and its time. A repeat of it is not new money. */
+      readonly report: { readonly id: string; readonly atMs: number };
     }
-  /** A refund that was pending is complete, or failed. */
-  | { readonly kind: 'refund'; readonly refundId: string; readonly state: 'succeeded' | 'failed' }
+  /** A refund changed. The Worker reads its state. */
+  | { readonly kind: 'refund'; readonly refundId: string }
   /** The customer disputes a payment. `attemptId` or `ref` names the payment. */
   | {
       readonly kind: 'dispute';
@@ -145,6 +155,8 @@ export type PaymentRail = {
   cancel(ref: RailPaymentRef): Promise<RailCancel>;
   /** Sends `amount` of a paid payment back. `refundId` makes a repeat of the call safe. */
   refund(ref: RailPaymentRef, amount: MinorUnits, refundId: string): Promise<RailRefund>;
+  /** Reads what the provider made of a refund of this payment. */
+  readRefund(ref: RailPaymentRef, amount: MinorUnits, refundId: string): Promise<RailRefundState>;
   /** The cards that a customer saved at this provider. A rail with none omits it. */
   savedCards?(customerRef: string): Promise<readonly Omit<SavedCard, 'rail'>[]>;
   /** Registers a domain for the device wallets, when the provider needs that. */

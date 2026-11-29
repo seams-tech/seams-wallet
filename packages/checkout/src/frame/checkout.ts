@@ -81,19 +81,29 @@ export function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: 
     },
     chooseAgain: (list = {}) =>
       read(list, (session) => {
-        if (session.order.state === 'open') showMethodForm(context, session, list, details);
+        if (session.order.state === 'open' && !session.attempt?.received)
+          showMethodForm(context, session, list, details);
         else route(session, list);
       }),
     route: (session, list = {}) => route(session, list),
     confirm: (known) => showConfirming(context, known),
   };
 
-  /** Reads the order for a screen. Only an answer of the Worker says that it cannot be paid. */
+  /**
+   * Reads the order for a screen. Only an answer of the Worker says that it cannot be paid. A read
+   * that comes after another screen is older than that screen.
+   */
   async function read(list: ListOptions, show: (session: CheckoutSession) => void): Promise<void> {
     context.starts.drop();
+    const screen = context.shell.current();
     try {
-      show(await api.session());
+      const session = await api.session('full');
+      if (!screen.isCurrent()) return;
+      // The login is of no use for this order, for example because another customer has it.
+      if (session.customer.kind === 'guest') api.setLoginToken(null);
+      show(session);
     } catch (error) {
+      if (!screen.isCurrent()) return;
       const code = errorCodeOf(error);
       if (code === 'unauthorized' || code === 'not_found') showClosed(context, 'unavailable');
       else showOffline(context, list);
@@ -108,6 +118,7 @@ export function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: 
     if (order.state === 'expired' || order.state === 'cancelled')
       return showClosed(context, order.state);
     if (order.state !== 'open') return showPaid(context);
+    if (attempt?.received) return showConfirming(context, refusalOf(attempt), 'received');
     const start = attempt?.start;
     if (attempt && start && isNextStep(start) && !(back && start.kind === 'redirect')) {
       const amount = formatAmount(order.amount, order.currency, open.locale);

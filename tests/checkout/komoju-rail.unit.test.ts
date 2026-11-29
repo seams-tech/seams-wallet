@@ -56,6 +56,8 @@ test.describe('the KOMOJU rail', () => {
     expect(await rail.start(ATTEMPT)).toEqual({
       ref: 'ses_1',
       payment: { state: 'created', paid: null, failure: null },
+      // A session takes a card for 24 hours.
+      deadlineMs: NOW_MS + DAY_MS,
       start: {
         kind: 'card_form',
         fields: 'komoju',
@@ -101,10 +103,24 @@ test.describe('the KOMOJU rail', () => {
 
   test('each session and payment status maps to one attempt state', async () => {
     const paid = { amount: 4600, currency: 'JPY' };
+    const failure = { code: 'payment_failed', message: 'The payment failed', id: 'pay_1' };
+    const declined = { payment: payment('failed') };
     const cases = [
       [session(), { state: 'created', paid: null, failure: null }],
       [session({ status: 'cancelled' }), { state: 'cancelled', paid: null, failure: null }],
       [session({ expired: true }), { state: 'expired', paid: null, failure: null }],
+      // A declined card does not keep an ended session open.
+      [session({ ...declined, expired: true }), { state: 'expired', paid: null, failure }],
+      [session({ ...declined, status: 'cancelled' }), { state: 'cancelled', paid: null, failure }],
+      [
+        session({ ...declined, cancelled_at: '2026-11-28T00:00:00Z' }),
+        { state: 'cancelled', paid: null, failure },
+      ],
+      // Money that came before the end of the session counts.
+      [
+        session({ expired: true, payment: payment('captured') }),
+        { state: 'succeeded', paid, failure: null },
+      ],
       [
         session({ payment: payment('pending') }),
         { state: 'requires_action', paid: null, failure: null },
@@ -466,7 +482,7 @@ test.describe('the KOMOJU rail: refunds and disputes', () => {
     });
     expect(sent[1]?.url).toBe('https://komoju.com/api/v1/payments/pay_1/refund');
     expect(sent[1]?.headers.get('x-komoju-idempotency')).toBe('ref-1');
-    expect(JSON.parse(sent[1]!.text)).toEqual({ amount: 600 });
+    expect(JSON.parse(sent[1]!.text)).toEqual({ amount: 600, description: 'ref-1' });
 
     const store = fakeKomoju([
       { body: { ...payment('captured'), payment_details: { type: 'konbini' } } },
@@ -475,6 +491,22 @@ test.describe('the KOMOJU rail: refunds and disputes', () => {
       kind: 'not_supported',
     });
     expect(store.sent).toHaveLength(1);
+  });
+
+  test('a refund is found by its description, and one of the dashboard is not taken for it', async () => {
+    const item = (description: string | null, amount = 600) => ({ id: 're', amount, description });
+    for (const [refunds, state] of [
+      [[], 'none'],
+      [[item('ref-1')], 'succeeded'],
+      [[item('ref-2')], 'none'],
+      [[item('Full refund', 100)], 'none'],
+      // That KOMOJU keeps the description is not proven, so this one can be the refund.
+      [[item(null)], 'unknown'],
+    ] as const) {
+      const card = { ...payment('captured'), refunds };
+      const { rail } = fakeKomoju([{ body: session({ status: 'completed', payment: card }) }]);
+      expect(await rail.readRefund('ses_1', 600, 'ref-1')).toBe(state);
+    }
   });
 
   test('a chargeback event names the attempt of its payment', async () => {

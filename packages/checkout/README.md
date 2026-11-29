@@ -49,7 +49,8 @@ The browser result is a hint. Only a checked order event says that an order is p
 
 A refund has the merchant's own reference: `checkout.refundOrder(order.id, { reference: 'return-7',
 amount: 600 })`. A repeat with the same reference is the same refund, so a request with no answer
-can be sent again.
+can be sent again. Use a new reference only when the refund is `failed`: until then the provider can
+have made it.
 
 ## The merchant's page
 
@@ -120,7 +121,10 @@ Rules that the code keeps:
 - A saved card is charged in a second call, after the Worker stored the payment. So a charge with
   no answer is read and cancelled as each other payment.
 - Only the customer who started a card payment gets its next step in the session.
-- A refund goes through the rail of its payment, and its row is stored before the rail call.
+- A refund goes through the rail of its payment, and its row is stored before the rail call. It
+  ends as `failed` only when that is sure, so the money never goes back twice.
+- The customer's frame can ask for a read of the payment at the provider. It shows a refusal or the
+  end of a payment before the webhook, and it never moves an attempt to `succeeded`.
 - An event is sent again until the merchant's server answers 2xx, for 30 days.
 - An event is claimed before it is sent. The events of one merchant do not hold back the others.
 - Money that an order did not wait for becomes an unexpected payment. It marks the order for
@@ -134,4 +138,6 @@ pnpm check:packed-checkout
 ```
 
 The tests run the Worker over a local D1 database with rail fakes. No test moves money.
+`interleavings.unit.test.ts` runs one order's requests, webhooks and schedule ticks in random
+orders, with lost answers of the provider, and checks the rules of the money.
 `check:packed-checkout` installs the packed package in an empty folder and imports each path.

@@ -13,10 +13,13 @@ import {
   settleOrder,
   type LoadedOrder,
 } from './payments';
-import { RailError } from './rails/rail';
+import { RailError, type RailRefundState } from './rails/rail';
 import {
   acceptRefund,
+  countRefundCall,
   endRefund,
+  getAttempt,
+  getOrder,
   getRefund,
   insertRefund,
   markDisputed,
@@ -25,6 +28,8 @@ import {
 } from './store';
 
 const RETRY_WINDOW_MS = 23 * 60 * 60_000;
+/** How often a writer reads a refund again when another writer was first. */
+const ROUNDS = 5;
 const MAX_REFERENCE = 200;
 
 function notPossible(message: string): CheckoutError {
@@ -32,42 +37,63 @@ function notPossible(message: string): CheckoutError {
 }
 
 /**
- * Ends a refund with the result of the rail. A complete refund changes the order state through
- * `settleOrder` and sends `order.refunded` once. A refund that failed sends
- * `order.refund_failed`, also when it was complete before: a bank can give the money back.
+ * Ends a refund, when it still has the state that the caller read, and settles its order. A
+ * complete refund changes the order state through `settleOrder` and sends `order.refunded` once. A
+ * refund that failed sends `order.refund_failed`, also when it was complete before: a bank can
+ * give the money back. Returns false when another writer was first.
  */
-export async function completeRefund(
+async function endAs(
+  context: CheckoutContext,
+  refund: RefundRow,
+  state: 'succeeded' | 'failed',
+  calls?: number,
+): Promise<boolean> {
+  const loaded = await loadOrder(context, refund.order_id);
+  if (!loaded) return true;
+  const refunds = loaded.refunds.map((other) =>
+    other.refund_id === refund.refund_id ? { ...other, state } : other,
+  );
+  // The order as it is after this write.
+  const order = {
+    ...loaded.order,
+    state: orderStateOf({ ...loaded, refunds }, context.now()),
+    needs_review: refund.state === 'pending' ? loaded.order.needs_review : 1,
+  };
+  const { refund_id: id, reference, amount } = refund;
+  const type = state === 'succeeded' ? 'order.refunded' : 'order.refund_failed';
+  const event = eventOf(context, { ...loaded, refunds, order }, type, `${type}:${id}`, {
+    refund: { id, reference, amount, state },
+  });
+  const ended = await endRefund(context.db, refund, state, event, calls);
+  if (ended) await settleOrder(context, refund.order_id);
+  return ended;
+}
+
+/**
+ * Gives a refund the state that the provider has now. It reads the refund before the provider, and
+ * writes only over that read, so an old answer never replaces a newer one. Returns what the
+ * provider has.
+ */
+export async function syncRefund(
   context: CheckoutContext,
   refundId: string,
-  state: 'succeeded' | 'failed',
-): Promise<void> {
-  const refund = await getRefund(context.db, refundId);
-  const ends = refund?.state === 'pending' || (refund?.state === 'succeeded' && state === 'failed');
-  const loaded = refund ? await loadOrder(context, refund.order_id) : null;
-  if (!refund || !loaded) return;
-  if (ends) {
-    // The order as it is after this write.
-    const next = {
-      ...loaded,
-      refunds: loaded.refunds.map((other) =>
-        other.refund_id === refundId ? { ...other, state } : other,
-      ),
-    };
-    const order = {
-      ...loaded.order,
-      state: orderStateOf(next, context.now()),
-      needs_review: refund.state === 'succeeded' ? 1 : loaded.order.needs_review,
-    };
-    const view = { id: refundId, reference: refund.reference, amount: refund.amount, state };
-    const type = state === 'succeeded' ? 'order.refunded' : 'order.refund_failed';
-    await endRefund(
-      context.db,
-      refund,
-      state,
-      eventOf(context, { ...next, order }, type, `${type}:${refundId}`, { refund: view }),
-    );
+): Promise<RailRefundState> {
+  for (let round = 0; round < ROUNDS; round++) {
+    const refund = await getRefund(context.db, refundId);
+    const order = refund ? await getOrder(context.db, refund.order_id) : null;
+    const attempt = refund ? await getAttempt(context.db, refund.attempt_id) : null;
+    if (!refund || !order || !attempt?.rail_ref) return 'unknown';
+    const rail = await requireRail(context, order.project_id, attempt.rail_id);
+    const state = await rail.readRefund(attempt.rail_ref, refund.amount, refundId);
+    if (state === 'pending') await acceptRefund(context.db, refundId);
+    const ended = state === 'succeeded' || state === 'failed';
+    if (!ended || state === refund.state || (await endAs(context, refund, state))) {
+      // A write that was lost before can have left the order with its old state.
+      await settleOrder(context, refund.order_id);
+      return state;
+    }
   }
-  await settleOrder(context, refund.order_id);
+  throw new Error('The refund changed too often. The provider sends the event again');
 }
 
 /** The refund of a request: a new one, or the one that has this reference. */
@@ -107,6 +133,7 @@ async function refundOf(
     amount,
     state: 'pending',
     accepted: 0,
+    calls: 0,
     created_at_ms: context.now(),
   };
   // The refund is stored before the rail call, so a retry uses the same ID at the provider.
@@ -131,28 +158,82 @@ export async function refundOrder(
   const loaded = await settleOrder(context, orderId);
   const refund = await refundOf(context, loaded, input);
   if (refund.state === 'failed') throw notPossible('This refund failed. Use a new reference');
-  if (refund.state === 'succeeded' || refund.accepted) return loaded;
-  // A provider keeps an idempotency key for 24 hours. A later call could refund twice.
-  if (context.now() - refund.created_at_ms > RETRY_WINDOW_MS) {
-    throw notPossible('The refund is too old to send again. Check it at the provider');
-  }
-  const attempt = loaded.attempts.find((candidate) => candidate.attempt_id === refund.attempt_id);
+  if (refund.state === 'pending' && !refund.accepted) await sendRefund(context, loaded, refund);
+  return (await loadOrder(context, orderId)) ?? loaded;
+}
+
+/**
+ * Asks the rail to make a refund. A refund ends as `failed` only when that is sure: the one call
+ * was refused, or the provider has no such refund and no call for it can run any more. Until then
+ * it stays pending and keeps its amount, so that the money never goes back twice.
+ */
+async function sendRefund(
+  context: CheckoutContext,
+  { order, attempts }: LoadedOrder,
+  refund: RefundRow,
+): Promise<void> {
+  const { refund_id: id } = refund;
+  const attempt = attempts.find((candidate) => candidate.attempt_id === refund.attempt_id);
   if (!attempt?.rail_ref) throw notPossible('The payment has no provider reference');
-  const rail = await requireRail(context, loaded.order.project_id, attempt.rail_id);
+  // A provider keeps an idempotency key for 24 hours. A later call could refund twice, and no
+  // call of before can run any more. So the provider's own list decides.
+  if (context.now() - refund.created_at_ms > RETRY_WINDOW_MS) {
+    const state = await syncRefund(context, id);
+    if (state === 'none') await endAs(context, refund, 'failed');
+    if (state === 'none' || state === 'failed') {
+      throw notPossible('The provider did not make this refund. Use a new reference');
+    }
+    if (state === 'unknown') {
+      throw notPossible('The provider has refunds that can be this one. The operator decides');
+    }
+    return;
+  }
+  const rail = await requireRail(context, order.project_id, attempt.rail_id);
+  const calls = await countRefundCall(context.db, id);
   try {
-    const result = await rail.refund(attempt.rail_ref, refund.amount, refund.refund_id);
+    const result = await rail.refund(attempt.rail_ref, refund.amount, id);
     if (result.kind === 'not_supported') {
-      await completeRefund(context, refund.refund_id, 'failed');
+      await endAs(context, refund, 'failed', 1);
       throw notPossible('The provider cannot refund this payment. Refund it at the provider');
     }
-    if (result.state === 'succeeded') await completeRefund(context, refund.refund_id, 'succeeded');
-    else await acceptRefund(context.db, refund.refund_id);
+    if (result.state === 'pending') await acceptRefund(context.db, id);
+    else if (!(await endAs(context, refund, 'succeeded'))) await syncRefund(context, id);
   } catch (error) {
-    if (error instanceof RailError && error.kind === 'refused') {
-      await completeRefund(context, refund.refund_id, 'failed');
-    }
+    if (!(error instanceof RailError) || error.kind === 'unavailable') throw error;
+    // Only the one call can say that the refund does not exist. After a fault, or when there was
+    // another call, the provider says what it made.
+    if (error.kind === 'refused' && calls === 1 && (await endAs(context, refund, 'failed', 1)))
+      throw error;
+    const state = await syncRefund(context, id);
+    if (state === 'succeeded' || state === 'pending') return;
     throw error;
   }
+}
+
+/**
+ * The operator looked at the provider and decides a refund that the rail cannot find there. Only
+ * a refund that waits for an answer, and whose calls are over, can be decided.
+ */
+export async function decideRefund(
+  context: CheckoutContext,
+  orderId: string,
+  input: unknown,
+): Promise<LoadedOrder> {
+  const body = isPlainObject(input) ? input : {};
+  const { reference, state } = body;
+  if (state !== 'succeeded' && state !== 'failed') {
+    throw new CheckoutError('invalid_request', 'state is succeeded or failed');
+  }
+  const loaded = await settleOrder(context, orderId);
+  const refund = loaded.refunds.find((candidate) => candidate.reference === reference);
+  if (!refund) throw new CheckoutError('not_found', 'No such refund');
+  const old = context.now() - refund.created_at_ms > RETRY_WINDOW_MS;
+  if (refund.state !== 'pending' || refund.accepted || !old) {
+    throw notPossible('The provider decides this refund');
+  }
+  const made = await syncRefund(context, refund.refund_id);
+  if (made === 'unknown') await endAs(context, refund, state);
+  if (made === 'none') await endAs(context, refund, 'failed');
   return (await loadOrder(context, orderId)) ?? loaded;
 }
 

@@ -50,6 +50,7 @@ export function outcomeOf(
   if (session.order.state !== 'open') return 'ended';
   const { attempt } = session;
   if (!attempt) return 'refused';
+  if (attempt.received) return 'waiting';
   const refusal = refusalOf(attempt);
   return attempt.state === 'created' && refusal !== null && refusal !== known
     ? 'refused'
@@ -58,12 +59,14 @@ export function outcomeOf(
 
 /**
  * Reads the session again and again until `stop` or until `onSession` answers true. A read that
- * fails is tried again. A page in the background does not read.
+ * fails is tried again. A page in the background does not read. The first read, and then each
+ * `refreshEvery`, also asks the provider.
  */
 export function poll(
   api: Pick<FrameApi, 'session'>,
   everyMs: number,
   onSession: (session: CheckoutSession, round: number) => boolean,
+  refreshEvery = Infinity,
 ): { stop(): void } {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -72,7 +75,10 @@ export function poll(
     timer = setTimeout(() => void read(), everyMs);
   };
   const read = async (): Promise<void> => {
-    const session = document.hidden ? null : await api.session('poll').catch(() => null);
+    const asks = refreshEvery !== Infinity && round % refreshEvery === 0;
+    const session = document.hidden
+      ? null
+      : await api.session(asks ? 'refresh' : 'poll').catch(() => null);
     if (stopped) return;
     if (!document.hidden) round += 1;
     if (session && onSession(session, round)) stopped = true;

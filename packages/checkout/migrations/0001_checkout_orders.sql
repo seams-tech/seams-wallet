@@ -35,6 +35,8 @@ CREATE TABLE checkout_orders (
     state IN ('open', 'paid', 'expired', 'cancelled', 'partially_refunded', 'refunded')
   ),
   needs_review INTEGER NOT NULL DEFAULT 0 CHECK (needs_review IN (0, 1)),
+  -- Grows with each cause of a review. An operator ends only the review that it read.
+  review_version INTEGER NOT NULL DEFAULT 0,
   disputed INTEGER NOT NULL DEFAULT 0 CHECK (disputed IN (0, 1)),
   expires_at_ms INTEGER NOT NULL,
   cancelled_at_ms INTEGER,
@@ -66,6 +68,8 @@ CREATE TABLE checkout_attempts (
   -- The provider's customer that the rail made for this attempt.
   customer_ref TEXT,
   deadline_ms INTEGER NOT NULL,
+  -- An attempt past its deadline that the provider did not end: when to try again.
+  retry_at_ms INTEGER,
   -- An ended attempt whose provider payment can still be open: when to cancel it again.
   cancel_due_ms INTEGER,
   created_at_ms INTEGER NOT NULL,
@@ -98,6 +102,9 @@ CREATE TABLE checkout_unexpected_payments (
   -- Null: one payment. 'payment': a part of a transfer that waits for the rest. 'balance': money
   -- in the balance of the provider's customer. A new report of the same place replaces the row.
   place TEXT CHECK (place IN ('payment', 'balance')),
+  -- The provider's report of the money that waits, and its time. A repeat is not new money.
+  report TEXT,
+  reported_at_ms INTEGER,
   created_at_ms INTEGER NOT NULL,
   UNIQUE (order_id, rail_id, rail_ref)
 ) STRICT;

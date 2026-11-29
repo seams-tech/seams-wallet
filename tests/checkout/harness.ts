@@ -19,7 +19,7 @@ import type { CheckoutProofCheck } from '../../packages/checkout/src/worker/iden
 import type { RailModule } from '../../packages/checkout/src/worker/rails/rail';
 import { FakeProvider, fakeRail } from './fakeRail';
 
-const migrationsDirectory = fileURLToPath(
+export const migrationsDirectory = fileURLToPath(
   new URL('../../packages/checkout/migrations/', import.meta.url),
 );
 
@@ -44,6 +44,8 @@ export const ORDER: CreateOrderInput = {
   customerEmail: 'buyer@example.com',
 };
 
+const SESSION_READS = { poll: '?cards=0', refresh: '?cards=0&refresh=1' } as const;
+
 type Answer<T> = { readonly status: number; readonly body: T };
 
 type DeliveredEvent = {
@@ -52,7 +54,11 @@ type DeliveredEvent = {
   readonly body: string;
 };
 
+type TestDatabase = { readonly db: D1; readonly close: () => Promise<void> };
+
 type CheckoutOptions = {
+  /** The database. The default is a new one in a local Workers runtime. */
+  readonly database?: TestDatabase;
   /** The rails that the Worker loads. The default is one fake rail that takes cards. */
   readonly rails?: readonly RailModule[];
   readonly fetch?: (url: string, init: RequestInit) => Promise<Response> | null;
@@ -74,7 +80,7 @@ export async function applyMigrations(database: MigrationTarget): Promise<void> 
 }
 
 /** A database with each migration of the checkout applied, in a local Workers runtime. */
-export async function openDatabase(): Promise<{ db: D1; close: () => Promise<void> }> {
+export async function openDatabase(): Promise<TestDatabase> {
   const runtime = new Miniflare({
     modules: true,
     script: 'export default {};',
@@ -97,7 +103,7 @@ export async function openDatabase(): Promise<{ db: D1; close: () => Promise<voi
  * provider and a merchant server that records the events that it gets.
  */
 export async function openCheckout(options: CheckoutOptions = {}) {
-  const { db, close: closeDatabase } = await openDatabase();
+  const { db, close: closeDatabase } = options.database ?? (await openDatabase());
   let closed = false;
   const running = new Set<Promise<unknown>>();
   const provider = new FakeProvider();
@@ -167,13 +173,15 @@ export async function openCheckout(options: CheckoutOptions = {}) {
   const withLogin = (loginToken?: string) =>
     loginToken ? { ...frameHeaders, 'seams-login-token': loginToken } : frameHeaders;
 
-  async function providerEventOf(railProvider: FakeProvider, event: Record<string, unknown>) {
-    const { body, signature } = await railProvider.sign(event);
-    return call('POST', `/checkout/webhooks/fake/${PROJECT}`, {
-      raw: body,
-      headers: { 'fake-signature': signature },
+  /** Sends a signed event of a provider, also a second time. */
+  const send = (event: { body: string; signature: string }, rail = 'fake') =>
+    call('POST', `/checkout/webhooks/${rail}/${PROJECT}`, {
+      raw: event.body,
+      headers: { 'fake-signature': event.signature },
     });
-  }
+
+  const providerEventOf = async (railProvider: FakeProvider, event: Record<string, unknown>) =>
+    send(await railProvider.sign(event));
 
   return {
     db,
@@ -226,8 +234,9 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     getOrder: async (orderId: string) =>
       (await call<CheckoutOrder>('GET', `/checkout/orders/${orderId}`, { bearer: SECRET_KEY }))
         .body,
-    session: (clientToken: string, loginToken?: string, poll?: 'poll') =>
-      call<CheckoutSession>('GET', `/checkout/session${poll ? '?cards=0' : ''}`, {
+    /** `refresh`: the Worker also reads the payment at the provider. */
+    session: (clientToken: string, loginToken?: string, read?: 'poll' | 'refresh') =>
+      call<CheckoutSession>('GET', `/checkout/session${read ? SESSION_READS[read] : ''}`, {
         bearer: clientToken,
         headers: withLogin(loginToken),
       }),
@@ -255,17 +264,20 @@ export async function openCheckout(options: CheckoutOptions = {}) {
       funds?: number,
       place: 'payment' | 'balance' = 'balance',
     ) {
-      const { body, signature } =
+      const event =
         funds === undefined
           ? await railProvider.webhook(ref)
           : await railProvider.fundsWebhook(ref, funds, place);
-      return call('POST', `/checkout/webhooks/${rail}/${PROJECT}`, {
-        raw: body,
-        headers: { 'fake-signature': signature },
-      });
+      return send(event, rail);
     },
-    /** Sends any signed event of the fake provider, such as a refund result or a dispute. */
+    send,
+    /** Sends any signed event of the fake provider, such as a dispute. */
     providerEvent: (event: Record<string, unknown>) => providerEventOf(provider, event),
+    /** The bank ends a refund, or gives its money back, and the provider sends the event. */
+    endRefund(refundId: string, state: 'succeeded' | 'failed', railProvider = provider) {
+      railProvider.endRefund(refundId, state);
+      return providerEventOf(railProvider, { refund: { refundId } });
+    },
     providerEventOf,
     /** One tick of the schedule. */
     async tick() {

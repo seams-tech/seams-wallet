@@ -11,6 +11,8 @@ export type ListOptions = {
   readonly error?: string;
   /** Selects this method, for example after a refusal of it. */
   readonly select?: CheckoutMethod;
+  /** Selects nothing: another payment of the order has to end first, and the customer waits. */
+  readonly hold?: boolean;
 };
 
 /** What each screen of the checkout gets. */

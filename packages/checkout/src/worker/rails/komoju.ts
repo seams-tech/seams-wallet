@@ -24,6 +24,10 @@ const KOMOJU_API = 'https://komoju.com/api/v1';
 const KOMOJU_API_VERSION = '2025-01-28';
 /** KOMOJU keeps an idempotency key for 24 hours. After that, the rail looks the payment up. */
 const IDEMPOTENCY_WINDOW_MS = 24 * 60 * 60_000;
+/** The longest life of a session. */
+const SESSION_MS = 24 * 60 * 60_000;
+/** The start of each refund ID of the checkout. KOMOJU keeps the ID as the description. */
+const REFUND_PREFIX = 'ref-';
 
 /** KOMOJU's payment type for each method that the server starts. */
 const TYPES: Readonly<Partial<Record<CheckoutMethod, string>>> = {
@@ -145,12 +149,14 @@ function paymentState(payment: Record<string, unknown>, direct: boolean): RailPa
   };
 }
 
+/** A session that ended takes no card any more, also when its last payment failed. */
 function sessionState(session: Record<string, unknown>): RailPaymentState {
   const payment = asRecord(session.payment);
-  if (payment) return paymentState(payment, false);
-  const state =
-    session.status === 'cancelled' ? 'cancelled' : session.expired === true ? 'expired' : 'created';
-  return { state, paid: null, failure: null };
+  const last = payment ? paymentState(payment, false) : null;
+  if (last && last.state !== 'created') return last;
+  const cancelled = session.status === 'cancelled' || isString(session.cancelled_at);
+  const state = cancelled ? 'cancelled' : session.expired === true ? 'expired' : 'created';
+  return { state, paid: null, failure: last?.failure ?? null };
 }
 
 /** The path of a reference: a session for a card, a payment for the other methods. */
@@ -337,9 +343,13 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
             attempt.id,
           );
       const sessionId = requireNonEmptyString(session.id, 'session id');
+      // With the same idempotency key, the session is as old as the attempt.
+      const nowMs = context.now();
+      const fresh = nowMs - attempt.createdAtMs > IDEMPOTENCY_WINDOW_MS;
       return {
         ref: sessionId,
         payment: sessionState(session),
+        deadlineMs: (fresh ? nowMs : attempt.createdAtMs) + SESSION_MS,
         start: { kind: 'card_form', fields: 'komoju', publishableKey, sessionId },
       };
     },
@@ -352,8 +362,22 @@ function connectKomoju(account: RailAccount, context: RailContext): PaymentRail 
         return { kind: 'not_supported' };
       }
       const paymentId = encodeURIComponent(requireNonEmptyString(payment.id, 'payment id'));
-      await http.post(`/payments/${paymentId}/refund`, { amount }, refundId);
+      const request = { amount, description: refundId };
+      await http.post(`/payments/${paymentId}/refund`, request, refundId);
       return { kind: 'refunded', state: 'succeeded' };
+    },
+    async readRefund(ref, amount, refundId) {
+      const body = await http.get(refPath(ref));
+      const payment = ref.startsWith(PAYMENT_REF) ? body : asRecord(body.payment);
+      const refunds = (isArray(payment?.refunds) ? payment.refunds : []).map(asRecord);
+      if (refunds.some((refund) => refund?.description === refundId)) return 'succeeded';
+      // A refund of the same amount with another description can be this one: that KOMOJU keeps
+      // the description is not proven. A refund of the dashboard has none of ours.
+      const maybe = refunds.some(
+        (refund) =>
+          refund?.amount === amount && !String(refund.description).startsWith(REFUND_PREFIX),
+      );
+      return maybe ? 'unknown' : 'none';
     },
     async cancel(ref) {
       try {

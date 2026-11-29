@@ -26,9 +26,25 @@ type FrameCredentials = {
   readonly environmentId: string | null;
 };
 
+/**
+ * A poll reads what the Worker knows. `refresh` also reads the payment at the provider, which
+ * knows a refusal, the end of the payment or its money before the webhook comes. `full` reads the
+ * customer's saved cards too.
+ */
+export type SessionRead = 'poll' | 'refresh' | 'full';
+
+const READS: Readonly<Record<SessionRead, string>> = {
+  poll: '?cards=0',
+  refresh: '?cards=0&refresh=1',
+  full: '',
+};
+/** After this time the customer gets an answer of the frame. A start calls the provider. */
+const READ_WAIT_MS = 20_000;
+const START_WAIT_MS = 45_000;
+
 export type FrameApi = {
-  /** The order and its payment. `poll`: without the saved cards, which the provider has. */
-  session(poll?: 'poll'): Promise<CheckoutSession>;
+  /** The order and its payment. */
+  session(read: SessionRead): Promise<CheckoutSession>;
   start(input: StartAttemptInput): Promise<StartedAttempt>;
   /** The challenge of a one-tap payment, for a signed-in customer. */
   oneTap(): Promise<{ readonly challenge: string }>;
@@ -41,7 +57,12 @@ export function createFrameApi(
   credentials: FrameCredentials & { readonly loginToken: string | null },
 ): FrameApi {
   let loginToken = credentials.loginToken;
-  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  async function call<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    waitMs: number,
+    body?: unknown,
+  ): Promise<T> {
     const response = await fetch(path, {
       method,
       headers: {
@@ -53,6 +74,10 @@ export function createFrameApi(
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(waitMs),
+    }).catch(() => {
+      // Not the error of the browser: its `code` is not a code of the checkout.
+      throw new Error('The checkout gave no answer');
     });
     const answer: unknown = await response.json().catch(() => null);
     if (response.ok && isObject(answer)) return answer as T;
@@ -60,9 +85,9 @@ export function createFrameApi(
     throw new FrameApiError(isString(code) ? (code as CheckoutErrorCode) : 'bad_answer');
   }
   return {
-    session: (poll) => call('GET', `${CHECKOUT_ROUTES.session}${poll ? '?cards=0' : ''}`),
-    start: (input) => call('POST', CHECKOUT_ROUTES.attempts, input),
-    oneTap: () => call('POST', CHECKOUT_ROUTES.oneTap, {}),
+    session: (read) => call('GET', `${CHECKOUT_ROUTES.session}${READS[read]}`, READ_WAIT_MS),
+    start: (input) => call('POST', CHECKOUT_ROUTES.attempts, START_WAIT_MS, input),
+    oneTap: () => call('POST', CHECKOUT_ROUTES.oneTap, READ_WAIT_MS, {}),
     setLoginToken(token) {
       loginToken = token;
     },

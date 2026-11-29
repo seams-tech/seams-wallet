@@ -176,6 +176,18 @@ test.describe('returning customers', () => {
 });
 
 test.describe('one-tap payment', () => {
+  test('a person with the same name at another login gets no card next step of this one', async () => {
+    const { body: order } = await checkout.createOrder();
+    await checkout.start(order.clientToken, { method: 'card', saveMethod: true }, await token());
+    const OTHER = 'https://other.example.test';
+    const identity = { ...IDENTITY, issuer: OTHER };
+    await checkout.setUp({ card: 'fake' }, undefined, { identity });
+    const login = await token('alice', { claims: { iss: OTHER } });
+    const { body } = await checkout.session(order.clientToken, login);
+    expect(body.customer.kind).toBe('signed_in');
+    expect(body.attempt).toMatchObject({ start: null, savesCard: false });
+  });
+
   test('the proof for the order challenge charges the saved card, and the order is paid once', async () => {
     const login = await aliceSavesACard();
     const { body: order } = await checkout.createOrder({ reference: 'second' });

@@ -119,9 +119,12 @@ export type CheckoutSession = {
   readonly methods: readonly MethodOption[];
   /**
    * The active attempt, when the order has one. It has a next step only for the customer who can
-   * continue it. `savesCard`: the customer chose to keep the card of this payment.
+   * continue it. `savesCard`: the customer chose to keep the card of this payment. `received`: the
+   * provider has the money, and its webhook follows. Only a read of the provider can say that.
    */
-  readonly attempt: (StartedAttempt & { readonly savesCard: boolean }) | null;
+  readonly attempt:
+    | (StartedAttempt & { readonly savesCard: boolean; readonly received: boolean })
+    | null;
   /**
    * `guest`: the project has a login, and the customer is not signed in. `signed_in`: the login
    * token is valid. `none`: the project has no login.

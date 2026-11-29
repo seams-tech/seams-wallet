@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DECLINED_CARD, GOOD_CARD } from './browser';
 import { CHECKOUT_ORIGIN, PUBLISHABLE_KEY, type TestCheckout } from './harness';
-import { cardShop, mixedShop } from './shops';
+import { cardShop, lateWebhooks, mixedShop } from './shops';
 
 let checkout: TestCheckout | null = null;
 test.afterEach(async () => {
@@ -160,4 +160,121 @@ test('pay with no method says so', async ({ page }) => {
   await expect
     .poll(() => events(page))
     .toContainEqual({ kind: 'error', code: 'no_method', message: null });
+});
+
+const pay = (page: Page) => page.evaluate(() => globalThis.headless.pay());
+const select = (page: Page, method: string, details = {}) =>
+  page.evaluate(([name, given]) => globalThis.headless.select(name as 'card', given as object), [
+    method,
+    details,
+  ] as const);
+const cardInput = (page: Page) => frameOf(page).getByLabel('Card number');
+const declined = { kind: 'error', code: 'declined', message: 'Your card was declined.' };
+
+test('a refusal whose webhook is late is not the answer to the next card', async ({ page }) => {
+  const shop = await cardShop(page);
+  ({ checkout } = shop);
+  await lateWebhooks(page, shop.provider);
+  await openHeadless(page, shop.order.clientToken, { select: 'card' });
+  await cardInput(page).fill(DECLINED_CARD);
+  await pay(page);
+  await expect.poll(() => events(page)).toContainEqual(declined);
+  // The webhook of the refusal comes after the frame reported it, and before the next card.
+  await page.waitForTimeout(800);
+  await shop.checkout.webhook('fp_1', 'fake', shop.provider);
+  await cardInput(page).fill(GOOD_CARD);
+  await pay(page);
+  await page.waitForTimeout(4000);
+  expect((await events(page)).at(-1)).toEqual({ kind: 'status', status: 'pending' });
+  await shop.checkout.webhook('fp_1', 'fake', shop.provider);
+  await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+});
+
+test('a charge whose answer the browser lost is followed to its end', async ({ page }) => {
+  const shop = await cardShop(page);
+  ({ checkout } = shop);
+  await page.route('https://api.stripe.com/fake/confirm', (route) => {
+    shop.provider.pay('fp_1');
+    return route.abort();
+  });
+  await openHeadless(page, shop.order.clientToken, { select: 'card' });
+  await cardInput(page).fill(GOOD_CARD);
+  await pay(page);
+  // The webhook can also come while the frame reads what happened.
+  await expect.poll(() => shop.provider.payments.get('fp_1')?.state).toBe('succeeded');
+  await shop.checkout.webhook('fp_1', 'fake', shop.provider);
+  await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+  const codes = (await events(page)).map((event) => (event as { code?: string }).code);
+  expect(codes).not.toContain('declined');
+});
+
+test('an order that another tab paid ends the checkout', async ({ page }) => {
+  const shop = await mixedShop(page);
+  ({ checkout } = shop);
+  await openHeadless(page, shop.order.clientToken, { select: 'card' });
+  await cardInput(page).waitFor();
+  await shop.checkout.start(shop.order.clientToken, { method: 'paypay' });
+  shop.japan.pay('fp_1');
+  await shop.checkout.webhook('fp_1', 'fake2', shop.japan);
+  await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+});
+
+test.describe('over a voucher that waits', () => {
+  async function issueVoucher(page: Page) {
+    const shop = await mixedShop(page);
+    ({ checkout } = shop);
+    await openHeadless(page, shop.order.clientToken);
+    await select(page, 'konbini', { konbini_store: 'lawson' });
+    await pay(page);
+    await expect
+      .poll(() => events(page))
+      .toContainEqual(expect.objectContaining({ kind: 'next_step', method: 'konbini' }));
+    return shop;
+  }
+
+  test('a selection alone cancels nothing, and pay takes the new method', async ({ page }) => {
+    const shop = await issueVoucher(page);
+    await select(page, 'card');
+    await page.waitForTimeout(1000);
+    expect(shop.japan.calls).toEqual(['start:konbini']);
+    await pay(page);
+    await cardInput(page).fill(GOOD_CARD);
+    expect(shop.japan.calls).toEqual(['start:konbini', 'cancel:fp_1']);
+    await pay(page);
+    await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+  });
+
+  test('the store payment ends the checkout, also after another selection', async ({ page }) => {
+    const shop = await issueVoucher(page);
+    await select(page, 'card');
+    shop.japan.pay('fp_1');
+    await shop.checkout.webhook('fp_1', 'fake2', shop.japan);
+    await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+  });
+
+  test('a start that is too late waits for the payment that is in its last step', async ({
+    page,
+  }) => {
+    const shop = await issueVoucher(page);
+    await select(page, 'card');
+    shop.japan.pay('fp_1');
+    await pay(page);
+    await expect
+      .poll(() => events(page))
+      .toContainEqual(expect.objectContaining({ kind: 'error', code: 'order_not_open' }));
+    await shop.checkout.webhook('fp_1', 'fake2', shop.japan);
+    await expect.poll(() => result(page), { timeout: 15_000 }).toBe('paid');
+  });
+});
+
+test('an unmount while the provider takes the payment is pending', async ({ page }) => {
+  const shop = await cardShop(page);
+  ({ checkout } = shop);
+  await page.route('https://api.stripe.com/fake/confirm', () => {});
+  await openHeadless(page, shop.order.clientToken, { select: 'card' });
+  await cardInput(page).fill(GOOD_CARD);
+  await pay(page);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => globalThis.headless.unmount());
+  await expect.poll(() => result(page)).toBe('pending');
 });

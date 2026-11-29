@@ -95,7 +95,8 @@ test.describe('the operator routes', () => {
     expect(review.body.orders.map((listed) => listed.id)).toEqual([order.id]);
     const detail = await checkout.operator<{
       order: CheckoutOrder;
-      unexpectedPayments: { payment_id: string }[];
+      unexpectedPayments: unknown[];
+      reviewVersion: number;
     }>('GET', `${base}/orders/${order.id}`);
     expect(detail.body.unexpectedPayments).toMatchObject([
       { rail_id: 'fake', rail_ref: ref, amount: 5000, currency: 'JPY', reason: 'wrong_amount' },
@@ -103,12 +104,13 @@ test.describe('the operator routes', () => {
 
     const path = `${base}/orders/${order.id}/review`;
     expect((await checkout.operator('POST', path, {})).status).toBe(400);
-    const unseen = await checkout.operator<CheckoutErrorBody>('POST', path, { paymentIds: [] });
+    const { reviewVersion } = detail.body;
+    const old = { reviewVersion: reviewVersion - 1 };
+    const unseen = await checkout.operator<CheckoutErrorBody>('POST', path, old);
     expect(unseen.body.error.code).toBe('review_outdated');
     expect((await checkout.getOrder(order.id)).needsReview).toBe(true);
 
-    const seen = detail.body.unexpectedPayments.map((payment) => payment.payment_id);
-    const reviewed = await checkout.operator<CheckoutOrder>('POST', path, { paymentIds: seen });
+    const reviewed = await checkout.operator<CheckoutOrder>('POST', path, { reviewVersion });
     expect(reviewed.body.needsReview).toBe(false);
     // The record of the payment stays.
     const after = await checkout.operator<{ unexpectedPayments: unknown[] }>(
