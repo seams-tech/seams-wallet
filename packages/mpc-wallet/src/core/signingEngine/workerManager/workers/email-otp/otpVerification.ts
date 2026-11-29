@@ -1,7 +1,10 @@
 /** OTP challenges and the factor release that a verified OTP or its grant unlocks. */
-import { asRecord } from '@shared/utils/validation';
+import { asRecord, requireRecord } from '@shared/utils/validation';
 import { normalizeOptionalTrimmedString } from '@shared/utils/normalize';
 import {
+  EMAIL_OTP_CHANNEL,
+  WALLET_EMAIL_OTP_ACTIONS,
+  WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
   readEmailOtpFactorEvaluation,
   type WalletEmailOtpLoginOperation,
 } from '@shared/utils/emailOtpDomain';
@@ -22,13 +25,14 @@ import {
   type EmailOtpRoutePlan,
 } from '../../../stepUpConfirmation/otpPrompt/authLane';
 import { emailOtpAuthoritySelectorBody, readString } from './payloadParsing';
+import { authWorkerCodeGrant, sendAuthWorkerCode } from './authWorkerCode';
 import {
   blindEmailOtpDeviceFactors,
   discardEmailOtpDeviceFactorBlinds,
   openEmailOtpFactorEvaluation,
 } from './deviceFactor';
 
-export function parseEmailOtpChallengeSignerSelection(
+function parseEmailOtpChallengeSignerSelection(
   value: unknown,
 ): EmailOtpWorkerOperationMap['requestEmailOtpChallenge']['result']['signerSelection'] {
   const selection = asRecord(value);
@@ -104,6 +108,76 @@ export async function requestEmailOtpChallenge(args: Parameters<typeof postEmail
 }
 
 /**
+ * The challenge of a login operation. The Auth Worker sends the code when the caller gives its
+ * client and the Gateway trusts an Auth Worker. Otherwise the Gateway sends it.
+ */
+export async function requestEmailOtpLoginChallenge(
+  payload: EmailOtpWorkerOperationMap['requestEmailOtpChallenge']['payload'],
+): Promise<EmailOtpWorkerOperationMap['requestEmailOtpChallenge']['result']> {
+  const { authClient, routePlan } = payload;
+  const relayUrl = readString(payload.relayUrl, 'relayUrl');
+  const walletId = readString(payload.walletId, 'walletId');
+  const response = await postEmailOtpChallenge({
+    relayUrl,
+    routePlan,
+    body: {
+      walletId,
+      ...(payload.walletAuthMethodId
+        ? { walletAuthMethodId: readString(payload.walletAuthMethodId, 'walletAuthMethodId') }
+        : {}),
+      otpChannel: EMAIL_OTP_CHANNEL,
+      operation: routePlan.operation,
+      ...(payload.operationFingerprintDigest
+        ? { operationFingerprintDigest: payload.operationFingerprintDigest }
+        : {}),
+      ...(authClient ? { codeSender: 'auth_worker' } : {}),
+    },
+    expectedAction: WALLET_EMAIL_OTP_ACTIONS.login,
+    label: 'Email OTP login challenge',
+  });
+  const walletAuthMethodId = readString(response.walletAuthMethodId, 'walletAuthMethodId');
+  const method = {
+    otpChannel: EMAIL_OTP_CHANNEL,
+    walletAuthMethodId,
+    signerSelection: parseEmailOtpChallengeSignerSelection(response.signerSelection),
+  };
+  if (authClient && response.proofChallenge) {
+    if (routePlan.operation === WALLET_EMAIL_OTP_REGISTRATION_OPERATION) {
+      throw new Error('A registration code is not a code of the Auth Worker');
+    }
+    const sent = await sendAuthWorkerCode({
+      client: authClient,
+      proofChallenge: response.proofChallenge,
+      scope: {
+        walletId,
+        walletAuthMethodId,
+        operation: routePlan.operation,
+        operationFingerprintDigest: payload.operationFingerprintDigest ?? null,
+      },
+    });
+    const { emailHint } = sent;
+    return { ...sent, ...method, delivery: { kind: 'provider', status: 'sent', emailHint } };
+  }
+  const challenge = requireRecord(response.challenge, 'Email OTP login challenge');
+  const delivery = parseEmailOtpChallengeDelivery(
+    response.delivery,
+    'Email OTP login challenge delivery',
+  );
+  const expiresAtMs = Number(challenge.expiresAtMs);
+  return {
+    ...method,
+    challengeId: readString(challenge.challengeId, 'challengeId'),
+    delivery,
+    emailHint: delivery.emailHint,
+    ownerProofBindingDigest: readString(
+      challenge.ownerProofBindingDigest,
+      'ownerProofBindingDigest',
+    ),
+    ...(Number.isFinite(expiresAtMs) ? { expiresAtMs } : {}),
+  };
+}
+
+/**
  * Releases S for one operation. The server needs a fresh email code for that operation, or the
  * grant of one, and the blinded inputs of this device's factors.
  */
@@ -123,6 +197,8 @@ export async function releaseEmailOtpFactorSecret(
   enrollmentSealKeyVersion: string;
   factorSecret32: Uint8Array;
 }> {
+  const loginGrant =
+    args.kind === 'verified_grant' ? args.loginGrant : await authWorkerCodeGrant(args);
   const blinds = await blindEmailOtpDeviceFactors(args.walletId);
   try {
     const released = await postEmailOtpJson({
@@ -131,8 +207,8 @@ export async function releaseEmailOtpFactorSecret(
       ...(args.sessionAuth ? { sessionAuth: args.sessionAuth } : {}),
       body: {
         walletId: args.walletId,
-        ...(args.kind === 'verified_grant'
-          ? { kind: 'verified_grant', loginGrant: args.loginGrant }
+        ...(args.kind === 'verified_grant' || loginGrant
+          ? { kind: 'verified_grant', loginGrant }
           : {
               kind: 'email_otp',
               ...emailOtpAuthoritySelectorBody(args.authoritySelector),

@@ -32,6 +32,13 @@ each check covers are in `docs/refactor-251-slice-0-inventory.md`, "What Slice 2
   pnpm -C tests test:conformance:journeys
   ```
 
+- The journeys on a system with an Auth Worker (port 4210). The driver copies each wallet method to
+  auth, and an email unlock must prove its code there:
+
+  ```bash
+  SEAMS_CONFORMANCE_DRIVER=auth pnpm -C tests test:conformance:journeys
+  ```
+
 - Write the record fixtures again from today's writers:
 
   ```bash
@@ -54,7 +61,9 @@ each check covers are in `docs/refactor-251-slice-0-inventory.md`, "What Slice 2
 `journeys/journeys.ts` holds each journey as a list of steps of `ConformanceDevice`
 (`journeys/driver.ts`). `journeys/seamsWebDriver.ts` runs the steps with today's `SeamsWeb` API,
 through the intended-behaviour harness. A driver for the new API implements the same interface,
-and the journeys do not change. The `SeamsWeb` driver goes away with the `SeamsWeb` API.
+and the journeys do not change. `journeys/authDriver.ts` is that driver as far as it exists: it
+adds Seams Auth to the steps that the new account layer has, and runs the other steps with the
+`SeamsWeb` driver, which goes away with the `SeamsWeb` API.
 
 ## Expected failures
 

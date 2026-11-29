@@ -53,19 +53,15 @@ export async function verifyAtomicEmailOtpGrant(api, database, scope) {
     emailOtpRateLimits: rateLimits,
     grantTtlMs: 120_000,
   });
-  const issuedAtMs = Date.now();
-  const grant = api.emailOtpGrantRecord({
-    grantToken: 'atomic-grant-wallet-b',
+  const { loginGrant } = await grants.issueLoginGrant(120_000, {
     userId: 'provider-b',
     walletId: 'grant-wallet-b',
     orgId: scope.orgId,
     challengeId: 'challenge-wallet-b',
     ownerProofBindingDigest: 'binding-wallet-b',
     operation: 'wallet_unlock',
-    issuedAtMs,
-    expiresAtMs: issuedAtMs + 120_000,
   });
-  await grants.put(grant);
+  const grant = await grants.read(loginGrant);
   const invalidRequest = {
     subject: {
       kind: 'provider_identity',

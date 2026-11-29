@@ -6,7 +6,6 @@ import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import { isUserCancellationError, toError } from '@shared/utils/errors';
 import { isWalletCustodySeedBinding } from '@shared/passkey-custody/custodySecretBinding';
 import type { PasskeyCustodyEnvelopeRecord } from '@shared/passkey-custody';
-import { requestPasskeyUnlockChallenge } from '@/SeamsWeb/operations/authMethods/passkey/unlockChallenge';
 import { emailOtpProviderOfSubject } from '@shared/utils/walletAuthAuthority';
 import {
   mpcMaterialActivationRefsEqual,
@@ -17,6 +16,7 @@ import { walletSessionAuthorizations } from '@/core/indexedDB/seamsWalletDB/wall
 import {
   verifyLinkedDevicePasskeyWalletSession,
   type LinkedDevicePasskeyWalletSessionUnlockInput,
+  requestPasskeyUnlockChallenge,
 } from '@/core/rpcClients/near/rpcCalls';
 import type {
   WalletAuthorityLinkedSignerMaterialRecordV1,

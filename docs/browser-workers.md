@@ -267,6 +267,10 @@ One separation has no recorded reason:
   The presign and online workers hold only handles and public bytes. The likely
   reason is rule 1, but no document states it.
 
+When the deployment has an Auth Worker, the `emailOtp` worker also asks it for the unlock code
+and sends it the code that the owner types ([Email OTP](otp/email-otp.md)). The worker already
+sent the code to the Gateway, so no new kind of secret enters it.
+
 The Ed25519 warm seal of the Email OTP factor secret stays in the `emailOtp` worker. That
 worker opens it again for the NEAR re-hydrate, so the sealed value never needs to leave it,
 and no route releases the factor secret for a Wallet Session bearer. It moved no operation

@@ -51,7 +51,7 @@ test.afterAll(async () => {
 
 function context() {
   return {
-    passkeys: { rpId: RP_ID, origins: [ACCOUNT_ORIGIN] },
+    passkeyOrigins: [ACCOUNT_ORIGIN],
     authJwks: worker.jwks,
     authIssuer: ISSUER,
     nowMs: worker.clock.nowMs,

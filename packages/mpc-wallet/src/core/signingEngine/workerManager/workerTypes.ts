@@ -630,6 +630,13 @@ export type EmailOtpEd25519YaoOperationMaterialRequest = {
   readonly operationCredential: WalletSessionOperationCredentialV1;
 };
 
+/** The credentials of this app for the Auth Worker, and the origin of the app page. */
+export type EmailOtpAuthClient = {
+  readonly publishableKey: string;
+  readonly environmentId: string;
+  readonly appOrigin: string;
+};
+
 export interface EmailOtpWorkerOperationMap {
   prewarmEmailOtpRegistrationCrypto: {
     payload: Record<string, never>;
@@ -643,6 +650,8 @@ export interface EmailOtpWorkerOperationMap {
       routePlan: EmailOtpRoutePlan;
       otpChannel?: WalletEmailOtpChannel;
       operationFingerprintDigest?: DigestB64u;
+      /** With it, the code comes from the Auth Worker, if the Gateway trusts one. */
+      authClient?: EmailOtpAuthClient;
     };
     result: {
       challengeId: string;

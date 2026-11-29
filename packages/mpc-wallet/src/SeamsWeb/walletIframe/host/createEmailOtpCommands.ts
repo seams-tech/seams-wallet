@@ -249,6 +249,8 @@ function emitEmailOtpUnlockWorkerProgress(
 
 type HostEmailOtpDependencies = {
   getContext: () => SeamsWebContext;
+  /** The origin of the app page that embeds this wallet. */
+  parentOrigin: string;
   registerWallet: WalletRegistrationCommands['registerWallet'];
   getWalletSession: AuthCapability['getSession'];
   resumePendingAcknowledgements: () => void;
@@ -317,12 +319,17 @@ class HostEmailOtpCommands {
       if (!walletAuthMethodId) {
         throw new Error('Email OTP challenge requires an exact walletAuthMethodId');
       }
+      const { configs, signingEngine } = this.deps.getContext();
       const result = await requestEmailOtpChallenge({
-        relayUrl: String(
-          args.relayUrl || this.deps.getContext().configs.network.relayer.url || '',
-        ).trim(),
+        relayUrl: String(args.relayUrl || configs.network.relayer.url || '').trim(),
         walletId: String(args.walletId || '').trim(),
         walletAuthMethodId,
+        workerCtx: signingEngine.getSignerWorkerContext(),
+        authClient: {
+          publishableKey: configs.registration.publishableKey,
+          environmentId: configs.registration.projectEnvironmentId,
+          appOrigin: this.deps.parentOrigin,
+        },
       });
       emitEmailOtpUnlockEvent(args.onEvent, {
         flowId: emailOtpUnlockFlowId(args.walletId, result.challengeId),

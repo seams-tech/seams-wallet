@@ -1124,6 +1124,19 @@ export function createRouterApiRouteDefinitions(
       ROUTER_API_EMAIL_OTP_CHALLENGE_SERVICES,
     ),
     publicRoute(
+      'wallet_email_otp_statement',
+      'POST',
+      '/wallet/email-otp/statement',
+      'Exchange a statement of the Auth Worker for an operation-bound Email OTP grant',
+      {
+        plane: 'public',
+        proof: 'challenge_exchange',
+        rationale:
+          'The statement is signed by the configured Auth Worker for one single-use challenge of the wallet server, and it must name the pinned method and address.',
+      },
+      ROUTER_API_EMAIL_OTP_CHALLENGE_SERVICES,
+    ),
+    publicRoute(
       'wallet_email_otp_factor_release',
       'POST',
       '/wallet/email-otp/factor-release',

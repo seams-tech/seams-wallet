@@ -1,3 +1,4 @@
+import { parseAuthWorkerTrust } from './accountLayer/authWorkerTrust';
 import type { RegistrationWalletStartup, RegistrationPairStartup } from './router/domains/walletRegistration/walletRegistrationReservation';
 import type { WalletRegistrationContextResolver } from './router/framework/routerApi';
 import { D1WalletObjectAddresses } from './router/cloudflare/d1/walletObjectAddresses';
@@ -135,6 +136,9 @@ export interface CloudflareD1GatewayBaseEnv
   readonly ACCOUNT_INITIAL_BALANCE?: string;
   readonly ENABLE_IMPLICIT_NEAR_ACCOUNT_TEST_FUNDING?: string;
   readonly GOOGLE_OIDC_CLIENT_ID?: string;
+  /** The Auth Worker of the deployment: its URL, and its public keys as a JWKS. Optional. */
+  readonly AUTH_ISSUER?: string;
+  readonly AUTH_JWKS_JSON?: string;
   readonly GITHUB_OAUTH_CLIENT_ID?: string;
   readonly GITHUB_OAUTH_CLIENT_SECRET?: string;
   readonly GITHUB_OAUTH_CALLBACK_URL?: string;
@@ -570,6 +574,10 @@ async function createStagingRouterApiAuthComposition(
     database: env.SIGNER_DB,
     identityStore: dependencies.identityStore,
     googleRegistrationAttempts: dependencies.googleRegistrationAttempts,
+    authWorker: parseAuthWorkerTrust(
+      readEnvString(env, 'AUTH_ISSUER'),
+      readEnvString(env, 'AUTH_JWKS_JSON'),
+    ),
     sessionRouting: dependencies.sessionRouting,
     walletSessionLimits: stagingWalletSessionLimits(env, scope),
     recoveryRouting: dependencies.recoveryRouting,

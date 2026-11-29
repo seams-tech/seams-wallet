@@ -50,7 +50,7 @@ import {
   emailOtpWalletRegistrationEcdsaHandleResult,
   enrollmentClientSecret32,
 } from './enrollment';
-import { parseEmailOtpChallengeSignerSelection, requestEmailOtpChallenge } from './otpVerification';
+import { requestEmailOtpChallenge, requestEmailOtpLoginChallenge } from './otpVerification';
 import { getEmailOtpYaoClient } from './crypto';
 import {
   assertNeverEmailOtpWorker,
@@ -118,42 +118,7 @@ export async function handleEmailOtpWorkerMessage(event: MessageEvent): Promise<
         return;
       }
       case 'requestEmailOtpChallenge': {
-        const routePlan = readRoutePlan(msg.payload.routePlan, 'requestEmailOtpChallenge');
-        const { response, challenge, delivery, expiresAtMs } = await requestEmailOtpChallenge({
-          relayUrl: readString(msg.payload.relayUrl, 'relayUrl'),
-          routePlan,
-          body: {
-            walletId: readString(msg.payload.walletId, 'walletId'),
-            ...(msg.payload.walletAuthMethodId
-              ? {
-                  walletAuthMethodId: readString(
-                    msg.payload.walletAuthMethodId,
-                    'walletAuthMethodId',
-                  ),
-                }
-              : {}),
-            otpChannel: EMAIL_OTP_CHANNEL,
-            operation: routePlan.operation,
-            ...(msg.payload.operationFingerprintDigest
-              ? { operationFingerprintDigest: msg.payload.operationFingerprintDigest }
-              : {}),
-          },
-          expectedAction: WALLET_EMAIL_OTP_ACTIONS.login,
-          label: 'Email OTP login challenge',
-        });
-        const result: EmailOtpWorkerOperationMap['requestEmailOtpChallenge']['result'] = {
-          challengeId: readString(challenge?.challengeId, 'challengeId'),
-          otpChannel: EMAIL_OTP_CHANNEL,
-          delivery,
-          emailHint: delivery.emailHint,
-          ownerProofBindingDigest: readString(
-            challenge?.ownerProofBindingDigest,
-            'ownerProofBindingDigest',
-          ),
-          walletAuthMethodId: readString(response.walletAuthMethodId, 'walletAuthMethodId'),
-          signerSelection: parseEmailOtpChallengeSignerSelection(response.signerSelection),
-          ...(Number.isFinite(expiresAtMs) ? { expiresAtMs } : {}),
-        };
+        const result = await requestEmailOtpLoginChallenge(msg.payload);
         postToMainThread({ id: msg.id, ok: true, result });
         return;
       }

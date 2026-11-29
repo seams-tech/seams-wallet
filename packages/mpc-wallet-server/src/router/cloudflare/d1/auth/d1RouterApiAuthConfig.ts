@@ -1,3 +1,4 @@
+import type { AuthWorkerTrust } from '../../../../accountLayer/authWorkerTrust';
 import type { LinkedDeviceBootstrapStore } from '../../../../core/deviceLinking/linkedDeviceBootstrap';
 import type { LinkedDeviceRequestProofNonceStoreV1 } from '../../../../core/deviceLinking/requestProof';
 import type { WebAuthnSyncChallengeStore } from '../../../../core/WebAuthnSyncChallengeStore';
@@ -175,6 +176,8 @@ export interface CloudflareD1RouterApiAuthServiceOptions {
   readonly linkedDeviceProofNonces?: LinkedDeviceRequestProofNonceStoreV1;
   readonly syncChallenges?: WebAuthnSyncChallengeStore;
   readonly googleRegistrationAttempts?: GoogleEmailOtpRegistrationAttemptStore;
+  /** The Auth Worker whose email statements the wallet accepts. Null: none. */
+  readonly authWorker?: AuthWorkerTrust | null;
   readonly sessionRouting?: WalletSessionRoutingPublisher;
   /**
    * The tenant's Wallet Session maximum. A deployment with no Console passes
@@ -387,6 +390,7 @@ export function normalizeD1RouterApiAuthOptions(
     linkedDeviceProofNonces: input.linkedDeviceProofNonces,
     linkedDeviceBootstrap: input.linkedDeviceBootstrap,
     googleRegistrationAttempts: input.googleRegistrationAttempts,
+    authWorker: input.authWorker,
     sessionRouting: input.sessionRouting,
     walletSessionLimits: input.walletSessionLimits,
     recoveryRouting: input.recoveryRouting,

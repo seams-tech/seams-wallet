@@ -6,10 +6,7 @@ import {
   verifyRemovalNotice,
   type AuthJwks,
 } from '../../../auth/src/proofs/tokens';
-import {
-  verifyPasskeyAssertion,
-  type PasskeyCeremonyScope,
-} from '../../../auth/src/proofs/webauthn';
+import { verifyPasskeyAssertion } from '../../../auth/src/proofs/webauthn';
 
 // The wallet's check of a proof from `auth.prove` for the audience `wallet` (D7). The wallet
 // trusts its own records: the method record that it stored with the envelope holds the key of
@@ -27,7 +24,8 @@ export type WalletFactorProof =
   | { readonly factor: 'email_code'; readonly statement: string };
 
 export type WalletProofContext = {
-  readonly passkeys: PasskeyCeremonyScope;
+  /** The origins where a passkey ceremony can run: the account origin and its related origins. */
+  readonly passkeyOrigins: readonly string[];
   /** The public keys of the Auth Worker. They are configuration, not a network read. */
   readonly authJwks: AuthJwks;
   readonly authIssuer: string;
@@ -69,7 +67,7 @@ export async function verifyWalletFactorProof(input: {
         return refused('wrong_factor', 'A passkey proves with WebAuthn');
       const verified = await verifyPasskeyAssertion({
         assertion: proof.assertion,
-        scope: { rpId: method.rpId, origins: context.passkeys.origins },
+        scope: { rpId: method.rpId, origins: context.passkeyOrigins },
         expectedChallengeB64u: await webauthnChallengeB64u(WALLET_AUDIENCE, input.challenge),
         key: {
           credentialIdB64u: method.credentialIdB64u,

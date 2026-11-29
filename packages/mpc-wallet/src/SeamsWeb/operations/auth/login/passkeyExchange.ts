@@ -4,7 +4,6 @@ import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import { UnlockEventPhase } from '@/core/types/sdkSentEvents';
 import type { LoginWebContext } from '@/SeamsWeb/signingSurface/types';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
-import { requestPasskeyUnlockChallenge } from '@/SeamsWeb/operations/authMethods/passkey/unlockChallenge';
 import type { WalletSessionBudget } from '@shared/threshold/walletSessionBudget';
 import { parseWalletSessionOperationCredentialV1 } from '@shared/device-linking';
 import type { WalletSessionOperationCredentialV1 } from '@shared/device-linking';
@@ -23,6 +22,7 @@ import {
   type PasskeySessionEcdsaCustodyContinuityV1,
   type PasskeySessionCustodyUnlockV1,
   type PasskeyWalletUnlockInput,
+  requestPasskeyUnlockChallenge,
 } from '@/core/rpcClients/near/rpcCalls';
 import { rememberPasskeyCustodySessionEnvelope } from '@/core/signingEngine/session/passkey/passkeyCustodySessionCache';
 import {

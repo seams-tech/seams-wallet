@@ -1,4 +1,3 @@
-import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { toOptionalTrimmedString } from '@shared/utils/validation';
 import {
   EMAIL_OTP_CHANNEL,
@@ -8,7 +7,7 @@ import {
 } from '@shared/utils/emailOtpDomain';
 import { failure } from '@shared/utils/failure';
 import type { RouterApiEmailOtpRouteService } from '../../../framework/authServicePort';
-import { emailOtpGrantRecord, maskEmail, parseEmailOtpLoginOperation } from './d1EmailOtpRecords';
+import { maskEmail, parseEmailOtpLoginOperation } from './d1EmailOtpRecords';
 import type { CloudflareD1EmailOtpChallengeIssuer } from './d1EmailOtpChallengeIssuer';
 import type { CloudflareD1EmailOtpChallengeStore } from './d1EmailOtpChallengeStore';
 import type { CloudflareD1EmailOtpChallengeVerifier } from './d1EmailOtpChallengeVerifier';
@@ -163,28 +162,11 @@ export class CloudflareD1EmailOtpChallengeService {
     });
     if (!verified.ok) return verified;
 
-    const issuedAtMs = Date.now();
-    const grantExpiresAtMs = issuedAtMs + this.grantTtlMs;
-    const loginGrant = secureRandomBase64Url(24, 'email otp login grants');
-    await this.grants.put(
-      emailOtpGrantRecord({
-        grantToken: loginGrant,
-        userId: verified.userId,
-        walletId: verified.walletId,
-        orgId: verified.orgId,
-        challengeId: verified.challengeId,
-        ownerProofBindingDigest: verified.ownerProofBindingDigest,
-        operation,
-        issuedAtMs,
-        expiresAtMs: grantExpiresAtMs,
-      }),
-    );
-
+    const grant = await this.grants.issueLoginGrant(this.grantTtlMs, { ...verified, operation });
     return {
       ok: true,
       challengeId: verified.challengeId,
-      loginGrant,
-      grantExpiresAtMs,
+      ...grant,
       otpChannel: EMAIL_OTP_CHANNEL,
     };
   }
@@ -206,27 +188,14 @@ export class CloudflareD1EmailOtpChallengeService {
     });
     if (!verified.ok) return verified;
 
-    const issuedAtMs = Date.now();
-    const grantExpiresAtMs = issuedAtMs + this.grantTtlMs;
-    const loginGrant = secureRandomBase64Url(24, 'wallet recovery email otp grants');
-    await this.grants.put(
-      emailOtpGrantRecord({
-        grantToken: loginGrant,
-        userId: verified.userId,
-        walletId: verified.walletId,
-        orgId: verified.orgId,
-        challengeId: verified.challengeId,
-        ownerProofBindingDigest: verified.ownerProofBindingDigest,
-        operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-        issuedAtMs,
-        expiresAtMs: grantExpiresAtMs,
-      }),
-    );
+    const grant = await this.grants.issueLoginGrant(this.grantTtlMs, {
+      ...verified,
+      operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+    });
     return {
       ok: true,
       challengeId: verified.challengeId,
-      loginGrant,
-      grantExpiresAtMs,
+      ...grant,
       otpChannel: EMAIL_OTP_CHANNEL,
     };
   }

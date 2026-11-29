@@ -244,6 +244,7 @@ export class WalletHostRuntime {
     );
     const emailOtpCommands = createWalletHostEmailOtpCommands({
       getContext: this.getContext.bind(this),
+      parentOrigin,
       registerWallet: registrationCommands.registerWallet,
       getWalletSession: sessionCommands.getSession,
       resumePendingAcknowledgements:

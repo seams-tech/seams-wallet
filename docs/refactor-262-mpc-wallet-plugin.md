@@ -1,6 +1,7 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
-Status: 2026-11-29. No slice is built. The baseline of the old driver is green again. This is the browser half of
+Status: 2026-11-29. Two parts of Slice 2 are built: the passkey and the email unlock prove
+through auth. The other slices are not built. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
 251 depend on it. The owner chose a separate plan on 2026-11-29.
 
@@ -105,14 +106,39 @@ Each one has a recommendation. The slices follow the recommendation until the ow
   - The browser asks for it in one place, `authMethods/passkey/unlockChallenge.ts`. It derives
     the challenge itself and refuses a Gateway that names another one. Three copies of the
     request (the unlock, the linked device and the pending registration recovery) are merged.
+    (In part 2 the request moved to `core/rpcClients/near/rpcCalls.ts`, beside the verify call:
+    the new file had broken the method-name ratchet of Refactor 233.)
   - The answer adds `challenge`; a wallet frame of this version needs a Gateway of this version
     (D16 ships them together).
   - Checks: `conformance/routes/loginRoutes.test.ts` (the route asks for the audience
     `wallet`), and on the old driver the journeys "a passkey unlocks a locked wallet", "a
     linked device signs until the owner removes it" and "a recovery code recovers the account"
     passed on 2026-11-29.
-  - Not yet: the email code and VoiceID unlock, the sink to the custody worker, step-up (Q6),
-    and the new driver.
+
+  Built on 2026-11-29, part 2: **the email unlock proves its code to the Auth Worker.** The
+  flow is in [Email OTP](otp/email-otp.md), "A code of the Auth Worker".
+  - **The Gateway** trusts one Auth Worker by configuration (`AUTH_ISSUER`, `AUTH_JWKS_JSON`)
+    and never calls it. `accountLayer/emailStatementProofs.ts` issues a one-use challenge (the
+    new table `wallet_proof_challenges`, migration 0002), checks the statement with
+    `verifyWalletFactorProof` against the pinned method, and answers the login grant that the
+    factor release already takes. So the release and its POPRF key did not change.
+  - **The browser.** The Email OTP worker asks for the code and proves it
+    (`workers/email-otp/authWorkerCode.ts`). The code goes to the Auth Worker only. No layer
+    above the worker changed, and no operation moved between workers.
+  - **With no Auth Worker** in the deployment, the Gateway sends the code as before. This is
+    today's production, until the cutover removes it.
+  - **The auth driver.** `tests/conformance/journeys/authDriver.ts` runs on a system with a real
+    Auth Worker. It copies the wallet's methods to auth as the migration does, and it requires
+    that each email unlock sent a statement and no code to the Gateway. Select it with
+    `SEAMS_CONFORMANCE_DRIVER=auth`. It is not yet a driver of `createMpcWallet`: registration,
+    step-up, export, adding and removing a method, linking and recovery still run today's code.
+  - **VoiceID** needs no server change: its unlock signs the wallet's own message with the
+    pinned device key, which is what `auth.prove` signs for `wallet`. Q5 stays.
+  - Checks: `tests/auth/emailStatement.unit.test.ts` (5, real Auth Worker and real signer
+    database), two route checks, the storage transfer scenario, all 12 journeys with the auth
+    driver, and the 3 unlock journeys with no Auth Worker.
+  - Not yet: the sink to the custody worker (rows 2.1 and 2.8), sign-in on an empty browser
+    through auth, step-up (Q6). No audit row is closed: each row needs its old code deleted.
 - **Slice 3: creation.** `wallet.create()` for the signed-in account (Q2, Q4): the first envelope
   from a proof with a secret sink, and the chain registration of today. Journeys: registration
   (2). Rows: 1.1, 2.2, 3.10, 5.1, 6.10.

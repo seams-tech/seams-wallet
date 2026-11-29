@@ -172,10 +172,12 @@ export function parseEmailOtpWorkerRequest(raw: unknown): EmailOtpWorkerRequest 
           'routePlan',
           'otpChannel',
           'operationFingerprintDigest',
+          'authClient',
         ],
         type,
       );
       const otpChannel = parseOptionalEmailOtpChannel(payload.otpChannel, `${type}.otpChannel`);
+      const authClient = asRecord(payload.authClient);
       return {
         id,
         type,
@@ -192,6 +194,15 @@ export function parseEmailOtpWorkerRequest(raw: unknown): EmailOtpWorkerRequest 
                 operationFingerprintDigest: parseDigestB64u(
                   toOptionalTrimmedNonEmptyString(payload.operationFingerprintDigest)!,
                 ),
+              }
+            : {}),
+          ...(authClient
+            ? {
+                authClient: {
+                  publishableKey: readString(authClient.publishableKey, 'publishableKey'),
+                  environmentId: readString(authClient.environmentId, 'environmentId'),
+                  appOrigin: readString(authClient.appOrigin, 'appOrigin'),
+                },
               }
             : {}),
         },

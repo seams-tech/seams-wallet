@@ -1112,7 +1112,15 @@ Rules for the cleanup:
     account origin. `packages/mpc-wallet-server` still publishes `@seams/host`; Release B moves
     the manifest to `packages/host` and the wallet server's code becomes a folder that `host`
     builds.
-  - **The Console commit of Release B** (in `seams-console`): the renamed exports of Slice 4,
+  - **A fault in the migration of Slice 5, found on 2026-11-29 and not yet fixed.** The copy
+    keeps the `env_id` of the wallet's rows, which is the environment ID (for example
+    `project-1:production`). The Auth Worker (`packages/host/src/authWorker.ts`) scopes its
+    records with the environment key (`production`). So it would find none of the copied
+    accounts. The fix: scope the records with the environment ID, and keep the key only in the
+    `env` claim of the login token. It waits, because `packages/host` is not edited until the
+    Refactor 250 session reports. The test system of Refactor 262 uses one value for both.
+  - **The Console commit of Release B** (in `seams-console`): the new path
+    `/wallet/email-otp/statement` in `authenticationDispatch.ts`, the renamed exports of Slice 4,
     the Auth Worker beside each regional Gateway with its own D1 database, its email sender
     and its home-region lookup (U3), and the removal subscriber route of the Gateway.
   - **Questions for the owner, with a recommendation:**

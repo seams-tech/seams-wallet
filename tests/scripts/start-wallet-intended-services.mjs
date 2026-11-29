@@ -12,6 +12,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const appOrigin = process.env.SEAMS_INTENDED_APP_URL || 'http://localhost:4201';
 const walletOrigin = process.env.SEAMS_INTENDED_WALLET_ORIGIN || 'http://localhost:4202';
 const gatewayUrl = process.env.SEAMS_INTENDED_ROUTER_URL || 'http://127.0.0.1:4100';
+const authUrl = process.env.SEAMS_INTENDED_AUTH_URL || 'http://localhost:4210';
+const withAuthWorker = process.env.SEAMS_CONFORMANCE_DRIVER === 'auth';
 const runtimeRoot =
   process.env.SEAMS_INTENDED_ROUTER_AB_ROOT ||
   path.join(tmpdir(), `${path.basename(repoRoot)}-wallet-intended`);
@@ -35,7 +37,19 @@ async function main() {
     walletPublicDirectory: path.join(walletDistRoot, 'public'),
     outputDirectory: path.join(composedRoot, 'public'),
   });
-  if (!externalGateway) startWalletSystem();
+  const authWorker = withAuthWorker
+    ? await (await import('./intended-auth-worker.mjs')).prepareIntendedAuthWorker(authUrl)
+    : null;
+  if (!externalGateway) startWalletSystem(authWorker?.gatewayVariables);
+  await authWorker?.start({
+    appOrigin,
+    walletOrigin,
+    orgId: 'org_local_wallet',
+    projectId: 'local-smoke-project',
+    environmentId: 'local-smoke-project:dev',
+    publishableKey: 'pk_local',
+    gatewayStateRoot: path.join(runtimeRoot, '.local/cloudflare-state/wallet-gateway'),
+  });
   await waitForHttp(
     `${gatewayUrl}/readyz`,
     180_000,
@@ -87,7 +101,7 @@ async function walletAssetComposer() {
   return composeVoiceIdWalletAssets;
 }
 
-function startWalletSystem() {
+function startWalletSystem(variables = {}) {
   const child = spawn(
     process.execPath,
     [
@@ -100,7 +114,7 @@ function startWalletSystem() {
       walletOrigin,
     ],
     {
-      ...childOptions(process.env),
+      ...childOptions({ ...process.env, ...variables }),
       cwd: path.join(repoRoot, 'crates/router-ab-cloudflare'),
     },
   );

@@ -8,6 +8,7 @@ import {
   verifyPasskeyWalletUnlock,
   type PasskeySessionEcdsaCustodySignerV1,
   type PasskeyWalletUnlockInputWithEcdsaActivation,
+  requestPasskeyUnlockChallenge,
 } from '@/core/rpcClients/near/rpcCalls';
 import type { WalletRegistrationEcdsaWalletKey } from '@/core/rpcClients/relayer/walletRegistration';
 import type { ActiveWalletSessionV1 } from '@shared/device-linking';
@@ -20,7 +21,6 @@ import {
   sameRouterAbEcdsaRegistrationActivationReceiptV1,
   type RouterAbEcdsaPostRegistrationSessionActivationResponseV1,
 } from '@shared/utils/routerAbEcdsaDerivation';
-import { requestPasskeyUnlockChallenge } from '../authMethods/passkey/unlockChallenge';
 import { base64UrlDecode } from '@shared/utils/base64';
 import { generateSessionId } from '@/core/signingEngine/session/passkey/prfCache';
 import {

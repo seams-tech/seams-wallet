@@ -2,15 +2,14 @@ import type { Browser } from '@playwright/test';
 import type { IntendedBehaviourHarness } from '../../e2e/intended-behaviours/harness';
 import type { IntendedSigningStage } from '../../e2e/intended-behaviours/signing-auth-events';
 import type { ConformanceDevice, ConformanceMethod, ConformanceMethodRole } from './driver';
-import type { Journey } from './journeys';
 
 /**
  * The driver for today's API: the intended-behaviour harness, which calls `SeamsWeb` in the
  * intended test app against a local Wallet system. It goes away with the `SeamsWeb` API.
  */
-class SeamsWebDevice implements ConformanceDevice {
-  private readonly harness: IntendedBehaviourHarness;
-  private readonly browser: Browser;
+export class SeamsWebDevice implements ConformanceDevice {
+  protected readonly harness: IntendedBehaviourHarness;
+  protected readonly browser: Browser;
   /** What the harness expects of the next signature: a warm session or a fresh proof. */
   private stage: IntendedSigningStage;
   private method: ConformanceMethod = 'passkey';
@@ -114,11 +113,4 @@ class SeamsWebDevice implements ConformanceDevice {
     if (this.method === 'passkey') return;
     throw new Error(`The SeamsWeb driver runs ${step} on passkey accounts only`);
   }
-}
-
-/** The body of a test that runs one journey with today's API. */
-export function runWithSeamsWeb(journey: Journey) {
-  return async ({ harness, browser }: { harness: IntendedBehaviourHarness; browser: Browser }) => {
-    await journey.run(new SeamsWebDevice(harness, browser, 'post_registration'));
-  };
 }

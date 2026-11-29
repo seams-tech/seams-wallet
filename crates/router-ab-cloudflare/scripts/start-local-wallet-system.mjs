@@ -83,6 +83,8 @@ async function main() {
     ceremonyPrivateJwkPath,
     appOrigins: [options.appOrigin, options.walletOrigin],
     googleOidcClientId: process.env.GOOGLE_OIDC_CLIENT_ID,
+    authIssuer: process.env.AUTH_ISSUER,
+    authJwksJson: process.env.AUTH_JWKS_JSON,
     deployment,
   });
   applySignerMigrations(runtime);

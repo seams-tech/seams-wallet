@@ -9,6 +9,7 @@ import {
 import { joinNormalizedUrl } from '@shared/utils/normalize';
 import { requireTrimmedString, toOptionalTrimmedNonEmptyString } from '@shared/utils/validation';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import {
   parseEmailOtpUnlockEd25519Identity,
   parseEmailOtpUnlockEd25519Selection,
@@ -274,6 +275,8 @@ export async function requestEmailOtpChallenge(args: {
   operationFingerprintDigest?: DigestB64u;
   fetchImpl?: FetchLike;
   workerCtx?: WorkerOperationContext;
+  /** With it, the worker takes the code of the Auth Worker, if the Gateway trusts one. */
+  authClient?: EmailOtpAuthClient;
 }): Promise<{
   challengeId: string;
   otpChannel: WalletEmailOtpChannel;
@@ -304,6 +307,7 @@ export async function requestEmailOtpChallenge(args: {
           ...(args.operationFingerprintDigest
             ? { operationFingerprintDigest: args.operationFingerprintDigest }
             : {}),
+          ...(args.authClient ? { authClient: args.authClient } : {}),
         },
       },
     });

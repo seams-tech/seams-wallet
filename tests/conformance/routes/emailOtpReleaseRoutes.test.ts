@@ -260,6 +260,91 @@ test('a factor release keeps the status of each refusal', async () => {
   }
 });
 
+const STATEMENT_BODY = {
+  walletId: WALLET_ID,
+  walletAuthMethodId: METHOD_ID,
+  operation: 'wallet_unlock',
+  operationFingerprintDigest: null,
+  challenge: 'proof-challenge-0123456789',
+  statement: 'statement-of-the-auth-worker',
+};
+
+function statementRouter(result: object) {
+  const verify = recordedCalls(result);
+  const router = routerWith({
+    emailOtp: {
+      readActiveEmailOtpEnrollment: recordedCalls(ENROLLMENT).answer,
+      verifyEmailStatement: verify.answer,
+    },
+    walletUnlock: {
+      resolveEmailOtpAuthorityForUnlock: recordedCalls({
+        kind: 'active_authority',
+        walletAuthAuthority: AUTHORITY,
+      }).answer,
+    },
+  });
+  async function send(body: object, origin = APP_ORIGIN) {
+    return await router.call('POST', '/wallet/email-otp/statement', { headers: { origin }, body });
+  }
+  return { send, verify };
+}
+
+test('a statement of the Auth Worker gives the grant of its method and operation', async () => {
+  const granted = { ok: true, challengeId: 'proof-challenge-0123456789', loginGrant: 'grant-1' };
+  const fake = statementRouter(granted);
+  expect(await fake.send(STATEMENT_BODY)).toEqual({ status: 200, body: granted });
+  expect(fake.verify.calls).toEqual([
+    {
+      walletId: WALLET_ID,
+      walletAuthMethodId: METHOD_ID,
+      operation: 'wallet_unlock',
+      ownerProofBindingDigest: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      userId: PROVIDER_SUBJECT,
+      orgId: TENANT,
+      challenge: 'proof-challenge-0123456789',
+      statement: 'statement-of-the-auth-worker',
+    },
+  ]);
+
+  // The digest binds the operation, its fingerprint and the origin, as the code check does.
+  const digests = new Set<unknown>();
+  for (const [body, origin] of [
+    [STATEMENT_BODY, APP_ORIGIN],
+    [{ ...STATEMENT_BODY, operation: 'transaction_sign' }, APP_ORIGIN],
+    [{ ...STATEMENT_BODY, operationFingerprintDigest: 'A'.repeat(43) }, APP_ORIGIN],
+    [STATEMENT_BODY, 'https://other.example.test'],
+  ] as const) {
+    const other = statementRouter(granted);
+    await other.send(body, origin);
+    const [call] = other.verify.calls as { ownerProofBindingDigest: string }[];
+    digests.add(call?.ownerProofBindingDigest);
+  }
+  expect(digests.size).toBe(4);
+});
+
+test('a refused statement keeps its status, and a body that is not exact is refused', async () => {
+  for (const [code, status] of [
+    ['challenge_expired_or_invalid', 401],
+    ['challenge_wallet_mismatch', 401],
+    ['not_configured', 503],
+  ] as const) {
+    const refusal = { ok: false, code, message: code };
+    expect(await statementRouter(refusal).send(STATEMENT_BODY)).toEqual({ status, body: refusal });
+  }
+  const { operationFingerprintDigest: _digest, ...withoutDigest } = STATEMENT_BODY;
+  for (const body of [
+    withoutDigest,
+    { ...STATEMENT_BODY, otpCode: '123456' },
+    { ...STATEMENT_BODY, operation: 'registration' },
+    { ...STATEMENT_BODY, statement: null },
+    { ...STATEMENT_BODY, walletAuthMethodId: '' },
+  ]) {
+    const fake = statementRouter({ ok: true });
+    expect(await fake.send(body)).toMatchObject({ status: 400, body: { code: 'invalid_body' } });
+    expect(fake.verify.calls).toEqual([]);
+  }
+});
+
 function registrationFactorRouter(result: object) {
   const enroll = recordedCalls(result);
   const router = routerWith({ emailOtp: { enrollEmailOtpFactor: enroll.answer } });

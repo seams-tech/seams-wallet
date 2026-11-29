@@ -1,3 +1,4 @@
+import type { EmailStatementService } from '../../accountLayer/emailStatementProofs';
 import type { RouteResponse } from './routeExecutionContext';
 import type {
   D1EcdsaAdmissionPolicyRead,
@@ -1439,7 +1440,9 @@ export interface RouterApiWalletUnlockService {
   }): Promise<IssuedWalletSessionAuthorizationV2>;
 }
 
-export interface RouterApiEmailOtpRouteService extends RouterApiEmailOtpChallengeService {
+export interface RouterApiEmailOtpRouteService
+  extends RouterApiEmailOtpChallengeService,
+    EmailStatementService {
   prepareEmailOtpOwnerProof(
     input: RouterApiMethodTypes['verifyEmailOtpChallenge']['input'],
   ): Promise<

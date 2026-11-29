@@ -184,6 +184,29 @@ verified (`kind: 'verified_grant'`). Each grant keeps the operation of its
 code, and the release names the operation that it serves. An unlock grant
 cannot release for export, and an export grant cannot release for an unlock.
 
+### A code of the Auth Worker
+
+A deployment can have an Auth Worker (Refactor 251). The Gateway trusts it through
+two variables, `AUTH_ISSUER` and `AUTH_JWKS_JSON`. For a wallet unlock, the Auth
+Worker then sends and checks the code, and the release stays in the Gateway:
+
+1. The worker asks the Gateway for the challenge with `codeSender: 'auth_worker'`.
+   The Gateway answers a one-use proof challenge for the wallet, the method, the
+   operation and the origin, and the URL of the Auth Worker. With no Auth Worker it
+   sends the code itself, as above.
+2. The worker asks the Auth Worker to send a code for the audience `wallet` and that
+   challenge. The email names the operation.
+3. The worker sends the code to the Auth Worker only, and gets a signed statement.
+4. The Gateway takes the statement at `/wallet/email-otp/statement`. It checks the
+   signature with its own copy of the key set, and the statement must name the
+   method and the address that the Gateway pinned. It uses the challenge once and
+   answers the login grant of the operation.
+5. The release takes that grant (`kind: 'verified_grant'`), as it takes the grant of
+   a code that the Gateway checked.
+
+The Gateway makes no call to the Auth Worker. The signing step-up and the export
+still take a code of the Gateway.
+
 The server cannot compute the POPRF output without x, so it cannot open `S`.
 `tests/unit/emailOtpFactorOprf.unit.test.ts` loads the seal root, the
 enrollment record and every value of the enrollment route, and no tried key

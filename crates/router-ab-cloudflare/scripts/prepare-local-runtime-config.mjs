@@ -96,6 +96,8 @@ export function prepareLocalHostedWalletGatewayConfig(input) {
   const gatewayToSigningWorkerPresignAuthSecret =
     readOrCreateLocalGatewayToSigningWorkerPresignAuthSecret(localEnvRoot);
   const secretValues = {
+    AUTH_ISSUER: optionalText(input.authIssuer),
+    AUTH_JWKS_JSON: optionalText(input.authJwksJson),
     GOOGLE_OIDC_CLIENT_ID: optionalText(input.googleOidcClientId),
     HOSTED_WALLET_ORIGINS: appOrigins.join(','),
     LINKED_DEVICE_TARGET_DESCRIPTOR_HMAC_SECRET: localSecret(

@@ -59,6 +59,7 @@ import {
   hashEmailOtpOperationBinding,
 } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
 import { authorizeEmailOtpExportPolicy } from '../../../domains/emailOtp/emailOtpExportPolicy';
+import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject } from '@shared/utils/validation';
 import {
   parseMpcWalletSigningQuotaId,
@@ -136,17 +137,19 @@ type ParsedWalletEmailOtpChallengeRequest = {
   readonly walletAuthMethodId: WalletAuthMethodId;
   readonly operation: WalletEmailOtpLoginOperation;
   readonly operationFingerprintDigest?: DigestB64u;
+  /** True when the client takes the code of the Auth Worker, if this deployment has one. */
+  readonly takesAuthWorkerCode: boolean;
 };
 
 function parseWalletEmailOtpChallengeRequest(value: unknown): ParsedWalletEmailOtpChallengeRequest {
   if (!isPlainObject(value)) throw new Error('Expected JSON object body');
-  const fields = Object.keys(value).sort().join(',');
-  const hasExactFields =
-    fields === 'operation,otpChannel,walletAuthMethodId,walletId' ||
-    fields === 'operation,operationFingerprintDigest,otpChannel,walletAuthMethodId,walletId';
-  if (!hasExactFields) {
+  const { codeSender, operationFingerprintDigest: _fingerprint, ...required } = value;
+  if (
+    !hasExactKeys(required, ['walletId', 'walletAuthMethodId', 'otpChannel', 'operation']) ||
+    (codeSender !== undefined && codeSender !== 'auth_worker')
+  ) {
     throw new Error(
-      'Email OTP challenge body must contain walletId, walletAuthMethodId, otpChannel, operation, and optionally operationFingerprintDigest',
+      'Email OTP challenge body must contain walletId, walletAuthMethodId, otpChannel, operation, and optionally operationFingerprintDigest and codeSender',
     );
   }
 
@@ -170,28 +173,57 @@ function parseWalletEmailOtpChallengeRequest(value: unknown): ParsedWalletEmailO
     walletAuthMethodId: parsedWalletAuthMethodId.value,
     operation: parsedOperation.operation,
     ...(operationFingerprintDigest ? { operationFingerprintDigest } : {}),
+    takesAuthWorkerCode: codeSender === 'auth_worker',
   };
 }
 
-async function resolveWalletEmailOtpChallengeAuthority(args: {
-  readonly ctx: FetchRouterApiContext;
-  readonly walletId: WalletId;
-  readonly orgId: string;
-  readonly providerUserId: string;
-  readonly walletAuthMethodId: WalletAuthMethodId;
-}): Promise<
-  Awaited<
-    ReturnType<
-      FetchRouterApiContext['service']['walletUnlock']['resolveEmailOtpAuthorityForUnlock']
-    >
-  >
-> {
-  return await args.ctx.service.walletUnlock.resolveEmailOtpAuthorityForUnlock({
-    walletId: args.walletId,
-    orgId: args.orgId,
-    walletAuthMethodId: args.walletAuthMethodId,
-    providerUserId: args.providerUserId,
+/** The active Email OTP method of one operation, and the digest that binds a proof to it. */
+async function resolveEmailOtpOperation(
+  ctx: FetchRouterApiContext,
+  args: {
+    readonly walletId: WalletId;
+    readonly walletAuthMethodId: WalletAuthMethodId;
+    readonly operation: WalletEmailOtpLoginOperation;
+    readonly operationFingerprintDigest?: DigestB64u;
+    readonly requestOrigin: SessionOrigin;
+    readonly providerUserId: string;
+  },
+) {
+  const orgId = ctx.service.authorizedOperations.tenantId;
+  const { walletId, walletAuthMethodId, operation, requestOrigin, providerUserId } = args;
+  const resolved = await ctx.service.walletUnlock.resolveEmailOtpAuthorityForUnlock({
+    walletId,
+    orgId,
+    walletAuthMethodId,
+    providerUserId,
   });
+  if (resolved.kind === 'rejected') {
+    return {
+      ok: false as const,
+      response: json(
+        { ok: false, code: resolved.code, message: resolved.message },
+        { status: resolved.code === 'internal' ? 500 : 403 },
+      ),
+    };
+  }
+  const ownerProofBindingDigest = await hashEmailOtpOperationBinding({
+    walletId,
+    providerUserId,
+    orgId,
+    operation,
+    requestOrigin,
+    audience: requestOrigin,
+    authorityRef: await walletAuthAuthorityRef({ authority: resolved.walletAuthAuthority }),
+    ...(args.operationFingerprintDigest
+      ? { operationFingerprintDigest: args.operationFingerprintDigest }
+      : {}),
+  });
+  return {
+    ok: true as const,
+    authority: resolved.authority,
+    walletAuthAuthority: resolved.walletAuthAuthority,
+    ownerProofBindingDigest,
+  };
 }
 
 type WalletEmailOtpChallengeEd25519Identity = {
@@ -992,27 +1024,18 @@ export async function handleWalletEmailOtpChallenge(
   if (!enrollment.ok) {
     return json(enrollment, { status: emailOtpStatusCode(enrollment.code) });
   }
-  const authorityResolution = await resolveWalletEmailOtpChallengeAuthority({
-    ctx,
-    walletId,
-    orgId,
-    providerUserId: enrollment.enrollment.providerUserId,
-    walletAuthMethodId: request.walletAuthMethodId,
+  const { providerUserId } = enrollment.enrollment;
+  const resolved = await resolveEmailOtpOperation(ctx, {
+    ...request,
+    requestOrigin,
+    providerUserId,
   });
-  if (authorityResolution.kind === 'rejected') {
-    return json(
-      {
-        ok: false,
-        code: authorityResolution.code,
-        message: authorityResolution.message,
-      },
-      { status: 403 },
-    );
-  }
-  const authority = authorityResolution.walletAuthAuthority;
+  if (!resolved.ok) return resolved.response;
+  const { ownerProofBindingDigest } = resolved;
+  const clientIp = resolveSourceIpFromFetchHeaders(ctx.request.headers) || undefined;
   const signerSelection = await resolveWalletEmailOtpChallengeSignerSelection({
     ctx,
-    authority: authorityResolution.authority,
+    authority: resolved.authority,
   });
   if (!signerSelection.ok) {
     return json(
@@ -1020,40 +1043,56 @@ export async function handleWalletEmailOtpChallenge(
       { status: 500 },
     );
   }
-  const ownerProofBindingDigest = await hashEmailOtpOperationBinding({
-    walletId,
-    providerUserId: enrollment.enrollment.providerUserId,
-    orgId,
-    operation: request.operation,
-    requestOrigin,
-    audience: requestOrigin,
-    authorityRef: await walletAuthAuthorityRef({ authority }),
-    ...(request.operationFingerprintDigest
-      ? { operationFingerprintDigest: request.operationFingerprintDigest }
-      : {}),
-  });
   if (request.operation === WALLET_EMAIL_OTP_EXPORT_OPERATION) {
     const policy = await authorizeEmailOtpExportPolicy(ctx.opts, {
       operation: WALLET_EMAIL_OTP_EXPORT_OPERATION,
       phase: 'challenge',
-      userId: enrollment.enrollment.providerUserId,
+      userId: providerUserId,
       walletId,
       orgId,
       ownerProofBindingDigest,
-      sourceIp: resolveSourceIpFromFetchHeaders(ctx.request.headers) || undefined,
+      sourceIp: clientIp,
     });
     if (!policy.ok) {
       return json({ ok: false, code: policy.code, message: policy.message }, { status: 403 });
     }
   }
+  const method = {
+    walletAuthMethodId: resolved.walletAuthAuthority.bindingId,
+    signerSelection: signerSelection.selection,
+  };
+  if (request.takesAuthWorkerCode) {
+    const issued = await ctx.service.emailOtp.createEmailStatementChallenge({
+      walletId,
+      walletAuthMethodId: request.walletAuthMethodId,
+      operation: request.operation,
+      ownerProofBindingDigest,
+      userId: providerUserId,
+      orgId,
+      email: enrollment.enrollment.verifiedEmail,
+      clientIp,
+    });
+    if (issued.ok) {
+      const { ok: _ok, ...challenge } = issued;
+      return json({
+        ok: true,
+        proofChallenge: { ...challenge, ownerProofBindingDigest },
+        ...method,
+      });
+    }
+    // With no Auth Worker in the deployment, this server sends the code.
+    if (issued.code !== 'not_configured') {
+      return json(issued, { status: emailOtpStatusCode(issued.code) });
+    }
+  }
   const result = await ctx.service.emailOtp.createEmailOtpChallenge({
-    userId: enrollment.enrollment.providerUserId,
+    userId: providerUserId,
     walletId,
     orgId,
     email: enrollment.enrollment.verifiedEmail,
     otpChannel: EMAIL_OTP_CHANNEL,
     ownerProofBindingDigest,
-    clientIp: resolveSourceIpFromFetchHeaders(ctx.request.headers) || undefined,
+    clientIp,
     requestOrigin,
     operation: request.operation,
     reuseActiveChallenge: true,
@@ -1061,16 +1100,75 @@ export async function handleWalletEmailOtpChallenge(
   if (!result.ok) {
     return json(result, { status: emailOtpStatusCode(result.code) });
   }
-  return json(
-    {
-      ok: true,
-      challenge: result.challenge,
-      delivery: result.delivery,
-      walletAuthMethodId: authority.bindingId,
-      signerSelection: signerSelection.selection,
-    },
-    { status: 200 },
-  );
+  return json({ ok: true, challenge: result.challenge, delivery: result.delivery, ...method });
+}
+
+/**
+ * Takes the Auth Worker's statement that the owner entered the code of an Email OTP method, and
+ * answers the login grant of that method for the operation of the challenge.
+ */
+export async function handleWalletEmailOtpStatement(
+  ctx: FetchRouterApiContext,
+): Promise<Response | null> {
+  if (ctx.method !== 'POST' || ctx.pathname !== '/wallet/email-otp/statement') return null;
+  const body: unknown = await readJson(ctx.request);
+  const request = hasExactKeys(body, [
+    'walletId',
+    'walletAuthMethodId',
+    'operation',
+    'operationFingerprintDigest',
+    'challenge',
+    'statement',
+  ])
+    ? body
+    : null;
+  const walletId = parseWalletId(request?.walletId);
+  const walletAuthMethodId = parseWalletAuthMethodId(request?.walletAuthMethodId);
+  const operation = parseWalletEmailOtpLoginOperation(request?.operation);
+  const fingerprint = request?.operationFingerprintDigest;
+  if (
+    typeof request?.challenge !== 'string' ||
+    typeof request.statement !== 'string' ||
+    (fingerprint !== null && typeof fingerprint !== 'string') ||
+    !walletId.ok ||
+    !walletAuthMethodId.ok ||
+    !operation.ok
+  ) {
+    return json(
+      { ok: false, code: 'invalid_body', message: 'Email OTP statement request is invalid' },
+      { status: 400 },
+    );
+  }
+  const orgId = ctx.service.authorizedOperations.tenantId;
+  const enrollment = await ctx.service.emailOtp.readActiveEmailOtpEnrollment({
+    walletId: walletId.value,
+    orgId,
+  });
+  if (!enrollment.ok) return json(enrollment, { status: emailOtpStatusCode(enrollment.code) });
+  const { providerUserId } = enrollment.enrollment;
+  const scope = {
+    walletId: walletId.value,
+    walletAuthMethodId: walletAuthMethodId.value,
+    operation: operation.operation,
+  };
+  const resolved = await resolveEmailOtpOperation(ctx, {
+    ...scope,
+    ...(fingerprint ? { operationFingerprintDigest: parseDigestB64u(fingerprint) } : {}),
+    requestOrigin: requestOrigin(ctx.request),
+    providerUserId,
+  });
+  if (!resolved.ok) return resolved.response;
+  const verified = await ctx.service.emailOtp.verifyEmailStatement({
+    ...scope,
+    ownerProofBindingDigest: resolved.ownerProofBindingDigest,
+    userId: providerUserId,
+    orgId,
+    challenge: request.challenge,
+    statement: request.statement,
+  });
+  return verified.ok
+    ? json(verified)
+    : json(verified, { status: emailOtpStatusCode(verified.code) });
 }
 
 /**
@@ -1208,27 +1306,14 @@ export async function handleWalletEmailOtpFactorRelease(
         { status: 400 },
       );
     }
-    const authority = await ctx.service.walletUnlock.resolveEmailOtpAuthorityForUnlock({
+    const resolved = await resolveEmailOtpOperation(ctx, {
       walletId: walletId.value,
-      orgId: orgId.value,
       walletAuthMethodId: walletAuthMethodId.value,
-      providerUserId: enrollment.enrollment.providerUserId,
-    });
-    if (authority.kind === 'rejected') {
-      return json(
-        { ok: false, code: authority.code, message: authority.message },
-        { status: authority.code === 'internal' ? 500 : 403 },
-      );
-    }
-    const ownerProofBindingDigest = await hashEmailOtpOperationBinding({
-      walletId: walletId.value,
-      providerUserId: enrollment.enrollment.providerUserId,
-      orgId: orgId.value,
       operation: body.operation,
       requestOrigin: origin,
-      audience: origin,
-      authorityRef: await walletAuthAuthorityRef({ authority: authority.walletAuthAuthority }),
+      providerUserId: enrollment.enrollment.providerUserId,
     });
+    if (!resolved.ok) return resolved.response;
     const verified = await ctx.service.emailOtp.verifyEmailOtpChallenge({
       userId: enrollment.enrollment.providerUserId,
       walletId: String(walletId.value),
@@ -1236,7 +1321,7 @@ export async function handleWalletEmailOtpFactorRelease(
       challengeId,
       otpCode,
       otpChannel: EMAIL_OTP_CHANNEL,
-      ownerProofBindingDigest,
+      ownerProofBindingDigest: resolved.ownerProofBindingDigest,
       operation: body.operation,
     });
     if (!verified.ok) return json(verified, { status: emailOtpStatusCode(verified.code) });

@@ -1,4 +1,15 @@
+import { WALLET_EMAIL_OTP_ACTIONS } from '@shared/utils/emailOtpDomain';
+import {
+  createEmailStatementService,
+  type EmailStatementService,
+} from '../../../../accountLayer/emailStatementProofs';
+import type { ScopedD1Prepare } from '../../../../core/emailOtpD1Statements';
+import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import type { RouterApiServiceBag } from '../../../framework/authServicePort';
+import { CloudflareD1EmailOtpGrantStore } from '../emailOtp/d1EmailOtpGrantStore';
+import { maskEmail } from '../emailOtp/d1EmailOtpRecords';
+import { createD1EmailOtpRateLimits } from './d1AuthorizationAssembly';
+import type { NormalizedCloudflareD1RouterApiAuthServiceOptions } from './d1RouterApiAuthConfig';
 import type { CloudflareD1EmailOtpServerSealRuntime } from '../emailOtp/d1EmailOtpServerSealRuntime';
 import type { CloudflareD1EmailOtpChallengeService } from '../emailOtp/d1EmailOtpChallengeService';
 import type { CloudflareD1EmailOtpRecoveryService } from '../emailOtp/d1EmailOtpRecoveryService';
@@ -6,6 +17,8 @@ import type { CloudflareD1GoogleEmailOtpSessionResolver } from '../emailOtp/d1Go
 import type { CloudflareD1OidcVerificationService } from '../oidc/d1OidcVerificationService';
 
 type D1EmailOtpRouteServiceAssembly = {
+  readonly options: NormalizedCloudflareD1RouterApiAuthServiceOptions;
+  readonly walletAuthMethodStore: Pick<D1WalletAuthMethodStore, 'readByIdV2'>;
   readonly emailOtpServerSeal: CloudflareD1EmailOtpServerSealRuntime;
   readonly emailOtpChallengeService: CloudflareD1EmailOtpChallengeService;
   readonly emailOtpRecoveryService: CloudflareD1EmailOtpRecoveryService;
@@ -13,10 +26,42 @@ type D1EmailOtpRouteServiceAssembly = {
   readonly oidcVerification: CloudflareD1OidcVerificationService;
 };
 
+function createD1EmailStatementService(
+  assembly: Pick<D1EmailOtpRouteServiceAssembly, 'options' | 'walletAuthMethodStore'>,
+): EmailStatementService {
+  const { options } = assembly;
+  const prepare: ScopedD1Prepare = (sql, values) =>
+    options.database
+      .prepare(sql)
+      .bind(options.namespace, options.orgId, options.projectId, options.envId, ...values);
+  const grants = new CloudflareD1EmailOtpGrantStore({ prepare });
+  const rateLimits = createD1EmailOtpRateLimits(options, prepare);
+  return createEmailStatementService({
+    authWorker: options.authWorker ?? null,
+    prepare,
+    readMethod: (walletAuthMethodId) =>
+      assembly.walletAuthMethodStore.readByIdV2({ walletAuthMethodId }),
+    consumeRateLimit: ({ walletId, userId, orgId, clientIp }) =>
+      rateLimits.consume({
+        kind: 'wallet',
+        scope: 'challenge',
+        action: WALLET_EMAIL_OTP_ACTIONS.login,
+        walletId,
+        userId,
+        orgId,
+        clientIp,
+      }),
+    issueLoginGrant: (proof) => grants.issueLoginGrant(options.emailOtp.grantTtlMs, proof),
+    maskEmail,
+    now: Date.now,
+  });
+}
+
 export function createD1EmailOtpRouteService(
   assembly: D1EmailOtpRouteServiceAssembly,
 ): RouterApiServiceBag['emailOtp'] {
   return {
+    ...createD1EmailStatementService(assembly),
     prepareEmailOtpOwnerProof: assembly.emailOtpChallengeService.prepareEmailOtpOwnerProof.bind(
       assembly.emailOtpChallengeService,
     ),
