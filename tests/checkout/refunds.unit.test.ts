@@ -282,13 +282,23 @@ test.describe('a refund whose result is not sure', () => {
     await refund(request);
     const { id } = (await refundOf())!;
     checkout.provider.refunds.set(id, { amount: 1000, state: 'unknown' });
+    const toDecide = async () =>
+      (
+        await checkout.operator<{ refundsToDecide: string[] }>(
+          'GET',
+          `/checkout/projects/project-1/orders/${orderId}`,
+        )
+      ).body.refundsToDecide;
     // A call of today can still run.
     expect((await decide('failed')).status).toBe(409);
+    expect(await toDecide()).toEqual([]);
     checkout.clock.nowMs += DAY;
+    expect(await toDecide()).toEqual([request.reference]);
     expect((await refund(request)).status).toBe(409);
     expect(await refundOf()).toMatchObject({ state: 'pending' });
     expect((await decide('maybe')).status).toBe(400);
     expect((await decide('succeeded')).body).toMatchObject({ refundedAmount: 1000 });
+    expect(await toDecide()).toEqual([]);
     expect((await decide('failed')).status).toBe(409);
   });
 

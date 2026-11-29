@@ -231,6 +231,12 @@ function canStillRun(context: CheckoutContext, refund: RefundRow): boolean {
   return context.now() - (refund.called_at_ms ?? refund.created_at_ms) < CALL_LIFE_MS;
 }
 
+/** True for a refund with no result, when no call for it can make one any more. */
+export function canDecideRefund(context: CheckoutContext, refund: RefundRow): boolean {
+  const old = context.now() - refund.created_at_ms > RETRY_WINDOW_MS;
+  return refund.state === 'pending' && old && !canStillRun(context, refund);
+}
+
 /**
  * The operator looked at the provider and decides a refund that the rail cannot find there, or
  * whose account gives no answer any more. Only a refund whose calls are over can be decided.
@@ -248,8 +254,7 @@ export async function decideRefund(
   const loaded = await settleOrder(context, orderId);
   const refund = loaded.refunds.find((candidate) => candidate.reference === reference);
   if (!refund) throw new CheckoutError('not_found', 'No such refund');
-  const old = context.now() - refund.created_at_ms > RETRY_WINDOW_MS;
-  if (refund.state !== 'pending' || !old || canStillRun(context, refund)) {
+  if (!canDecideRefund(context, refund)) {
     throw notPossible('The provider decides this refund');
   }
   const made = await syncRefund(context, refund.refund_id).catch((error: unknown) => {

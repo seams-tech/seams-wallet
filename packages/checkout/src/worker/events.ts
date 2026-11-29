@@ -1,9 +1,10 @@
+import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { SIGNATURE_HEADER } from '../shared/events';
 import { signTimestamped } from '../shared/signature';
 import { forEachItem } from './batch';
 import { eventSecretSlot, projectConfig, type CheckoutContext } from './context';
 import { claimEvent, getProject, listDueEvents, recordEventDelivery, type EventRow } from './store';
-import { unseal } from './vault';
+import { seal, unseal } from './vault';
 
 const DELIVERY_TIMEOUT_MS = 10_000;
 const FIRST_RETRY_MS = 30_000;
@@ -15,6 +16,16 @@ const BATCH = 50;
 const PROJECT_BATCH = 5;
 /** An event that one delivery took is due again after this time, if the Worker stopped. */
 const CLAIM_MS = 3 * DELIVERY_TIMEOUT_MS;
+
+/** A secret that signs the events of a project, also sealed for the database. */
+export async function newEventSecret(
+  context: CheckoutContext,
+  projectId: string,
+): Promise<{ readonly eventSecret: string; readonly sealed: string }> {
+  const eventSecret = `ces_${secureRandomBase64Url(32)}`;
+  const slot = eventSecretSlot(projectId);
+  return { eventSecret, sealed: await seal(context.keys.events, slot, eventSecret) };
+}
 
 /** The wait before the next delivery: it doubles from 30 seconds up to one hour. */
 function retryDelayMs(attempts: number): number {

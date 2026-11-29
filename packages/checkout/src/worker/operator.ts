@@ -1,8 +1,9 @@
 import { CHECKOUT_ROUTES, type CheckoutOrder } from '../shared/api';
 import { isPlainObject, isString } from '@shared/utils/validation';
 import { connectRail, projectConfig, type CheckoutContext } from './context';
+import { newEventSecret } from './events';
 import { CheckoutError, loadOrder, orderView, settleOrder } from './payments';
-import { decideRefund, refundOrder } from './refunds';
+import { canDecideRefund, decideRefund, refundOrder } from './refunds';
 import {
   clearReview,
   getOrder,
@@ -10,14 +11,15 @@ import {
   listProjectOrderIds,
   listRailAccounts,
   listUnexpectedPayments,
+  replaceEventSecret,
 } from './store';
 
 const PAGE = 50;
 
 /**
- * What the operator's screens read and do for one project: the configuration, the connected
- * accounts with their webhook URLs, the orders, and the review of unexpected payments. No
- * answer holds a provider key.
+ * What the operator's screens read and do for one project: the configuration, the rails with their
+ * webhook URLs, the connected accounts, the orders, and the review of unexpected payments. A
+ * project that is not made yet has no configuration. No answer holds a provider key.
  */
 export async function operatorRead(
   context: CheckoutContext,
@@ -26,45 +28,55 @@ export async function operatorRead(
   query: URLSearchParams,
 ): Promise<unknown> {
   const project = await getProject(context.db, projectId);
-  if (!project) throw new CheckoutError('not_found', 'No such project');
   const [area, orderId] = segments;
   if (!area) {
     const accounts = await listRailAccounts(context.db, projectId);
     return {
       projectId,
-      config: projectConfig(project),
+      config: project ? projectConfig(project) : null,
       // Each rail that this Worker loads, with the methods that a route can send to it.
       rails: [...context.rails.values()].map((rail) => ({
         rail: rail.id,
         methods: [...rail.methods],
+        // The merchant gives this URL to the provider, which then gives the secret of the webhook.
+        webhookUrl: `${context.checkoutOrigin}${CHECKOUT_ROUTES.webhooks}/${rail.id}/${encodeURIComponent(projectId)}`,
       })),
       accounts: accounts.map((account) => ({
         rail: account.rail_id,
         public: JSON.parse(account.public_json),
-        // The merchant gives this URL to the provider.
-        webhookUrl: `${context.checkoutOrigin}${CHECKOUT_ROUTES.webhooks}/${account.rail_id}/${encodeURIComponent(projectId)}`,
       })),
     };
   }
   if (area !== 'orders') throw new CheckoutError('not_found', 'No such route');
   if (!orderId) {
-    const before = Number(query.get('before')) || Number.MAX_SAFE_INTEGER;
-    const ids = await listProjectOrderIds(context.db, projectId, {
-      needsReview: query.get('needsReview') === '1',
-      beforeMs: before,
-      limit: PAGE,
-    });
-    const orders = [];
-    for (const id of ids) orders.push(orderView(await settleOrder(context, id)));
-    return { orders };
+    const needsReview = query.get('needsReview') === '1';
+    return listOrders(context, projectId, query, { needsReview });
   }
   const loaded = await settleOrder(context, await projectOrder(context, projectId, orderId));
   return {
     order: orderView(loaded),
     unexpectedPayments: await listUnexpectedPayments(context.db, orderId),
+    // The references of the refunds that have no result, and that only the operator can end.
+    refundsToDecide: loaded.refunds
+      .filter((refund) => canDecideRefund(context, refund) && !refund.accepted)
+      .map((refund) => refund.reference),
     // Read before the payments, so the review of a newer payment stays open.
     reviewVersion: loaded.order.review_version,
   };
+}
+
+/** One page of the orders, newest first. `before` is the last order of the page before. */
+async function listOrders(
+  context: CheckoutContext,
+  projectId: string,
+  query: URLSearchParams,
+  filter: { readonly needsReview: boolean; readonly customer?: string },
+): Promise<{ readonly orders: CheckoutOrder[] }> {
+  const before = query.get('before');
+  const ids = await listProjectOrderIds(context.db, projectId, { ...filter, before, limit: PAGE });
+  const orders = [];
+  for (const id of ids) orders.push(orderView(await settleOrder(context, id)));
+  return { orders };
 }
 
 async function projectOrder(
@@ -78,24 +90,19 @@ async function projectOrder(
 }
 
 /** The orders of one customer in a project, newest first, for the merchant's server. */
-export async function customerOrders(
+export function customerOrders(
   context: CheckoutContext,
   projectId: string,
   subject: string,
   query: URLSearchParams,
 ): Promise<{ readonly orders: CheckoutOrder[] }> {
-  const ids = await listProjectOrderIds(context.db, projectId, {
-    needsReview: false,
-    customer: subject,
-    beforeMs: Number(query.get('before')) || Number.MAX_SAFE_INTEGER,
-    limit: PAGE,
-  });
-  const orders = [];
-  for (const id of ids) orders.push(orderView(await settleOrder(context, id)));
-  return { orders };
+  return listOrders(context, projectId, query, { needsReview: false, customer: subject });
 }
 
-/** An action of the operator on one order: a refund, the end of one, or the end of a review. */
+/**
+ * An action of the operator: on one order, a refund, the end of one or the end of a review; on the
+ * project, a domain for the device wallets or a new event secret.
+ */
 export async function operatorAct(
   context: CheckoutContext,
   projectId: string,
@@ -103,6 +110,13 @@ export async function operatorAct(
   body: unknown,
 ): Promise<unknown> {
   const [area, orderId, action] = segments;
+  if (area === 'event-secret') {
+    // The merchant sees a secret once. This one replaces a secret that was lost or that leaked.
+    const { eventSecret, sealed } = await newEventSecret(context, projectId);
+    if (!(await replaceEventSecret(context.db, projectId, sealed, context.now())))
+      throw new CheckoutError('not_found', 'No such project');
+    return { projectId, eventSecret };
+  }
   if (area === 'wallet-domains') {
     const domain =
       isPlainObject(body) && isString(body.domain) ? body.domain.trim().toLowerCase() : '';

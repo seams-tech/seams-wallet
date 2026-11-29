@@ -55,6 +55,7 @@ export type AttemptView = {
   readonly state: AttemptState;
   /** The last refusal of the rail, such as a declined card. The attempt can still be open. */
   readonly failure: AttemptFailure | null;
+  readonly createdAtMs: number;
 };
 
 export type RefundInput = {
@@ -73,6 +74,7 @@ export type RefundView = {
   readonly amount: MinorUnits;
   /** `pending`: the provider has the refund, and the money is not back yet. */
   readonly state: 'pending' | 'succeeded' | 'failed';
+  readonly createdAtMs: number;
 };
 
 /** An order as the merchant's backend reads it. */

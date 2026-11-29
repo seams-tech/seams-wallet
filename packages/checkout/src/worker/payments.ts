@@ -112,6 +112,7 @@ function attemptView(attempt: AttemptRow): AttemptView {
     rail: attempt.rail_id,
     state: attempt.state,
     failure: attempt.failure_json ? (JSON.parse(attempt.failure_json) as AttemptFailure) : null,
+    createdAtMs: attempt.created_at_ms,
   };
 }
 
@@ -131,6 +132,7 @@ export function orderView({ order, attempts, refunds }: LoadedOrder): CheckoutOr
       reference: refund.reference,
       amount: refund.amount,
       state: refund.state,
+      createdAtMs: refund.created_at_ms,
     })),
     needsReview: order.needs_review === 1,
     disputed: order.disputed === 1,

@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 import type { CheckoutErrorBody, CheckoutOrder } from '../../packages/checkout/src/shared/api';
+import { verifyTimestamped } from '../../packages/checkout/src/shared/signature';
 import { PROJECT, SECRET_KEY, openCheckout, type TestCheckout } from './harness';
 
 let checkout: TestCheckout;
+let firstSecret: string;
 
 test.beforeEach(async () => {
   checkout = await openCheckout();
-  await checkout.setUp();
+  firstSecret = await checkout.setUp();
 });
 test.afterEach(async () => {
   await checkout.close();
@@ -15,22 +17,57 @@ test.afterEach(async () => {
 const base = `/checkout/projects/${PROJECT}`;
 
 test.describe('the operator routes', () => {
+  const webhookUrl = `https://checkout.example.test/checkout/webhooks/fake/${PROJECT}`;
+
   test('the project view has the configuration and each webhook URL, and no provider key', async () => {
     const { status, body } = await checkout.operator<Record<string, unknown>>('GET', base);
     expect(status).toBe(200);
     expect(body).toEqual({
       projectId: PROJECT,
       config: { routing: { card: 'fake' }, eventUrl: 'https://shop.example.test/seams-events' },
-      rails: [{ rail: 'fake', methods: ['card'] }],
-      accounts: [
-        {
-          rail: 'fake',
-          public: { publishableKey: 'fake_pk' },
-          webhookUrl: `https://checkout.example.test/checkout/webhooks/fake/${PROJECT}`,
-        },
-      ],
+      rails: [{ rail: 'fake', methods: ['card'], webhookUrl }],
+      accounts: [{ rail: 'fake', public: { publishableKey: 'fake_pk' } }],
     });
     expect(JSON.stringify(body)).not.toContain('fake-webhook-secret');
+  });
+
+  test('a project that is not made yet shows what it can use, and the first change makes it', async () => {
+    const path = '/checkout/projects/new';
+    const before = await checkout.operator('GET', path);
+    expect(before.body).toEqual({
+      projectId: 'new',
+      config: null,
+      // The merchant gives this URL to the provider before the account can be connected.
+      rails: [{ rail: 'fake', methods: ['card'], webhookUrl: webhookUrl.replace(PROJECT, 'new') }],
+      accounts: [],
+    });
+    expect((await checkout.operator('GET', `${path}/orders`)).body).toEqual({ orders: [] });
+    expect((await checkout.operator('POST', `${path}/event-secret`, {})).status).toBe(404);
+    const config = { routing: {}, eventUrl: null };
+    const made = await checkout.operator<{ eventSecret: string }>('PUT', path, config);
+    expect(made.body.eventSecret).toMatch(/^ces_/);
+    expect((await checkout.operator('GET', path)).body).toMatchObject({ config });
+  });
+
+  test('a new event secret signs each event from then on, also one that waited', async () => {
+    const { body: order } = await checkout.createOrder();
+    await checkout.start(order.clientToken);
+    checkout.merchant.status = 500;
+    checkout.provider.pay(checkout.provider.last.ref);
+    await checkout.webhook(checkout.provider.last.ref);
+    const replaced = await checkout.operator<{ eventSecret: string }>(
+      'POST',
+      `${base}/event-secret`,
+      {},
+    );
+    const { eventSecret: secret } = replaced.body;
+    checkout.merchant.status = 200;
+    checkout.clock.nowMs += 60_000;
+    await checkout.tick();
+    const { body, signature: header } = checkout.merchant.events.at(-1)!;
+    const check = { body, header, nowMs: checkout.clock.nowMs, toleranceSeconds: 300 };
+    expect(await verifyTimestamped({ ...check, secret })).toBe(true);
+    expect(await verifyTimestamped({ ...check, secret: firstSecret })).toBe(false);
   });
 
   test('a project ID with a reserved character works in each path', async () => {
@@ -40,10 +77,10 @@ test.describe('the operator routes', () => {
     await checkout.operator('PUT', `${path}/rails/fake`, {});
     const { body } = await checkout.operator<{
       projectId: string;
-      accounts: { webhookUrl: string }[];
+      rails: { webhookUrl: string }[];
     }>('GET', path);
     expect(body.projectId).toBe('acme:prod');
-    const webhook = new URL(body.accounts[0]?.webhookUrl ?? '');
+    const webhook = new URL(body.rails[0]?.webhookUrl ?? '');
     const { body: event, signature } = await checkout.provider.webhook('none');
     const answer = await checkout.call('POST', webhook.pathname, {
       raw: event,
@@ -55,7 +92,6 @@ test.describe('the operator routes', () => {
 
   test('only the operator reads a project, and only its own orders', async () => {
     expect((await checkout.call('GET', base, { bearer: SECRET_KEY })).status).toBe(401);
-    expect((await checkout.operator('GET', '/checkout/projects/unknown')).status).toBe(404);
     const { body: order } = await checkout.createOrder();
     await checkout.operator('PUT', '/checkout/projects/project-2', { routing: {}, eventUrl: null });
     expect(
@@ -65,15 +101,20 @@ test.describe('the operator routes', () => {
 
   test('the order list is newest first, and can show only the orders to review', async () => {
     const first = (await checkout.createOrder({ reference: 'a' })).body;
-    checkout.clock.nowMs += 1000;
+    // Orders of the same moment have an order too, so a page leaves none of them out.
     const second = (await checkout.createOrder({ reference: 'b' })).body;
     const all = await checkout.operator<{ orders: CheckoutOrder[] }>('GET', `${base}/orders`);
     expect(all.body.orders.map((order) => order.reference)).toEqual(['b', 'a']);
     const older = await checkout.operator<{ orders: CheckoutOrder[] }>(
       'GET',
-      `${base}/orders?before=${second.createdAtMs}`,
+      `${base}/orders?before=${second.id}`,
     );
     expect(older.body.orders.map((order) => order.id)).toEqual([first.id]);
+    // The order of another project is the place of no page.
+    const other = '/checkout/projects/project-2';
+    await checkout.operator('PUT', other, { routing: {}, eventUrl: null });
+    const foreign = await checkout.operator('GET', `${other}/orders?before=${second.id}`);
+    expect(foreign.body).toEqual({ orders: [] });
     const review = await checkout.operator<{ orders: CheckoutOrder[] }>(
       'GET',
       `${base}/orders?needsReview=1`,
@@ -96,6 +137,7 @@ test.describe('the operator routes', () => {
     const detail = await checkout.operator<{
       order: CheckoutOrder;
       unexpectedPayments: unknown[];
+      refundsToDecide: string[];
       reviewVersion: number;
     }>('GET', `${base}/orders/${order.id}`);
     expect(detail.body.unexpectedPayments).toMatchObject([

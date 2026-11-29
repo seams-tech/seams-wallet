@@ -1,4 +1,3 @@
-import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import { isNonEmptyString, isPlainObject } from '@shared/utils/validation';
 import {
   CHECKOUT_ROUTES,
@@ -9,7 +8,6 @@ import {
 import { isCheckoutMethod } from '../shared/methods';
 import {
   connectRail,
-  eventSecretSlot,
   parseProjectConfig,
   railAccountSlot,
   railEncryptionKey,
@@ -19,7 +17,7 @@ import {
 } from './context';
 import type { D1 } from './d1';
 import { forEachItem, runPart } from './batch';
-import { deliverDueEvents } from './events';
+import { deliverDueEvents, newEventSecret } from './events';
 import { customerOf, issueOneTapChallenge, projectIdentity } from './customers';
 import { createJwksCache, type CheckoutProofCheck, type Customer } from './identity';
 import { customerOrders, operatorAct, operatorRead } from './operator';
@@ -255,18 +253,10 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     const configJson = JSON.stringify(config);
     if (!(await getProject(context.db, projectId))) {
       // The merchant sees the event secret once, when the project is made.
-      const eventSecret = `ces_${secureRandomBase64Url(32)}`;
+      const { eventSecret, sealed } = await newEventSecret(context, projectId);
       const made = await insertProject(
         context.db,
-        {
-          project_id: projectId,
-          config_json: configJson,
-          event_secret_sealed: await seal(
-            context.keys.events,
-            eventSecretSlot(projectId),
-            eventSecret,
-          ),
-        },
+        { project_id: projectId, config_json: configJson, event_secret_sealed: sealed },
         context.now(),
       );
       if (made) return json({ projectId, config, eventSecret });

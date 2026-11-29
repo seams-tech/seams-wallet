@@ -118,6 +118,22 @@ export async function insertProject(db: D1, project: ProjectRow, nowMs: number):
   return changedRows(run) === 1;
 }
 
+/** Gives a project another event secret. Returns false when there is no such project. */
+export async function replaceEventSecret(
+  db: D1,
+  projectId: string,
+  eventSecretSealed: string,
+  nowMs: number,
+): Promise<boolean> {
+  const run = await db
+    .prepare(
+      'UPDATE checkout_projects SET event_secret_sealed = ?, updated_at_ms = ? WHERE project_id = ?',
+    )
+    .bind(eventSecretSealed, nowMs, projectId)
+    .run();
+  return changedRows(run) === 1;
+}
+
 export async function updateProjectConfig(
   db: D1,
   projectId: string,
@@ -774,11 +790,12 @@ type OrderFilter = {
   readonly needsReview: boolean;
   /** Only the orders of this customer. */
   readonly customer?: string;
-  readonly beforeMs: number;
+  /** Only the orders that are older than this one. */
+  readonly before: string | null;
   readonly limit: number;
 };
 
-/** The newest orders of a project, before a time: the operator's list, or a customer's history. */
+/** The newest orders of a project: a page of the operator's list, or of a customer's history. */
 export async function listProjectOrderIds(
   db: D1,
   projectId: string,
@@ -787,13 +804,17 @@ export async function listProjectOrderIds(
   const rows = await db
     .prepare(
       `SELECT order_id FROM checkout_orders
-       WHERE project_id = ?1 AND created_at_ms < ?2 AND (?3 = 0 OR needs_review = 1)
+       WHERE project_id = ?1 AND (?3 = 0 OR needs_review = 1)
+         AND (?2 IS NULL OR (created_at_ms, rowid) < (
+           SELECT created_at_ms, rowid FROM checkout_orders
+           WHERE order_id = ?2 AND project_id = ?1
+         ))
          AND (?5 IS NULL OR customer_subject = ?5)
        ORDER BY created_at_ms DESC, rowid DESC LIMIT ?4`,
     )
     .bind(
       projectId,
-      filter.beforeMs,
+      filter.before,
       filter.needsReview ? 1 : 0,
       filter.limit,
       filter.customer ?? null,
@@ -809,6 +830,8 @@ type UnexpectedPaymentRow = {
   readonly amount: number;
   readonly currency: string;
   readonly reason: string;
+  /** Where money waits that is not a payment of its own: in its payment, or in the balance. */
+  readonly place: 'payment' | 'balance' | null;
   readonly created_at_ms: number;
 };
 
@@ -818,7 +841,7 @@ export async function listUnexpectedPayments(
 ): Promise<UnexpectedPaymentRow[]> {
   const rows = await db
     .prepare(
-      `SELECT payment_id, rail_id, rail_ref, amount, currency, reason, created_at_ms
+      `SELECT payment_id, rail_id, rail_ref, amount, currency, reason, place, created_at_ms
        FROM checkout_unexpected_payments WHERE order_id = ? ORDER BY rowid`,
     )
     .bind(orderId)
