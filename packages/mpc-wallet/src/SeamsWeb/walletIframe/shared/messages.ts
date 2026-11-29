@@ -555,29 +555,30 @@ function parseExternalProviders(value: unknown): HostedAuthMenuExternalProvider[
   return providers;
 }
 
+const HOSTED_AUTH_MENU_OPEN_FIELDS = [
+  'authMenuSessionId',
+  'initialMode',
+  'onlyView',
+  'initialHeightCssPx',
+  'loginTarget',
+  'registrationAccountInput',
+  'showRegistrationInput',
+  'showProgress',
+  'copy',
+  'enabledExternalProviders',
+  'walletAlternatives',
+  'recoveryOptions',
+  'footerBrand',
+  'chrome',
+] as const;
+
 export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOpenRequest | null {
   const record = recordFromBoundary(value);
   if (
     !record ||
     !isWireSerializable(record, new Set<unknown>(), true) ||
     record.kind !== 'hosted_auth_menu_open_v1' ||
-    !hasOnlyKeys(record, [
-      'kind',
-      'authMenuSessionId',
-      'initialMode',
-      'onlyView',
-      'initialHeightCssPx',
-      'loginTarget',
-      'registrationAccountInput',
-      'showRegistrationInput',
-      'showProgress',
-      'copy',
-      'enabledExternalProviders',
-      'walletAlternatives',
-      'recoveryOptions',
-      'footerBrand',
-      'chrome',
-    ]) ||
+    !hasOnlyKeys(record, ['kind', ...HOSTED_AUTH_MENU_OPEN_FIELDS]) ||
     !hasOnlyHostedAuthMenuCopyKeys(record.copy) ||
     (record.chrome !== undefined && parseDrawnWalletStepChrome(record.chrome) === null)
   ) {
@@ -678,22 +679,7 @@ export function buildHostedAuthMenuOpenRequest(args: {
   const argsRecord = recordFromBoundary(args);
   if (
     !argsRecord ||
-    !hasOnlyKeys(argsRecord, [
-      'authMenuSessionId',
-      'initialMode',
-      'onlyView',
-      'initialHeightCssPx',
-      'loginTarget',
-      'registrationAccountInput',
-      'showRegistrationInput',
-      'showProgress',
-      'copy',
-      'enabledExternalProviders',
-      'walletAlternatives',
-      'recoveryOptions',
-      'footerBrand',
-      'chrome',
-    ]) ||
+    !hasOnlyKeys(argsRecord, HOSTED_AUTH_MENU_OPEN_FIELDS) ||
     (args.copy !== undefined && !hasOnlyHostedAuthMenuCopyKeys(args.copy)) ||
     (args.chrome !== undefined && parseWalletStepChrome(args.chrome) === null)
   ) {

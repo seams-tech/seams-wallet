@@ -1107,6 +1107,9 @@ Rules for the cleanup:
      and a wallet without the old flows would have no owner who can open it.
   4. Refactor 233 Slice 5, because step-up (rows 4.6, 6.17) uses its factor table.
 
+  **The owner decided on 2026-11-29: the old code goes after the Auth Worker runs on staging**
+  (item 3). Until then `dev` holds both, and no release before Release B removes the old one.
+
   [Browser workers](browser-workers.md) needs no change yet: the auth core of Slice 6 starts no
   worker (a browser check proves this), and each worker still belongs to the wallet.
 - **Slice 9: Release B.**
