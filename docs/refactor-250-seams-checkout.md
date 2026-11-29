@@ -6,7 +6,7 @@ bank transfer, PayPay and KOMOJU's other Japanese methods), the merchant's serve
 page SDK, the checkout frame and an example shop. Section 8 has the result of each slice and
 what each open slice waits for. The plan was revised on 2026-11-18 after a review of the
 architecture. The Slice 0 unknowns have answers from public documentation (2026-11-18). With
-them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T19 finish Slice
+them, D1, D13 and D14 changed, and D2, D3, D5 and D8 got new facts. Tasks T1 to T20 finish Slice
 0. This plan builds on
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), which separates auth, the
 MPC wallet, the wallet connectors and the checkout, and renames `@seams/wallet` to
@@ -90,8 +90,16 @@ Decided by the owner on 2026-11-18:
   does not wait for it becomes an `unexpected_payment` (Section 5).
 - **D15. The payer's address names the transfer.** The customer connects a wallet or uses the
   MPC wallet, so the checkout knows the payer before it issues the quote. The quote has the
-  exact order amount. There is no unique amount, and no payment to a bare address or QR code
-  (Section 11).
+  exact order amount. There is no unique amount, and no payment to a bare address or to a QR
+  code of an address (Section 11). The QR code of D16 holds a link, so this decision stays.
+- **D16. Two stablecoin flows** (owner, 2026-11-29).
+  - **Seams wallet:** one click and one passkey approval. The relayer pays the gas (D14).
+  - **External wallet:** the browser extension when the customer has one, and otherwise a QR code
+    that opens the checkout in the phone wallet's own browser (Section 4). The customer connects
+    there, so the checkout knows the payer. The customer pays the gas, and no relayer is
+    involved.
+  - Not chosen: a WalletConnect QR code, which adds an outside service and can come later, and a
+    deposit address for each order (Section 11).
 - **D6. The checkout server.** Decided with Refactor 251 D24. The merchant's backend uses
   `@seams/checkout/server` (`createOrder`, merchant event checks). The checkout Worker, with
   its own D1 database, is a service of `@seams/host`, so that a self-hosted operator can run
@@ -142,7 +150,8 @@ funds the relayer of D14, with a gas cap of 1% of the order and at most ¥20 (T3
     `ft_transfer` memo carries the quote ID.
   - A customer who pays from a connected wallet pays the gas there. A connected wallet can sign
     the same authorization as EIP-712 typed data, so the relayer can serve it later. JPYC takes
-    no ERC-1271 signature, so a smart contract wallet always sends a plain transfer.
+    no ERC-1271 signature, so a smart contract wallet always sends a plain transfer. Since D16, the relayer serves
+    only the MPC wallet, so this later step needs a new decision.
   - A transfer costs ¥3 or less on each chain today (U9). The relayer refuses a payment when the
     gas is above a cap against the order amount. Then the customer pays from a connected
     wallet.
@@ -701,6 +710,20 @@ test or the question to the provider that closes what the documentation leaves o
     - **Effect on the plan (Section 4).** The NEAR transfer search needs one shared block
       reader and a paid indexer plan. This is one more cost of USDC on NEAR.
 
+- **U14.** Does a link open the pay page in a phone wallet's browser, with a provider that the
+  connectors find (D16)?
+  - **Answer from public documentation (2026-11-29): documented for MetaMask only, in part.** The
+    link `https://link.metamask.io/dapp/{dappUrl}` opens a page in the app's browser. With no app,
+    it goes to a download page. MetaMask suggests it as a QR code.
+  - **Not documented at MetaMask:** a path, a query or a fragment in `dappUrl` and its encoding,
+    what its own scanner does with an https link, and whether the app's browser announces its
+    provider by EIP-6963.
+  - **Other wallets:** no answer. The pages that were tried for Coinbase, Trust, OKX and Rabby
+    were missing, redirected or silent. This does not mean that those wallets have no link.
+  - Source:
+    https://docs.metamask.com/metamask-connect/evm/guides/metamask-exclusive/use-deeplinks/
+  - **Next check:** T20.
+
 ## Remaining Slice 0 tasks
 
 Slice 0 ends when each task below is done, or when the owner drops it. Record each result
@@ -752,6 +775,11 @@ Chain checks (no real money):
   domain on Ethereum and Polygon.
 - **T13.** Done on 2026-11-28 (result under U13): about 120 ms for one block, and the keyless
   service allows 30 blocks each minute, less than the 100 that a read of each block needs.
+
+- **T20.** U14 and D16: on an iPhone and an Android phone, open a test page through MetaMask's
+  link and through the wallet's scanner, in MetaMask and one more wallet. Record whether a token
+  in the path arrives, and whether `ExternalEvmController` finds the provider. Connect only. No
+  payment is needed.
 
 Questions to the providers. The text of each question is in
 [refactor-250-provider-questions.md](handoffs/refactor-250-provider-questions.md), ready for
@@ -991,7 +1019,7 @@ A variant needs a part in the browser that can run it:
 | `card_form` | The provider's card fields | Checkout frame (built in) |
 | `redirect` | A redirect and a status screen | Checkout frame (built in) |
 | `voucher`, `bank_details` | A Seams screen from the rail's data | Checkout frame (built in) |
-| `onchain_quote` | The stablecoin rail's browser half | App page, because it calls the wallet SDKs |
+| `onchain_quote` | The stablecoin rail's browser half | App page, because it calls the wallet SDKs. For the QR code of D16, the pay page of the checkout origin |
 
 A rail's browser half implements one small interface:
 
@@ -1036,7 +1064,8 @@ A stablecoin payment:
 4. The customer confirms the transfer (`run`):
    - **MPC wallet.** The dialog moves from the checkout frame to the Wallet confirmer in
      the same modal (Section 6). The customer confirms with a passkey.
-   - **Connected wallet.** The connected wallet opens its own window. The checkout frame shows a
+   - **Connected wallet.** The connected wallet opens its own window, or the phone wallet opens
+     the pay page by QR code (D16). The checkout frame shows a
      wait.
 5. The checkout Worker finds the transfer (D11). On each poll it searches the token's transfer
    events from the block of the quote for the payer, the receiver and the exact amount. For a
@@ -1059,6 +1088,33 @@ A stablecoin payment:
   customer signs an authorization whose nonce comes from the quote ID. Then the transfer names
   its order, the match of step 5 is exact, and a relayer can pay the gas. The authorization
   cannot run after the quote expires.
+
+The QR code for an external wallet (D16). Nothing of it is built or tested:
+
+- **Why.** The connectors find only wallets of the same browser, by EIP-6963 (Fact F20, and
+  read in `packages/wallet-connect/src/externalEvm` on 2026-11-29). A customer on a computer
+  with a wallet on the phone cannot pay without it. A customer on a phone needs no QR code: the
+  same link is a button that opens the wallet.
+- **What the customer does.** The customer selects the wallet in the checkout frame. For
+  MetaMask, the QR code is MetaMask's own link, so a scan with the phone camera opens the page
+  in the MetaMask app. For another wallet, the QR code is the plain link, and the customer scans
+  it inside the wallet. The customer connects and approves the exact amount. The frame on the
+  computer waits for the rail event.
+- **The pay page** is a second document of the checkout origin. It is a page of its own, never
+  in a frame (`frame-ancestors 'none'`). Its policy names no provider host, so no Stripe or
+  KOMOJU script runs where the phone wallet injects its provider. It uses the rail's browser
+  half with the wallet connectors only.
+- **The link holds a handoff token, not the client token.** MetaMask's link passes the URL to
+  MetaMask's site when the app is not installed. So the token is for one order, valid for some
+  minutes, and ends when the customer selects another method. It shows the shop name and the
+  amount. It can only ask for an onchain quote. It cannot read the email address or the order
+  lines, start another method, or sign the customer in.
+- **The payer** comes from the wallet on the pay page (`prepare`). The quote, the transfer
+  search and the expiry are those of the steps above. If a second wallet connects, the first
+  quote is cancelled, and a transfer for it is an `unexpected_payment`.
+- **EVM chains only** at first. The connectors have one NEAR wallet, and nobody checked its
+  phone app.
+- The frame needs a QR code library or its own small encoder. No file of the wallet is copied.
 
 The MPC wallet as a funded wallet:
 
@@ -1191,7 +1247,7 @@ modal. The repo rules allow one copy of that code.
 Each slice ships alone and keeps the invariants of Section 9.
 
 - **Slice 0: checks and accounts.** U1 to U13 have answers from public documentation
-  (2026-11-18). Tasks T1 to T19 remain: the test accounts, the owner's decisions, the legal
+  (2026-11-18), and U14 in part (2026-11-29). Tasks T1 to T20 remain: the test accounts, the owner's decisions, the legal
   review, the tests and the questions to the providers (Remaining Slice 0 tasks). No code.
 - **Slice 1: the stage dialog.** Built as Refactor 251 Slice 3 (Section 6) on 2026-11-27, in
   `packages/frame-kit`. The checkout can start now. The frame transport gives `payment` to the
@@ -1387,6 +1443,8 @@ Each slice ships alone and keeps the invariants of Section 9.
   the onchain quote, the move to the Wallet confirmer, the transfer search and the poll. JPYC
   on Ethereum and USDC on Ethereum and NEAR (Fact F7), with the relayer of D14. Build it
   against the API of Refactor 251 Release B, so that it needs no second change.
+  The external wallet flow also has the pay page and the QR code of D16, and no relayer. Only
+  that QR code waits for T20.
 - **Slice 7: the other KOMOJU methods.** Rakuten Pay, Merpay, au PAY, d払い, Paidy and Pay-easy
   as redirect methods (Unknown U2).
 
@@ -1564,10 +1622,11 @@ Wallet has not run because nothing is pushed.
 | T3, the daily budget | The owner: the amount for each merchant and each chain (D14). Blocks the relayer going live, not its code |
 | T4, T5 | The owner: the review by a lawyer and a PCI QSA, and the PCI texts. Block each live merchant |
 | T11, the testnet part | A NEAR testnet account with testnet USDC |
+| T20 | A person with an iPhone, an Android phone and two wallets. Blocks the QR code of Slice 6 |
 | T6 to T10 | T1. Then the provider calls of Slices 2 to 5, 7 and 8 run once in each test account |
 | T14 to T19 | The owner sends the questions of [refactor-250-provider-questions.md](handoffs/refactor-250-provider-questions.md) |
 | Slice 5, KOMOJU saved methods | T1: KOMOJU's customer mode, checked in a test account |
-| Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), and a paid NEAR indexer plan or another source (T13, T19) |
+| Slice 6 | Refactor 251 Release B (the MPC wallet's public API and `@seams/wallet-connect` against auth), a paid NEAR indexer plan or another source (T13, T19), and T20 for the QR code |
 | Slice 10, the publish | Refactor 251 Release B: `@seams/host` is published from `packages/host` with the checkout service |
 | Slice 10, a checkout scope | The Console: a scope for the checkout routes in the key store, and a call that lists a key's allowed origins for `frame-ancestors` |
 | Slice 10, the Console | A release of `@seams/host` with the checkout service, because `seams-console` installs the published package. Then the screens call the operator routes. The deploy is the owner's |
@@ -1589,6 +1648,9 @@ Wallet has not run because nothing is pushed.
   The browser cannot change them.
 - One active attempt per order. One provider payment per attempt. One transfer pays one order.
 - A stablecoin quote has the exact order amount and the payer's address.
+- The link of the QR code can only ask for an onchain quote of one order. It reads no email
+  address and no order line. No provider script runs on the pay page.
+- The relayer sends only for the MPC wallet. An external wallet pays its own gas.
 - Only a rail event moves an attempt to `succeeded`: a verified webhook or a confirmed
   transfer. A hint from the browser is never needed and never enough.
 - One function computes the order state from the attempts and the refunds.
@@ -1608,6 +1670,9 @@ Wallet has not run because nothing is pushed.
   a bank transfer with the wrong amount, and two open quotes that match one transfer.
 - A stablecoin payment completes when the browser closes before the transfer confirms and
   sends no hint.
+- The QR code (D16): a payment from the pay page completes on the computer, an expired or
+  replaced handoff token does nothing, the token reads no email address and starts no card, and
+  the policy of the pay page names no provider host.
 - A guest-only checkout and a checkout with a shop's own identity load no Seams Auth code.
 - Browser tests in Chromium, Firefox and WebKit for the frame, the theme mapping, the move to
   sign-in and to the Wallet confirmer, and keyboard and screen reader use.
@@ -1626,9 +1691,13 @@ Wallet has not run because nothing is pushed.
 - **Saved cards across merchants with a passkey.** It needs the Connect platform (platform
   customers and copied payment methods). It works only for Stripe cards.
 - **Authorization now and capture later.** Every card payment is captured at once.
-- **Payment to a bare address or QR code.** The checkout then does not know the payer, so the
-  transfer cannot name its order. The owner rejected a unique amount for each order. A deposit
-  address for each order (a forwarder contract) is the other way, and it can come later.
+- **Payment to a bare address, or to a QR code of an address.** The checkout then does not know
+  the payer, so the transfer cannot name its order. The owner rejected a unique amount for each
+  order. A deposit address for each order (a forwarder contract) is the other way. It needs a
+  contract, an audit, gas to move each payment, and a refund path for a sender that can be an
+  exchange. On 2026-11-29 the owner chose the QR code of D16 in its place.
+- **A WalletConnect QR code.** It serves more wallets and adds an outside service. It can come
+  later (D16).
 - **Conversion between currencies.** A JPY order cannot be paid in USDC (D8).
 - **Agent checkout.** Stripe Shared Payment Tokens with the agent grants of Spec 8. Japanese
   availability is not confirmed.
