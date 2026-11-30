@@ -1,6 +1,6 @@
 {
   "name": "@seams/checkout",
-  "version": "0.77.0",
+  "version": "0.78.0",
   "type": "module",
   "description": "A checkout for online shops: cards and Japanese payment methods through the shop's own Stripe and KOMOJU accounts",
   "exports": {

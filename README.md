@@ -3,13 +3,13 @@
 Open-source browser and server Wallet SDKs, signer runtimes, Rust/Wasm
 implementation crates, documentation, examples, and recovery CLI.
 
-SDK version: **0.77.0**. [Read the documentation](https://docs.wallet.seams.sh/) or start with the [release notes](./apps/docs/src/releases.md).
+SDK version: **0.78.0**. [Read the documentation](https://docs.wallet.seams.sh/) or start with the [release notes](./apps/docs/src/releases.md).
 
 The packages are:
 
 - `@seams/mpc-wallet` — the embedded MPC wallet: browser SDK, React components and the VoiceID page code. It includes Speak-to-Sign: experimental, testnet-only NEAR signing by voice, which needs VoiceID.
 - `@seams/wallet-connect` — connectors for existing EVM and NEAR wallets, with no Seams account or custody.
-- `@seams/host` — the services that an operator deploys: the Wallet Gateway, packaged Worker runtimes, migrations, the wallet origin document and the VoiceID host plugin.
+- `@seams/host` — the services that an operator deploys: the Wallet Gateway, packaged Worker runtimes, migrations, the wallet origin document, the VoiceID host plugin, and the Auth Worker and account origin of Seams Auth.
 - `@seams/cli@0.29.0` — the recovery CLI launcher, with its signed native release;
   see the [recovery CLI](./apps/docs/src/deploy-and-operate/recovery-cli.md).
 
@@ -20,7 +20,7 @@ Seams Wallet is licensed under Apache-2.0. See `LICENSE.md`.
 
 The browser and server SDKs use wallet iframe protocol `25.0.0`. Upgrade the browser
 SDK, wallet-origin assets and server SDK together.
-The browser SDK and the server SDK use version **0.77.0**.
+The browser SDK and the server SDK use version **0.78.0**.
 The signed recovery CLI remains at **0.29.0**.
 See [release notes](./apps/docs/src/releases.md) and the
 [hosted integration guide](./apps/docs/src/deploy-and-operate/hosted-integration.md)
@@ -30,7 +30,7 @@ changes that npm does not yet publish.
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
 
-## Next release (not released yet)
+## Release 0.78.0
 
 - Speak-to-Sign: in a multisig "add member" approval, Wallet core and the co-signer read "ad" or "at" directly before "member" as "add". Whisper large-v3-turbo often writes "Ad Member" for "add member". The words of the member do not change, and the Wallet still compares them with the request. The transcript reader is `spoken-intent` of speak-to-sign `cdfc0cf`.
 - Speak-to-Sign: the phrase card of a spoken request is a part of the Wallet. A spoken request loads no VoiceID plugin, and an application needs no VoiceID descriptor in `authMethods` for it. The wallet still needs VoiceID on: the VoiceID switch turns spoken approval off, as before. The VoiceID host API is version 12, so deploy the hosted Wallet and the VoiceID assets of `@seams/host` together. The VoiceID asset folder now serves the model engine at `/sdk/voiceid/ort.wasm.bundle.min.js`, and the Wallet's card loads it from there.
@@ -45,7 +45,7 @@ in the `seams-tech/seams-console` repository.
 - Unlock: `auth.unlock(walletId)` also unlocks a linked device. An email method that Google founded or recovered also unlocks through the account.
 - Methods: the Wallet keeps the report of a method that it made or removed until the Auth Worker answers, also when the page closes.
 - Auth menu: a page whose certificate the browser does not trust shows that passkeys are not available, not that the prompt was closed.
-- `@seams/auth`: a sign-in or a sign-out in another tab reaches `onSessionChange` of each page.
+- `@seams/auth` (not published yet): a sign-in or a sign-out in another tab reaches `onSessionChange` of each page.
 - Registration: a setup that expired no longer blocks the next setup of the same request in that browser.
 - Methods: the Gateway has the removal subscriber of the Auth Worker at `/wallet/method-removal`. It needs `AUTH_ISSUER` and `AUTH_JWKS_JSON`, and answers 503 without them.
 - Registration: `registerWallet({ authMethod: { kind: 'account' } })` creates the wallet of the account that is signed in to Seams Auth (Refactor 262). The wallet ID is the account ID, and the wallet's first method is the passkey or the email code that signed in. The audience `wallet` of the Auth Worker then needs `webauthn` in its `statementFactors` and the purpose `create_wallet`.
@@ -57,7 +57,9 @@ in the `seams-tech/seams-console` repository.
 - Registration (`@seams/host`): a new setup of an account replaces each setup whose wallet is not committed, also after its NEAR key. So a setup that stopped in one browser, for example while the user read the recovery codes, does not keep the account from its wallet. The new setup has the next ownership generation, with custody objects of its own. The replaced browser gets `registration_cancelled`, its next try is a new setup, and its next unlock opens the wallet that the server has. An ECDSA request in its last minute answers `registration_expired`, so that its activation has time.
 - Registration: a setup that stopped after its respond starts again in the same browser at once. Before, it waited until the old setup expired. An activation that another setup replaced (`registration_cancelled`) no longer blocks the unlock of that wallet, and an unlock with another method no longer waits for a pending registration. A setup operation ID that was used for another request answers `request_conflict` and reserves nothing.
 - Signers (Router and SigningWorker Workers): a wallet that moved to another region can get a second NEAR key.
+- Security (`@seams/host`): `createAuthWorker` refuses `AUTH_EMAIL_DELIVERY_MODE=dev_outbox` unless `AUTH_ISSUER` is on this computer: `localhost`, a `.localhost` name, `127.0.0.1` or `[::1]`. The outbox route gives the code of any address with no credential, so a deployed Auth Worker gives its own email sender.
 - Deploy (`@seams/host`): deploy the Router and the SigningWorker Workers first. Then apply the signer D1 migrations `0002_wallet_proof_challenges.sql` and `0003_registration_restarts.sql`, and then deploy the Gateway. The migrations add two tables, and the second one replaces two triggers of `wallet_execution_generations`. The old Gateway works with both. An older Worker refuses the new setup of an account whose first setup stopped.
+- Compatibility: the Wallet iframe protocol stays **25.0.0**. The VoiceID host API is 12. The voice libraries stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.78.0, and `@seams/cli` at 0.29.0. `@seams/auth` is not published yet.
 
 ## Release 0.77.0
 

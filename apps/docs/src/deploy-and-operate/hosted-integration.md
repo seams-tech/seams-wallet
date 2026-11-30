@@ -82,21 +82,20 @@ Use the published `@seams/host/wallet-origin-html` asset only for the
 supported hosted-wallet build path. Keep package code and hosted assets on the
 same compatible release.
 
-## Release 0.77.0
+## Release 0.78.0
 
-Pin `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` to **0.77.0**. Pin `@seams/cli` to **0.29.0**. See the [recovery CLI guide](/deploy-and-operate/recovery-cli) for its signed native assets.
+Pin `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` to **0.78.0**. Pin `@seams/cli` to **0.29.0**. See the [recovery CLI guide](/deploy-and-operate/recovery-cli) for its signed native assets.
 
-0.77.0 renames the packages:
+If you upgrade from 0.76.0 or older, do the steps of 0.77.0 in the [release notes](/releases) first. In 0.77.0 the packages got new names, and the signer D1 migrations became one baseline.
 
-- The app installs `@seams/mpc-wallet` in place of `@seams/wallet`, and `@seams/wallet-connect` with it.
-- The operator installs `@seams/host` in place of `@seams/wallet-server`. Its paths keep their names, and the root path is now `@seams/host/server-types`.
-- `@seams/voiceid` is not published any more. The app imports `voiceIdAuthMethod` from `@seams/mpc-wallet/voiceid`. `@seams/host` holds the VoiceID host plugin and its models, and `npx --no-install seams-voiceid-host ./wallet-with-voiceid` composes the static deployment as before. The VoiceID host API is version 11: the Wallet refuses a host plugin of another version.
-- The recovery CLI launcher is `@seams/cli` **0.29.0**, with the same `seams-wallet` command and signed native assets.
-- The wallet origin document is `@seams/host/wallet-origin-html`.
+Deploy 0.78.0 in this order:
 
-The signer D1 migrations of `@seams/host` are one baseline, `0001_signer_d1_baseline.sql`. Before you upgrade, apply every signer migration of the 0.76.0 release, up to `0091_linked_device_email_otp_own_factor.sql`. Then `wrangler d1 migrations apply` runs the baseline once as a no-op: the database keeps its schema and data. The baseline refuses a database that does not have migration 0091. A new database gets the whole schema from the baseline.
+1. Deploy the Router and the SigningWorker Workers. An older Worker refuses the new setup of an account whose first setup stopped.
+2. Apply the signer D1 migrations `0002_wallet_proof_challenges.sql` and `0003_registration_restarts.sql`. They add two tables, and `0003` replaces two triggers of `wallet_execution_generations`. The 0.77.0 Gateway works with both.
+3. Deploy the 0.78.0 server and the Wallet host together, with the VoiceID assets of `@seams/host`. The passkey unlock challenge and the start answer of an added email method changed on both sides, so a 0.78.0 Wallet host needs a 0.78.0 server and the reverse. The VoiceID host API is version 12: the Wallet refuses a host plugin of another version.
+4. Deploy the apps.
 
-Then deploy the 0.77.0 server and the Wallet host together, then the apps. The passkey options and the Email OTP release bodies changed on both sides, so a 0.77.0 Wallet host needs a 0.77.0 server and the reverse. An Email OTP grant that is open at the deploy fails, and the user asks for a new code. The [release notes](/releases) have a table from each old import to its new import.
+The Auth Worker of Seams Auth (`@seams/host/auth-worker`) is optional in 0.78.0. A Gateway with no `AUTH_ISSUER` and no `AUTH_JWKS_JSON` works as before. A router that sends wallet requests to a home region must also send `/wallet/email-otp/statement`, `/wallet/method-removal` and `/wallet/method-source` there.
 
 Speak-to-Sign (experimental, NEAR testnet only) is a part of `@seams/mpc-wallet`. See [Experimental: Speak-to-Sign](/concepts/auth-methods/speak-to-sign#prepare-the-wallet-host), and [VoiceID setup](/concepts/auth-methods/voiceid#prepare-the-wallet-host) for the app and host steps.
 

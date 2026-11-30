@@ -55,21 +55,20 @@ description: 専用HTTPSウォレットオリジンからSeamsのウォレット
 公開アセットの`@seams/host/wallet-origin-html`は、対応するホスト型ウォレットのビルド経路だけで使ってください。
 パッケージのコードとホストするアセットを、互換性のある同じリリースに揃えてください。
 
-## リリース 0.77.0 {#release-0-77-0}
+## リリース 0.78.0 {#release-0-78-0}
 
-`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を**0.77.0**に固定してください。`@seams/cli`は**0.29.0**に固定してください。署名済みネイティブアセットは[復元CLIのガイド](/ja/deploy-and-operate/recovery-cli)を参照してください。
+`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を**0.78.0**に固定してください。`@seams/cli`は**0.29.0**に固定してください。署名済みネイティブアセットは[復元CLIのガイド](/ja/deploy-and-operate/recovery-cli)を参照してください。
 
-0.77.0はパッケージの名前を変えます。
+0.76.0以前からアップグレードする場合は、先に[リリースノート](/ja/releases)の0.77.0の手順を実行してください。0.77.0でパッケージの名前が変わり、署名用D1マイグレーションは1つのベースラインになりました。
 
-- アプリは`@seams/wallet`の代わりに`@seams/mpc-wallet`をインストールし、`@seams/wallet-connect`も一緒にインストールします。
-- 運用者は`@seams/wallet-server`の代わりに`@seams/host`をインストールします。パスの名前は変わりません。ルートのパスは`@seams/host/server-types`になります。
-- `@seams/voiceid`は公開しません。アプリは`voiceIdAuthMethod`を`@seams/mpc-wallet/voiceid`からインポートします。`@seams/host`にVoiceIDのホストプラグインとモデルが含まれ、`npx --no-install seams-voiceid-host ./wallet-with-voiceid`はこれまでと同じように静的デプロイ用のディレクトリーを作成します。VoiceIDのホストAPIはバージョン11です。Walletは別のバージョンのホストプラグインを拒否します。
-- 復元CLIのランチャーは`@seams/cli` **0.29.0**です。`seams-wallet`コマンドと署名済みネイティブアセットは同じです。
-- ウォレットオリジンのドキュメントは`@seams/host/wallet-origin-html`です。
+0.78.0は次の順にデプロイしてください。
 
-`@seams/host`の署名用D1マイグレーションは、1つのベースライン`0001_signer_d1_baseline.sql`になります。アップグレードの前に、0.76.0のリリースの署名用マイグレーションを`0091_linked_device_email_otp_own_factor.sql`まですべて適用してください。その後、`wrangler d1 migrations apply`はベースラインを1回だけ実行しますが、何も変更しません。データベースのスキーマとデータはそのまま残ります。マイグレーション0091のないデータベースでは、ベースラインは失敗します。新しいデータベースは、ベースラインからすべてのスキーマを受け取ります。
+1. RouterとSigningWorkerのWorkerをデプロイします。古いWorkerは、最初のセットアップが停止したアカウントの新しいセットアップを拒否します。
+2. 署名用D1マイグレーション`0002_wallet_proof_challenges.sql`と`0003_registration_restarts.sql`を適用します。マイグレーションは2つのテーブルを加え、`0003`は`wallet_execution_generations`の2つのトリガーを置き換えます。0.77.0のGatewayは、どちらのマイグレーションの後でも動きます。
+3. 0.78.0のサーバーとWalletホストを、`@seams/host`のVoiceIDのアセットと一緒にデプロイします。パスキーのアンロックのチャレンジと、追加するメールの方式の開始の応答が両側で変わったため、0.78.0のWalletホストには0.78.0のサーバーが必要です。逆も同じです。VoiceIDのホストAPIはバージョン12です。Walletは別のバージョンのホストプラグインを拒否します。
+4. アプリをデプロイします。
 
-次に0.77.0のサーバーとWalletホストを一緒にデプロイし、最後にアプリをデプロイしてください。パスキーのオプションとEmail OTPの解放の本文が両側で変わったため、0.77.0のWalletホストには0.77.0のサーバーが必要です。逆も同じです。デプロイの時点で開いているEmail OTPの許可は失敗するため、ユーザーは新しいコードを求めます。古いインポートから新しいインポートへの表は[リリースノート](/ja/releases)にあります。
+Seams AuthのAuth Worker（`@seams/host/auth-worker`）は、0.78.0では任意です。`AUTH_ISSUER`と`AUTH_JWKS_JSON`のないGatewayは、これまでどおりに動きます。ウォレットのリクエストをホームリージョンに送るルーターは、`/wallet/email-otp/statement`、`/wallet/method-removal`、`/wallet/method-source`もそこに送る必要があります。
 
 Speak-to-Sign(実験的機能、NEARテストネット専用)は`@seams/mpc-wallet`の一部です。[実験的機能: Speak-to-Sign](/ja/concepts/auth-methods/speak-to-sign#prepare-the-wallet-host)を参照してください。アプリとホストの手順は、[VoiceIDの設定](/ja/concepts/auth-methods/voiceid#prepare-the-wallet-host)を参照してください。
 

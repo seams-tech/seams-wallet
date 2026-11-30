@@ -1,14 +1,55 @@
 ---
-title: Release 0.77.0
-description: The packages get new names, passkeys need user verification, Email OTP releases need a fresh code, and SaySo replaces OutLayer as the Speak-to-Sign verifier. Ship the server and the Wallet host together.
+title: Release 0.78.0
+description: A Seams Auth account can own its wallet, a new setup of an account replaces a setup that stopped, and the Gateway can trust an Auth Worker. Deploy the Router and SigningWorker Workers, apply the signer migrations 0002 and 0003, then ship the server and the Wallet host together.
 ---
 
-## Next release (not released yet)
+# Release 0.78.0
+
+The app installs `@seams/mpc-wallet` and `@seams/wallet-connect` **0.78.0**, and the operator installs `@seams/host` **0.78.0**. Deploy the Router and the SigningWorker Workers first. Then apply the signer migrations `0002` and `0003`, deploy the server and the Wallet host together, and then the apps.
 
 Since 0.77.0:
 
 - Speak-to-Sign: in a multisig "add member" approval, Wallet core and the co-signer read "ad" or "at" directly before "member" as "add". Whisper large-v3-turbo often writes "Ad Member" for "add member". The words of the member do not change, and the Wallet still compares them with the request.
 - Speak-to-Sign: the phrase card of a spoken request is a part of the Wallet. A spoken request loads no VoiceID plugin, and an application needs no VoiceID descriptor in `authMethods` for it. The wallet still needs VoiceID on: the VoiceID switch turns spoken approval off, as before. The VoiceID host API is version 12, so deploy the hosted Wallet and the VoiceID assets of `@seams/host` together. The VoiceID asset folder now serves the model engine at `/sdk/voiceid/ort.wasm.bundle.min.js`, and the Wallet's card loads it from there.
+- Registration: a setup that stopped after its respond starts again in the same browser at once. Before, it waited until the old setup expired. A setup that expired no longer blocks the next setup of the same request in that browser.
+- Registration: a setup operation ID that was used for another request answers `request_conflict` and reserves nothing.
+- Signers: a wallet that moved to another region can get a second NEAR key. This needs the new Router and SigningWorker Workers.
+- Security: `getWalletServiceHtml` takes the Gateway origin of the deployment. The Wallet document then refuses each other Gateway that a page names.
+- Auth menu: a page whose certificate the browser does not trust shows that passkeys are not available, not that the prompt was closed.
+
+### Seams Auth accounts
+
+0.78.0 has the parts of Seams Auth that the wallet and the operator need: an account of Seams Auth can own one wallet. `@seams/auth`, the package of the sign-in page code, is not published yet. A deployment that sets no `AUTH_ISSUER` works as before.
+
+- `@seams/host` has the Auth Worker (`@seams/host/auth-worker`), the account origin (`@seams/host/account-origin`) and the D1 migrations of the Auth Worker (`@seams/host/migrations/d1-auth/*`).
+- The Gateway trusts one Auth Worker through `AUTH_ISSUER` and `AUTH_JWKS_JSON`. It takes the Auth Worker's statement of an email code at `/wallet/email-otp/statement`, and with neither variable it sends the code as before. A router that sends wallet requests to a home region must also send this path there, by the `walletId` of its body.
+- The Gateway has the removal subscriber of the Auth Worker at `/wallet/method-removal`. It answers 503 without `AUTH_ISSUER` and `AUTH_JWKS_JSON`. At `/wallet/method-source` it tells the Auth Worker about a method that the wallet made in a recovery or for a linked device. The Auth Worker asks only when `AUTH_WALLET_METHOD_SOURCE` is set.
+- `@seams/mpc-wallet/client` has `createMpcWallet({ auth, ...config })`, and `@seams/mpc-wallet/react` has `MpcWalletProvider` and `useMpcWallet`. The account that is signed in names the wallet, so `wallet.create()`, `wallet.unlock()` and `wallet.methods.add({ id })` take no wallet ID. `wallet.restore({ with })` opens the wallet on a new browser with a recovery code or with another device. A sign-out locks the wallet.
+- `registerWallet({ authMethod: { kind: 'account' } })` creates the wallet of the account that is signed in. The wallet ID is the account ID, and the wallet's first method is the passkey or the email code that signed in. `seams.auth.unlockAccount()` unlocks it with the method that signed in, and restores it on an empty browser for a passkey account. `registration.addAccountMethod` gives the wallet a method that the account has and the wallet does not.
+- The audience `wallet` of the Auth Worker needs `webauthn` and `email_code` in its `statementFactors`, and the purposes `wallet_unlock`, `export_key`, `create_wallet` and `add_to_wallet`.
+- `auth.unlock(walletId)` also unlocks a linked device. An email method that Google founded or recovered also unlocks through the account.
+- The Wallet keeps the report of a method that it made or removed until the Auth Worker answers, also when the page closes.
+- `@seams/auth` (not published yet): a sign-in or a sign-out in another tab reaches `onSessionChange` of each page.
+- A new setup of an account replaces each setup whose wallet is not committed, also after its NEAR key. So a setup that stopped in one browser, for example while the user read the recovery codes, does not keep the account from its wallet. The new setup has the next ownership generation, with custody objects of its own. The replaced browser gets `registration_cancelled`, its next try is a new setup, and its next unlock opens the wallet that the server has. An unlock with another method no longer waits for a pending registration. An ECDSA request in its last minute answers `registration_expired`, so that its activation has time.
+- Each login token, proof statement, removal notice and method request has the claim `env_id`, and the Gateway refuses another environment. A removal notice names the method that proved the removal, and an email statement must name the operation of the wallet as its purpose.
+- Security: the Gateway checks the login token of the account before the registration context, because a hosted key store reserves the wallet with that call. Before, another party could block the wallet of an account.
+- Security: `createAuthWorker` refuses `AUTH_EMAIL_DELIVERY_MODE=dev_outbox` unless `AUTH_ISSUER` is on this computer: `localhost`, a `.localhost` name, `127.0.0.1` or `[::1]`. The outbox route gives the code of any address with no credential, so a deployed Auth Worker gives its own email sender.
+- `SeamsWeb` and the old sign-in stay in this release. They go away in a later release.
+
+Breaking changes:
+
+- A registration with a wallet ID of the form `acct_` and 22 characters needs the proof of that Seams Auth account, and its setup needs the login token of the account. A method ID of the form `passkey_`, `email_` or `voiceid_` and 22 characters also needs the proof of the account.
+- Passkeys: `/wallet/unlock/challenge` answers a nonce (`challenge`) beside the WebAuthn challenge, which is derived from the audience `wallet` and the nonce. The Wallet refuses another challenge.
+- The start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it.
+
+Compatibility:
+
+- Deploy the Router and the SigningWorker Workers first. An older Worker refuses the new setup of an account whose first setup stopped.
+- Then apply the signer D1 migrations `0002_wallet_proof_challenges.sql` and `0003_registration_restarts.sql`, and then deploy the Gateway. The migrations add two tables, and `0003` replaces two triggers of `wallet_execution_generations`. The 0.77.0 Gateway works with both.
+- A Wallet host at 0.78.0 needs a server at 0.78.0, and the reverse: the passkey unlock challenge and the start answer of an added email method changed on both sides.
+- The VoiceID host API is 12. Deploy the hosted Wallet and the VoiceID assets of `@seams/host` together.
+- `@seams/voice-verdict`, `@seams/voice-capture` and `@seams/voice-sign` stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. `@seams/cli` stays at **0.29.0**.
+- The Wallet iframe protocol stays **25.0.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.78.0.
 
 # Release 0.77.0
 

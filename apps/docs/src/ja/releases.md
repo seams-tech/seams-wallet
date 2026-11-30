@@ -1,14 +1,55 @@
 ---
-title: リリース 0.77.0
-description: パッケージの名前が変わり、パスキーにはユーザー検証が必要になり、Email OTPの要素の解放には新しいコードが必要になり、SaySoがOutLayerに代わってSpeak-to-Signの検証者になります。サーバーとWalletホストを一緒にデプロイしてください。
+title: リリース 0.78.0
+description: Seams Authのアカウントが自分のウォレットを持てるようになり、アカウントの新しいセットアップは停止したセットアップを置き換え、GatewayはAuth Workerを信頼できるようになります。RouterとSigningWorkerのWorkerをデプロイし、署名用マイグレーション0002と0003を適用してから、サーバーとWalletホストを一緒にデプロイしてください。
 ---
 
-## 次のリリース（未リリース） {#next-release}
+# リリース 0.78.0
+
+アプリは`@seams/mpc-wallet`と`@seams/wallet-connect`の **0.78.0** を、運用者は`@seams/host`の **0.78.0** をインストールします。先にRouterとSigningWorkerのWorkerをデプロイしてください。次に署名用マイグレーション`0002`と`0003`を適用し、サーバーとWalletホストを一緒にデプロイし、最後にアプリをデプロイしてください。
 
 0.77.0からの変更:
 
 - Speak-to-Sign: マルチシグの「add member」の承認で、Wallet coreと共同署名者は、「member」の直前の「ad」または「at」を「add」として読みます。Whisper large-v3-turboは「add member」をよく「Ad Member」と書きます。メンバーの語は変わらず、Walletは引き続きそれをリクエストと比べます。
 - Speak-to-Sign: 音声リクエストのフレーズカードは、Walletの一部になりました。音声リクエストはVoiceIDのプラグインを読み込みません。そのために、アプリケーションが`authMethods`にVoiceIDの記述子を入れる必要もありません。ウォレットでは、これまでどおりVoiceIDを有効にする必要があります。VoiceIDのスイッチは、引き続き音声による承認を無効にします。VoiceIDのホストAPIはバージョン12です。ホストされたWalletと`@seams/host`のVoiceIDのアセットを一緒にデプロイしてください。VoiceIDのアセットフォルダーは、モデルエンジンを`/sdk/voiceid/ort.wasm.bundle.min.js`で提供します。Walletのカードは、そこからモデルエンジンを読み込みます。
+- 登録: respondの後に停止したセットアップは、同じブラウザーですぐにやり直せます。以前は、古いセットアップの期限が切れるまで待っていました。期限が切れたセットアップは、そのブラウザーで同じリクエストの次のセットアップを妨げなくなりました。
+- 登録: 別のリクエストに使ったセットアップの操作IDは`request_conflict`を返し、何も予約しません。
+- 署名者: 別のリージョンに移動したウォレットは、2つ目のNEARの鍵を持てます。これには新しいRouterとSigningWorkerのWorkerが必要です。
+- セキュリティ: `getWalletServiceHtml`はデプロイのGatewayのオリジンを受け取ります。Walletのドキュメントは、ページが指定するほかのGatewayをすべて拒否します。
+- 認証メニュー: ブラウザーが証明書を信頼しないページでは、画面が閉じられたのではなく、パスキーを使えないことを表示します。
+
+### Seams Authのアカウント {#seams-auth-accounts}
+
+0.78.0には、ウォレットと運用者に必要なSeams Authの部分があります。Seams Authのアカウントは、1つのウォレットを持てます。サインインのページのコードのパッケージ`@seams/auth`は、まだ公開していません。`AUTH_ISSUER`を設定しないデプロイは、これまでどおりに動きます。
+
+- `@seams/host`には、Auth Worker（`@seams/host/auth-worker`）、アカウントのオリジン（`@seams/host/account-origin`）、Auth WorkerのD1のマイグレーション（`@seams/host/migrations/d1-auth/*`）があります。
+- Gatewayは、`AUTH_ISSUER`と`AUTH_JWKS_JSON`で1つのAuth Workerを信頼します。メールのコードについてのAuth Workerの証明を`/wallet/email-otp/statement`で受け取ります。どちらの変数もない場合、Gatewayはこれまでどおりにコードを送ります。ウォレットのリクエストをホームリージョンに送るルーターは、このパスも本文の`walletId`でそこに送る必要があります。
+- Gatewayには、Auth Workerの削除の通知を受けるルート`/wallet/method-removal`があります。`AUTH_ISSUER`と`AUTH_JWKS_JSON`がない場合は503を返します。`/wallet/method-source`では、ウォレットが復元またはデバイス連携で作った方式について、Auth Workerに答えます。Auth Workerは、`AUTH_WALLET_METHOD_SOURCE`を設定した場合だけ問い合わせます。
+- `@seams/mpc-wallet/client`には`createMpcWallet({ auth, ...config })`が、`@seams/mpc-wallet/react`には`MpcWalletProvider`と`useMpcWallet`があります。サインインしているアカウントがウォレットを決めるので、`wallet.create()`、`wallet.unlock()`、`wallet.methods.add({ id })`はウォレットのIDを受け取りません。`wallet.restore({ with })`は、復元コードまたは別のデバイスで、新しいブラウザーにウォレットを開きます。サインアウトするとウォレットはロックされます。
+- `registerWallet({ authMethod: { kind: 'account' } })`は、サインインしているアカウントのウォレットを作ります。ウォレットのIDはアカウントのIDで、ウォレットの最初の方式は、サインインに使ったパスキーまたはメールのコードです。`seams.auth.unlockAccount()`は、サインインに使った方式でウォレットをアンロックします。パスキーのアカウントでは、空のブラウザーにウォレットを復元します。`registration.addAccountMethod`は、アカウントにあってウォレットにない方式をウォレットに加えます。
+- Auth Workerのオーディエンス`wallet`には、`statementFactors`に`webauthn`と`email_code`が、目的に`wallet_unlock`、`export_key`、`create_wallet`、`add_to_wallet`が必要です。
+- `auth.unlock(walletId)`は、連携したデバイスもアンロックします。Googleで作ったまたは復元したメールの方式も、アカウントでアンロックできます。
+- Walletは、自分で作ったまたは削除した方式の報告を、Auth Workerが答えるまで保持します。ページを閉じても保持します。
+- `@seams/auth`（まだ公開していません）: 別のタブでのサインインまたはサインアウトは、各ページの`onSessionChange`に届きます。
+- アカウントの新しいセットアップは、ウォレットをコミットしていないセットアップをすべて置き換えます。NEARの鍵の後でも同じです。そのため、あるブラウザーで停止したセットアップ（たとえば、ユーザーが復元コードを読んでいる間に停止したもの）が、アカウントのウォレットを妨げることはありません。新しいセットアップは次の所有権の世代を持ち、自分のカストディのオブジェクトを使います。置き換えられたブラウザーは`registration_cancelled`を受け取り、次の試行は新しいセットアップになり、次のアンロックはサーバーにあるウォレットを開きます。別の方式でのアンロックは、保留中の登録を待たなくなりました。最後の1分にあるECDSAのリクエストは、アクティベーションの時間を残すために`registration_expired`を返します。
+- ログイントークン、証明、削除の通知、方式のリクエストには、それぞれクレーム`env_id`があり、Gatewayは別の環境のものを拒否します。削除の通知は削除を証明した方式を示し、メールの証明はウォレットの操作を目的として示す必要があります。
+- セキュリティ: Gatewayは、登録のコンテキストの前にアカウントのログイントークンを確認します。ホストされた鍵ストアは、この呼び出しでウォレットを予約するからです。以前は、別の当事者がアカウントのウォレットを妨げることができました。
+- セキュリティ: `createAuthWorker`は、`AUTH_ISSUER`がこのコンピューター上（`localhost`、`.localhost`の名前、`127.0.0.1`、`[::1]`）でない場合、`AUTH_EMAIL_DELIVERY_MODE=dev_outbox`を拒否します。outboxのルートは、資格情報なしで任意のアドレスのコードを返すからです。デプロイしたAuth Workerは、自分のメールの送信者を使います。
+- `SeamsWeb`と古いサインインは、このリリースにも残ります。後のリリースで削除します。
+
+破壊的変更:
+
+- `acct_`と22文字の形のウォレットIDの登録には、そのSeams Authのアカウントの証明が必要です。そのセットアップには、アカウントのログイントークンが必要です。`passkey_`、`email_`、`voiceid_`と22文字の形の方式IDにも、アカウントの証明が必要です。
+- パスキー: `/wallet/unlock/challenge`は、WebAuthnのチャレンジと一緒にノンス（`challenge`）を返します。WebAuthnのチャレンジは、オーディエンス`wallet`とノンスから作ります。Walletは別のチャレンジを拒否します。
+- 追加するメールの方式の開始の応答は`emailOtpTargetKind`を含み、Walletはこれのない応答を拒否します。
+
+互換性:
+
+- 先にRouterとSigningWorkerのWorkerをデプロイしてください。古いWorkerは、最初のセットアップが停止したアカウントの新しいセットアップを拒否します。
+- 次に署名用D1マイグレーション`0002_wallet_proof_challenges.sql`と`0003_registration_restarts.sql`を適用し、その後Gatewayをデプロイしてください。マイグレーションは2つのテーブルを加え、`0003`は`wallet_execution_generations`の2つのトリガーを置き換えます。0.77.0のGatewayは、どちらのマイグレーションの後でも動きます。
+- 0.78.0のWalletホストには0.78.0のサーバーが必要です。逆も同じです。パスキーのアンロックのチャレンジと、追加するメールの方式の開始の応答が両側で変わりました。
+- VoiceIDのホストAPIは12です。ホストされたWalletと`@seams/host`のVoiceIDのアセットを一緒にデプロイしてください。
+- `@seams/voice-verdict`、`@seams/voice-capture`、`@seams/voice-sign`は **0.72.0** のまま、`@seams/sayso-verdict`は **0.2.0** のままです。`@seams/cli`は **0.29.0** のままです。
+- ウォレットのiframeプロトコルは **25.0.0** のままです。`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を0.78.0でインストールしてください。
 
 # リリース 0.77.0
 
