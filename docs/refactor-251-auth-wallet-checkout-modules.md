@@ -1,15 +1,18 @@
 # Refactor 251: Auth, the MPC wallet, wallet connectors and checkout as separate modules
 
 Status: 2026-11-30. Slices 0 to 7 are done. Slice 1 (Release A) is 0.77.0 on npm, with the
-owner's steps. Slices 3 to 6 are built on `dev`, and auth and the checkout use the frame kit.
+owner's steps. Slices 3 to 6 are built on `dev`, and auth uses the frame kit.
 Slice 7 is built: its server half here, its browser half as Slices 1 to 7 of
 [Refactor 262](refactor-262-mpc-wallet-plugin.md). Slice 8: rows 8.8 and 9.19 and areas 9 and
 10 are closed. The owner holds the deletion of the old code until the Auth Worker runs on staging
 (step 8 of the table in Slice 9). Step-up through `auth.prove` (rows 4.6 and 6.17) is
 [Refactor 262](refactor-262-mpc-wallet-plugin.md) Slice 8, in progress. Slice 9: its first step,
 release 0.78.0, is on npm (2026-11-30, from `main` `2d14444c3`). Revised on 2026-11-18 after a
-review of the architecture. [Refactor 250](refactor-250-seams-checkout.md) (the checkout) builds
-on this plan. The design of [Refactor 233](refactor-233-auth-methods-by-factor.md) (factors, gates, one
+review of the architecture. [Refactor 250](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/refactor-250-seams-checkout.md) (the checkout) built
+on this plan. **The checkout left Seams on 2026-11-30.** The owner moved it to Purin: it merges
+into Purin Checkout, the commerce engine of Purin Pantry (Pantry Plan 98), and its code is
+deleted here. So this plan has five packages, not six. Each other line about the checkout
+records the design of its time. The design of [Refactor 233](refactor-233-auth-methods-by-factor.md) (factors, gates, one
 app API for methods) is the design of the new auth core.
 
 The owner's requests (2026-11-18):
@@ -45,13 +48,12 @@ The owner's requests (2026-11-18):
 
 ## Result
 
-- **Six packages, one dependency direction.** One package for each product (auth, the MPC
-  wallet, wallet connect, the checkout), one for the services and one for the CLI (D24). Each
-  product package has `/client` and `/server` paths. The MPC wallet depends on auth. Wallet
-  connect depends on nothing. The checkout depends on nothing from Seams, and can use auth and
-  either wallet package. Auth depends on none of them.
-- **New code for auth, the checkout and the wallet's account layer.** `packages/auth`,
-  `packages/checkout`, `packages/frame-kit` and `packages/host` are new folders. The wallet's
+- **Five packages, one dependency direction.** One package for each product (auth, the MPC
+  wallet, wallet connect), one for the services and one for the CLI (D24). Each product package
+  has `/client` and `/server` paths. The MPC wallet depends on auth. Wallet connect depends on
+  nothing. Auth depends on none of them.
+- **New code for auth and the wallet's account layer.** `packages/auth`, `packages/frame-kit`
+  and `packages/host` are new folders. The wallet's
   code that creates a wallet, adds a method to it and unlocks it is also written new. No file is
   copied from the old code. The old code is a reference for behaviour, not a source of files.
 - **One proof operation.** Auth gives one call, `prove`, that proves a method to one audience.
@@ -117,7 +119,8 @@ Decided by the owner on 2026-11-18:
 - **D18. The shared helpers hold no contract.** `@seams-internal/shared-ts` keeps only pure
   helpers. Each auth or wallet contract in it moves to the package that owns it (Fact F17).
 - **D5. The package names.** Decided with D24: `@seams/auth`, `@seams/mpc-wallet`,
-  `@seams/wallet-connect`, `@seams/checkout`, `@seams/host` and `@seams/cli`.
+  `@seams/wallet-connect`, `@seams/host` and `@seams/cli`. (`@seams/checkout` left on
+  2026-11-30.)
   `@seams/wallet-server` and `@seams/voiceid` are no longer published alone. The CLI command
   name stays.
 - **D19. The owner of the project credentials.** Decided with D24: the checks of publishable
@@ -130,22 +133,22 @@ Decided by the owner on 2026-11-18:
   publishers and the provenance do not change. Internal packages use `@seams-internal`, because
   they are never published. (On 2026-11-18 the owner chose `@purin-io`, to match the
   organisation rename that the split replaced.)
-- **D24. Six packages.** The owner chose this on 2026-11-18. The first plan had 12 published
+- **D24. Six packages, now five.** The owner chose six on 2026-11-18. On 2026-11-30 the
+  checkout left Seams, so five remain. The first plan had 12 published
   packages and 3 internal packages. A proposal of four packages by audience (`sdk`, `server`,
   `host`, `cli`) lost the choice of product, so the owner rejected it. The six packages follow
   two rules:
   - **One package for each product that a developer chooses:** `@seams/auth`,
-    `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/checkout`. The browser code and
+    `@seams/mpc-wallet` and `@seams/wallet-connect`. The browser code and
     the server code of a product are paths of one package: `/client`, `/react` and `/server`.
     No package has a root path (`.`), so each import says where its code runs. The `/server`
-    paths are small clients for the app's backend, such as `verifyLoginToken` and
-    `createOrder`.
+    paths are small clients for the app's backend, such as `verifyLoginToken`.
   - **One package for the services:** `@seams/host` holds what only an operator deploys: the
-    account origin, the checkout origin, the Auth Worker, the Wallet Gateway with its router
-    roles and the checkout Worker. The large files go here: the WASM modules and the VoiceID
+    account origin, the Auth Worker and the Wallet Gateway with its router roles. The large
+    files go here: the WASM modules and the VoiceID
     voice models.
 
-  The sixth package is the recovery CLI, `@seams/cli`.
+  The last package is the recovery CLI, `@seams/cli`.
 
   The services stay a published package, because the owner keeps self-hosting as a product
   promise (2026-11-18). Two users depend on it: `seams-monorepo` builds its production Workers
@@ -169,7 +172,6 @@ Decided by the owner on 2026-11-18:
   | `@seams/voiceid` | 37.7 MB | 35.5 MB | 0.1 MB |
 
   Costs:
-  - An operator that runs only the checkout installs all of `host`.
   - Each product package has browser and server paths. Its build must keep server code out of
     `/client` and `/react`, and a test checks this (Section 10).
   - Decide whether to publish the source maps. They are the largest part of the JavaScript
@@ -316,8 +318,8 @@ inventory](refactor-251-slice-0-inventory.md).
   with `E404` on `PUT https://registry.npmjs.org/@seams%2fhost`. So the workflow did not make
   the first publish of a new name. The owner made it with `npm publish` in a terminal, with
   the tarballs of that run, and then set the trusted publisher of each name (`npm trust github`,
-  2026-11-29). `@seams/auth` and `@seams/checkout` are new names in Release B, so the owner must
-  plan the same two steps.
+  2026-11-29). `@seams/auth` is a new name in Release B, so the owner must plan the same two
+  steps.
 - **U2.** Which IndexedDB stores, D1 tables, routes and server secrets belong to auth, and which
   to the wallet? Slice 0 makes this list.
 - **U3.** Which `seams-monorepo` routes extend wallet-server routes that move to the Auth
@@ -336,7 +338,6 @@ inventory](refactor-251-slice-0-inventory.md).
 | MPC wallet | `packages/mpc-wallet` (renamed from `wallet`) | `@seams/mpc-wallet`: `/client`, `/react`, `/server` | App page, account origin (plugin and workers), app backend | Custody material, Wallet Sessions | `@seams/auth` (peer) |
 | MPC wallet server | `packages/mpc-wallet-server` (renamed from `wallet-server`) | Not alone: in `@seams/host` | Wallet Gateway, router roles | Wallets, envelopes with pinned factor keys, signing roles | The proof checks of auth |
 | Wallet connect | `packages/wallet-connect` (moved) | `@seams/wallet-connect`: `/client`, `/react` | App page | Nothing | Nothing from Seams |
-| Checkout | `packages/checkout` (new) | `@seams/checkout`: `/client`, `/react`, `/stablecoin`, `/server` | See Refactor 250 | Provider keys, orders | Nothing from Seams. Auth and the wallet packages are optional peers |
 | Services | `packages/host` (new) | `@seams/host`: one path for each service | The operator's Workers and hosted origins | The project credential checks (D19), the WASM modules, the voice models | The module folders, at build time |
 | Recovery CLI | `packages/cli` (renamed from `seams-cli`) | `@seams/cli` | The user's computer | Nothing | Nothing from Seams |
 | Frame kit | `packages/frame-kit` (new) | Internal | Bundled into each browser path | Nothing | Nothing |
@@ -347,18 +348,12 @@ flowchart BT
     Auth["@seams/auth"]
     Wallet["@seams/mpc-wallet"] --> Auth
     External["@seams/wallet-connect"]
-    Checkout["@seams/checkout"] -. optional .-> Auth
-    Rail["@seams/checkout/stablecoin"] -. optional .-> Wallet
-    Rail -. optional .-> External
-    Rail --> Checkout
     Host["@seams/host"] -. builds .-> Auth
     Host -. builds .-> Wallet
-    Host -. builds .-> Checkout
 ```
 
-- Auth imports nothing from the wallet or the checkout.
-- The MPC wallet imports nothing from the checkout. `@seams/wallet-connect` imports nothing
-  from auth or from the MPC wallet.
+- Auth imports nothing from the wallet. `@seams/wallet-connect` imports nothing from auth or
+  from the MPC wallet.
 - Each link between product packages is a peer dependency. `@seams/host` bundles the code of
   the modules when it builds, so it has no runtime dependency on a product package.
 - The server code follows the same direction. The wallet server imports only the proof checks
@@ -375,8 +370,7 @@ flowchart BT
 
 ## 2. How the new code is written
 
-- **New folders, no copied files.** `packages/auth`, `packages/checkout`, `packages/frame-kit`,
-  `packages/host` and the wallet's new account layer start empty. An agent can read the old code
+- **New folders, no copied files.** `packages/auth`, `packages/frame-kit`, `packages/host` and the wallet's new account layer start empty. An agent can read the old code
   to learn a behaviour, but does not copy a file or a block from it.
 - **One exception: a reviewed move.** A small file of security checks can move, in place of a
   rewrite, when each of these is true:
@@ -457,7 +451,7 @@ const user = await verifyLoginToken(token, { projectId });
   - The Auth Worker holds the trusted issuers and their public keys. A change of trust revokes
     the login sessions of that issuer.
   - The checkout uses the same idea for a shop's own login: `CheckoutIdentity` with the shop's
-    JWKS ([Refactor 250](refactor-250-seams-checkout.md), D4).
+    JWKS ([Refactor 250](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/refactor-250-seams-checkout.md), D4).
 - **The stage dialog.** The auth core needs a dialog that moves between stages (the auth menu,
   a plugin's screen, an app's card). It is written new in the frame kit (D17). The checkout
   uses the same dialog. The wallet's old overlay (`overlay-controller.ts`, 1,125 lines) goes
@@ -1317,8 +1311,7 @@ Slices 2 to 7 add new code and change no released behaviour. Slices 8 and 9 ship
 - A recovered login never recovers a wallet seed.
 - A login from Google or from an application issuer never opens a wallet. Email matching never
   proves wallet ownership.
-- Auth imports nothing from the wallet or the checkout. The wallet imports nothing from the
-  checkout. The checkout has no required Seams dependency.
+- Auth imports nothing from the wallet.
 - After the audit, `@seams-internal/shared-ts` holds no auth or wallet contract.
 - Every published package and both hosted origins have one version.
 - No file in the new folders is a copy of a file in the old code. A reviewed move leaves one
@@ -1364,24 +1357,22 @@ Slices 2 to 7 add new code and change no released behaviour. Slices 8 and 9 ship
 - **Seams as an OpenID Provider for other sites.** The JWT and JWKS of D8 are a first step.
 - **Syncing methods between devices.** There is no sync, by design (Fact F12).
 - **Other SSO providers.**
-- **The checkout.** See [Refactor 250](refactor-250-seams-checkout.md).
+- **The checkout.** It left Seams on 2026-11-30 for Purin Checkout (Pantry Plan 98). Its last
+  text here is [Refactor 250 at `569ee3ee0`](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/refactor-250-seams-checkout.md).
 
 ## Package names
 
 The npm scope stays `@seams` (D23). The
-owner chose six packages for this repository (D24).
+owner chose six packages for this repository (D24). Five remain after the checkout left.
 
 | Package | Who installs it | Paths | Replaces |
 | --- | --- | --- | --- |
 | `@seams/auth` | App developers | `/client` (with `passkey()`, `emailCode()`, `voiceId()`), `/react`, `/server` (`verifyLoginToken`) | The auth code of `@seams/wallet` and `@seams/wallet-server`, and the page code of `@seams/voiceid` |
 | `@seams/mpc-wallet` | Apps with embedded wallets | `/client`, `/react`, `/server` (wallet API client) | `@seams/wallet` |
 | `@seams/wallet-connect` | Apps that connect existing wallets | `/client`, `/react` | `@seams/wallet/external-evm` and `external-near` |
-| `@seams/checkout` | Shops | `/client`, `/react`, `/stablecoin`, `/server` (orders, merchant event checks) | New ([Refactor 250](refactor-250-seams-checkout.md)) |
 | `@seams/host` | The operator of the services | One path for each service | `@seams/wallet-server`, and the hosting code and models of `@seams/voiceid` |
 | `@seams/cli` | People who recover a wallet | The recovery CLI | `@seams/wallet-cli` |
 
-- `/stablecoin` runs in the browser. It is the payment from the MPC wallet or a connected
-  wallet.
 - Internal, never published: `frame-kit` and `shared-ts`, under
   `@seams-internal`.
 - speak-to-sign (not in this plan): `@seams/voice-capture`, `@seams/voice-sign` and

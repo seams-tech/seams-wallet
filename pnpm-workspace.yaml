@@ -1,11 +1,9 @@
 packages:
   - apps/docs
   - crates/router-ab-cloudflare
-  - examples/checkout-shop
   - examples/seams-auth-menu
   - examples/seams-login
   - examples/wallet-console-lite
-  - packages/checkout
   - packages/auth
   - packages/cli
   - packages/frame-kit

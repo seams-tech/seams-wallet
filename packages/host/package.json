@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "build:account-origin": "rolldown -c rolldown.account-origin.config.ts",
-    "build:checkout-origin": "rolldown -c rolldown.checkout-origin.config.ts",
     "type-check": "tsrs --noEmit"
   },
   "devDependencies": {

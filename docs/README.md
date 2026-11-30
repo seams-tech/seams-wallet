@@ -151,3 +151,12 @@ text at a commit.
   specifications. Its
   [full plan, decisions and evidence](https://github.com/seams-tech/seams-wallet/blob/8c8cb24a0b791905697c69ce9defb2ba9d7a52fb/docs/specs/refactor-spec-integration-plan.md)
   are at `8c8cb24a0`.
+- R250, Seams Checkout, deleted on 2026-11-30 before any release. It built a checkout for online
+  shops: Stripe and KOMOJU rails with konbini and PayPay, an embeddable payment frame, refunds,
+  one tap with a Seams Auth proof, and screens in the Seams Console. The owner moved it to Purin:
+  it merges into Purin Checkout, the commerce engine of Purin Pantry (Pantry Plan 98). Purin
+  takes no crypto, MPC or stablecoin logic; those stay optional Seams plugins. The last texts
+  are [R250 at `569ee3ee0`](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/refactor-250-seams-checkout.md), with its
+  [Slice 0 handoff](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/handoffs/refactor-250-slice-0.md) and its
+  [questions to the providers](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/handoffs/refactor-250-provider-questions.md). The code is
+  `packages/checkout`, `tests/checkout` and `examples/checkout-shop` at the same commit.

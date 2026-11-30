@@ -61,12 +61,6 @@ importers:
         specifier: 4.111.0
         version: 4.111.0(bufferutil@4.0.9)(utf-8-validate@5.0.10)
 
-  examples/checkout-shop:
-    devDependencies:
-      miniflare:
-        specifier: 4.20260710.0
-        version: 4.20260710.0(bufferutil@4.0.9)(utf-8-validate@5.0.10)
-
   examples/seams-auth-menu:
     dependencies:
       '@seams/mpc-wallet':
@@ -134,21 +128,6 @@ importers:
       '@simplewebauthn/server':
         specifier: 13.2.2
         version: 13.2.2
-    devDependencies:
-      '@types/node':
-        specifier: 20.19.13
-        version: 20.19.13
-      '@types/react':
-        specifier: 19.2.18
-        version: 19.2.18
-      react:
-        specifier: 19.2.9
-        version: 19.2.9
-      rolldown:
-        specifier: 1.0.0-rc.9
-        version: 1.0.0-rc.9
-
-  packages/checkout:
     devDependencies:
       '@types/node':
         specifier: 20.19.13
