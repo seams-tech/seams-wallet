@@ -1910,7 +1910,9 @@ a provider's refund and the fixes of the second fresh review: the same suites, 5
 passed and 2 skipped. One case of the project theme read the Stripe options before the frame made
 the card fields; it now waits for them, as the other theme cases do, and passed 6 runs. In
 `seams-console`: the 8 cases of `checkout-screens.e2e`, the 3 of `shared-account-checkout.e2e`,
-and `pnpm check`.
+and `pnpm check`. Against the real checkout Worker with fake providers (`look/` in the handoff
+tools): 8 cases, with a new one that records a konbini refund through the Console, loses the
+answer once, and finds one record, no call to KOMOJU, and the order partially refunded.
 
 | Open item | Waits for |
 | --- | --- |
