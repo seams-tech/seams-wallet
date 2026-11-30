@@ -26,6 +26,7 @@ import {
   applyRailPayment,
   cancelDue,
   CheckoutError,
+  customerOrderPage,
   dueCancels,
   orderView,
   readSession,
@@ -432,19 +433,24 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
         return json(orderView(await cancelOrder(context, await merchantOrderId(request, first))));
       }
     }
-    if (path === CHECKOUT_ROUTES.session && method === 'GET') {
+    if (path === CHECKOUT_ROUTES.customerOrders && method === 'GET' && !first) {
+      const { order, customer } = await browserOrder(request);
+      const before = url.searchParams.get('before');
+      return json(await customerOrderPage(context, order, customer, before));
+    }
+    if (path === CHECKOUT_ROUTES.session && method === 'GET' && !first) {
       const { order, customer } = await browserOrder(request);
       // A poll reads the database only. A full read, or one with `refresh`, asks the provider too.
       const cards = url.searchParams.get('cards') !== '0';
       const reads = { cards, provider: cards || url.searchParams.get('refresh') === '1' };
       return json(await readSession(context, order.order_id, customer, reads));
     }
-    if (path === CHECKOUT_ROUTES.attempts && method === 'POST') {
+    if (path === CHECKOUT_ROUTES.attempts && method === 'POST' && !first) {
       const { order, customer } = await browserOrder(request);
       const input = parseStartAttempt(await readJson(request));
       return json(await startAttempt(context, order.order_id, input, customer), 201);
     }
-    if (path === CHECKOUT_ROUTES.oneTap && method === 'POST') {
+    if (path === CHECKOUT_ROUTES.oneTap && method === 'POST' && !first) {
       const { order, customer } = await browserOrder(request);
       return json(await issueOneTapChallenge(context, order, customer), 201);
     }

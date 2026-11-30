@@ -103,6 +103,8 @@ export type RailStart =
 
 /** A next step that the page draws: a voucher, bank details or a link to a wallet app. */
 export type NextStep = Variant<RailStart, 'kind', 'voucher' | 'bank_details' | 'redirect'>;
+/** A payment that the customer makes later at a store or a bank: a voucher or bank details. */
+export type OfflineStep = Variant<RailStart, 'kind', 'voucher' | 'bank_details'>;
 
 export function isNextStep(start: RailStart): start is NextStep {
   return start.kind === 'voucher' || start.kind === 'bank_details' || start.kind === 'redirect';

@@ -13,7 +13,7 @@ import {
   type PageCommand,
 } from '../shared/protocol';
 import { createFrameApi } from './api';
-import { errorCodeOf } from './context';
+import { errorCodeOf, pageQuestions, withFreshToken } from './context';
 import {
   isInFlight,
   keepRefusal,
@@ -57,6 +57,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   const report = (status: CheckoutStatus): void => send({ type: 'status', status });
   const fail = (code: string, message: string | null = null): void =>
     send({ type: 'error', code, message });
+  const questions = pageQuestions(send);
   const provider = el('div', { className: 'co-provider' });
   const root = el(
     'main',
@@ -84,12 +85,17 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   /** The provider refused, and the frame could not read which refusal that was. */
   let unsure = false;
   let polling: { stop(): void } | null = null;
+  /** The saved cards that pay in one tap, as the `methods` message named them. */
+  let oneTapCards: readonly string[] = [];
+  /** A payment is at the provider, and the frame waits for the rail's event. */
+  let confirming = false;
 
   function clear(): void {
     turn += 1;
     part?.destroy();
     part = null;
     polling?.stop();
+    confirming = false;
     provider.replaceChildren();
   }
 
@@ -107,6 +113,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   function waitForRail(status: CheckoutStatus, returned = false): void {
     report(status);
     polling?.stop();
+    confirming = status === 'confirming';
     const own = turn;
     let received = false;
     const onSession = (session: CheckoutSession, round: number): boolean => {
@@ -119,8 +126,10 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
       if (outcome === 'refused' || noPayment) {
         known = refusalOf(session.attempt);
         waits = false;
+        confirming = false;
         report('open');
         if (outcome === 'refused') fail('declined', session.attempt?.failure?.message ?? null);
+        showSelectedAgain();
         return true;
       }
       if (round < FAST_POLLS) return false;
@@ -168,7 +177,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     if (refused && refused.attempt?.id !== attemptId && selected) {
       clear();
       loading = start(selected);
-    }
+    } else showSelectedAgain();
   }
 
   async function showStart(method: CheckoutMethod, start: RailStart, own: number): Promise<void> {
@@ -228,6 +237,79 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     }
   }
 
+  /**
+   * One tap: the page proves the customer's login method for this order, and a saved card pays.
+   * Nothing changes before the customer approves, so the selected method and a voucher stay. The
+   * start then ends the payment of the selected method, whose part shows again when this payment
+   * does not happen.
+   */
+  async function payWithSaved(savedCard: string): Promise<void> {
+    if (busy) return;
+    // A payment is at the provider: a second one would only ask the customer again.
+    if (confirming) return fail('order_not_open');
+    if (!oneTapCards.includes(savedCard)) return fail('no_method');
+    busy = true;
+    const asked = turn;
+    let proof: string | null;
+    try {
+      const { challenge } = await withFreshToken({ api, ask: questions.ask }, () => api.oneTap());
+      proof = await questions.ask.proof(challenge);
+    } catch (failure) {
+      busy = false;
+      if (asked === turn) fail(errorCodeOf(failure) ?? 'unavailable');
+      return;
+    }
+    if (asked !== turn) return;
+    if (!proof) {
+      busy = false;
+      return fail('not_approved');
+    }
+    clear();
+    starts.drop();
+    loading = Promise.resolve();
+    const own = turn;
+    report('submitting');
+    try {
+      const attempt = await starts.start({
+        method: 'card',
+        details: selected?.details ?? {},
+        locale: open.locale,
+        oneTap: { savedCard, proof },
+      });
+      busy = false;
+      if (!attempt || own !== turn) return;
+      attemptId = attempt.id;
+      known = refusalOf({ ...attempt, savesCard: false, received: false });
+      if (attempt.start?.kind === 'card_action') return await showStart('card', attempt.start, own);
+      waitForRail('confirming');
+    } catch (failure) {
+      if (own !== turn) return;
+      // A charge with no answer can be made. Then the order follows the payment.
+      const session = await api.session('refresh').catch(() => null);
+      busy = false;
+      if (own !== turn || (session && reportEnd(session))) return;
+      const attempt = session?.attempt ?? null;
+      if (attempt && (attempt.received || attempt.state !== 'created')) {
+        return waitForRail('confirming');
+      }
+      report('open');
+      const refusal = refusalOf(attempt);
+      if (refusal && refusal !== known) {
+        known = refusal;
+        fail('declined', attempt?.failure?.message ?? null);
+      } else {
+        const code = errorCodeOf(failure);
+        fail(code === 'rail_refused' ? 'declined' : (code ?? 'unavailable'));
+      }
+      showSelectedAgain();
+    }
+  }
+
+  /** A payment with no part of its own, such as one tap, ended: the selected method shows again. */
+  function showSelectedAgain(): void {
+    if (!part && selected && startsAtSelect(selected.method)) loading = start(selected);
+  }
+
   const startsAtSelect = (method: CheckoutMethod): boolean =>
     EAGER_METHODS.includes(method) && !waits;
 
@@ -245,9 +327,10 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   }
 
   function command(message: PageCommand): void {
-    if (message.type !== 'pay' && message.type !== 'select') return;
+    if (message.type === 'login' || message.type === 'proof') return;
     if (ended) return fail('order_not_open');
     if (message.type === 'pay') return void pay();
+    if (message.type === 'pay_saved') return void payWithSaved(message.savedCard);
     if (busy) return fail('order_not_open');
     clear();
     selected = { method: message.method, details: message.details };
@@ -258,7 +341,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   let early: PageCommand[] | null = [];
   port.onmessage = (event: MessageEvent) => {
     const message = parsePageCommand(event.data);
-    if (!message) return;
+    if (!message || questions.answer(message)) return;
     if (early) early.push(message);
     else command(message);
   };
@@ -284,7 +367,15 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
     if (reportEnd(session)) return;
     // The login is of no use for this order, for example because another customer has it.
     if (session.customer.kind === 'guest') api.setLoginToken(null);
-    send({ type: 'methods', order: session.order, methods: offeredMethods(session.methods, open) });
+    const { customer } = session;
+    const savedCards = customer.kind === 'signed_in' && customer.oneTap ? customer.savedCards : [];
+    oneTapCards = savedCards.map((card) => card.id);
+    send({
+      type: 'methods',
+      order: session.order,
+      methods: offeredMethods(session.methods, open),
+      savedCards,
+    });
     const { attempt } = session;
     const resume = attempt?.start;
     const returned = location.pathname === '/return';

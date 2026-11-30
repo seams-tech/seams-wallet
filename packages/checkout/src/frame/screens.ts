@@ -1,5 +1,5 @@
 import type { CheckoutSession } from '../shared/api';
-import type { CheckoutMethod, NextStep } from '../shared/methods';
+import type { CheckoutMethod, NextStep, OfflineStep } from '../shared/methods';
 import type { FrameContext, ListOptions } from './context';
 import { outcomeOf, poll, POLL_MS } from './progress';
 import type { FrameTexts } from './texts';
@@ -208,6 +208,53 @@ export function showPending(context: FrameContext, known: string | null, receive
 const fact = (label: string, value: string | null): HTMLElement | null =>
   value ? el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value })) : null;
 
+/** What the customer needs to pay a voucher or a bank transfer: its title, deadline and facts. */
+export function paymentFacts(
+  context: FrameContext,
+  method: CheckoutMethod,
+  start: OfflineStep,
+  amount: string,
+): {
+  readonly heading: string;
+  readonly deadline: string | null;
+  readonly facts: HTMLElement;
+  readonly instructions: HTMLElement | null;
+} {
+  const { texts, open } = context;
+  const facts =
+    start.kind === 'voucher'
+      ? start.codes.flatMap((code) => [
+          fact(
+            texts.fields.konbini_store,
+            code.stores.map((store) => texts.stores[store]).join(', '),
+          ),
+          fact(texts.paymentCode, code.paymentCode),
+          fact(texts.confirmationCode, code.confirmationCode),
+        ])
+      : (Object.keys(texts.bank) as (keyof FrameTexts['bank'])[]).map((key) =>
+          fact(
+            texts.bank[key],
+            key === 'accountType'
+              ? (texts.accountTypes[start.accountType] ?? start.accountType)
+              : start[key],
+          ),
+        );
+  const voucherTitle = method === 'pay_easy' ? texts.payEasyTitle : texts.voucherTitle;
+  return {
+    heading: start.kind === 'bank_details' ? texts.bankTitle : voucherTitle,
+    deadline:
+      start.deadlineMs === null
+        ? null
+        : texts.payBy(
+            new Intl.DateTimeFormat(open.locale, { dateStyle: 'long', timeStyle: 'short' }).format(
+              start.deadlineMs,
+            ),
+          ),
+    facts: el('dl', { className: 'co-facts' }, fact(texts.total, amount), ...facts),
+    instructions: link(start.instructionsUrl, texts.instructions, 'co-link'),
+  };
+}
+
 /** The next step of a payment without card fields: a voucher, bank details or a wallet app. */
 export function showNextStep(
   context: FrameContext,
@@ -215,7 +262,7 @@ export function showNextStep(
   start: NextStep,
   amount: string,
 ): void {
-  const { texts, open } = context;
+  const { texts } = context;
   const { method } = attempt;
   const other = otherMethodButton(context);
   // The payment can be approved or paid while the customer is away.
@@ -237,41 +284,14 @@ export function showNextStep(
     follow(context, screen, WALLET_POLL_MS, changed);
     return;
   }
-  const facts =
-    start.kind === 'voucher'
-      ? start.codes.flatMap((code) => [
-          fact(
-            texts.fields.konbini_store,
-            code.stores.map((store) => texts.stores[store]).join(', '),
-          ),
-          fact(texts.paymentCode, code.paymentCode),
-          fact(texts.confirmationCode, code.confirmationCode),
-        ])
-      : (Object.keys(texts.bank) as (keyof FrameTexts['bank'])[]).map((key) =>
-          fact(
-            texts.bank[key],
-            key === 'accountType'
-              ? (texts.accountTypes[start.accountType] ?? start.accountType)
-              : start[key],
-          ),
-        );
-  const voucherTitle = method === 'pay_easy' ? texts.payEasyTitle : texts.voucherTitle;
-  const heading = start.kind === 'bank_details' ? texts.bankTitle : voucherTitle;
-  const deadline =
-    start.deadlineMs === null
-      ? null
-      : texts.payBy(
-          new Intl.DateTimeFormat(open.locale, { dateStyle: 'long', timeStyle: 'short' }).format(
-            start.deadlineMs,
-          ),
-        );
+  const { heading, deadline, facts, instructions } = paymentFacts(context, method, start, amount);
   const screen = screenOf(
     context,
     null,
     heading,
     deadline,
-    el('dl', { className: 'co-facts' }, fact(texts.total, amount), ...facts),
-    link(start.instructionsUrl, texts.instructions, 'co-link'),
+    facts,
+    instructions,
     doneButton(context),
     other,
   );

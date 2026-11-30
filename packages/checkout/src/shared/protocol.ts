@@ -8,6 +8,7 @@ import {
   type CheckoutMethod,
   type CustomerDetails,
   type NextStep,
+  type SavedCard,
 } from './methods';
 
 /** The protocol between the page SDK and the checkout frame, over the frame kit's port. */
@@ -73,11 +74,15 @@ export type FrameMessage =
   | { readonly type: 'token' }
   /** A one-tap payment needs a proof for this challenge. The page answers with `proof`. */
   | { readonly type: 'prove'; readonly challenge: string }
-  /** Headless: the order and its methods, after the frame read them. */
+  /**
+   * Headless: the order and its methods, after the frame read them, and the saved cards that pay
+   * in one tap for the signed-in customer.
+   */
   | {
       readonly type: 'methods';
       readonly order: CheckoutSession['order'];
       readonly methods: readonly MethodOption[];
+      readonly savedCards: readonly SavedCard[];
     }
   /** Headless: a next step that the page draws. */
   | { readonly type: 'next_step'; readonly method: CheckoutMethod; readonly step: NextStep }
@@ -88,6 +93,8 @@ export type FrameMessage =
 export type PageCommand =
   | { readonly type: 'select'; readonly method: CheckoutMethod; readonly details: CustomerDetails }
   | { readonly type: 'pay' }
+  /** One tap with a saved card of the `methods` message. */
+  | { readonly type: 'pay_saved'; readonly savedCard: string }
   /** The answer to `sign_in`: the new login token, or null when the customer did not sign in. */
   | { readonly type: 'login'; readonly token: string | null }
   /** The answer to `prove`: the proof statement, or null when the customer did not approve. */
@@ -176,6 +183,20 @@ function hasSafeLinks({ url, instructionsUrl }: Record<string, unknown>): boolea
   );
 }
 
+/** A saved card as the page shows it: its ID, and text only. */
+function isSavedCard(card: unknown): card is SavedCard {
+  if (!isPlainObject(card)) return false;
+  const { id, rail, brand, last4, expMonth, expYear } = card;
+  return (
+    isToken(id) &&
+    isToken(rail) &&
+    isToken(brand) &&
+    isString(last4) &&
+    /^\d{4}$/.test(last4) &&
+    [expMonth, expYear].every((part) => Number.isInteger(part))
+  );
+}
+
 /** A message of the frame, as the page accepts it. */
 export function parseFrameMessage(value: unknown): FrameMessage | null {
   if (!isPlainObject(value)) return null;
@@ -189,13 +210,17 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
   if (hasExactKeys(value, ['type', 'challenge']) && value.type === 'prove') {
     return isToken(value.challenge) ? { type: 'prove', challenge: value.challenge } : null;
   }
-  if (hasExactKeys(value, ['type', 'order', 'methods']) && value.type === 'methods') {
-    const { order, methods } = value;
-    return isPlainObject(order) && isArray(methods)
+  if (hasExactKeys(value, ['type', 'order', 'methods', 'savedCards']) && value.type === 'methods') {
+    const { order, methods, savedCards } = value;
+    return isPlainObject(order) &&
+      isArray(methods) &&
+      isArray(savedCards) &&
+      savedCards.every(isSavedCard)
       ? {
           type: 'methods',
           order: order as CheckoutSession['order'],
           methods: methods as MethodOption[],
+          savedCards: savedCards as SavedCard[],
         }
       : null;
   }
@@ -227,6 +252,9 @@ export function parseFrameMessage(value: unknown): FrameMessage | null {
 /** A command of the page, as a headless frame accepts it. Only known customer fields pass. */
 export function parsePageCommand(value: unknown): PageCommand | null {
   if (hasExactKeys(value, ['type']) && value.type === 'pay') return { type: 'pay' };
+  if (hasExactKeys(value, ['type', 'savedCard']) && value.type === 'pay_saved') {
+    return isToken(value.savedCard) ? { type: 'pay_saved', savedCard: value.savedCard } : null;
+  }
   if (hasExactKeys(value, ['type', 'token']) && value.type === 'login') {
     return isJwtOrNull(value.token) ? { type: 'login', token: value.token } : null;
   }

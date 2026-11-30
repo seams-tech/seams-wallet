@@ -82,7 +82,9 @@ wins.
 `identity` is optional. It is the object of `createSeamsAuth` from `@seams/auth/client`, or the
 shop's own login with `token()`, `signIn(stage)` and optionally `prove(...)`. With it, a guest
 sees a sign-in offer, and a signed-in customer can save a card and pay the next order in one tap.
-Without it, the checkout loads no login code.
+A signed-in customer also gets "Your orders" in the frame: the orders that the customer paid at
+this shop, and an order that the merchant named for the customer whose voucher or bank details
+wait. Without it, the checkout loads no login code.
 
 With React, `CheckoutHost` from `@seams/checkout/react` holds the inline checkout:
 
@@ -95,7 +97,11 @@ for one order give one checkout.
 
 `checkout.headless(element, options)` lets the page draw the list, the vouchers and the
 status. The element holds a small checkout frame with only the provider's card fields or
-wallet button, so the provider's script still never runs on the page.
+wallet button, so the provider's script still never runs on the page. For a signed-in customer,
+`ready.savedCards` lists the cards that pay in one tap, and `payWithSaved(card.id)` pays with
+one after the identity's `prove`. The list is empty when the identity has no `prove`. A card that
+needs 3-D Secure runs the check in the frame; the size that real Stripe needs for it there is
+not checked yet.
 
 ## The checkout frame
 

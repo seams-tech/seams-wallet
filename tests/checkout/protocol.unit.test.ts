@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { textOn } from '../../packages/checkout/src/frame/view';
-import { parseFrameMessage, parseOpenMessage } from '../../packages/checkout/src/shared/protocol';
+import {
+  parseFrameMessage,
+  parseOpenMessage,
+  parsePageCommand,
+} from '../../packages/checkout/src/shared/protocol';
 
 const OPEN = {
   type: 'open',
@@ -52,6 +56,33 @@ test('a next step that a page can draw has https links only', () => {
     });
   expect(voucher(null)).not.toBeNull();
   expect(voucher('data:text/html,x')).toBeNull();
+});
+
+test('the saved cards of the frame and the one-tap command take only their own form', () => {
+  const card = {
+    id: 'pm_1',
+    rail: 'stripe',
+    brand: 'Visa',
+    last4: '4242',
+    expMonth: 4,
+    expYear: 2030,
+  };
+  const methods = (savedCards: unknown) =>
+    parseFrameMessage({ type: 'methods', order: {}, methods: [], savedCards });
+  expect(methods([card])).toMatchObject({ savedCards: [card] });
+  expect(methods([])).not.toBeNull();
+  for (const wrong of [null, {}, [{ ...card, last4: '42a2' }], [{ ...card, id: '' }], ['pm_1']]) {
+    expect(methods(wrong), JSON.stringify(wrong)).toBeNull();
+  }
+  expect(parseFrameMessage({ type: 'methods', order: {}, methods: [] })).toBeNull();
+  expect(parsePageCommand({ type: 'pay_saved', savedCard: 'pm_1' })).toEqual({
+    type: 'pay_saved',
+    savedCard: 'pm_1',
+  });
+  for (const savedCard of ['', 5, null, 'x'.repeat(600)]) {
+    expect(parsePageCommand({ type: 'pay_saved', savedCard }), String(savedCard)).toBeNull();
+  }
+  expect(parsePageCommand({ type: 'pay_saved', savedCard: 'pm_1', extra: 1 })).toBeNull();
 });
 
 test('the text on the accent colour has the larger contrast', () => {

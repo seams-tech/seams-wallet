@@ -5,6 +5,8 @@ import type {
   CheckoutErrorCode,
   CheckoutOrder,
   CheckoutSession,
+  CustomerOrder,
+  CustomerOrderPage,
   StartAttemptInput,
   StartedAttempt,
 } from '../shared/api';
@@ -42,6 +44,7 @@ import {
   keepForCancel,
   listAttempts,
   listDueCancels,
+  listProjectOrderIds,
   listRailAccounts,
   listRefunds,
   paidStatements,
@@ -827,6 +830,62 @@ async function readProvider(
     if (!isNoAnswer(error)) throw error;
     return 'no_answer';
   }
+}
+
+/** The frame lists this many orders of the customer at a time. */
+const CUSTOMER_PAGE = 10;
+const HAS_MONEY: readonly OrderState[] = ['paid', 'partially_refunded', 'refunded'];
+
+/**
+ * A page of the signed-in customer's orders in the project of `order`, newest first, for the
+ * frame: those with a payment, and an open one whose voucher or bank details wait. The order of
+ * the frame is not in it.
+ */
+export async function customerOrderPage(
+  context: CheckoutContext,
+  order: OrderRow,
+  customer: Customer | null,
+  before: string | null,
+): Promise<CustomerOrderPage> {
+  // As the session read: a login of another customer of this order is a guest here.
+  if (!customer || (order.customer_subject && order.customer_subject !== customer.subject)) {
+    throw new CheckoutError('unauthorized', 'The list is for the signed-in customer of the order');
+  }
+  const ids = await listProjectOrderIds(context.db, order.project_id, {
+    needsReview: false,
+    customer: customer.subject,
+    withPayment: true,
+    except: order.order_id,
+    before,
+    limit: CUSTOMER_PAGE,
+  });
+  const orders: CustomerOrder[] = [];
+  for (const id of ids) {
+    const loaded = await settleOrder(context, id);
+    const view = orderView(loaded);
+    const waits = loaded.attempts.find((attempt) => attempt.state === 'pending_offline');
+    const step = waits ? startOf(waits) : null;
+    const waiting =
+      waits && (step?.kind === 'voucher' || step?.kind === 'bank_details')
+        ? { method: waits.method, step }
+        : null;
+    // The query read the stored state. The order can have ended since: a voucher lapsed, or the
+    // merchant cancelled it. Only an order with money, or one that waits, is in the list.
+    const shown = view.state === 'open' ? waiting !== null : HAS_MONEY.includes(view.state);
+    if (!shown) continue;
+    const { id: orderId, reference, state, currency, amount, refundedAmount, createdAtMs } = view;
+    orders.push({
+      id: orderId,
+      reference,
+      state,
+      currency,
+      amount,
+      refundedAmount,
+      createdAtMs,
+      waiting: view.state === 'open' ? waiting : null,
+    });
+  }
+  return { orders, next: ids.length === CUSTOMER_PAGE ? (ids.at(-1) ?? null) : null };
 }
 
 /**

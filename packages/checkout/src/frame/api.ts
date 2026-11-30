@@ -3,6 +3,7 @@ import {
   CHECKOUT_ROUTES,
   type CheckoutErrorCode,
   type CheckoutSession,
+  type CustomerOrderPage,
   type StartAttemptInput,
   type StartedAttempt,
 } from '../shared/api';
@@ -48,6 +49,8 @@ export type FrameApi = {
   start(input: StartAttemptInput): Promise<StartedAttempt>;
   /** The challenge of a one-tap payment, for a signed-in customer. */
   oneTap(): Promise<{ readonly challenge: string }>;
+  /** A page of the signed-in customer's orders, older than `before` when it is given. */
+  customerOrders(before: string | null): Promise<CustomerOrderPage>;
   /** The customer signed in: each later call names the customer. */
   setLoginToken(token: string | null): void;
 };
@@ -88,6 +91,12 @@ export function createFrameApi(
     session: (read) => call('GET', `${CHECKOUT_ROUTES.session}${READS[read]}`, READ_WAIT_MS),
     start: (input) => call('POST', CHECKOUT_ROUTES.attempts, START_WAIT_MS, input),
     oneTap: () => call('POST', CHECKOUT_ROUTES.oneTap, READ_WAIT_MS, {}),
+    customerOrders: (before) =>
+      call(
+        'GET',
+        `${CHECKOUT_ROUTES.customerOrders}${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+        READ_WAIT_MS,
+      ),
     setLoginToken(token) {
       loginToken = token;
     },

@@ -46,6 +46,8 @@ export class FakeProvider {
   cancelAnswer: RailCancel['kind'] | 'no_answer' = 'cancelled';
   /** `lost`: the provider charges the card, and its answer is lost on the way back. */
   chargeAnswer: 'ok' | 'no_answer' | 'lost' | 'refused' = 'ok';
+  /** A saved card needs the issuer's check, such as 3-D Secure, before it pays. */
+  chargeNeedsAction = false;
   /** `lost`: the provider makes the refund, and its answer is lost. `broken`: it makes none. */
   refundAnswer:
     | 'succeeded'
@@ -105,7 +107,7 @@ export class FakeProvider {
     return payment;
   }
 
-  /** Charges a saved card, as a card that needs no 3-D Secure. */
+  /** Charges a saved card. Unless `chargeNeedsAction`, the card needs no 3-D Secure. */
   charge(ref: string): FakePayment {
     this.calls.push(`charge:${ref}`);
     const payment = this.payments.get(ref)!;
@@ -113,6 +115,10 @@ export class FakeProvider {
       throw new RailError('unavailable', 'no_answer', 'No answer');
     if (this.chargeAnswer === 'refused' || payment.state === 'cancelled')
       throw new RailError('refused', 'card_declined', 'Your card was declined.');
+    if (this.chargeNeedsAction) {
+      payment.state = 'requires_action';
+      return payment;
+    }
     payment.state = 'succeeded';
     payment.paidAmount = payment.attempt.amount;
     if (this.chargeAnswer === 'lost') throw new RailError('unavailable', 'no_answer', 'No answer');
@@ -342,7 +348,7 @@ export function fakeRail(
             kind: 'card_action',
             publishableKey: account.public.publishableKey ?? '',
             clientSecret: `${ref}_secret`,
-            actionNeeded: false,
+            actionNeeded: provider.chargeNeedsAction,
           },
         };
       },

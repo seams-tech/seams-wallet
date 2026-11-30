@@ -12,7 +12,8 @@ test.beforeEach(async () => {
   issuer = await createIssuer();
   provider = new FakeProvider();
   checkout = await openCheckout({
-    rails: [fakeRail(provider)],
+    // The routing of most cases names only cards. The case of the customer's list adds konbini.
+    rails: [fakeRail(provider, 'fake', ['card', 'konbini'])],
     fetch: (url) => issuer.serve(url),
     proofs: readProof,
   });
@@ -154,6 +155,111 @@ test.describe('returning customers', () => {
     );
     expect(list.body.orders.map((order) => order.reference)).toEqual(['b', 'a']);
     expect((await checkout.call('GET', '/checkout/orders?customer=alice')).status).toBe(401);
+  });
+
+  test("the frame lists the signed-in customer's own orders with money, and a voucher that waits", async () => {
+    await checkout.configure(PROJECT, {
+      routing: { card: 'fake', konbini: 'fake' },
+      eventUrl: null,
+      identity: IDENTITY,
+    });
+    const alice = await token('alice');
+    const order = async (reference: string, customer?: string) => {
+      checkout.clock.nowMs += 1000;
+      return (await checkout.createOrder({ reference, ...(customer ? { customer } : {}) })).body;
+    };
+    const payByCard = async (clientToken: string, login: string) => {
+      await checkout.start(clientToken, { method: 'card' }, login);
+      provider.pay(provider.last.ref);
+      await checkout.webhook(provider.last.ref, 'fake', provider);
+    };
+    const paid = await order('paid');
+    await payByCard(paid.clientToken, alice);
+    const refunded = await order('refunded');
+    await payByCard(refunded.clientToken, alice);
+    await checkout.call('POST', `/checkout/orders/${refunded.id}/refunds`, {
+      bearer: SECRET_KEY,
+      body: { reference: 'return-1', amount: 300 },
+    });
+    // A voucher waits on an order that the merchant named for alice.
+    const voucher = await order('voucher', 'alice');
+    const konbini = { method: 'konbini', details: { konbini_store: 'lawson' } };
+    await checkout.start(voucher.clientToken, konbini, alice);
+    const others = await order('of-bob');
+    await payByCard(others.clientToken, await token('bob'));
+    await order('not-paid', 'alice');
+    const cancelled = await order('cancelled', 'alice');
+    await checkout.call('POST', `/checkout/orders/${cancelled.id}/cancel`, { bearer: SECRET_KEY });
+    const frame = await order('the-frame');
+
+    const page = await checkout.customerOrders(frame.clientToken, alice);
+    expect(page.status).toBe(200);
+    expect(page.body.next).toBeNull();
+    expect(page.body.orders.map(({ reference }) => reference)).toEqual([
+      'voucher',
+      'refunded',
+      'paid',
+    ]);
+    const [waits, back, done] = page.body.orders;
+    expect(waits).toMatchObject({ state: 'open', waiting: { method: 'konbini' } });
+    expect(waits!.waiting!.step.kind).toBe('voucher');
+    expect(back).toMatchObject({ state: 'partially_refunded', refundedAmount: 300, waiting: null });
+    expect(done).toMatchObject({ state: 'paid', waiting: null });
+    expect(Object.keys(done!).sort()).toEqual([
+      'amount',
+      'createdAtMs',
+      'currency',
+      'id',
+      'reference',
+      'refundedAmount',
+      'state',
+      'waiting',
+    ]);
+    // The frame of an order does not list that order.
+    const fromVoucher = await checkout.customerOrders(voucher.clientToken, alice);
+    expect(fromVoucher.body.orders.map(({ reference }) => reference)).toEqual(['refunded', 'paid']);
+    // Bob sees only his own order, and a guest gets no list.
+    const bob = await checkout.customerOrders(frame.clientToken, await token('bob'));
+    expect(bob.body.orders.map(({ reference }) => reference)).toEqual(['of-bob']);
+    const guest = await checkout.customerOrders(frame.clientToken);
+    expect(errorCode(guest.body)).toBe('unauthorized');
+    // As the session read: on an order that the merchant named for alice, bob is a guest.
+    const named = await checkout.customerOrders(voucher.clientToken, await token('bob'));
+    expect(errorCode(named.body)).toBe('unauthorized');
+    // The voucher lapses, and nobody read its order since. It is not in the list, and no ended
+    // order shows as paid.
+    checkout.clock.nowMs += 5 * 24 * 60 * 60_000;
+    const later = await checkout.customerOrders(frame.clientToken, await token('alice'));
+    expect(later.body.orders.map(({ reference, state }) => [reference, state])).toEqual([
+      ['refunded', 'partially_refunded'],
+      ['paid', 'paid'],
+    ]);
+    expect((await checkout.getOrder(voucher.id)).state).toBe('expired');
+  });
+
+  test('the frame lists the customer orders ten at a time, from the newest', async () => {
+    const alice = await token('alice');
+    const references: string[] = [];
+    for (let index = 0; index < 11; index += 1) {
+      checkout.clock.nowMs += 1000;
+      const { body } = await checkout.createOrder({ reference: `order-${index}` });
+      await checkout.start(body.clientToken, { method: 'card' }, alice);
+      provider.pay(provider.last.ref);
+      await checkout.webhook(provider.last.ref, 'fake', provider);
+      references.unshift(body.reference);
+    }
+    const frame = (await checkout.createOrder({ reference: 'the-frame' })).body;
+    const first = await checkout.customerOrders(frame.clientToken, alice);
+    expect(first.body.orders.map(({ reference }) => reference)).toEqual(references.slice(0, 10));
+    expect(first.body.next).toBe(first.body.orders.at(-1)!.id);
+    const second = await checkout.customerOrders(frame.clientToken, alice, first.body.next!);
+    expect(second.body.orders.map(({ reference }) => reference)).toEqual(references.slice(10));
+    expect(second.body.next).toBeNull();
+    // A path below a browser route is no route.
+    const below = await checkout.call('GET', '/checkout/session/orders', {
+      bearer: frame.clientToken,
+    });
+    expect(below.status).toBe(404);
   });
 
   test('a saved card stays with the provider customer, and only a signed-in customer saves one', async () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { CheckoutMethod } from '../../packages/checkout/src/shared/methods';
 import { FakeProvider, fakeRail } from './fakeRail';
 import {
   CHALLENGE_CARD,
@@ -528,31 +529,34 @@ test.describe('Apple Pay and Google Pay in the frame', () => {
   });
 });
 
+/** A headless checkout in the inline element, with `globalThis.testIdentity` when a test made one. */
+async function openHeadless(page: Page, clientToken: string): Promise<void> {
+  await page.evaluate(
+    async ({ clientToken: token }) => {
+      const identity = (globalThis as { testIdentity?: unknown }).testIdentity;
+      const checkout = globalThis.checkoutClient.createCheckout({
+        checkoutOrigin: 'https://checkout.example.test',
+        publishableKey: 'pk_project_1',
+        ...(identity ? { identity: identity as never } : {}),
+      });
+      globalThis.headlessSeen = { ready: null, events: [] };
+      globalThis.headless = checkout.headless(document.getElementById('inline')!, {
+        clientToken: token,
+      });
+      globalThis.headless.on((event) => globalThis.headlessSeen.events.push(event));
+      globalThis.headlessSeen.ready = await globalThis.headless.ready;
+      globalThis.checkoutDone = undefined;
+      void globalThis.headless.result.then((result) => {
+        globalThis.checkoutDone = result.kind;
+      });
+    },
+    { clientToken },
+  );
+}
+
+const events = (page: Page) => page.evaluate(() => globalThis.headlessSeen.events);
+
 test.describe('headless mode', () => {
-  async function openHeadless(page: Page, clientToken: string): Promise<void> {
-    await page.evaluate(
-      async ({ clientToken: token }) => {
-        const checkout = globalThis.checkoutClient.createCheckout({
-          checkoutOrigin: 'https://checkout.example.test',
-          publishableKey: 'pk_project_1',
-        });
-        globalThis.headlessSeen = { ready: null, events: [] };
-        globalThis.headless = checkout.headless(document.getElementById('inline')!, {
-          clientToken: token,
-        });
-        globalThis.headless.on((event) => globalThis.headlessSeen.events.push(event));
-        globalThis.headlessSeen.ready = await globalThis.headless.ready;
-        globalThis.checkoutDone = undefined;
-        void globalThis.headless.result.then((result) => {
-          globalThis.checkoutDone = result.kind;
-        });
-      },
-      { clientToken },
-    );
-  }
-
-  const events = (page: Page) => page.evaluate(() => globalThis.headlessSeen.events);
-
   test("the card fields of the page's own list take the project's theme", async ({ page }) => {
     const project = { theme: { accent: '#2b7a52', fontFamily: 'Georgia' } };
     const { order } = await shopWithOrder(page, {}, project);
@@ -643,45 +647,65 @@ test.describe('headless mode', () => {
 });
 
 test.describe('returning customers in the frame', () => {
-  test('a guest signs in from the frame, saves the card, and the next order pays in one tap', async ({
-    page,
-  }) => {
+  /**
+   * A project with a login, and a page whose identity signs alice in, at once with `signedIn`,
+   * and signs each proof in Node. A proof is refused while `globalThis.refuseProof` is true.
+   */
+  async function shopWithLogin(
+    page: Page,
+    signedIn: boolean,
+    methods: readonly CheckoutMethod[] = ['card'],
+  ): Promise<{ readonly cards: FakeProvider; readonly login: string }> {
     const { createIssuer, IDENTITY, readProof } = await import('./identityKeys');
     const issuer = await createIssuer();
     const cards = new FakeProvider();
     checkout = await openCheckout({
-      rails: [fakeRail(cards)],
+      rails: [fakeRail(cards, 'fake', methods)],
       fetch: (url) => issuer.serve(url),
       proofs: readProof,
     });
-    await checkout.setUp({ card: 'fake' }, undefined, { identity: IDENTITY });
+    const routing = Object.fromEntries(methods.map((method) => [method, 'fake']));
+    await checkout.setUp(routing, undefined, { identity: IDENTITY });
     await openShop(page, { ...checkout, provider: cards });
     const login = await issuer.loginToken('alice', checkout.clock.nowMs);
-    // The page's login: the test signs each token and proof in Node.
     await page.exposeFunction('signProof', (challenge: string) =>
       issuer.proof('alice', challenge, checkout.clock.nowMs),
     );
-    await page.evaluate((token) => {
-      let current: string | null = null;
-      (globalThis as Record<string, unknown>).testIdentity = {
-        token: async () => current,
-        async signIn() {
-          current = token;
-          return token;
-        },
-        prove: async ({ challenge }: { challenge: string }) => ({
-          kind: 'proved',
-          statement: await (
-            globalThis as unknown as { signProof(c: string): Promise<string> }
-          ).signProof(challenge),
-        }),
-      };
-    }, login);
+    await page.evaluate(
+      ({ token, signedIn: now }) => {
+        let current: string | null = now ? token : null;
+        const page = globalThis as unknown as {
+          signProof(c: string): Promise<string>;
+          refuseProof?: boolean;
+        };
+        (globalThis as Record<string, unknown>).testIdentity = {
+          token: async () => current,
+          async signIn() {
+            current = token;
+            return token;
+          },
+          prove: async ({ challenge }: { challenge: string }) =>
+            page.refuseProof
+              ? { kind: 'cancelled' }
+              : { kind: 'proved', statement: await page.signProof(challenge) },
+        };
+      },
+      { token: login, signedIn },
+    );
+    return { cards, login };
+  }
 
+  /** Alice pays an order in the dialog and saves the card. With `signIn`, she signs in first. */
+  async function saveCard(page: Page, cards: FakeProvider, signIn: boolean): Promise<void> {
     const first = (await checkout.createOrder({ reference: 'first' })).body;
     await openCheckoutInPage(page, { clientToken: first.clientToken });
     const frame = frameOf(page);
-    await frame.getByRole('button', { name: 'Sign in for saved cards and order history' }).click();
+    if (signIn) {
+      const offer = frame.getByRole('button', {
+        name: 'Sign in for saved cards and order history',
+      });
+      await offer.click();
+    }
     await expect(frame.getByText('Signed in as alice@example.com')).toBeVisible();
     await frame.getByLabel('Save this card for next time').check();
     await frame.getByLabel('Card number').fill(GOOD_CARD);
@@ -690,6 +714,14 @@ test.describe('returning customers in the frame', () => {
     await frame.getByRole('button', { name: 'Done' }).click();
     expect(await checkoutResult(page)).toBe('paid');
     expect(cards.last.attempt.customer).toMatchObject({ subject: 'alice', save: true });
+  }
+
+  test('a guest signs in from the frame, saves the card, and the next order pays in one tap', async ({
+    page,
+  }) => {
+    const { cards } = await shopWithLogin(page, false);
+    await saveCard(page, cards, true);
+    const frame = frameOf(page);
 
     const second = (await checkout.createOrder({ reference: 'second' })).body;
     await openCheckoutInPage(page, { clientToken: second.clientToken });
@@ -698,5 +730,148 @@ test.describe('returning customers in the frame', () => {
     await checkout.webhook(cards.last.ref, 'fake', cards);
     await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
     expect((await checkout.getOrder(second.id)).state).toBe('paid');
+  });
+
+  test("headless: the page's own button pays in one tap, after a refused approval", async ({
+    page,
+  }) => {
+    const { cards } = await shopWithLogin(page, true);
+    await saveCard(page, cards, false);
+    const second = (await checkout.createOrder({ reference: 'second' })).body;
+    await openHeadless(page, second.clientToken);
+    const ready = await page.evaluate(() => globalThis.headlessSeen.ready!);
+    expect(ready.savedCards).toMatchObject([{ brand: 'Visa', last4: '4242' }]);
+    const savedCard = ready.savedCards[0]!.id;
+    // The card fields of the page's list show. The customer does not approve the one tap, and
+    // the fields come back.
+    await page.evaluate(() => globalThis.headless.select('card'));
+    const frame = frameOf(page);
+    await expect(frame.getByLabel('Card number')).toBeVisible();
+    await page.evaluate(() => {
+      (globalThis as { refuseProof?: boolean }).refuseProof = true;
+    });
+    await page.evaluate((id) => globalThis.headless.payWithSaved(id), savedCard);
+    await expect
+      .poll(() => events(page))
+      .toContainEqual({ kind: 'error', code: 'not_approved', message: null });
+    await expect(frame.getByLabel('Card number')).toBeVisible();
+    // A card that the customer does not have is not a method.
+    await page.evaluate(() => globalThis.headless.payWithSaved('pm_of_another'));
+    await expect
+      .poll(() => events(page))
+      .toContainEqual({ kind: 'error', code: 'no_method', message: null });
+    // The approval: the saved card pays, and only the rail's event completes the order.
+    await page.evaluate(() => {
+      (globalThis as { refuseProof?: boolean }).refuseProof = false;
+    });
+    await page.evaluate((id) => globalThis.headless.payWithSaved(id), savedCard);
+    await expect.poll(() => cards.last.attempt.customer?.savedCard).toBe(savedCard);
+    await expect.poll(() => events(page)).toContainEqual({ kind: 'status', status: 'pending' });
+    expect((await checkout.getOrder(second.id)).state).toBe('open');
+    // While the payment is at the provider, a second one tap asks the customer nothing.
+    const charges = cards.calls.filter((call) => call.startsWith('charge:')).length;
+    await page.evaluate((id) => globalThis.headless.payWithSaved(id), savedCard);
+    await expect
+      .poll(() => events(page))
+      .toContainEqual({ kind: 'error', code: 'order_not_open', message: null });
+    expect(cards.calls.filter((call) => call.startsWith('charge:'))).toHaveLength(charges);
+    await checkout.webhook(cards.last.ref, 'fake', cards);
+    await expect.poll(() => page.evaluate(() => globalThis.checkoutDone)).toBe('paid');
+    expect((await checkout.getOrder(second.id)).state).toBe('paid');
+  });
+
+  test('headless: a saved card whose 3-D Secure check fails gives back the card fields', async ({
+    page,
+  }) => {
+    const { cards } = await shopWithLogin(page, true);
+    await saveCard(page, cards, false);
+    const second = (await checkout.createOrder({ reference: 'second' })).body;
+    await openHeadless(page, second.clientToken);
+    const savedCard = await page.evaluate(() => globalThis.headlessSeen.ready!.savedCards[0]!.id);
+    await page.evaluate(() => globalThis.headless.select('card'));
+    const frame = frameOf(page);
+    await expect(frame.getByLabel('Card number')).toBeVisible();
+    cards.chargeNeedsAction = true;
+    await frame.locator('main').evaluate(() => {
+      (
+        window as unknown as { fakeStripe: { failNextAction?: boolean } }
+      ).fakeStripe.failNextAction = true;
+    });
+    await page.evaluate((id) => globalThis.headless.payWithSaved(id), savedCard);
+    await expect
+      .poll(() => events(page))
+      .toContainEqual({ kind: 'error', code: 'declined', message: 'The check failed' });
+    const checked = () =>
+      frame
+        .locator('main')
+        .evaluate(() => (window as unknown as { fakeStripe: { nextAction?: string } }).fakeStripe);
+    expect((await checked()).nextAction).toBeTruthy();
+    // The card fields of the selected method come back, and a new card pays.
+    await frame.getByLabel('Card number').fill(GOOD_CARD);
+    await page.evaluate(() => globalThis.headless.pay());
+    expect(await checkoutResult(page)).toBe('paid');
+  });
+
+  test('headless: a guest, or a page whose identity cannot prove, gets no saved cards', async ({
+    page,
+  }) => {
+    const { cards } = await shopWithLogin(page, true);
+    await saveCard(page, cards, false);
+    const second = (await checkout.createOrder({ reference: 'second' })).body;
+    // The identity of this page signs in, but it has no `prove`.
+    await page.evaluate(() => {
+      const holder = globalThis as { testIdentity?: { prove?: unknown } };
+      delete holder.testIdentity!.prove;
+    });
+    await openHeadless(page, second.clientToken);
+    expect(await page.evaluate(() => globalThis.headlessSeen.ready!.savedCards)).toEqual([]);
+    await page.evaluate(() => {
+      delete (globalThis as { testIdentity?: unknown }).testIdentity;
+    });
+    await openHeadless(page, second.clientToken);
+    expect(await page.evaluate(() => globalThis.headlessSeen.ready!.savedCards)).toEqual([]);
+  });
+
+  test('a signed-in customer reads her orders in the frame, and a voucher that waits', async ({
+    page,
+  }) => {
+    const { cards, login } = await shopWithLogin(page, true, ['card', 'konbini']);
+    const paid = (await checkout.createOrder({ reference: 'order-paid' })).body;
+    await checkout.start(paid.clientToken, { method: 'card' }, login);
+    cards.pay(cards.last.ref);
+    await checkout.webhook(cards.last.ref, 'fake', cards);
+    checkout.clock.nowMs += 60_000;
+    // The merchant named alice, so the voucher that waits is in her list.
+    const voucher = (await checkout.createOrder({ reference: 'order-voucher', customer: 'alice' }))
+      .body;
+    const konbini = { method: 'konbini', details: { konbini_store: 'lawson' } };
+    await checkout.start(voucher.clientToken, konbini, login);
+    checkout.clock.nowMs += 60_000;
+    const now = (await checkout.createOrder({ reference: 'order-now' })).body;
+    await openCheckoutInPage(page, { clientToken: now.clientToken });
+    const frame = frameOf(page);
+    await frame.getByRole('button', { name: 'Your orders' }).click();
+    await expect(frame.getByRole('heading', { name: 'Your orders' })).toBeVisible();
+    await expect(frame.getByText('Signed in as alice@example.com')).toBeVisible();
+    const rows = frame.locator('.co-order');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText('order-voucher');
+    await expect(rows.nth(0)).toContainText('Waiting for payment');
+    await expect(rows.nth(1)).toContainText('order-paid');
+    await expect(rows.nth(1)).toContainText('Paid');
+    await expect(frame.getByText('order-now')).toHaveCount(0);
+    await expect(frame.getByRole('button', { name: 'Show older orders' })).toHaveCount(0);
+
+    // The voucher of the other order shows again, and nothing of it changes.
+    await frame.getByRole('button', { name: 'Show the voucher' }).click();
+    await expect(frame.getByRole('heading', { name: 'Pay at the store' })).toBeVisible();
+    await expect(frame.getByText('123456')).toBeVisible();
+    await expect(frame.getByText('order-voucher')).toBeVisible();
+    expect(await page.evaluate(() => globalThis.checkoutDone)).toBeUndefined();
+    await frame.getByRole('button', { name: 'Back to your orders' }).click();
+    await expect(rows).toHaveCount(2);
+    await frame.getByRole('button', { name: 'Back to the payment' }).click();
+    await expect(frame.getByRole('button', { name: 'Your orders' })).toBeVisible();
+    expect((await checkout.getOrder(voucher.id)).state).toBe('open');
   });
 });

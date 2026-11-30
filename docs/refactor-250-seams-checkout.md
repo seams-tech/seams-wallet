@@ -735,6 +735,8 @@ T13 need no provider account. No test moves real money. The handoff
 Accounts, decisions and review (owner):
 
 - **T1.** Open a Stripe (Japan) test account and a KOMOJU test account. T6 to T10 need them.
+  Deferred by the owner on 2026-11-30: the accounts wait until the company's incorporation is
+  complete.
 - **T2.** Done on 2026-11-29: the owner accepted D1, D2, D3, D5, D8, D9, D13 and D14.
 - **T3.** Decided by the owner on 2026-11-29: Seams funds the gas relayer, and the gas of one
   payment is at most 1% of the order and at most ¥20 (D14). At the gas prices of U9, which are
@@ -748,7 +750,8 @@ Accounts, decisions and review (owner):
   comes before a live merchant uses the hosted checkout (D1).
 - **T5.** Open SAQ A and PCI DSS v4.0.1 in the PCI SSC document library, which asks the reader
   to accept a licence. Read the Visa and Mastercard service provider PDFs. Correct the U10 list
-  where these texts differ from the excerpts.
+  where these texts differ from the excerpts. The owner chose on 2026-11-30 to do this after the
+  incorporation, with T4.
 
 Tests in the KOMOJU test account:
 
@@ -770,7 +773,8 @@ Chain checks (no real money):
 
 - **T11.** Done in part on 2026-11-28 (result under U8). Existing mainnet transfers show that the
   contract puts the memo into the `ft_transfer` event. The testnet transfer that this task names
-  was not sent, and a scan of testnet transfers was stopped before it had a result.
+  was not sent, and a scan of testnet transfers was stopped before it had a result. The owner
+  chose on 2026-11-30 to send it with Slice 6, which waits for Refactor 251 Release B.
 - **T12.** Done on 2026-11-28 (result under U8): both tokens accept the signature and the
   domain on Ethereum and Polygon.
 - **T13.** Done on 2026-11-28 (result under U13): about 120 ms for one block, and the keyless
@@ -1472,8 +1476,44 @@ Each slice ships alone and keeps the invariants of Section 9.
     binding, the history, saved cards, one tap (success, a used or expired challenge, another
     customer's proof or card, no login, no proof check), the Stripe customer calls and a
     browser case from sign-in to a one-tap payment.
-  - **Not built:** saved methods at KOMOJU (its customer mode is not checked in a test account),
-    one tap in headless mode, and a list of orders for the customer inside the frame.
+  - **Not built:** saved methods at KOMOJU (its customer mode is not checked in a test account).
+  - **Built on 2026-11-30: the customer's orders in the frame**, placement A of a mock that the
+    owner chose. "Your orders" on the line "Signed in as …" opens a screen of its own: the
+    customer's orders at this shop, newest first, ten at a time, with the state and the amount.
+    "Show the voucher" (or the bank details) shows a payment that waits again, with a way back.
+    The frame route `GET /checkout/customer-orders` (client token, publishable key and login
+    token) lists the orders whose customer is the signed-in subject: paid and refunded orders,
+    and an open order with a voucher or bank details that wait. The order of the frame is not
+    in it, and a guest gets `unauthorized`. An order gets its customer when the customer pays
+    it, or when the merchant names the customer in `createOrder`, so a voucher shows only on an
+    order that the merchant named. The browser routes now refuse a path below them.
+    Tests: two Worker cases (the filter, the voucher, the frame's own order, another customer, a
+    guest, an order of another customer, a voucher that lapsed, the pages) and one browser case
+    in Chromium and WebKit. Each of nine faults fails one of them. One fault (no filter in the
+    query) first passed, because no case had a cancelled order of the customer; the case now
+    has one.
+  - **Fresh review of both (2026-11-30)** by a reviewer who got the code and the properties, not
+    the conclusions. No charge without a proof for the order's challenge, and no double charge.
+    Fixed: an order whose voucher lapsed, or that the merchant cancelled, between the query and
+    the read showed as "Paid"; after a failed 3-D Secure check of one tap the selected card
+    fields did not come back; a refused approval over a waiting voucher stopped its poll; the
+    list ignored that a login of another customer of the order is a guest; the focus went to
+    the page under "Show older orders"; four texts; a loose check of `savedCards`; a second
+    passkey prompt while a payment is at the provider. Open: the 3-D Secure size above, and
+    "Back to your orders" reads the list again from its first page.
+  - **Built on 2026-11-30: one tap in headless mode.** `ready.savedCards` has the signed-in
+    customer's cards that pay in one tap, and `payWithSaved(card)` pays with one: the frame asks
+    the page for the proof, as the dialog does (`pageQuestions` in `frame/context.ts` now serves
+    both), and starts the attempt with the saved card. The list is empty when the identity has
+    no `prove`. Nothing changes before the customer approves: without the approval the page gets
+    `not_approved`, and a selected method or a voucher stays. The start then ends the payment of
+    the selected method, whose part shows again after each end without a payment (a refusal, a
+    failed 3-D Secure check, a later refusal). While a payment is at the provider, a second one
+    tap is `order_not_open`. A card that the list did not name is `no_method`. After a start
+    with no answer, the frame reads the order: a payment in flight is waited for, and a new
+    refusal is `declined`. Not checked (T1): the 3-D Secure check of real Stripe in a headless
+    frame, whose height follows its content. Tests: three browser cases in Chromium and WebKit,
+    and protocol cases for `pay_saved` and `savedCards`. Each of six faults fails one of them.
 - **Slice 6: the stablecoin rail.** Both halves, with the MPC wallet and the wallet connectors:
   the onchain quote, the move to the Wallet confirmer, the transfer search and the poll. JPYC
   on Ethereum and USDC on Ethereum and NEAR (Fact F7), with the relayer of D14. Build it
@@ -1898,7 +1938,10 @@ The first CI run with the checkout step (Validate wallet `46342147392`, on `6120
 - The checkout step takes about 24 minutes in three browsers, and the browser job has 30
   minutes in all. The frame kit and the checkout now have a job of their own, with 40 minutes.
 
-The fixes are in `b4ca2da36`. No CI run has checked them yet.
+The fixes are in `b4ca2da36`. Validate wallet run 46363063330 on `e20effda5` checked them: all 8
+jobs passed, and the frame kit and checkout job ran in Chromium, Firefox and WebKit in 28 of its
+40 minutes. The run before it failed at `pnpm -C tests type-check:checkout`, because two record
+cases read `event.refund` with the type not narrowed; `e20effda5` fixed that.
 
 On 2026-11-30, after `bb37bd42`: those 9, `wallet-request-scope.e2e` 2 and
 `step-up-enrollment.e2e` 1 passed, 13 unit cases passed, and `pnpm check` passed. After the
@@ -1916,10 +1959,10 @@ answer once, and finds one record, no call to KOMOJU, and the order partially re
 
 | Open item | Waits for |
 | --- | --- |
-| T1 | The owner: a Stripe Japan and a KOMOJU test account |
+| T1 | The owner: a Stripe Japan and a KOMOJU test account, after the incorporation (deferred on 2026-11-30) |
 | T3, the daily budget | The owner: the amount for each merchant and each chain (D14). Blocks the relayer going live, not its code |
-| T4, T5 | The owner: the review by a lawyer and a PCI QSA, and the PCI texts. Block each live merchant |
-| T11, the testnet part | A NEAR testnet account with testnet USDC |
+| T4, T5 | The owner: the review by a lawyer and a PCI QSA, and the PCI texts, after the incorporation. Block each live merchant |
+| T11, the testnet part | A NEAR testnet account with testnet USDC, with Slice 6 (the owner's choice, 2026-11-30) |
 | T20 | A person with an iPhone, an Android phone and two wallets. Blocks the QR code of Slice 6 |
 | T6 to T10 | T1. Then the provider calls of Slices 2 to 5, 7 and 8 run once in each test account |
 | T14 to T19 | The owner sends the questions of [refactor-250-provider-questions.md](handoffs/refactor-250-provider-questions.md) |

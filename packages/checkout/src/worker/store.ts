@@ -806,6 +806,13 @@ type OrderFilter = {
   readonly needsReview: boolean;
   /** Only the orders of this customer. */
   readonly customer?: string;
+  /**
+   * Only the orders with money: paid or refunded, or open with a payment that waits at a store
+   * or a bank.
+   */
+  readonly withPayment?: boolean;
+  /** Not this order. */
+  readonly except?: string;
   /** Only the orders that are older than this one. */
   readonly before: string | null;
   readonly limit: number;
@@ -826,6 +833,13 @@ export async function listProjectOrderIds(
            WHERE order_id = ?2 AND project_id = ?1
          ))
          AND (?5 IS NULL OR customer_subject = ?5)
+         AND (?6 = 0 OR state IN ('paid', 'partially_refunded', 'refunded') OR (
+           state = 'open' AND EXISTS (
+             SELECT 1 FROM checkout_attempts AS a
+             WHERE a.order_id = checkout_orders.order_id AND a.state = 'pending_offline'
+           )
+         ))
+         AND (?7 IS NULL OR order_id <> ?7)
        ORDER BY created_at_ms DESC, rowid DESC LIMIT ?4`,
     )
     .bind(
@@ -834,6 +848,8 @@ export async function listProjectOrderIds(
       filter.needsReview ? 1 : 0,
       filter.limit,
       filter.customer ?? null,
+      filter.withPayment ? 1 : 0,
+      filter.except ?? null,
     )
     .all<{ order_id: string }>();
   return rows.results.map((row) => row.order_id);

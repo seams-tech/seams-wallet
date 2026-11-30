@@ -17,6 +17,7 @@ import {
   type CheckoutMethod,
   type CustomerDetails,
   type NextStep,
+  type SavedCard,
 } from '../shared/methods';
 import {
   CHECKOUT_FRAME_WIDTH_CSS_PX,
@@ -34,7 +35,7 @@ import {
 } from '../shared/protocol';
 
 export type { CheckoutLocale, MethodOption } from '../shared/api';
-export type { CheckoutMethod, CustomerDetails, NextStep } from '../shared/methods';
+export type { CheckoutMethod, CustomerDetails, NextStep, SavedCard } from '../shared/methods';
 export type { CheckoutLayout, CheckoutTheme } from '../shared/protocol';
 export type { StageHost } from '../../../frame-kit/src/index';
 
@@ -117,6 +118,11 @@ type HeadlessReady = {
   readonly order: CheckoutSession['order'];
   /** The methods that can pay this order, in the order of `options.methods` when it is given. */
   readonly methods: readonly MethodOption[];
+  /**
+   * The signed-in customer's saved cards that `payWithSaved` can use. Empty for a guest, and when
+   * the identity of the checkout has no `prove`.
+   */
+  readonly savedCards: readonly SavedCard[];
 };
 
 /** What happens in a headless checkout. The page draws each one. */
@@ -127,8 +133,8 @@ export type HeadlessEvent =
   | { readonly kind: 'status'; readonly status: 'open' | 'pending' | 'paid' | 'failed' }
   /**
    * The last command did not work. `code` is `declined`, `wallet_unavailable`, `no_method`,
-   * or an error code of the checkout such as `details_required`. `message` is the provider's
-   * text, when one exists.
+   * `not_approved` (the customer did not approve a one-tap payment), or an error code of the
+   * checkout such as `details_required`. `message` is the provider's text, when one exists.
    */
   | { readonly kind: 'error'; readonly code: string; readonly message: string | null };
 
@@ -148,6 +154,13 @@ export type HeadlessCheckout = {
   select(method: CheckoutMethod, details?: CustomerDetails): void;
   /** Submits the card fields, or starts the selected method. */
   pay(): void;
+  /**
+   * Pays in one tap with a card of `ready.savedCards`: the identity proves the customer's login
+   * method for this order, for example with a passkey. A 3-D Secure check shows in the frame.
+   * The customer details of the selected method go with the payment. When the payment does not
+   * happen, the selected method shows again.
+   */
+  payWithSaved(savedCard: string): void;
   on(listener: (event: HeadlessEvent) => void): () => void;
   /** Settles when the order is paid, or when it cannot be paid. */
   readonly result: Promise<CheckoutResult>;
@@ -457,8 +470,11 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         onClose() {},
         signIn: () => signInIn(stageHost()),
         onHeadless(message) {
-          if (message.type === 'methods') ready({ order: message.order, methods: message.methods });
-          else if (message.type === 'next_step')
+          if (message.type === 'methods') {
+            // Without `prove`, no one-tap payment can be approved.
+            const savedCards = identity?.prove ? message.savedCards : [];
+            ready({ order: message.order, methods: message.methods, savedCards });
+          } else if (message.type === 'next_step')
             emit({ kind: 'next_step', method: message.method, step: message.step });
           else emit({ kind: 'error', code: message.code, message: message.message });
         },
@@ -468,6 +484,7 @@ export function createCheckout(config: CheckoutConfig): Checkout {
         result,
         select: (method, details = {}) => session.post({ type: 'select', method, details }),
         pay: () => session.post({ type: 'pay' }),
+        payWithSaved: (savedCard) => session.post({ type: 'pay_saved', savedCard }),
         on(listener) {
           listeners.add(listener);
           return () => listeners.delete(listener);

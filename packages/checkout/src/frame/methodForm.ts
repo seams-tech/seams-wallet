@@ -7,6 +7,7 @@ import { errorCodeOf, withFreshToken, type FrameContext, type ListOptions } from
 import { detailFields, isValidDetail, type DetailFields, type Details } from './detailFields';
 import { isInFlight, keepRefusal, poll, refusalOf } from './progress';
 import { handleCardAction, mountCardFields, mountWalletButton, type CardSubmit } from './providers';
+import { showOrders } from './orders';
 import { showNextStep } from './screens';
 import { el, offeredMethods } from './view';
 
@@ -183,13 +184,25 @@ export function showMethodForm(
     customer.kind === 'guest' && open.signIn
       ? el('button', { className: 'co-link', type: 'button', textContent: texts.signInOffer })
       : null;
+  const ordersButton = signedIn
+    ? el('button', {
+        className: 'co-link',
+        type: 'button',
+        textContent: texts.yourOrders,
+        onclick: () => showOrders(context, signedIn.email),
+      })
+    : null;
   const account = signInButton
     ? el('div', { className: 'co-account' }, signInButton)
     : signedIn
-      ? el('p', {
-          className: 'co-account',
-          textContent: signedIn.email ? texts.signedInAs(signedIn.email) : texts.signedIn,
-        })
+      ? el(
+          'div',
+          { className: 'co-account' },
+          el('span', {
+            textContent: signedIn.email ? texts.signedInAs(signedIn.email) : texts.signedIn,
+          }),
+          ordersButton,
+        )
       : null;
 
   const screen = shell.show([summary, account, body], {
@@ -210,7 +223,14 @@ export function showMethodForm(
   /** While a payment is at the provider, nothing on the screen can start another one. */
   function lock(locked: boolean): void {
     busy = locked;
-    const controls = [...radios.values(), saveBox, ...savedButtons, edit, signInButton];
+    const controls = [
+      ...radios.values(),
+      saveBox,
+      ...savedButtons,
+      edit,
+      signInButton,
+      ordersButton,
+    ];
     for (const control of controls) if (control) control.disabled = locked;
     if (locked) button.disabled = true;
     exit.hidden = true;

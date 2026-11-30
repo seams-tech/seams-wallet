@@ -2,6 +2,7 @@ import type {
   CheckoutMethod,
   CustomerDetails,
   CustomerField,
+  OfflineStep,
   RailStart,
   SavedCard,
 } from './methods';
@@ -14,6 +15,7 @@ export const CHECKOUT_ROUTES = {
   orders: '/checkout/orders',
   session: '/checkout/session',
   oneTap: '/checkout/one-tap',
+  customerOrders: '/checkout/customer-orders',
   attempts: '/checkout/attempts',
   webhooks: '/checkout/webhooks',
   projects: '/checkout/projects',
@@ -100,6 +102,21 @@ export type CheckoutOrder = {
   readonly expiresAtMs: number;
   readonly createdAtMs: number;
   readonly attempts: readonly AttemptView[];
+};
+
+/** One order of the signed-in customer, as the frame lists them. */
+export type CustomerOrder = Pick<
+  CheckoutOrder,
+  'id' | 'reference' | 'state' | 'currency' | 'amount' | 'refundedAmount' | 'createdAtMs'
+> & {
+  /** A voucher or bank details that wait for the customer's payment at a store or a bank. */
+  readonly waiting: { readonly method: CheckoutMethod; readonly step: OfflineStep } | null;
+};
+
+/** A page of the customer's orders. `next` names the last order of the page, when more follow. */
+export type CustomerOrderPage = {
+  readonly orders: readonly CustomerOrder[];
+  readonly next: string | null;
 };
 
 /** A new order. The ID and the client token go to the browser. */

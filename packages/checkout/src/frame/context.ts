@@ -1,6 +1,6 @@
 import type { CheckoutSession, CheckoutErrorCode } from '../shared/api';
 import type { CheckoutMethod } from '../shared/methods';
-import type { CheckoutStatus, OpenMessage } from '../shared/protocol';
+import type { CheckoutStatus, FrameMessage, OpenMessage, PageCommand } from '../shared/protocol';
 import type { FrameApi } from './api';
 import type { Shell } from './shell';
 import type { StartQueue } from './startQueue';
@@ -42,6 +42,39 @@ export type FrameContext = {
   /** Waits for the rail's event. `known`: the refusal that the customer already saw. */
   confirm(known: string | null): void;
 };
+
+/**
+ * The questions of the frame to the page, and their answers: `login` answers `sign_in` and
+ * `token`, and `proof` answers `prove`. `answer` takes a command of the page, and is false when
+ * the command is not an answer.
+ */
+export function pageQuestions(send: (message: FrameMessage) => void): {
+  readonly ask: FrameContext['ask'];
+  answer(command: PageCommand): boolean;
+} {
+  const answers: {
+    login?: (token: string | null) => void;
+    proof?: (statement: string | null) => void;
+  } = {};
+  const ask = <K extends keyof typeof answers>(key: K, message: FrameMessage) =>
+    new Promise<string | null>((resolve) => {
+      answers[key] = resolve;
+      send(message);
+    });
+  return {
+    ask: {
+      signIn: () => ask('login', { type: 'sign_in' }),
+      token: () => ask('login', { type: 'token' }),
+      proof: (challenge) => ask('proof', { type: 'prove', challenge }),
+    },
+    answer(command) {
+      if (command.type === 'login') answers.login?.(command.token);
+      else if (command.type === 'proof') answers.proof?.(command.statement);
+      else return false;
+      return true;
+    },
+  };
+}
 
 /** Runs a call of a signed-in customer again with a fresh token, when the token was too old. */
 export async function withFreshToken<T>(

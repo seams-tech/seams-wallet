@@ -8,6 +8,7 @@ import type {
   CheckoutSession,
   CreateOrderInput,
   CreatedOrder,
+  CustomerOrderPage,
 } from '../../packages/checkout/src/shared/api';
 import type { OrderEvent } from '../../packages/checkout/src/shared/events';
 import type { D1 } from '../../packages/checkout/src/worker/d1';
@@ -254,6 +255,13 @@ export async function openCheckout(options: CheckoutOptions = {}) {
         headers: withLogin(loginToken),
         body,
       }),
+    /** The signed-in customer's orders, as the frame of `clientToken` lists them. */
+    customerOrders: (clientToken: string, loginToken?: string, before?: string) =>
+      call<CustomerOrderPage>(
+        'GET',
+        `/checkout/customer-orders${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+        { bearer: clientToken, headers: withLogin(loginToken) },
+      ),
     oneTap: (clientToken: string, loginToken?: string) =>
       call<{ challenge: string }>('POST', '/checkout/one-tap', {
         bearer: clientToken,

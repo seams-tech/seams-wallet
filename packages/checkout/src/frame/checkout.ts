@@ -8,7 +8,7 @@ import {
   type OpenMessage,
 } from '../shared/protocol';
 import { createFrameApi } from './api';
-import { errorCodeOf, type FrameContext, type ListOptions } from './context';
+import { errorCodeOf, pageQuestions, type FrameContext, type ListOptions } from './context';
 import type { Details } from './detailFields';
 import { showMethodForm } from './methodForm';
 import { isInFlight, keptRefusal, refusalOf } from './progress';
@@ -36,21 +36,11 @@ export function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: 
     loginToken: open.loginToken,
     environmentId: open.environmentId,
   });
-  /** The answers of the page to `sign_in`, `token` and `prove`. */
-  const answers: {
-    login?: (token: string | null) => void;
-    proof?: (statement: string | null) => void;
-  } = {};
+  const questions = pageQuestions(send);
   port.onmessage = (event: MessageEvent) => {
     const command = parsePageCommand(event.data);
-    if (command?.type === 'login') answers.login?.(command.token);
-    if (command?.type === 'proof') answers.proof?.(command.statement);
+    if (command) questions.answer(command);
   };
-  const ask = <K extends keyof typeof answers>(key: K, message: FrameMessage) =>
-    new Promise<string | null>((resolve) => {
-      answers[key] = resolve;
-      send(message);
-    });
   const close = (): void => send({ type: 'close' });
   /** What the customer entered, for each list of this checkout. */
   const details: Details = {};
@@ -71,11 +61,7 @@ export function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: 
       send({ type: 'status', status });
     },
     close,
-    ask: {
-      signIn: () => ask('login', { type: 'sign_in' }),
-      token: () => ask('login', { type: 'token' }),
-      proof: (challenge) => ask('proof', { type: 'prove', challenge }),
-    },
+    ask: questions.ask,
     boot: (list = {}) => {
       showLoading(context);
       return read(list, (session) => route(session, list));

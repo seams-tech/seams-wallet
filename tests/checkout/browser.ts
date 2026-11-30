@@ -109,7 +109,8 @@ window.Stripe = (publishableKey, options) => {
     },
     async handleNextAction({ clientSecret }) {
       window.fakeStripe.nextAction = clientSecret;
-      return {};
+      // A test sets this to fail the issuer's check, as a customer who cancels it.
+      return window.fakeStripe.failNextAction ? { error: { message: 'The check failed' } } : {};
     },
     async confirmPayment({ elements, confirmParams }) {
       window.fakeStripe.confirm = confirmParams;

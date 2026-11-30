@@ -59,6 +59,22 @@ type Texts = {
   readonly payWithSaved: (brand: string, last4: string) => string;
   readonly saveCard: string;
   readonly savedCards: string;
+  readonly yourOrders: string;
+  readonly ordersLoading: string;
+  readonly noOrders: string;
+  readonly olderOrders: string;
+  readonly ordersFailed: string;
+  readonly showVoucher: string;
+  readonly showBankDetails: string;
+  readonly showPaymentNumbers: string;
+  readonly backToPayment: string;
+  readonly backToOrders: string;
+  readonly orderStates: {
+    readonly paid: string;
+    readonly refunded: string;
+    readonly waiting: string;
+    readonly partlyRefunded: (amount: string) => string;
+  };
 };
 
 const en: Texts = {
@@ -159,6 +175,22 @@ const en: Texts = {
   payWithSaved: (brand, last4) => `Pay with ${brand} ending ${last4}`,
   saveCard: 'Save this card for next time',
   savedCards: 'Saved cards',
+  yourOrders: 'Your orders',
+  ordersLoading: 'Loading your orders',
+  noOrders: 'No orders yet. The orders that you pay while you are signed in show here.',
+  olderOrders: 'Show older orders',
+  ordersFailed: 'Your orders did not load. Try again.',
+  showVoucher: 'Show the voucher',
+  showBankDetails: 'Show the bank details',
+  showPaymentNumbers: 'Show the payment numbers',
+  backToPayment: 'Back to the payment',
+  backToOrders: 'Back to your orders',
+  orderStates: {
+    paid: 'Paid',
+    refunded: 'Refunded',
+    waiting: 'Waiting for payment',
+    partlyRefunded: (amount) => `Refunded ${amount}`,
+  },
 };
 
 const ja: Texts = {
@@ -260,6 +292,22 @@ const ja: Texts = {
   payWithSaved: (brand, last4) => `${brand}（末尾${last4}）で支払う`,
   saveCard: '次回のためにこのカードを保存する',
   savedCards: '保存したカード',
+  yourOrders: '注文履歴',
+  ordersLoading: '注文履歴を読み込んでいます',
+  noOrders: 'まだご注文はありません。ログインしてお支払いいただいたご注文がここに表示されます。',
+  olderOrders: 'さらに表示',
+  ordersFailed: '注文履歴を読み込めませんでした。もう一度お試しください。',
+  showVoucher: '払込票を表示',
+  showBankDetails: '振込先を表示',
+  showPaymentNumbers: 'お支払い番号を表示',
+  backToPayment: 'お支払いに戻る',
+  backToOrders: '注文履歴に戻る',
+  orderStates: {
+    paid: 'お支払い済み',
+    refunded: '返金済み',
+    waiting: 'お支払い待ち',
+    partlyRefunded: (amount) => `${amount}を返金済み`,
+  },
 };
 
 export type FrameTexts = Texts;
