@@ -148,6 +148,7 @@ const bundle = await build({
     export { emailOtpChallengeRecord } from './packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpRecords';
     export { hashEmailOtpOperationBinding } from './packages/mpc-wallet-server/src/router/domains/emailOtp/emailOtpSessionRouteHelpers';
     export { walletAuthAuthorityRef } from './packages/mpc-wallet/src/protocol/walletAuthAuthority';
+    export { walletWebAuthnChallengeB64u } from './packages/mpc-wallet/src/protocol/walletAudience';
     export { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_ACTIONS, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from './packages/mpc-wallet/src/protocol/emailOtpDomain';
     export { buildEmailOtpEcdsaWalletSessionFixture } from './tests/unit/helpers/linkedDeviceManagement.fixtures';
     export { buildEmailOtpEnrollmentFixture } from './tests/unit/helpers/emailOtpAuthMethod.fixtures';
@@ -1011,14 +1012,16 @@ async function unlinkIdentity(walletId, associationId, owner) {
 async function signedIdentityAction(binding, owner) {
   const response = await request('owner-challenge', binding);
   assert.equal(response.body.ok, true);
-  return { ...binding, factorProof: signOwnerChallenge(owner, response.body.value) };
+  return { ...binding, factorProof: await signOwnerChallenge(owner, response.body.value) };
 }
 
-function signOwnerChallenge(owner, challenge) {
+async function signOwnerChallenge(owner, challenge) {
   const rpId = owner.authMethod.rpId;
   const credentialId = owner.authMethod.credentialIdB64u;
   const key = ownerKeys.get(credentialId);
-  const clientData = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge: challenge.challengeB64u, origin: serverState.origin }));
+  // The passkey signs the challenge for the audience wallet, as the Wallet does.
+  const signedChallenge = await api.walletWebAuthnChallengeB64u(challenge.challengeB64u);
+  const clientData = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge: signedChallenge, origin: serverState.origin }));
   const counter = Buffer.alloc(4);
   counter.writeUInt32BE(++key.counter);
   const authenticatorData = Buffer.concat([createHash('sha256').update(rpId).digest(), Buffer.from([5]), counter]);
