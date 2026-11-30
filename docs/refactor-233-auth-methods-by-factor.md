@@ -475,7 +475,9 @@ does not name. "Row" is a row of the audit table in the
     Refactor 251 uses line budgets and the bloat report. The ratchet test of Slice 0 stays until
     the cutover lowers its counts. New wallet code of Refactor 251 in `packages/mpc-wallet/src`
     that names a method raises a count, and its author must then decide.
-- **Slice 5. Step-up from the table** (Section 5). Not built here.
+- **Slice 5. Step-up from the table** (Section 5). Not built here. Slice 8 of
+  [Refactor 262](refactor-262-mpc-wallet-plugin.md) builds all of it, also the parts below that
+  Refactor 251 does not name (planned on 2026-11-30, not built).
   - **Refactor 251 covers it** in its Slices 6 and 7 (a step-up is `auth.prove` for the audience
     `wallet`, with the operation in the challenge) and its Slice 8 (rows 4.6 and 6.17).
   - **Refactor 251 does not name:** the removal of `VoiceIdStepUpRequiredError`, of the catch
