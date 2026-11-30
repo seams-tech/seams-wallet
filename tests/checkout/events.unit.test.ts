@@ -27,7 +27,7 @@ test.afterEach(async () => {
 
 /** Adds `count` due events of a second project. */
 async function otherEvents(count: number, eventUrl: string | null): Promise<void> {
-  await checkout.operator('PUT', '/checkout/projects/project-2', { routing: {}, eventUrl });
+  await checkout.configure('project-2', { routing: {}, eventUrl });
   const { db } = checkout;
   const nowMs = checkout.clock.nowMs - MINUTE;
   await db
@@ -120,7 +120,7 @@ test('a redirect is not an answer of the merchant', async () => {
 });
 
 test('the event URL is never a URL of the checkout', async () => {
-  const answer = await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
+  const answer = await checkout.configure(PROJECT, {
     routing: {},
     eventUrl: 'https://checkout.example.test/checkout/orders',
   });
@@ -132,9 +132,12 @@ test('two first configurations at the same time give one event secret', async ()
     checkout.operator<{ eventSecret: string | null }>('PUT', '/checkout/projects/project-9', {
       routing: {},
       eventUrl: null,
+      configVersion: 0,
     });
   const answers = await Promise.all([put(), put(), put()]);
-  expect(answers.filter((answer) => answer.body.eventSecret !== null)).toHaveLength(1);
+  expect(answers.filter((answer) => answer.body.eventSecret)).toHaveLength(1);
+  // The others read no configuration either, so each could undo the first one.
+  expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409, 409]);
 });
 
 test('an event is sent again for 30 days, and then no more', async () => {

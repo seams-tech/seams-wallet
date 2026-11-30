@@ -34,6 +34,8 @@ export async function operatorRead(
     return {
       projectId,
       config: project ? projectConfig(project) : null,
+      // A change of the configuration names this version. 0: no configuration yet.
+      configVersion: project?.config_version ?? 0,
       // Each rail that this Worker loads, with the methods that a route can send to it.
       rails: [...context.rails.values()].map((rail) => ({
         rail: rail.id,

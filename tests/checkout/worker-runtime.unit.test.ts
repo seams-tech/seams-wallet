@@ -93,6 +93,7 @@ test('the built service pays an order in the Workers runtime, up to the event fo
     await call('PUT', project, OPERATOR, {
       routing: { card: 'stripe' },
       eventUrl: `${SHOP}/events`,
+      configVersion: 0,
     });
     const account = {
       publishableKey: 'pk_test_1',

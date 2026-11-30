@@ -173,7 +173,7 @@ test.describe('refunds', () => {
     await pay();
     checkout.provider.refundAnswer = 'pending';
     const refundId = (await refund()).body.refunds[0]!.id;
-    await checkout.operator('PUT', '/checkout/projects/project-2', { routing: {}, eventUrl: null });
+    await checkout.configure('project-2', { routing: {}, eventUrl: null });
     await checkout.operator('PUT', '/checkout/projects/project-2/rails/fake', {});
     for (const state of ['succeeded', 'failed'] as const) {
       checkout.provider.endRefund(refundId, state);

@@ -25,7 +25,7 @@ import {
 } from './progress';
 import { handleCardAction, mountCardFields, mountWalletButton, type CardSubmit } from './providers';
 import { createStartQueue } from './startQueue';
-import { el, offeredMethods, showRoot } from './view';
+import { applyTheme, el, offeredMethods, showRoot, themeOf } from './view';
 
 /** A wallet app or a store can take long. Then the frame asks less often. */
 const SLOW_POLL_MS = 10_000;
@@ -58,11 +58,14 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   const fail = (code: string, message: string | null = null): void =>
     send({ type: 'error', code, message });
   const provider = el('div', { className: 'co-provider' });
-  showRoot(
-    el('main', { className: 'co', attrs: { 'data-presentation': 'headless' } }, provider),
-    open,
-    send,
+  const root = el(
+    'main',
+    { className: 'co', attrs: { 'data-presentation': 'headless' } },
+    provider,
   );
+  showRoot(root, open, send);
+  /** The page's theme, and from the first read the project's theme under it. */
+  let theme = open.theme;
 
   let selected: { readonly method: CheckoutMethod; readonly details: CustomerDetails } | null =
     null;
@@ -171,7 +174,7 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   async function showStart(method: CheckoutMethod, start: RailStart, own: number): Promise<void> {
     const options = {
       container: provider,
-      theme: open.theme,
+      theme,
       locale: open.locale,
       returnUrl: `${location.origin}/return`,
     };
@@ -276,6 +279,8 @@ export function runHeadless(open: OpenMessage, port: MessagePort, parentOrigin: 
   async function boot(): Promise<void> {
     const session = await firstSession();
     if (!session) return report('failed');
+    theme = themeOf(session.theme, open);
+    applyTheme(root, theme);
     if (reportEnd(session)) return;
     // The login is of no use for this order, for example because another customer has it.
     if (session.customer.kind === 'guest') api.setLoginToken(null);

@@ -17,7 +17,8 @@ export type ListOptions = {
 
 /** What each screen of the checkout gets. */
 export type FrameContext = {
-  readonly open: OpenMessage;
+  /** The page's message. Its theme becomes the project's theme under the page's at the first read. */
+  open: OpenMessage;
   readonly texts: FrameTexts;
   readonly api: FrameApi;
   readonly starts: StartQueue;

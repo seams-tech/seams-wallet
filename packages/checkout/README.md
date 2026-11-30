@@ -68,7 +68,9 @@ const result = await checkout.open({
 ```
 
 `checkout.open` shows the checkout in the page's stage dialog. `checkout.mount(element, options)`
-puts it into an element of the page. A guest pays with an email address only.
+puts it into an element of the page. A guest pays with an email address only. The theme of the
+project, which the Console sets, is the default look: each value that the page's `theme` gives
+wins.
 
 `identity` is optional. It is the object of `createSeamsAuth` from `@seams/auth/client`, or the
 shop's own login with `token()`, `signIn(stage)` and optionally `prove(...)`. With it, a guest

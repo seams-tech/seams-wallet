@@ -102,6 +102,7 @@ const STATUS: Readonly<Record<CheckoutErrorCode, number>> = {
   order_not_open: 409,
   refund_not_possible: 409,
   review_outdated: 409,
+  config_outdated: 409,
   method_not_available: 409,
   details_required: 422,
   rail_refused: 402,
@@ -248,10 +249,20 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     return order.order_id;
   }
 
+  /**
+   * Replaces the configuration of a project. The change names `configVersion`, the version that
+   * the operator read: 0 before the first configuration. A change made from an older read is
+   * refused, so it cannot undo a newer change.
+   */
   async function putProjectConfig(projectId: string, input: unknown): Promise<Response> {
-    const config = parseProjectConfig(input, context.rails, context.checkoutOrigin);
+    const { configVersion, ...fields } = isPlainObject(input) ? input : {};
+    if (!(Number.isInteger(configVersion) && Number(configVersion) >= 0)) {
+      throw new Error('A configuration change has the configVersion that it read: 0 at first');
+    }
+    const read = Number(configVersion);
+    const config = parseProjectConfig(fields, context.rails, context.checkoutOrigin);
     const configJson = JSON.stringify(config);
-    if (!(await getProject(context.db, projectId))) {
+    if (read === 0) {
       // The merchant sees the event secret once, when the project is made.
       const { eventSecret, sealed } = await newEventSecret(context, projectId);
       const made = await insertProject(
@@ -259,10 +270,11 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
         { project_id: projectId, config_json: configJson, event_secret_sealed: sealed },
         context.now(),
       );
-      if (made) return json({ projectId, config, eventSecret });
+      if (made) return json({ projectId, config, configVersion: 1, eventSecret });
+    } else if (await updateProjectConfig(context.db, projectId, configJson, read, context.now())) {
+      return json({ projectId, config, configVersion: read + 1, eventSecret: null });
     }
-    await updateProjectConfig(context.db, projectId, configJson, context.now());
-    return json({ projectId, config, eventSecret: null });
+    throw new CheckoutError('config_outdated', 'The configuration changed after it was read');
   }
 
   /** True for an attempt of this rail in an order of this project. */

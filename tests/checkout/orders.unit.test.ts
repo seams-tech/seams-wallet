@@ -110,10 +110,7 @@ test.describe('the session of the checkout frame', () => {
   test('a method with no connected account does not appear', async () => {
     const empty = await openCheckout();
     try {
-      await empty.operator('PUT', `/checkout/projects/${PROJECT}`, {
-        routing: { card: 'fake' },
-        eventUrl: null,
-      });
+      await empty.configure(PROJECT, { routing: { card: 'fake' }, eventUrl: null });
       const { body } = await empty.createOrder();
       expect((await empty.session(body.clientToken)).body.methods).toEqual([]);
       const start = await empty.start(body.clientToken);
@@ -396,10 +393,7 @@ test.describe('events for the merchant', () => {
       await quiet.setUp({ card: 'fake' }, null);
       const { body } = await quiet.createOrder();
       await quiet.call('POST', `/checkout/orders/${body.id}/cancel`, { bearer: SECRET_KEY });
-      await quiet.operator('PUT', `/checkout/projects/${PROJECT}`, {
-        routing: { card: 'fake' },
-        eventUrl: EVENT_URL,
-      });
+      await quiet.configure(PROJECT, { routing: { card: 'fake' }, eventUrl: EVENT_URL });
       quiet.clock.nowMs += MINUTE;
       await quiet.tick();
       expect(quiet.eventTypes()).toEqual(['order.cancelled']);

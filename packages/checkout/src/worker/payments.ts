@@ -846,11 +846,12 @@ export async function readSession(
   const { order, attempts } = loaded;
   const view = orderView(loaded);
   const open = order.state === 'open' && context.now() < order.expires_at_ms;
-  const project = open ? await getProject(context.db, order.project_id) : null;
+  // The project's theme is also the look of the receipt and of a closed order.
+  const project = await getProject(context.db, order.project_id);
   const accounts = open ? await listRailAccounts(context.db, order.project_id) : [];
   const connected = new Set(accounts.map((account) => account.rail_id));
   const config = project ? projectConfig(project) : null;
-  const routing = config?.routing ?? {};
+  const routing = open ? (config?.routing ?? {}) : {};
   const methods = Object.entries(routing)
     .map(([method, railId]) => ({ method: method as keyof typeof routing, railId }))
     .filter(
@@ -873,6 +874,7 @@ export async function readSession(
     methods,
     attempt: active ? sessionAttempt(active, customer, provider === 'received') : null,
     providerAnswered: provider !== 'no_answer',
+    theme: config?.theme ?? {},
     customer: open
       ? await customerView(context, order, config?.identity ?? null, customer, {
           rail: routing.card,

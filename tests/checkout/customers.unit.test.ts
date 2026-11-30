@@ -86,7 +86,7 @@ test.describe('returning customers', () => {
   test('a login of another environment of the same project is a guest', async () => {
     // A Seams project has one audience for all its environments, and a test login must not count
     // in production.
-    await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
+    await checkout.configure(PROJECT, {
       routing: { card: 'fake' },
       eventUrl: null,
       identity: { ...IDENTITY, environment: 'env-prod' },
@@ -298,7 +298,7 @@ test.describe('one-tap payment', () => {
       { ...IDENTITY, jwksUrl: 'http://auth.example.test/jwks' },
       { ...IDENTITY, audience: '' },
     ]) {
-      const answer = await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
+      const answer = await checkout.configure(PROJECT, {
         routing: {},
         eventUrl: null,
         identity,

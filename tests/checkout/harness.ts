@@ -183,6 +183,15 @@ export async function openCheckout(options: CheckoutOptions = {}) {
   const providerEventOf = async (railProvider: FakeProvider, event: Record<string, unknown>) =>
     send(await railProvider.sign(event));
 
+  async function configure(projectId: string, config: Record<string, unknown>) {
+    const path = `/checkout/projects/${projectId}`;
+    const read = await call<{ configVersion: number }>('GET', path, { bearer: OPERATOR_KEY });
+    return call<{ eventSecret: string | null; configVersion: number }>('PUT', path, {
+      bearer: OPERATOR_KEY,
+      body: { ...config, configVersion: read.body.configVersion },
+    });
+  }
+
   return {
     db,
     worker,
@@ -204,20 +213,15 @@ export async function openCheckout(options: CheckoutOptions = {}) {
     },
     operator: <T>(method: string, path: string, body?: unknown) =>
       call<T>(method, path, { bearer: OPERATOR_KEY, body }),
+    /** Saves a configuration as the Console does: with the version that it read just before. */
+    configure,
     /** Makes the project with a routing table and connects an account for each rail in it. */
     async setUp(
       routing: Record<string, string> = { card: 'fake' },
       eventUrl: string | null = EVENT_URL,
       extra: Record<string, unknown> = {},
     ) {
-      const made = await call<{ eventSecret: string | null }>(
-        'PUT',
-        `/checkout/projects/${PROJECT}`,
-        {
-          bearer: OPERATOR_KEY,
-          body: { routing, eventUrl, ...extra },
-        },
-      );
+      const made = await configure(PROJECT, { routing, eventUrl, ...extra });
       for (const rail of new Set(Object.values(routing))) {
         await call('PUT', `/checkout/projects/${PROJECT}/rails/${rail}`, {
           bearer: OPERATOR_KEY,

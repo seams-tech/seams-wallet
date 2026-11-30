@@ -83,7 +83,7 @@ test.describe('the checkout service of the host', () => {
       (
         await call(`/checkout/projects/${ENVIRONMENT}`, {
           method: 'PUT',
-          body: json({ routing: {}, eventUrl: null }),
+          body: json({ routing: {}, eventUrl: null, configVersion: 0 }),
         })
       ).status,
     ).toBe(401);
@@ -92,14 +92,14 @@ test.describe('the checkout service of the host', () => {
         await call(`/checkout/projects/${ENVIRONMENT}`, {
           method: 'PUT',
           headers: { authorization: 'Bearer wrong' },
-          body: json({ routing: {}, eventUrl: null }),
+          body: json({ routing: {}, eventUrl: null, configVersion: 0 }),
         })
       ).status,
     ).toBe(401);
     const made = await call(`/checkout/projects/${ENVIRONMENT}`, {
       method: 'PUT',
       headers: operator,
-      body: json({ routing: { card: 'stripe' }, eventUrl: null }),
+      body: json({ routing: { card: 'stripe' }, eventUrl: null, configVersion: 0 }),
     });
     expect(made.status).toBe(200);
 

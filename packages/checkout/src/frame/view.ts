@@ -1,5 +1,5 @@
 import type { MethodOption } from '../shared/api';
-import type { FrameMessage, OpenMessage } from '../shared/protocol';
+import type { CheckoutTheme, FrameMessage, OpenMessage } from '../shared/protocol';
 
 export type Child = Node | string | null;
 export type SendMessage = (message: FrameMessage) => void;
@@ -19,12 +19,21 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/**
- * Puts `root` into the document with the page's theme and language, and sends each new height
- * of `root` to the page.
- */
-export function showRoot(root: HTMLElement, open: OpenMessage, send: SendMessage): void {
-  const { theme } = open;
+/** The project's theme under the page's: each value that the page gives wins. */
+export function themeOf(project: CheckoutTheme, open: OpenMessage): CheckoutTheme {
+  return { ...project, ...open.theme };
+}
+
+/** Gives `root` the values of a theme. A value that the theme does not have is the default. */
+export function applyTheme(root: HTMLElement, theme: CheckoutTheme): void {
+  for (const name of [
+    '--co-accent',
+    '--co-on-accent',
+    '--co-radius',
+    '--co-button-height',
+    '--co-font',
+  ])
+    root.style.removeProperty(name);
   if (theme.accent) {
     root.style.setProperty('--co-accent', theme.accent);
     root.style.setProperty('--co-on-accent', textOn(theme.accent));
@@ -34,6 +43,14 @@ export function showRoot(root: HTMLElement, open: OpenMessage, send: SendMessage
     root.style.setProperty('--co-button-height', `${theme.buttonHeight}px`);
   if (theme.fontFamily)
     root.style.setProperty('--co-font', `${theme.fontFamily}, system-ui, sans-serif`);
+}
+
+/**
+ * Puts `root` into the document with the page's theme and language, and sends each new height
+ * of `root` to the page. The project's theme comes with the first read of the order.
+ */
+export function showRoot(root: HTMLElement, open: OpenMessage, send: SendMessage): void {
+  applyTheme(root, open.theme);
   document.documentElement.lang = open.locale;
   document.body.replaceChildren(root);
   new ResizeObserver(() => {

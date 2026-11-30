@@ -153,12 +153,12 @@ setInterval(
 );
 
 // Set the project up as the Console does: the routing table, then each connected account.
-async function operator(pathname, body) {
+async function operator(method, pathname, body) {
   const answer = await worker.fetch(
     new Request(`${CHECKOUT_ORIGIN}${pathname}`, {
-      method: 'PUT',
+      method,
       headers: { authorization: `Bearer ${OPERATOR_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }),
   );
   const result = await answer.json();
@@ -181,12 +181,16 @@ const accounts = {
 const cardRail = env.CARD_RAIL === 'komoju' ? 'komoju' : 'stripe';
 // One page, two providers: the card goes to one rail and the Japanese methods to the other.
 const japanRail = env.JAPAN_RAIL === 'stripe' ? 'stripe' : 'komoju';
-const { eventSecret } = await operator(`/checkout/projects/${PROJECT}`, {
+const project = `/checkout/projects/${PROJECT}`;
+// A change names the version of the configuration that it read: 0 before the first one.
+const { configVersion } = await operator('GET', project);
+const { eventSecret } = await operator('PUT', project, {
   routing: { card: cardRail, konbini: japanRail, bank_transfer: japanRail, paypay: japanRail },
   eventUrl: `${SHOP_ORIGIN}/seams-events`,
+  configVersion,
 });
 for (const [rail, account] of Object.entries(accounts)) {
-  if (account) await operator(`/checkout/projects/${PROJECT}/rails/${rail}`, account);
+  if (account) await operator('PUT', `${project}/rails/${rail}`, account);
 }
 
 // The shop: its page, and a server that makes orders and receives the signed order events.

@@ -25,6 +25,7 @@ test.describe('the operator routes', () => {
     expect(body).toEqual({
       projectId: PROJECT,
       config: { routing: { card: 'fake' }, eventUrl: 'https://shop.example.test/seams-events' },
+      configVersion: 1,
       rails: [{ rail: 'fake', methods: ['card'], webhookUrl }],
       accounts: [{ rail: 'fake', public: { publishableKey: 'fake_pk' } }],
     });
@@ -37,6 +38,7 @@ test.describe('the operator routes', () => {
     expect(before.body).toEqual({
       projectId: 'new',
       config: null,
+      configVersion: 0,
       // The merchant gives this URL to the provider before the account can be connected.
       rails: [{ rail: 'fake', methods: ['card'], webhookUrl: webhookUrl.replace(PROJECT, 'new') }],
       accounts: [],
@@ -44,9 +46,71 @@ test.describe('the operator routes', () => {
     expect((await checkout.operator('GET', `${path}/orders`)).body).toEqual({ orders: [] });
     expect((await checkout.operator('POST', `${path}/event-secret`, {})).status).toBe(404);
     const config = { routing: {}, eventUrl: null };
-    const made = await checkout.operator<{ eventSecret: string }>('PUT', path, config);
-    expect(made.body.eventSecret).toMatch(/^ces_/);
-    expect((await checkout.operator('GET', path)).body).toMatchObject({ config });
+    const made = await checkout.operator<{ eventSecret: string; configVersion: number }>(
+      'PUT',
+      path,
+      { ...config, configVersion: 0 },
+    );
+    expect(made.body).toMatchObject({
+      configVersion: 1,
+      eventSecret: expect.stringMatching(/^ces_/),
+    });
+    expect((await checkout.operator('GET', path)).body).toMatchObject({ config, configVersion: 1 });
+  });
+
+  test('a change names the version that it read, so an older read cannot undo a newer one', async () => {
+    const change = (configVersion: unknown, eventUrl: string | null) =>
+      checkout.operator<CheckoutErrorBody & { configVersion: number }>('PUT', base, {
+        routing: { card: 'fake' },
+        eventUrl,
+        configVersion,
+      });
+    const first = await change(1, 'https://shop.example.test/one');
+    expect(first).toMatchObject({ status: 200, body: { configVersion: 2 } });
+    // Another member saves from the same read: refused, and the first change stays.
+    const late = await change(1, 'https://shop.example.test/two');
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe('config_outdated');
+    expect((await checkout.operator('GET', base)).body).toMatchObject({
+      config: { eventUrl: 'https://shop.example.test/one' },
+      configVersion: 2,
+    });
+    // A version that nobody read, and a first save of a project that exists, are refused too.
+    expect((await change(7, null)).status).toBe(409);
+    expect((await change(0, null)).status).toBe(409);
+    for (const version of [undefined, null, -1, 1.5, '2']) {
+      expect((await change(version, null)).status, String(version)).toBe(400);
+    }
+    expect((await checkout.operator('GET', base)).body).toMatchObject({ configVersion: 2 });
+  });
+
+  test('a project theme is checked, and the frame reads it with each order', async () => {
+    const theme = { radius: 12, accent: '#2b7a52', buttonHeight: 52, fontFamily: 'Noto Sans JP' };
+    const config = { routing: { card: 'fake' }, eventUrl: null };
+    expect((await checkout.configure(PROJECT, { ...config, theme })).status).toBe(200);
+    expect((await checkout.operator('GET', base)).body).toMatchObject({ config: { theme } });
+    const { body: order } = await checkout.createOrder();
+    expect((await checkout.session(order.clientToken)).body.theme).toEqual(theme);
+    // A closed order keeps the look of the project.
+    await checkout.call('POST', `/checkout/orders/${order.id}/cancel`, { bearer: SECRET_KEY });
+    expect((await checkout.session(order.clientToken)).body.theme).toEqual(theme);
+    const bad: unknown[] = [
+      'dark',
+      { accent: 'red' },
+      { radius: 10.5 },
+      { radius: 40 },
+      { buttonHeight: 20 },
+      { fontFamily: 'x"; } body { display:none' },
+      { colour: '#ffffff' },
+    ];
+    for (const value of bad) {
+      const answer = await checkout.configure(PROJECT, { ...config, theme: value });
+      expect(answer.status, JSON.stringify(value)).toBe(400);
+    }
+    // An empty theme, or none, leaves the frame's own look.
+    await checkout.configure(PROJECT, { ...config, theme: {} });
+    expect((await checkout.operator<{ config: unknown }>('GET', base)).body.config).toEqual(config);
+    expect((await checkout.session(order.clientToken)).body.theme).toEqual({});
   });
 
   test('a new event secret signs each event from then on, also one that waited', async () => {
@@ -73,7 +137,8 @@ test.describe('the operator routes', () => {
   test('a project ID with a reserved character works in each path', async () => {
     // A Console environment ID can have a colon.
     const path = `/checkout/projects/${encodeURIComponent('acme:prod')}`;
-    await checkout.operator('PUT', path, { routing: { card: 'fake' }, eventUrl: null });
+    const config = { routing: { card: 'fake' }, eventUrl: null, configVersion: 0 };
+    expect((await checkout.operator('PUT', path, config)).status).toBe(200);
     await checkout.operator('PUT', `${path}/rails/fake`, {});
     const { body } = await checkout.operator<{
       projectId: string;
@@ -93,7 +158,7 @@ test.describe('the operator routes', () => {
   test('only the operator reads a project, and only its own orders', async () => {
     expect((await checkout.call('GET', base, { bearer: SECRET_KEY })).status).toBe(401);
     const { body: order } = await checkout.createOrder();
-    await checkout.operator('PUT', '/checkout/projects/project-2', { routing: {}, eventUrl: null });
+    await checkout.configure('project-2', { routing: {}, eventUrl: null });
     expect(
       (await checkout.operator('GET', `/checkout/projects/project-2/orders/${order.id}`)).status,
     ).toBe(404);

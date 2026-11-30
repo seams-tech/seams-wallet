@@ -257,7 +257,7 @@ test.describe('methods and currencies', () => {
       state: 'requires_action',
       start: { kind: 'redirect' },
     });
-    const wrong = await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
+    const wrong = await checkout.configure(PROJECT, {
       routing: { merpay: 'fake' },
       eventUrl: null,
     });
@@ -276,7 +276,7 @@ test.describe('methods and currencies', () => {
 
   test('voucherDays is a whole number from 1 to 60', async () => {
     for (const voucherDays of [0, 61, 1.5, 'three']) {
-      const answer = await checkout.operator('PUT', `/checkout/projects/${PROJECT}`, {
+      const answer = await checkout.configure(PROJECT, {
         routing: {},
         eventUrl: null,
         voucherDays,

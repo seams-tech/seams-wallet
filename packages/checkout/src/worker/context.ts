@@ -1,6 +1,7 @@
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject, isString } from '@shared/utils/validation';
 import { isCheckoutMethod, type CheckoutMethod } from '../shared/methods';
+import { parseTheme, type CheckoutTheme } from '../shared/protocol';
 import type { D1 } from './d1';
 import {
   isHttpsUrl,
@@ -49,7 +50,29 @@ export type ProjectConfig = {
   readonly voucherDays?: number;
   /** The login of returning customers. Without it, each customer pays as a guest. */
   readonly identity?: IdentityConfig;
+  /** The look of the frame. The theme of the page wins for each value that it gives. */
+  readonly theme?: CheckoutTheme;
 };
+
+/** A theme from the operator. Unlike a page's theme, a value of another form is refused. */
+function parseProjectTheme(input: unknown): CheckoutTheme | undefined {
+  if (input === undefined || input === null) return undefined;
+  const theme = parseTheme(input);
+  // The parse keeps each good value as it is, and drops or changes each other one.
+  const kept: Readonly<Record<string, unknown>> = theme;
+  const given = isPlainObject(input) ? Object.entries(input) : null;
+  if (
+    !given ||
+    given.length !== Object.keys(kept).length ||
+    given.some(([key, value]) => kept[key] !== value)
+  ) {
+    throw new Error(
+      'The theme has an accent #rgb or #rrggbb, a whole radius from 0 to 32, a whole ' +
+        'buttonHeight from 36 to 64 and a fontFamily of letters, digits, spaces and , _ -',
+    );
+  }
+  return given.length > 0 ? theme : undefined;
+}
 
 /** Checks a configuration from the operator against the rails that this Worker loads. */
 export function parseProjectConfig(
@@ -60,12 +83,13 @@ export function parseProjectConfig(
   if (!isPlainObject(input) || !isPlainObject(input.routing)) {
     throw new Error('A project configuration has a routing table and an eventUrl');
   }
-  const { voucherDays, identity, ...required } = input;
+  const { voucherDays, identity, theme: themeInput, ...required } = input;
   if (!hasExactKeys(required, ['routing', 'eventUrl'])) {
     throw new Error(
-      'A project configuration has a routing table, an eventUrl, voucherDays and identity',
+      'A project configuration has a routing table, an eventUrl, voucherDays, identity and theme',
     );
   }
+  const theme = parseProjectTheme(themeInput);
   const days = voucherDays === undefined ? undefined : Number(voucherDays);
   if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 60)) {
     throw new Error('voucherDays is a whole number from 1 to 60');
@@ -93,6 +117,7 @@ export function parseProjectConfig(
     ...(identity === undefined || identity === null
       ? {}
       : { identity: parseIdentityConfig(identity) }),
+    ...(theme ? { theme } : {}),
   };
 }
 

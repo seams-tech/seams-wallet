@@ -7,6 +7,8 @@ export type ProjectRow = {
   readonly project_id: string;
   readonly config_json: string;
   readonly event_secret_sealed: string;
+  /** 1 for the first configuration, and one more for each change. */
+  readonly config_version: number;
 };
 
 export type RailAccountRow = {
@@ -105,13 +107,17 @@ export function getProject(db: D1, projectId: string): Promise<ProjectRow | null
     .first<ProjectRow>();
 }
 
-/** Makes a project. Returns false when it exists: its event secret stays. */
-export async function insertProject(db: D1, project: ProjectRow, nowMs: number): Promise<boolean> {
+/** Makes a project with version 1 of its configuration. Returns false when it exists. */
+export async function insertProject(
+  db: D1,
+  project: Omit<ProjectRow, 'config_version'>,
+  nowMs: number,
+): Promise<boolean> {
   const run = await db
     .prepare(
       `INSERT OR IGNORE INTO checkout_projects
-         (project_id, config_json, event_secret_sealed, updated_at_ms)
-       VALUES (?, ?, ?, ?)`,
+         (project_id, config_json, event_secret_sealed, config_version, updated_at_ms)
+       VALUES (?, ?, ?, 1, ?)`,
     )
     .bind(project.project_id, project.config_json, project.event_secret_sealed, nowMs)
     .run();
@@ -134,16 +140,26 @@ export async function replaceEventSecret(
   return changedRows(run) === 1;
 }
 
+/**
+ * Replaces the configuration that has the version `read`, and gives it the next version. Returns
+ * false when the project has another version, or no configuration.
+ */
 export async function updateProjectConfig(
   db: D1,
   projectId: string,
   configJson: string,
+  read: number,
   nowMs: number,
-): Promise<void> {
-  await db
-    .prepare('UPDATE checkout_projects SET config_json = ?, updated_at_ms = ? WHERE project_id = ?')
-    .bind(configJson, nowMs, projectId)
+): Promise<boolean> {
+  const run = await db
+    .prepare(
+      `UPDATE checkout_projects
+       SET config_json = ?, config_version = config_version + 1, updated_at_ms = ?
+       WHERE project_id = ? AND config_version = ?`,
+    )
+    .bind(configJson, nowMs, projectId, read)
     .run();
+  return changedRows(run) === 1;
 }
 
 export function getRailAccount(

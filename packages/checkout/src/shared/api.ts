@@ -7,6 +7,7 @@ import type {
 } from './methods';
 import type { Currency, MinorUnits } from './money';
 import type { AttemptState, OrderState } from './orderState';
+import type { CheckoutTheme } from './protocol';
 
 /** The routes of the checkout Worker. The merchant backend, the frame and the tests share them. */
 export const CHECKOUT_ROUTES = {
@@ -129,6 +130,8 @@ export type CheckoutSession = {
     | null;
   /** False: this read asked the provider of the payment, and it gave no answer. */
   readonly providerAnswered: boolean;
+  /** The project's theme. The theme of the page wins for each value that it gives. */
+  readonly theme: CheckoutTheme;
   /**
    * `guest`: the project has a login, and the customer is not signed in. `signed_in`: the login
    * token is valid. `none`: the project has no login.
@@ -164,6 +167,7 @@ export const CHECKOUT_ERROR_CODES = [
   'order_not_open',
   'refund_not_possible',
   'review_outdated',
+  'config_outdated',
   'method_not_available',
   'details_required',
   'rail_refused',

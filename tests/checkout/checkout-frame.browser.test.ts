@@ -17,9 +17,13 @@ test.afterEach(async () => {
   await checkout.close();
 });
 
-async function shopWithOrder(page: Page, order: Record<string, unknown> = {}) {
+async function shopWithOrder(
+  page: Page,
+  order: Record<string, unknown> = {},
+  project: Record<string, unknown> = {},
+) {
   checkout = await openCheckout();
-  await checkout.setUp();
+  await checkout.setUp(undefined, undefined, project);
   const violations = await openShop(page, checkout);
   const { body } = await checkout.createOrder(order);
   return { order: body, violations };
@@ -190,6 +194,28 @@ test.describe('the theme and the layout', () => {
         layout: 'tabs',
         wallets: { applePay: 'never', googlePay: 'never', link: 'never' },
       },
+    });
+  });
+
+  test("the project's theme is the default, and each value of the page's theme wins", async ({
+    page,
+  }) => {
+    const project = { theme: { accent: '#2b7a52', radius: 4, buttonHeight: 56 } };
+    const { order } = await shopWithOrder(page, {}, project);
+    await openCheckoutInPage(page, {
+      clientToken: order.clientToken,
+      options: { theme: { radius: 20 } },
+    });
+    const button = frameOf(page).getByRole('button', { name: /^Pay/ });
+    await expect(button).toHaveCSS('background-color', 'rgb(43, 122, 82)');
+    await expect(button).toHaveCSS('height', '56px');
+    await expect(button).toHaveCSS('border-radius', '20px');
+    const stripe = await frameOf(page)
+      .locator('main')
+      .evaluate(() => (window as any).fakeStripe);
+    expect(stripe.elements.appearance.variables).toEqual({
+      colorPrimary: '#2b7a52',
+      borderRadius: '20px',
     });
   });
 
@@ -524,6 +550,20 @@ test.describe('headless mode', () => {
   }
 
   const events = (page: Page) => page.evaluate(() => globalThis.headlessSeen.events);
+
+  test("the card fields of the page's own list take the project's theme", async ({ page }) => {
+    const project = { theme: { accent: '#2b7a52', fontFamily: 'Georgia' } };
+    const { order } = await shopWithOrder(page, {}, project);
+    await openHeadless(page, order.clientToken);
+    await page.evaluate(() => globalThis.headless.select('card'));
+    const frame = frameOf(page);
+    await expect(frame.getByLabel('Card number')).toBeVisible();
+    const stripe = await frame.locator('main').evaluate(() => (window as any).fakeStripe);
+    expect(stripe.elements.appearance.variables).toEqual({
+      colorPrimary: '#2b7a52',
+      fontFamily: 'Georgia, system-ui, sans-serif',
+    });
+  });
 
   test('the page draws the methods, the frame holds only the card fields, and pay() pays', async ({
     page,

@@ -21,6 +21,7 @@ import {
   showPaid,
 } from './screens';
 import { createShell } from './shell';
+import { themeOf } from './view';
 import { createStartQueue } from './startQueue';
 import { textsFor } from './texts';
 
@@ -99,6 +100,9 @@ export function runCheckout(open: OpenMessage, port: MessagePort, parentOrigin: 
     try {
       const session = await api.session('full');
       if (!screen.isCurrent()) return;
+      // The provider's fields of the next screen take this theme too.
+      context.open = { ...context.open, theme: themeOf(session.theme, open) };
+      context.shell.theme(context.open.theme);
       // The login is of no use for this order, for example because another customer has it.
       if (session.customer.kind === 'guest') api.setLoginToken(null);
       show(session);

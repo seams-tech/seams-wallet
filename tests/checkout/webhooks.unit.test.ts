@@ -94,10 +94,7 @@ test.describe('rail webhooks', () => {
 
   test('a webhook of one project cannot act on the order of another project', async () => {
     const { order, ref } = await startedOrder();
-    await checkout.operator('PUT', '/checkout/projects/project-2', {
-      routing: { card: 'fake' },
-      eventUrl: null,
-    });
+    await checkout.configure('project-2', { routing: { card: 'fake' }, eventUrl: null });
     await checkout.operator('PUT', '/checkout/projects/project-2/rails/fake', {});
     checkout.provider.pay(ref);
     const { body, signature } = await checkout.provider.webhook(ref);
@@ -185,14 +182,14 @@ test.describe('project configuration', () => {
     for (const bearer of [SECRET_KEY, 'nobody']) {
       const answer = await checkout.call('PUT', `/checkout/projects/${PROJECT}`, {
         bearer,
-        body: { routing: {}, eventUrl: null },
+        body: { routing: {}, eventUrl: null, configVersion: 0 },
       });
       expect(answer.status).toBe(401);
     }
   });
 
   test('a route names a loaded rail that takes the method, and the event URL is https', async () => {
-    const bad: unknown[] = [
+    const bad: Record<string, unknown>[] = [
       { routing: { card: 'unknown-rail' }, eventUrl: null },
       { routing: { cash: 'fake' }, eventUrl: null },
       { routing: {}, eventUrl: 'http://shop.example.test/events' },
@@ -200,22 +197,12 @@ test.describe('project configuration', () => {
       { routing: {} },
     ];
     for (const body of bad) {
-      expect(
-        (await checkout.operator('PUT', '/checkout/projects/p3', body)).status,
-        JSON.stringify(body),
-      ).toBe(400);
+      expect((await checkout.configure('p3', body)).status, JSON.stringify(body)).toBe(400);
     }
   });
 
   test('the event secret is shown once, and the provider keys are encrypted in the database', async () => {
-    const again = await checkout.operator<{ eventSecret: string | null }>(
-      'PUT',
-      `/checkout/projects/${PROJECT}`,
-      {
-        routing: { card: 'fake' },
-        eventUrl: null,
-      },
-    );
+    const again = await checkout.configure(PROJECT, { routing: { card: 'fake' }, eventUrl: null });
     expect(again.body.eventSecret).toBeNull();
     const account = await checkout.db
       .prepare(

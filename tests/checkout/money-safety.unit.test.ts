@@ -328,7 +328,7 @@ test('a new payment keeps a review open that the operator ends', async () => {
 /** A second project of the same rail, with its own order and attempt. */
 async function openSecondProject() {
   const path = '/checkout/projects/project-2';
-  await checkout.operator('PUT', path, { routing: { card: 'fake' }, eventUrl: null });
+  await checkout.configure('project-2', { routing: { card: 'fake' }, eventUrl: null });
   await checkout.operator('PUT', `${path}/rails/fake`, {});
   const nowMs = checkout.clock.nowMs;
   await checkout.db.batch([

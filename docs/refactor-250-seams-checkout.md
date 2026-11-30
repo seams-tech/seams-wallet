@@ -1362,6 +1362,10 @@ Each slice ships alone and keeps the invariants of Section 9.
     and the font are overrides of KOMOJU's own rules. The fields take the theme as a
     stylesheet URL, and the frame gives it as a `data:` URL, so the checkout origin serves no
     theme file.
+  - **The project's theme (2026-11-30).** The project configuration can have a `theme`. The
+    Worker refuses a value of another form there, and each read of the order gives the frame
+    this theme, also for a closed or paid order. The frame puts the page's theme of
+    `checkout.open` on top of it, value by value, in the dialog, the page and headless mode.
   - **The example shop:** `examples/checkout-shop`. `pnpm -C examples/checkout-shop dev` runs
     the shop and the checkout origin on this computer, with the merchant's test keys from the
     environment. With only cards, one project routes the card to one provider (`CARD_RAIL`).
@@ -1570,9 +1574,9 @@ Each slice ships alone and keeps the invariants of Section 9.
 
     | Route | What it does |
     | --- | --- |
-    | `PUT /checkout/projects/{project}` | Sets the routing table, the event URL and `voucherDays`. The first call returns the event secret, once |
+    | `PUT /checkout/projects/{project}` | Sets the routing table, the event URL and `voucherDays`. It names `configVersion`, the version that the operator read (0 at first), and an older one gets `config_outdated`. The first call returns the event secret, once |
     | `PUT /checkout/projects/{project}/rails/{rail}` | Connects a provider account. The rail checks the keys |
-    | `GET /checkout/projects/{project}` | The configuration (null before the first `PUT`), the loaded rails with their methods and webhook URLs, and the public key of each connected account. No provider key |
+    | `GET /checkout/projects/{project}` | The configuration (null before the first `PUT`) and its version, the loaded rails with their methods and webhook URLs, and the public key of each connected account. No provider key |
     | `POST /checkout/projects/{project}/event-secret` | A new event secret, shown once. It replaces the one before at once, also for the events that wait |
     | `GET /checkout/projects/{project}/orders` | The newest 50 orders; `before` is the ID of the last order of the page before, `needsReview=1` filters |
     | `GET /checkout/projects/{project}/orders/{order}` | One order with its unexpected payments, the version of its review and the refunds that only the operator can end |
@@ -1628,9 +1632,11 @@ Each slice ships alone and keeps the invariants of Section 9.
       request that it serves, and a runtime snapshot goes to the lane of the environment that it
       publishes. `wallet-request-scope.e2e` (2 cases) checks the wallet list and the
       derivation-root page after another tab selects another environment.
-    - **A settings save** keeps the settings that its draft came from. It stops when the checkout
-      has other settings, also when they changed while the member used the passkey. A new read
-      replaces only a draft that the member did not change.
+    - **A settings save** names the version of the settings that its draft came from. The
+      checkout keeps a version for each configuration and changes it only from that version
+      (migration `0004`), so it refuses a save after a newer one, also one made while the member
+      used the passkey. A new read replaces only a draft that the member did not change. Since
+      2026-11-30 the check is in the checkout, and the Console reads nothing before a save.
     - **The passkey code** of the Console moved from the threshold key pages to one file
       (`consoleStepUp.ts`), which both use.
     - **Tests:** `tests/e2e/console/checkout-screens.e2e.test.ts` (6 cases) runs the page, the
@@ -1643,6 +1649,10 @@ Each slice ships alone and keeps the invariants of Section 9.
       answers after a newer read. The test now has a case for each. On 2026-11-30, 6 more faults
       for the scope of the other Wallet pages: each fails a case. One of them first passed: the
       recovery download test compared the headers with `toEqual`, which ignores a missing one.
+      For the settings version, 5 faults replace those of the deleted read before a save, and 4
+      faults of the checkout's own check fail `operator.unit` or `events.unit`. One Console fault
+      first passed (a save that keeps its old version), because the page reads again after a
+      save. A case now loses that read.
     - **Fresh review (2026-11-29)** by a reviewer who got the code and the properties to check,
       not the conclusions. It found seven faults. Each fix has a case that fails without it:
       1. A request named the environment that another tab selected last. A secret or the keys of
@@ -1669,10 +1679,17 @@ Each slice ships alone and keeps the invariants of Section 9.
         the merchant's key for one refund, and the checkout keeps the total within the paid amount.
       - The browser's Back button loses a new secret that shows. The dialog covers the page, so
         no other control can. The member then makes a new secret.
-      - Between the read before a save and the save, one round trip of the Console stays open,
-        because the checkout's `PUT` has no precondition. Two saves in that time can undo one.
-  - **Not built: the receiving addresses** (Slice 6) and **the theme editor** (the page gives the
-    theme in `checkout.open` today; a project default needs one more configuration field).
+
+      Fixed later (2026-11-30): the open round trip between the read before a save and the save.
+      The checkout's `PUT` now names the version that it read, as described above.
+  - **Not built: the receiving addresses** (Slice 6).
+  - **Built on 2026-11-30: the theme editor**, from the mock that the owner accepted. "Look of
+    the checkout" on the settings page: the accent colour, the corner radius, the button height
+    and the font, with a preview of the frame. "Reset to Seams default" saves no theme. Its save
+    and the save of the routing form use one form state (`settingsForm.ts`): a changed draft
+    moves onto a newer version only when this page made each save up to it, so the two cards
+    keep both saves and another member's change is still refused. The sliders use the ranges
+    that the checkout accepts (0 to 32 and 36 to 64), which are wider than the mock's.
   - **Waits for Refactor 251:** the publish of `@seams/host` with the checkout service
     (Release B), and a checkout scope in the key store.
   - **Waits for the owner:** the decision D1, the review T4 before a live merchant, a release
@@ -1830,8 +1847,25 @@ cases of the checkout and 20 frame-kit cases. The 2 skipped cases are the journe
 Auth Worker, which runs only in Chromium. Firefox has not run: it is not installed here, and the
 new CI step of Validate Wallet has not run because nothing is pushed. The Console screens:
 `checkout-screens.e2e` 6 passed and `shared-account-checkout.e2e` 3 passed in `seams-console`.
+The first CI run with the checkout step (Validate wallet `46342147392`, on `61208c1ba`,
+2026-11-30) found three faults. Each was a fault of the tests or of CI, not of the checkout:
+- A fresh install keeps the checkout's own React 19.2.9 beside the root's 19.1.1, so the React
+  test page had two copies of React and rendered nothing. A local install that is older has one
+  copy, so it passed here. The page now names one copy, as an app's bundler does.
+- Headless Firefox hides the shop's tab while the wallet's tab is in front, and the frame reads
+  nothing while it is hidden. The PayPay case now brings the shop's tab to the front, as the
+  customer does. This cause is inferred: Firefox does not run on this computer.
+- The checkout step takes about 24 minutes in three browsers, and the browser job has 30
+  minutes in all. The frame kit and the checkout now have a job of their own, with 40 minutes.
+
+The fixes are in `b4ca2da36`. No CI run has checked them yet.
+
 On 2026-11-30, after `bb37bd42`: those 9, `wallet-request-scope.e2e` 2 and
-`step-up-enrollment.e2e` 1 passed, 13 unit cases passed, and `pnpm check` passed.
+`step-up-enrollment.e2e` 1 passed, 13 unit cases passed, and `pnpm check` passed. After the
+settings version: 156 checkout unit cases in Chromium, the 9 Console cases, and the 7 cases of
+the real Worker in `look/`. After the project theme and its editor: `checkout/`, `frame-kit/`
+and `auth/` in Chromium and WebKit, 593 cases, 591 passed and 2 skipped, in 15 minutes; the 7
+Console cases of `checkout-screens.e2e`, and `pnpm check` of `seams-console`.
 
 | Open item | Waits for |
 | --- | --- |

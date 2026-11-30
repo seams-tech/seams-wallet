@@ -1,6 +1,6 @@
-import type { OpenMessage } from '../shared/protocol';
+import type { CheckoutTheme, OpenMessage } from '../shared/protocol';
 import type { FrameTexts } from './texts';
-import { el, showRoot, type Child, type SendMessage } from './view';
+import { applyTheme, el, showRoot, type Child, type SendMessage } from './view';
 
 /** One screen of the checkout. What an old screen started must not change the one after it. */
 export type Screen = {
@@ -22,6 +22,8 @@ export type Shell = {
   current(): Pick<Screen, 'isCurrent'>;
   /** The visible status line of the current screen. */
   readonly status: HTMLElement;
+  /** Gives the frame another theme, such as the project's theme under the page's. */
+  theme(theme: CheckoutTheme): void;
 };
 
 /** The frame's title, its close button and its place for the screens. */
@@ -81,6 +83,7 @@ export function createShell(
   let leave: (() => void)[] = [];
   return {
     status,
+    theme: (theme) => applyTheme(root, theme),
     current() {
       const own = current;
       return { isCurrent: () => own === current };
