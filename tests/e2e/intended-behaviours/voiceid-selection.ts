@@ -37,6 +37,18 @@ export async function signTransfer(page: Page): Promise<void> {
   await waitForWalletIframeConfirmationSettlement(page);
 }
 
+/**
+ * Waits until no VoiceID card is on the page. A card that the Wallet leaves fades out for 150 ms,
+ * inert but with its role and name, so a locator of the next card would also find it.
+ */
+export async function waitForVoiceIdCardsToLeave(page: Page): Promise<void> {
+  await expect(
+    page
+      .frameLocator('iframe.seams-wallet-overlay-iframe')
+      .locator('.seams-voiceid-activation-surface'),
+  ).toHaveCount(0);
+}
+
 export async function beginDirectVoiceUnlock(page: Page): Promise<void> {
   const wallet = page.frameLocator('iframe.seams-wallet-overlay-iframe');
   const button = wallet.getByRole('button', { name: 'Unlock with VoiceID', exact: true });

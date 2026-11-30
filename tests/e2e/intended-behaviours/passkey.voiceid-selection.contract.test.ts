@@ -6,6 +6,7 @@ import {
   waitForWalletIframeConfirmationSettlement,
 } from './wallet-iframe-confirm';
 import { intendedTest as test } from './harness';
+import { THREE_USE_SESSION } from './harness-core';
 import {
   allowBrowserMicrophone,
   voiceIdBrowserAudio,
@@ -33,6 +34,8 @@ test('VoiceID availability preserves passkey signing and follows explicit sessio
   context.on('request', downloads.observe);
   await allowBrowserMicrophone(context);
   harness.enableVoiceIdPlugin();
+  // The default session has five signatures; this test uses up a session of three.
+  harness.useSigningSessionBudget(THREE_USE_SESSION);
   await harness.registerPasskeyEd25519YaoWallet();
   const identity = await readNearIdentity(page);
   const evidence = new VoiceIdNearSigningEvidence(

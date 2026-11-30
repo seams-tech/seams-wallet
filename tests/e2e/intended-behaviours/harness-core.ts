@@ -12,6 +12,7 @@ import {
   parseWalletSessionId,
 } from '@protocol/authorization/capabilityKinds';
 import { expect } from '@playwright/test';
+import { DEFAULT_WALLET_SESSION_TTL_MS } from '@protocol/threshold/sessionPolicy';
 import type {
   APIRequestContext,
   APIResponse,
@@ -288,7 +289,14 @@ type IntendedGatewayRequests = {
   ): Promise<Pick<APIResponse, 'status' | 'ok' | 'text' | 'json'>>;
 };
 
+/** A Wallet Session of three signatures: a test uses it up with a few signatures. */
+export const THREE_USE_SESSION = {
+  ttlMs: DEFAULT_WALLET_SESSION_TTL_MS,
+  remainingUses: 3,
+} as const;
+
 /** The browser, the page actions, the trace and the fault routes that every flow uses. */
+
 export class IntendedHarnessCore {
   readonly flow: IntendedLifecycleFlow;
 

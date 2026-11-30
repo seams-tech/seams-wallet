@@ -22,7 +22,7 @@ import {
 } from './voiceid-near-signing';
 import type {} from '../../fixtures/ui/VoiceIdMicrophoneObservation';
 import type {} from '../../intended-app/src/voiceIdHelpers';
-import { beginDirectVoiceUnlock } from './voiceid-selection';
+import { beginDirectVoiceUnlock, waitForVoiceIdCardsToLeave } from './voiceid-selection';
 
 test.use({ ...voiceIdBrowserAudio, video: 'off', trace: 'off' });
 test.setTimeout(150_000);
@@ -59,6 +59,7 @@ async function verifyNoise(
   await expect(wallet.locator('body')).toHaveAttribute('data-voice-test-worklet', 'waiting');
   await wallet.getByRole('button', { name: 'Back', exact: true }).click();
   expect(await cancelledUnlock).toContain('cancelled');
+  await waitForVoiceIdCardsToLeave(page);
   expect(await wallet.locator('body').evaluate(microphoneStates)).not.toContain('live');
   await wallet.locator('body').evaluate(releaseHeldWorklet);
   const noise = await readFile(
@@ -78,6 +79,7 @@ async function verifyNoise(
   const phrase = await wallet.locator('[data-voiceid-phrase]').getAttribute('data-voiceid-phrase');
   const index = phrases.indexOf(phrase ?? '');
   if (index < 0) throw new Error('Phrase unavailable');
+  console.log(JSON.stringify({ noisePhraseIndex: index }));
   const mixture = await readFile(
     path.resolve(import.meta.dirname, `../../fixtures/audio/voiceid-noise/${index}.wav`),
   );
@@ -106,6 +108,7 @@ async function verifyNoise(
         startupCancellationStopsMicrophone: true,
         noiseAloneRejected: true,
         speechOverNoiseUnlocked: true,
+        phraseIndex: index,
         transfers: evidence.transfers,
         chain: 'deterministic_near_rpc',
       },
@@ -132,7 +135,8 @@ function injectAudio(_: HTMLElement, audio: string): void {
 
 async function serveNoisyPhrase(route: Route): Promise<void> {
   const index = new URL(route.request().url()).pathname.match(/\/(\d+)\.wav$/)?.[1];
-  if (index === undefined || Number(index) >= 16) throw new Error('Unknown noise fixture');
+  if (index === undefined || Number(index) >= phrases.length)
+    throw new Error('Unknown noise fixture');
   const body = await readFile(
     path.resolve(import.meta.dirname, `../../fixtures/audio/voiceid-noise/${index}.wav`),
   );

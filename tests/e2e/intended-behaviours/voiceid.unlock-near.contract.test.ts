@@ -19,7 +19,11 @@ import {
 import type {} from '../../intended-app/src/voiceIdHelpers';
 import { WorkerDeferred } from '@/core/signingEngine/workerManager/workerDeferred';
 import type { Route } from '@playwright/test';
-import { beginDirectVoiceUnlock, microphoneCount } from './voiceid-selection';
+import {
+  beginDirectVoiceUnlock,
+  microphoneCount,
+  waitForVoiceIdCardsToLeave,
+} from './voiceid-selection';
 import {
   readCustodyCacheEpochsInBrowser,
   removeCustodyCacheInBrowser,
@@ -313,6 +317,7 @@ async function verifyLockDuringUnlock(
   expect(rejected.message).toContain('Wallet lock state changed during unlock');
   await context.unroute('**/wallet/voiceid/verify', handler);
   expect((await page.evaluate(readSession)).authentication.kind).toBe('signed_out');
+  await waitForVoiceIdCardsToLeave(page);
 }
 
 /**
@@ -549,6 +554,7 @@ async function measureColdPreparation(
   expect(await wallet.locator('body').evaluate(readMicrophoneStates)).toContain('live');
   await wallet.getByRole('button', { name: 'Back', exact: true }).click();
   expect((await retry).kind).toBe('rejected');
+  await waitForVoiceIdCardsToLeave(page);
   await context.unroute('**/ort.wasm.bundle.min.js', runtime.serve);
   context.off('request', requests.observe);
   return {

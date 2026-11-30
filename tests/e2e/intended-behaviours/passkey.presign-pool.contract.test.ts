@@ -21,13 +21,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, writeFile, access, rename } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES,
-  DEFAULT_WALLET_SESSION_TTL_MS,
-} from '@protocol/threshold/sessionPolicy';
-
-// The quota-exhaustion tests ask for a small session, so that a few signatures use all of it.
-const THREE_USE_SESSION = { ttlMs: DEFAULT_WALLET_SESSION_TTL_MS, remainingUses: 3 } as const;
+import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@protocol/threshold/sessionPolicy';
+import { THREE_USE_SESSION } from './harness-core';
 
 type PresignRefillTag = 'background' | 'foreground' | 'unidentified';
 type PresignRefillRoute = 'init' | 'step';

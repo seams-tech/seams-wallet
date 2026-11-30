@@ -472,6 +472,12 @@ one is taken as recommended. Q7 was decided on its own before.
   cases of `passkey.registration`, and a full contract run.
 
   **Order.** Part 2, then Part 3, then Part 1, one commit each. Part 2 carries the security fix
-  and needs no part before it. Part 1 changes the VoiceID step-up paths, and three VoiceID
-  contracts fail since before Release A, so it goes last. The code waited until 0.78.0 was
-  released, because a commit on `dev` before the release would have gone into it.
+  and needs no part before it. Part 1 changes the VoiceID step-up paths, so it goes last, and
+  the VoiceID contracts are its check. Three of them failed since before Release A, from faults
+  of the tests: `passkey.voiceid-selection` expected a session of three signatures after the
+  default became five (`864621a83`), and `voiceid.noise` and `voiceid.unlock-near` started the
+  next unlock while the last card faded out for 150 ms, so a locator found two cards. The tests
+  now ask for three signatures and wait for the last card to leave. Past that, `voiceid.noise`
+  failed for 23 of the 39 phrases, because its noise mixtures stopped at phrase 15; the
+  generator now makes one for each phrase. The code waited until 0.78.0
+  was released, because a commit on `dev` before the release would have gone into it.

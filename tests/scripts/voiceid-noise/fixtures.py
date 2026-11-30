@@ -1,5 +1,6 @@
 """Generate deterministic synthetic noise and speech mixtures; never uses user audio."""
 import argparse
+import json
 import random
 import struct
 import wave
@@ -20,7 +21,9 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     source = Path('tests/fixtures/audio/aurora/natural')
-    for index in range(-1, 16):
+    # One mixture for each phrase that the Wallet can show, and the noise alone as -1.
+    phrase_count = len(json.loads((source / 'phrases.json').read_text()))
+    for index in range(-1, phrase_count):
         rng = random.Random(425 + index)
         noise = [rng.gauss(0, 0.012) for _ in range(128000)]
         speech = []
