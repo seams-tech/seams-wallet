@@ -35,6 +35,7 @@ import {
   openEmailOtpFactorEvaluation,
 } from './deviceFactor';
 import { emailOtpEd25519WarmSeal } from './ed25519WarmSeal';
+import { proveStepUpEmailCode } from './authWorkerCode';
 import { removeEmailOtpEd25519YaoActiveClient } from './sessionState';
 import type {
   EmailOtpEd25519OperationRecoveryMaterialRequest,
@@ -131,6 +132,7 @@ export async function rehydrateEmailOtpEd25519YaoOperationMaterial(
     expectedThresholdSessionId: String(expectedThresholdSessionId),
     walletCustodyEd25519Material: args.walletCustodyEd25519Material,
   };
+  const { challengeId, otpCode, ...proofSubject } = args.proof;
   const blinds = await blindEmailOtpDeviceFactors(walletId);
   let factorSecret32: Uint8Array | null = null;
   let activeClientHandle: string | null = null;
@@ -139,7 +141,7 @@ export async function rehydrateEmailOtpEd25519YaoOperationMaterial(
       relayerUrl: relayUrl,
       normalSigningRequest: args.normalSigningRequest,
       displayDigest: readString(args.displayDigest, 'displayDigest'),
-      proof: args.proof,
+      proof: { ...proofSubject, ...(await proveStepUpEmailCode({ challengeId, otpCode })) },
       credential,
       materialRecovery: {
         kind: 'email_otp_factor_evaluation_v1',

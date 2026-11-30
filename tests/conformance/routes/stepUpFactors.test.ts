@@ -86,6 +86,12 @@ async function stepUpInput(overrides: Partial<StepUpInput> = {}) {
     loginGrant: 'login-grant-1',
     grantExpiresAtMs: Date.now() + 60_000,
   });
+  const statement = recordedCalls({
+    ok: true,
+    challengeId: 'email-challenge-1',
+    loginGrant: 'login-grant-2',
+    grantExpiresAtMs: Date.now() + 60_000,
+  });
   const consume = recordedCalls({ ok: true, challengeId: 'email-challenge-1' });
   const voiceId = recordedCalls({ kind: 'rejected' });
   const input: StepUpInput = {
@@ -102,11 +108,15 @@ async function stepUpInput(overrides: Partial<StepUpInput> = {}) {
     expectedChallenge: OPERATION_CHALLENGE,
     expiresAtMs: Date.now() + 60_000,
     webAuthn: { verifyWebAuthnAuthenticationLite: webAuthn.answer },
-    emailOtp: { verifyEmailOtpChallenge: emailOtp.answer, consumeEmailOtpGrant: consume.answer },
+    emailOtp: {
+      verifyEmailOtpChallenge: emailOtp.answer,
+      verifyEmailStatement: statement.answer,
+      consumeEmailOtpGrant: consume.answer,
+    },
     voiceId: { verifyVoiceIdOperation: voiceId.answer },
     ...overrides,
   } as StepUpInput;
-  return { input, webAuthn, emailOtp, consume, voiceId };
+  return { input, webAuthn, emailOtp, statement, consume, voiceId };
 }
 
 async function refusalOf(result: Awaited<ReturnType<typeof verifyEcdsaOperationStepUpFactor>>) {
@@ -205,29 +215,74 @@ test('an Email OTP signing step-up checks the code for transaction_sign and uses
   ]);
 });
 
+test('an Email OTP step-up takes the Auth Worker statement for the same operation binding', async () => {
+  const byCode = await stepUpInput({
+    proof: {
+      kind: 'email_otp',
+      authority: EMAIL_OTP,
+      challenge_id: 'email-challenge-1',
+      otp_code: '123456',
+    } as StepUpInput['proof'],
+    authorityRef: await walletAuthAuthorityRef({ authority: EMAIL_OTP }),
+  });
+  expect((await verifyEcdsaOperationStepUpFactor(byCode.input)).ok).toBe(true);
+  const [codeCheck] = byCode.emailOtp.calls as { ownerProofBindingDigest: string }[];
+  expect(codeCheck?.ownerProofBindingDigest).toMatch(/^[\w-]{43}$/u);
+  const fake = await stepUpInput({
+    proof: {
+      kind: 'email_otp',
+      authority: EMAIL_OTP,
+      challenge_id: 'email-challenge-1',
+      statement: 'auth-statement-1',
+    } as StepUpInput['proof'],
+    authorityRef: await walletAuthAuthorityRef({ authority: EMAIL_OTP }),
+  });
+  const result = await verifyEcdsaOperationStepUpFactor(fake.input);
+  expect(result.ok).toBe(true);
+  expect(fake.emailOtp.calls).toEqual([]);
+  expect(fake.statement.calls).toEqual([
+    {
+      walletId: WALLET_ID,
+      walletAuthMethodId: EMAIL_OTP.bindingId,
+      operation: 'transaction_sign',
+      ownerProofBindingDigest: codeCheck?.ownerProofBindingDigest,
+      userId: 'google-subject-1',
+      orgId: 'conformance-tenant',
+      challenge: 'email-challenge-1',
+      statement: 'auth-statement-1',
+    },
+  ]);
+  expect(fake.consume.calls).toEqual([
+    expect.objectContaining({ loginGrant: 'login-grant-2', otpChannel: 'email_otp' }),
+  ]);
+});
+
 test('an Email OTP step-up refusal is 400 for a bad body and 401 otherwise', async () => {
   for (const [code, status] of [
     ['invalid_body', 400],
     ['invalid_otp', 401],
     ['challenge_expired_or_invalid', 401],
   ] as const) {
-    const refusal = { ok: false, code, message: code };
-    const fake = await stepUpInput({
-      proof: {
-        kind: 'email_otp',
-        authority: EMAIL_OTP,
-        challenge_id: 'email-challenge-1',
-        otp_code: '000000',
-      } as StepUpInput['proof'],
-      emailOtp: {
-        verifyEmailOtpChallenge: async () => refusal,
-        consumeEmailOtpGrant: async () => refusal,
-      } as StepUpInput['emailOtp'],
-    });
-    expect(await refusalOf(await verifyEcdsaOperationStepUpFactor(fake.input))).toEqual({
-      status,
-      body: refusal,
-    });
+    for (const proven of [{ otp_code: '000000' }, { statement: 'auth-statement-1' }]) {
+      const refusal = { ok: false, code, message: code };
+      const fake = await stepUpInput({
+        proof: {
+          kind: 'email_otp',
+          authority: EMAIL_OTP,
+          challenge_id: 'email-challenge-1',
+          ...proven,
+        } as StepUpInput['proof'],
+        emailOtp: {
+          verifyEmailOtpChallenge: async () => refusal,
+          verifyEmailStatement: async () => refusal,
+          consumeEmailOtpGrant: async () => refusal,
+        } as StepUpInput['emailOtp'],
+      });
+      expect(await refusalOf(await verifyEcdsaOperationStepUpFactor(fake.input))).toEqual({
+        status,
+        body: refusal,
+      });
+    }
   }
 });
 

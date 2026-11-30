@@ -1,3 +1,5 @@
+import type { WorkerOperationContext } from '../../../workerManager/executeWorkerOperation';
+import { stepUpEmailCode } from '../../../session/emailOtp/stepUpEmailCode';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 import type { SignedVoiceVerdict } from '@/core/transactionFeatures/voiceVerdict';
 import type { SigningSessionCoordinator } from '../../../session/SigningSessionCoordinator';
@@ -1035,6 +1037,8 @@ function isRouterAbEd25519SignatureOnlyOperationStepUp(
 }
 
 async function resolveIssuedEd25519OperationStepUpAuthorization(args: {
+  /** The email worker, which holds the codes that the Auth Worker sent. */
+  workerCtx: WorkerOperationContext | null | undefined;
   issuedAuthorization: NearEd25519OperationStepUpAuthorization | null;
   relayerUrl: string;
   normalSigningRequest: RouterAbNormalSigningPrepareRequestV2BuildResult['request'];
@@ -1053,15 +1057,17 @@ async function resolveIssuedEd25519OperationStepUpAuthorization(args: {
         credential: args.credential,
         materialRecovery: { kind: 'not_requested' },
       });
-    case 'email_otp':
+    case 'email_otp': {
+      const { challengeId, otpCode, ...subject } = args.proof;
       return await issueEd25519OperationStepUpAuthorization({
         relayerUrl: args.relayerUrl,
         normalSigningRequest: args.normalSigningRequest,
         displayDigest: args.displayDigest,
-        proof: args.proof,
+        proof: { ...subject, ...(await stepUpEmailCode(args.workerCtx, { challengeId, otpCode })) },
         credential: args.credential,
         materialRecovery: { kind: 'not_requested' },
       });
+    }
     default:
       args.proof satisfies never;
       throw new Error('[SigningEngine][near] unsupported operation step-up proof');
@@ -1090,6 +1096,7 @@ export async function tryFinalizeRouterAbEd25519SignatureOnlyNormalSigning(
       proof: args.authorization.proof,
     });
     const issued = await resolveIssuedEd25519OperationStepUpAuthorization({
+      workerCtx: args.ctx,
       issuedAuthorization: args.authorization.issuedAuthorization,
       relayerUrl: args.materialFacts.relayerUrl,
       normalSigningRequest: prepare.request,
@@ -1546,6 +1553,7 @@ export async function tryFinalizeRouterAbEd25519NearTransactionNormalSigning(
       proof: args.authorization.proof,
     });
     const issued = await resolveIssuedEd25519OperationStepUpAuthorization({
+      workerCtx: args.ctx,
       issuedAuthorization: args.authorization.issuedAuthorization,
       relayerUrl: materialFacts.relayerUrl,
       normalSigningRequest: prepare.request,

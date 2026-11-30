@@ -41,6 +41,7 @@ const OPERATION_STEP_UP_EMAIL_OTP_PROOF_KEYS = [
   'provider_subject_id',
   'challenge_id',
   'otp_code',
+  'statement',
 ] as const;
 const OPERATION_STEP_UP_NO_MATERIAL_RECOVERY_KEYS = ['kind'] as const;
 const OPERATION_STEP_UP_EMAIL_OTP_MATERIAL_RECOVERY_KEYS = ['kind', 'device_factors'] as const;
@@ -359,8 +360,15 @@ export function parseThresholdEd25519OperationStepUpGrantRequest(
       if (!providerSubjectId.ok) return providerSubjectId;
       const challengeId = requiredStringField(proof, 'challenge_id');
       if (!challengeId.ok) return challengeId;
-      const otpCode = requiredStringField(proof, 'otp_code');
-      if (!otpCode.ok) return otpCode;
+      // The code that the Gateway sent, or the statement of the Auth Worker for its code.
+      if (Object.hasOwn(proof, 'otp_code') === Object.hasOwn(proof, 'statement')) {
+        return invalidThresholdEd25519Body(
+          'Email OTP operation step-up proof needs exactly one of otp_code and statement',
+        );
+      }
+      const byStatement = Object.hasOwn(proof, 'statement');
+      const codeOrStatement = requiredStringField(proof, byStatement ? 'statement' : 'otp_code');
+      if (!codeOrStatement.ok) return codeOrStatement;
       let parsedMaterialRecovery: RouterAbEd25519YaoOperationStepUpGrantCommandV1['materialRecovery'];
       switch (materialRecovery.kind) {
         case 'not_requested': {
@@ -422,8 +430,9 @@ export function parseThresholdEd25519OperationStepUpGrantRequest(
             kind: 'email_otp',
             authorityRef,
             providerSubjectId: providerSubjectId.request,
-            challengeId: challengeId.request,
-            otpCode: otpCode.request,
+            ...(byStatement
+              ? { challengeId: challengeId.request, statement: codeOrStatement.request }
+              : { challengeId: challengeId.request, otpCode: codeOrStatement.request }),
           },
           materialRecovery: parsedMaterialRecovery,
         },

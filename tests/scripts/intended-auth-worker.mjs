@@ -139,6 +139,7 @@ export async function prepareIntendedAuthWorker(authUrl) {
               add_to_wallet: text('add a way into your wallet', 'ウォレットへの追加'),
               create_wallet: text('create your wallet', 'ウォレットの作成'),
               wallet_unlock: text('unlock your wallet', 'ウォレットのロック解除'),
+              transaction_sign: text('approve a transaction', 'トランザクションの承認'),
               export_key: text('export a wallet key', 'ウォレットの鍵のエクスポート'),
             },
           },

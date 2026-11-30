@@ -40,7 +40,7 @@ import type {
   EcdsaClientPresignReservationResult,
 } from './ecdsaPresignLifecycle';
 import type { ThresholdRuntimePolicyScope } from '../threshold/sessionPolicy';
-import type { WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
+import type { StepUpEmailCode, WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
 import type {
   EmailOtpChallengeDelivery,
   EmailOtpUnlockSignerSelection,
@@ -663,6 +663,14 @@ export interface EmailOtpWorkerOperationMap {
       walletAuthMethodId: string;
       signerSelection: EmailOtpUnlockSignerSelection;
     };
+  };
+  /**
+   * The step-up proof of a typed code: the Auth Worker's statement for a code that it sent, or
+   * the code itself when the Gateway sent it.
+   */
+  proveStepUpEmailCode: {
+    payload: { challengeId: string; otpCode: string };
+    result: StepUpEmailCode;
   };
   requestEmailOtpEnrollmentChallenge: {
     payload: {

@@ -1,6 +1,13 @@
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { base64UrlEncode } from '@shared/utils/encoders';
-import { type WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
+import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
+import {
+  EMAIL_OTP_CHANNEL,
+  type StepUpEmailCode,
+  type WalletEmailOtpChannel,
+  type WalletEmailOtpLoginOperation,
+} from '@protocol/emailOtpDomain';
+import type { RouterApiEmailOtpRouteService } from '../../framework/authServicePort';
 
 type EmailOtpFailureAuditInput = {
   source:
@@ -132,4 +139,52 @@ export async function hashEmailOtpOperationBinding(input: {
       : {}),
   });
   return base64UrlEncode(await sha256BytesUtf8(json));
+}
+
+/**
+ * Checks the email code of a step-up. Both kinds are bound to the operation: the challenge row
+ * holds the owner proof binding, and each check compares it. Both answer the login grant.
+ */
+export async function verifyStepUpEmailCode(
+  emailOtp: Pick<RouterApiEmailOtpRouteService, 'verifyEmailOtpChallenge' | 'verifyEmailStatement'>,
+  input: {
+    readonly code: StepUpEmailCode;
+    readonly walletId: WalletId;
+    readonly walletAuthMethodId: WalletAuthMethodId;
+    readonly providerUserId: string;
+    readonly orgId: string;
+    readonly ownerProofBindingDigest: string;
+    readonly operation: WalletEmailOtpLoginOperation;
+  },
+): Promise<
+  | {
+      readonly ok: true;
+      readonly challengeId: string;
+      readonly loginGrant: string;
+      readonly grantExpiresAtMs: number;
+    }
+  | { readonly ok: false; readonly code: string; readonly message: string }
+> {
+  if (input.code.statement !== undefined) {
+    return await emailOtp.verifyEmailStatement({
+      walletId: input.walletId,
+      walletAuthMethodId: input.walletAuthMethodId,
+      operation: input.operation,
+      ownerProofBindingDigest: input.ownerProofBindingDigest,
+      userId: input.providerUserId,
+      orgId: input.orgId,
+      challenge: input.code.challengeId,
+      statement: input.code.statement,
+    });
+  }
+  return await emailOtp.verifyEmailOtpChallenge({
+    userId: input.providerUserId,
+    walletId: input.walletId,
+    orgId: input.orgId,
+    challengeId: input.code.challengeId,
+    otpCode: input.code.otpCode,
+    otpChannel: EMAIL_OTP_CHANNEL,
+    ownerProofBindingDigest: input.ownerProofBindingDigest,
+    operation: input.operation,
+  });
 }

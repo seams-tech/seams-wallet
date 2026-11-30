@@ -1,3 +1,4 @@
+import { stepUpEmailCode, stepUpEmailCodeWire } from '../../session/emailOtp/stepUpEmailCode';
 import { KeyExportEventPhase } from '@/core/types/sdkSentEvents';
 import type { ThemeMode, WalletAuthCurve } from '@/core/types/seams';
 import type { VerifiedEcdsaPublicFacts } from '../../session/identity/evmFamilyEcdsaIdentity';
@@ -638,10 +639,11 @@ function passkeyExportProof(args: {
   };
 }
 
-function emailOtpExportProof(args: {
+async function emailOtpExportProof(args: {
   readonly authority: CanonicalEmailOtpWalletAuthAuthority;
   readonly challengeId: string;
   readonly otpCode: string;
+  readonly workerCtx: WorkerOperationContext;
 }) {
   if (!isEmailOtpWalletAuthAuthority(args.authority)) {
     throw new Error('[SigningEngine][ecdsa-export] Email OTP material authority mismatch');
@@ -649,8 +651,7 @@ function emailOtpExportProof(args: {
   return {
     kind: 'email_otp' as const,
     authority: args.authority,
-    challenge_id: args.challengeId,
-    otp_code: args.otpCode,
+    ...stepUpEmailCodeWire(await stepUpEmailCode(args.workerCtx, args)),
   };
 }
 
@@ -674,7 +675,7 @@ async function issueExplicitEcdsaExportAuthorization(args: {
   readonly prepared: PreparedEcdsaOperationStepUp;
   readonly proof:
     | ReturnType<typeof passkeyExportProof>
-    | ReturnType<typeof emailOtpExportProof>
+    | Awaited<ReturnType<typeof emailOtpExportProof>>
     | ReturnType<typeof voiceIdExportProof>;
   readonly transport: EcdsaOperationStepUpTransport;
 }): Promise<ActiveWalletAuthorityEcdsaExportAuthorization> {
@@ -974,10 +975,11 @@ async function prepareActiveWalletAuthorityEmailOtpEcdsaExport(args: {
       kind: 'wallet_session',
       credential: runtime.operationCredential,
     },
-    proof: emailOtpExportProof({
+    proof: await emailOtpExportProof({
       authority: runtime.factorAuthority,
       challengeId: authorization.challengeId,
       otpCode: authorization.otpCode,
+      workerCtx: args.deps.getSignerWorkerContext(),
     }),
   });
   return { runtime, authorization: explicitExportAuthorization };
@@ -1123,10 +1125,11 @@ export async function exportThresholdEcdsaKeyWithFreshEmailOtpRouteAuth(
     relayerUrl: args.material.relayerUrl,
     prepared,
     transport: { kind: 'factor_proof' },
-    proof: emailOtpExportProof({
+    proof: await emailOtpExportProof({
       authority: args.material.authorization.authority,
       challengeId: authorization.challengeId,
       otpCode: authorization.otpCode,
+      workerCtx: deps.getSignerWorkerContext(),
     }),
   });
   return await prepareAndShowEcdsaExportArtifact(deps, {

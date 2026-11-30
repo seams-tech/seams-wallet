@@ -679,6 +679,7 @@ export async function createEvmFamilySigningFlowRuntime(
                 prepared,
                 material,
                 operationCredential: session.credential,
+                workerCtx,
               });
             },
           },

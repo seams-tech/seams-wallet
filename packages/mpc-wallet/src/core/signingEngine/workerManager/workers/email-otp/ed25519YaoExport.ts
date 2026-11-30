@@ -2,6 +2,7 @@
  * Ed25519 Yao seed export: authorizes the export for its exact lane and opens the custody the
  * Router asks for.
  */
+import { proveStepUpEmailCode } from './authWorkerCode';
 import type { WalletAuthMethodId } from '@protocol/domainIds';
 import { base64UrlDecode, base64UrlEncode } from '@shared/utils/base64';
 import {
@@ -172,6 +173,7 @@ export async function exportEmailOtpEd25519YaoSeed(args: {
     if (!request.ok) {
       throw new Error(`Invalid Email OTP Ed25519 Yao export admission: ${request.message}`);
     }
+    const code = await proveStepUpEmailCode(args);
     const client = await getEmailOtpYaoClient();
     const result = await client.exportSeed({
       request: request.value,
@@ -179,8 +181,7 @@ export async function exportEmailOtpEd25519YaoSeed(args: {
         kind: 'email_otp_factor',
         providerSubjectId: args.providerSubjectId,
         walletAuthMethodId: args.walletAuthMethodId,
-        challengeId: args.challengeId,
-        otpCode: args.otpCode,
+        ...code,
       },
       resolveCustodyEnvelope: args.resolveCustodyEnvelope,
       transport: new RouterAbEd25519YaoHttpActivationTransportV1({

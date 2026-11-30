@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import type { SignerWorkerManager } from '@/core/signingEngine/workerManager/SignerWorkerManager';
 import type { WorkerOperationContext } from '@/core/signingEngine/workerManager/executeWorkerOperation';
@@ -31,6 +32,8 @@ import type { OwnerLaneScopeStores } from '../identity/ownerLaneScope';
 
 export type EmailOtpCoordinatorRuntimePorts = {
   configs: SeamsConfigsReadonly;
+  /** The Auth Worker client of the host: with it, a step-up code comes from the Auth Worker. */
+  emailOtpAuthClient?: EmailOtpAuthClient;
   signerWorkerManager: SignerWorkerManager;
   getRpId: () => string | null;
   getSignerWorkerContext: () => WorkerOperationContext | null | undefined;

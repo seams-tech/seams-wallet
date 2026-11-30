@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import type { SigningRuntime } from '@/core/runtime/runtime.types';
 import type { SigningEngineStorePorts } from '@/core/signingEngine/assembly/ports/shared';
 import type { ManagerAssemblyStores } from '@/core/signingEngine/assembly/createManagers';
@@ -21,4 +22,6 @@ export type BrowserSigningSurfaceConstructorDeps = {
   createRuntime: (args: CreateBrowserSigningRuntimeArgs) => SigningRuntime;
   initializeRuntime: InitializeSigningRuntimePort;
   shouldPrewarmUiConfirmUi: UiConfirmPrewarmPredicate;
+  /** The Auth Worker client of the Wallet host, for the email codes of step-ups. */
+  emailOtpAuthClient?: EmailOtpAuthClient;
 };

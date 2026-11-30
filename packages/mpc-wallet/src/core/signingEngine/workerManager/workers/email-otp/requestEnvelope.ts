@@ -208,6 +208,16 @@ export function parseEmailOtpWorkerRequest(raw: unknown): EmailOtpWorkerRequest 
         },
       };
     }
+    case 'proveStepUpEmailCode':
+      rejectUnknownEmailOtpYaoFields(payload, ['challengeId', 'otpCode'], type);
+      return {
+        id,
+        type,
+        payload: {
+          challengeId: readString(payload.challengeId, 'challengeId'),
+          otpCode: readString(payload.otpCode, 'otpCode'),
+        },
+      };
     case 'requestEmailOtpEnrollmentChallenge': {
       rejectUnknownEmailOtpYaoFields(
         payload,

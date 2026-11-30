@@ -2462,6 +2462,7 @@ export class BrowserSigningSurface {
     this.runtimePorts = signingRuntime.runtimePorts;
     const stepUpRuntime = createBrowserStepUpRuntime({
       seamsWebConfigs: this.seamsWebConfigs,
+      ...(deps.emailOtpAuthClient ? { emailOtpAuthClient: deps.emailOtpAuthClient } : {}),
       touchIdPrompt: this.touchIdPrompt,
       signerWorkerManager: this.signerWorkerManager,
       stores: deps.signingEngineStores,

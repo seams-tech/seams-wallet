@@ -1,5 +1,5 @@
 /** The email code of the Auth Worker: this worker asks for it, and proves it to the Gateway. */
-import type { WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
+import type { StepUpEmailCode, WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
 import { requireRecord, requireTrimmedString } from '@shared/utils/validation';
 import { WALLET_AUDIENCE } from '@protocol/walletAudience';
 import { createAuthApi, type AuthApi } from '../../../../../../../auth/src/origin/api';
@@ -62,11 +62,10 @@ export async function sendAuthWorkerCode(args: {
 }
 
 /**
- * Proves a code of the Auth Worker, and answers the login grant that the Gateway gives for the
- * statement. Null: the Gateway sent the code of this challenge itself.
+ * Proves a code of the Auth Worker and answers its statement. Null: the Gateway sent the code of
+ * this challenge itself. A wrong code keeps the challenge, so the owner can type the code again.
  */
-export async function authWorkerCodeGrant(args: {
-  readonly relayUrl: string;
+async function proveAuthWorkerCode(args: {
   readonly challengeId: string;
   readonly otpCode: string;
 }): Promise<string | null> {
@@ -78,11 +77,40 @@ export async function authWorkerCodeGrant(args: {
     proof: { factor: 'email_code', codeId: sent.codeId, code: args.otpCode },
   });
   if (!proven.ok) throw new Error(proven.message);
+  sentCodes.delete(args.challengeId);
+  return proven.statement;
+}
+
+/**
+ * The step-up proof of a typed code. A step-up route takes the Auth Worker's statement in place
+ * of a code that the Auth Worker sent; a code that the Gateway sent stays the proof.
+ */
+export async function proveStepUpEmailCode(typed: {
+  readonly challengeId: string;
+  readonly otpCode: string;
+}): Promise<StepUpEmailCode> {
+  const statement = await proveAuthWorkerCode(typed);
+  return statement === null
+    ? { challengeId: typed.challengeId, otpCode: typed.otpCode }
+    : { challengeId: typed.challengeId, statement };
+}
+
+/**
+ * Proves a code of the Auth Worker, and answers the login grant that the Gateway gives for the
+ * statement. Null: the Gateway sent the code of this challenge itself.
+ */
+export async function authWorkerCodeGrant(args: {
+  readonly relayUrl: string;
+  readonly challengeId: string;
+  readonly otpCode: string;
+}): Promise<string | null> {
+  const scope = sentCodes.get(args.challengeId)?.scope;
+  const statement = await proveAuthWorkerCode(args);
+  if (!scope || statement === null) return null;
   const granted = await postEmailOtpJson({
     relayUrl: args.relayUrl,
     route: '/wallet/email-otp/statement',
-    body: { ...sent.scope, challenge: args.challengeId, statement: proven.statement },
+    body: { ...scope, challenge: args.challengeId, statement },
   });
-  sentCodes.delete(args.challengeId);
   return requireTrimmedString(granted.loginGrant, 'loginGrant');
 }

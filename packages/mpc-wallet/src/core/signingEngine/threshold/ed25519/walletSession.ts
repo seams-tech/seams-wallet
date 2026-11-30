@@ -1,3 +1,5 @@
+import { stepUpEmailCodeWire } from '../../session/emailOtp/stepUpEmailCode';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
 import { readEmailOtpFactorEvaluation } from '@protocol/emailOtpDomain';
 import { isPlainObject, stripTrailingSlashes, toTrimmedString } from '@shared/utils/validation';
 import { errorMessage } from '@shared/utils/errors';
@@ -379,20 +381,21 @@ export type Ed25519OperationStepUpProof =
       challengeId?: never;
       otpCode?: never;
     }
-  | {
-      kind: 'email_otp';
-      authorityRef: WalletAuthAuthorityRef;
-      providerSubjectId: string;
-      challengeId: string;
-      otpCode: string;
-      credential?: never;
-      authority?: never;
-    };
+  | (Ed25519EmailOtpStepUpSubject & { challengeId: string; otpCode: string });
 
-type Ed25519EmailOtpOperationStepUpProof = Extract<
-  Ed25519OperationStepUpProof,
-  { kind: 'email_otp' }
->;
+type Ed25519EmailOtpStepUpSubject = {
+  kind: 'email_otp';
+  authorityRef: WalletAuthAuthorityRef;
+  providerSubjectId: string;
+  credential?: never;
+  authority?: never;
+};
+
+/**
+ * An email step-up proof that the step-up route takes: the owner's code, or the Auth Worker's
+ * statement for a code that it sent. Only the email worker holds those codes, so it proves them.
+ */
+export type Ed25519EmailOtpProvenStepUpProof = Ed25519EmailOtpStepUpSubject & StepUpEmailCode;
 type Ed25519NoMaterialRecoveryRequest = Extract<
   RouterAbEd25519OperationStepUpMaterialRecoveryRequest,
   { kind: 'not_requested' }
@@ -419,7 +422,7 @@ export type Ed25519OperationStepUpAuthorizationRequest =
           materialRecovery: Ed25519NoMaterialRecoveryRequest;
         }
       | {
-          proof: Ed25519EmailOtpOperationStepUpProof;
+          proof: Ed25519EmailOtpProvenStepUpProof;
           materialRecovery:
             Ed25519NoMaterialRecoveryRequest | Ed25519EmailOtpFactorEvaluationRequest;
         }
@@ -431,16 +434,14 @@ type Ed25519OperationStepUpProofWire =
       authority: PasskeyWalletAuthAuthority;
       webauthn_authentication: WebAuthnAuthenticationCredential;
     }
-  | {
+  | ({
       kind: 'email_otp';
       authority_ref: WalletAuthAuthorityRef;
       provider_subject_id: string;
-      challenge_id: string;
-      otp_code: string;
-    };
+    } & ReturnType<typeof stepUpEmailCodeWire>);
 
 function serializeEd25519OperationStepUpProof(
-  proof: Ed25519OperationStepUpProof,
+  proof: Ed25519OperationStepUpAuthorizationRequest['proof'],
 ): Ed25519OperationStepUpProofWire {
   switch (proof.kind) {
     case 'passkey':
@@ -457,8 +458,12 @@ function serializeEd25519OperationStepUpProof(
           proof.providerSubjectId,
           'providerSubjectId',
         ),
-        challenge_id: requireNonEmptyEd25519SecretSourceString(proof.challengeId, 'challengeId'),
-        otp_code: requireNonEmptyEd25519SecretSourceString(proof.otpCode, 'otpCode'),
+        ...stepUpEmailCodeWire({
+          challengeId: requireNonEmptyEd25519SecretSourceString(proof.challengeId, 'challengeId'),
+          ...(proof.statement !== undefined
+            ? { statement: requireNonEmptyEd25519SecretSourceString(proof.statement, 'statement') }
+            : { otpCode: requireNonEmptyEd25519SecretSourceString(proof.otpCode, 'otpCode') }),
+        }),
       };
     default:
       proof satisfies never;

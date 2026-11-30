@@ -132,6 +132,7 @@ import {
 import {
   emailOtpStatusCode,
   hashEmailOtpOperationBinding,
+  verifyStepUpEmailCode,
 } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
 import {
   evaluateEmailOtpFactorForDevice,
@@ -1102,13 +1103,15 @@ async function issueEd25519OperationStepUpGrant(input: {
         authorityRef: authenticated.authorityRef,
         operationFingerprintDigest,
       });
-      const verified = await input.ctx.service.emailOtp.verifyEmailOtpChallenge({
-        userId: proof.providerSubjectId,
-        walletId: authenticated.session.walletId,
+      const verified = await verifyStepUpEmailCode(input.ctx.service.emailOtp, {
+        code:
+          proof.statement !== undefined
+            ? { challengeId: proof.challengeId, statement: proof.statement }
+            : { challengeId: proof.challengeId, otpCode: proof.otpCode },
+        walletId: walletIdFromString(authenticated.session.walletId),
+        walletAuthMethodId: proof.authorityRef.walletAuthMethodId,
+        providerUserId: proof.providerSubjectId,
         orgId: authenticated.session.tenantId,
-        challengeId: proof.challengeId,
-        otpCode: proof.otpCode,
-        otpChannel: EMAIL_OTP_CHANNEL,
         ownerProofBindingDigest: operationBinding,
         operation: WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
       });

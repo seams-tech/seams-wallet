@@ -442,11 +442,29 @@ one is taken as recommended. Q7 was decided on its own before.
   - This changes the wire: the Gateway and the Wallet host ship together, in the release after
     0.78.0.
 
-  **Part 3: an email step-up through the Auth Worker.** When the Gateway trusts an Auth Worker
-  (`AUTH_ISSUER`), the code of a step-up comes from it, as the code of an unlock does: the purpose
-  is `transaction_sign` or `export_key`, the challenge is the operation digest, and the step-up
-  route takes the statement in place of `challenge_id` and `otp_code`. With no Auth Worker the
-  Gateway sends the code, as today.
+  **Part 3: an email step-up through the Auth Worker. Built, not released.** When the Gateway
+  trusts an Auth Worker (`AUTH_ISSUER`) and the Wallet has its `authClient`, the code of a step-up
+  comes from it, as the code of an unlock does. With no Auth Worker the Gateway sends the code, as
+  today.
+  - The challenge route already answered `codeSender: 'auth_worker'` for each login operation.
+    The step-up asks for its challenge with the `authClient` of the Wallet host, so the `emailOtp`
+    worker asks the Auth Worker for the code (`sendAuthWorkerCode`). The purpose is the operation:
+    `transaction_sign` or `export_key`. The audience `wallet` of the Auth Worker therefore needs
+    the purpose `transaction_sign`, or it refuses the code of a signature.
+  - The worker operation `proveStepUpEmailCode` proves the typed code at the Auth Worker and
+    answers its statement. A code that the Gateway sent stays the code. `authWorkerCodeGrant`
+    is not used, because it gives the statement to `/wallet/email-otp/statement` and so uses up
+    the challenge before the step-up route sees it.
+  - The step-up checks (`ecdsaOperationStepUpFactor.ts`, the NEAR Wallet Session and operation
+    step-up in `thresholdEd25519.ts`, the Ed25519 export) take `statement` in place of
+    `otp_code`, and exactly one of the two.
+    `verifyStepUpEmailCode` sends a statement to `verifyEmailStatement`, which compares the owner
+    proof binding of the challenge row, as the code check does. The Ed25519 export now uses
+    `hashEmailOtpOperationBinding` in place of its own copy.
+  - A NEAR re-hydrate issues the step-up in the `emailOtp` worker, so that worker proves the code
+    itself. The main thread proves it for the other step-ups, through the worker operation.
+  - The wire adds a field and removes none, but an older Gateway refuses `statement`. The Gateway
+    and the Wallet host ship together, as for Part 2.
 
   **Checks.** `tests/conformance/routes/stepUpFactors.test.ts` with a case for each place: an
   assertion of the old challenge and an assertion for the audience `login` are refused. The two

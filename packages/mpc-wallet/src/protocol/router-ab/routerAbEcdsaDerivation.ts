@@ -688,6 +688,13 @@ type RouterAbEcdsaOperationStepUpProofV1Wire = ReadonlyExclusiveUnion<
       readonly otp_code: string;
     }
   | {
+      /* The Auth Worker sent the code and checked it: its statement replaces the code. */
+      readonly kind: 'email_otp';
+      readonly authority: EmailOtpWalletAuthAuthority;
+      readonly challenge_id: string;
+      readonly statement: string;
+    }
+  | {
       /* The enrolled device key signed the step-up challenge after a voice match. */
       readonly kind: 'voiceid';
       readonly authority: VoiceIdWalletAuthAuthority;
@@ -3395,31 +3402,44 @@ export function parseRouterAbEcdsaOperationStepUpAuthorizationRequestV1(
         ),
       };
       break;
-    case 'email_otp':
+    case 'email_otp': {
+      const byStatement = Object.hasOwn(proof, 'statement');
       requireExactKeys(proof, 'operationStepUpAuthorizationRequest.proof', [
         'kind',
         'authority',
         'challenge_id',
-        'otp_code',
+        byStatement ? 'statement' : 'otp_code',
       ]);
       if (!authority || !isEmailOtpWalletAuthAuthority(authority)) {
         throw new Error(
           'operationStepUpAuthorizationRequest.proof requires an exact Email OTP authority',
         );
       }
-      parsedProof = {
-        kind: 'email_otp',
-        authority,
-        challenge_id: requireAsciiNonEmptyString(
-          proof.challenge_id,
-          'operationStepUpAuthorizationRequest.proof.challenge_id',
-        ),
-        otp_code: requireAsciiNonEmptyString(
-          proof.otp_code,
-          'operationStepUpAuthorizationRequest.proof.otp_code',
-        ),
-      };
+      const challengeId = requireAsciiNonEmptyString(
+        proof.challenge_id,
+        'operationStepUpAuthorizationRequest.proof.challenge_id',
+      );
+      parsedProof = byStatement
+        ? {
+            kind: 'email_otp',
+            authority,
+            challenge_id: challengeId,
+            statement: requireAsciiNonEmptyString(
+              proof.statement,
+              'operationStepUpAuthorizationRequest.proof.statement',
+            ),
+          }
+        : {
+            kind: 'email_otp',
+            authority,
+            challenge_id: challengeId,
+            otp_code: requireAsciiNonEmptyString(
+              proof.otp_code,
+              'operationStepUpAuthorizationRequest.proof.otp_code',
+            ),
+          };
       break;
+    }
     case 'voiceid': {
       requireExactKeys(proof, 'operationStepUpAuthorizationRequest.proof', [
         'kind',

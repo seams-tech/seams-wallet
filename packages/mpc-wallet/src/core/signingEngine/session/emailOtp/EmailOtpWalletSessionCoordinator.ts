@@ -84,6 +84,7 @@ export class EmailOtpWalletSessionCoordinator {
     this.exportRecoveryRuntime = new EmailOtpExportRecoveryRuntime({
       getSignerWorkerContext: deps.getSignerWorkerContext,
       requireRelayUrl: () => this.runtimeConfig.requireRelayUrl(),
+      ...(deps.emailOtpAuthClient ? { authClient: deps.emailOtpAuthClient } : {}),
       resolveSelectedWalletAuthority: deps.resolveSelectedWalletAuthority,
       prepareEcdsaExportCapability: (request) =>
         this.ecdsaLifecycleRuntime.prepareEcdsaExportCapability(request),

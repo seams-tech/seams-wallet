@@ -33,6 +33,7 @@ in the `seams-tech/seams-console` repository.
 ## Next release (not released yet)
 
 - Breaking (wire): each passkey step-up signs its challenge for the audience `wallet`: `webauthnChallengeB64u('wallet', challenge)` of `@seams/auth`, as the unlock does since 0.78.0. This covers ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session budget, the Ed25519 export, the added method and the added signer, the revocation of a method, the owner operations of the wallet, and the ECDSA key inventory. An assertion of the bare operation digest, or one for another audience, no longer passes. The email code and VoiceID of an operation keep the bare digest. Deploy the Gateway and the Wallet host together.
+- Email OTP: when the Gateway trusts an Auth Worker, the code of a step-up also comes from it: ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session and the Ed25519 export. The step-up routes take the Auth Worker's `statement` in place of `otp_code`. The audience `wallet` of the Auth Worker then needs the purpose `transaction_sign`. Deploy the Gateway and the Wallet host together.
 - `computeEd25519SessionPolicyDigest32` of `@seams/mpc-wallet/client` now hashes the policy with the domain `seams:wallet:ed25519-session-policy:v1`, so the digest of a session policy cannot equal the digest of another operation. The value changes.
 
 ## Release 0.78.0

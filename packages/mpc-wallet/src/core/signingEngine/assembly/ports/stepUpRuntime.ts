@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import type { DurableRecordStore } from '@/core/platform';
 import type { ActiveEcdsaCapabilityManifest } from '../../session/material/ecdsaCapabilityManifest';
@@ -35,6 +36,7 @@ export type StepUpRuntime = {
 export function createStepUpRuntime(args: {
   resolveActiveEcdsaCapabilityRuntime: ActiveEcdsaCapabilityRuntimeResolver;
   seamsWebConfigs: SeamsConfigsReadonly;
+  emailOtpAuthClient?: EmailOtpAuthClient;
   touchIdPrompt: TouchIdPrompt;
   signerWorkerManager: SignerWorkerManager;
   ecdsaBootstrapStore: CommitEvmFamilyThresholdEcdsaSessionsDeps['bootstrapStore'];
@@ -56,6 +58,7 @@ export function createStepUpRuntime(args: {
 }): StepUpRuntime {
   const emailOtpSessions = new EmailOtpWalletSessionCoordinator({
     configs: args.seamsWebConfigs,
+    ...(args.emailOtpAuthClient ? { emailOtpAuthClient: args.emailOtpAuthClient } : {}),
     signerWorkerManager: args.signerWorkerManager,
     getRpId: () => args.touchIdPrompt.getRpId(),
     getSignerWorkerContext: args.getSignerWorkerContext,

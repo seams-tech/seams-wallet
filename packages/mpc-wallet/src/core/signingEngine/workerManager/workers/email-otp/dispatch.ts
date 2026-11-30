@@ -51,6 +51,7 @@ import {
   enrollmentClientSecret32,
 } from './enrollment';
 import { requestEmailOtpChallenge, requestEmailOtpLoginChallenge } from './otpVerification';
+import { proveStepUpEmailCode } from './authWorkerCode';
 import { getEmailOtpYaoClient } from './crypto';
 import {
   assertNeverEmailOtpWorker,
@@ -119,6 +120,11 @@ export async function handleEmailOtpWorkerMessage(event: MessageEvent): Promise<
       }
       case 'requestEmailOtpChallenge': {
         const result = await requestEmailOtpLoginChallenge(msg.payload);
+        postToMainThread({ id: msg.id, ok: true, result });
+        return;
+      }
+      case 'proveStepUpEmailCode': {
+        const result = await proveStepUpEmailCode(msg.payload);
         postToMainThread({ id: msg.id, ok: true, result });
         return;
       }

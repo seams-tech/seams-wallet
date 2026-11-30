@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import type { SeamsConfigsReadonly } from '@/core/types/seams';
 import type { RuntimePorts } from '@/core/platform';
 import type {
@@ -23,6 +24,7 @@ type SigningEnginePorts = ReturnType<typeof createSigningEnginePorts>;
 
 export function createBrowserStepUpRuntime(args: {
   seamsWebConfigs: SeamsConfigsReadonly;
+  emailOtpAuthClient?: EmailOtpAuthClient;
   touchIdPrompt: TouchIdPrompt;
   signerWorkerManager: SignerWorkerManager;
   stores: SigningEngineStorePorts;
@@ -48,6 +50,7 @@ export function createBrowserStepUpRuntime(args: {
   return createStepUpRuntime({
     resolveActiveEcdsaCapabilityRuntime: resolveBrowserActiveEcdsaCapabilityRuntime,
     seamsWebConfigs: args.seamsWebConfigs,
+    ...(args.emailOtpAuthClient ? { emailOtpAuthClient: args.emailOtpAuthClient } : {}),
     touchIdPrompt: args.touchIdPrompt,
     signerWorkerManager: args.signerWorkerManager,
     ecdsaBootstrapStore: args.stores.walletProfileAndSignerRecords.ecdsaBootstrapStore,

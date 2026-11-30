@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import type { ResolveSelectedWalletAuthorityResultV1 } from '@/core/indexedDB/seamsWalletDB/repositories';
 import { type VerifiedEcdsaPublicFacts } from '@/core/signingEngine/session/identity/evmFamilyEcdsaIdentity';
 import type {
@@ -58,6 +59,8 @@ type EmailOtpEcdsaExportLogin = (
 type EmailOtpWorkerPorts = {
   getSignerWorkerContext: () => WorkerOperationContext | null | undefined;
   requireRelayUrl: () => string;
+  /** With it, the Auth Worker sends the code when the Gateway trusts one. */
+  authClient?: EmailOtpAuthClient;
   resolveSelectedWalletAuthority: (
     walletId: string,
   ) => Promise<ResolveSelectedWalletAuthorityResultV1>;
@@ -122,7 +125,7 @@ function requireProvidedEmailOtpSigningSessionAuthLane(args: {
 async function requestEmailOtpChallengeWithRoutePlan(
   ports: Pick<
     EmailOtpWorkerPorts,
-    'getSignerWorkerContext' | 'requireRelayUrl' | 'resolveSelectedWalletAuthority'
+    'getSignerWorkerContext' | 'requireRelayUrl' | 'resolveSelectedWalletAuthority' | 'authClient'
   >,
   args:
     | {
@@ -161,6 +164,7 @@ async function requestEmailOtpChallengeWithRoutePlan(
         ...(args.operationFingerprintDigest
           ? { operationFingerprintDigest: args.operationFingerprintDigest }
           : {}),
+        ...(ports.authClient ? { authClient: ports.authClient } : {}),
       },
     },
   });

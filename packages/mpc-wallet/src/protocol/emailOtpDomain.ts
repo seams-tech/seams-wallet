@@ -127,6 +127,15 @@ const WALLET_EMAIL_OTP_LOGIN_OPERATIONS = [
 
 export type WalletEmailOtpLoginOperation = (typeof WALLET_EMAIL_OTP_LOGIN_OPERATIONS)[number];
 
+/**
+ * The email code of a step-up: the code that the Gateway sent, or the statement of the Auth
+ * Worker for the code that it sent. The Gateway checks either against the binding of the
+ * operation that its challenge holds.
+ */
+export type StepUpEmailCode =
+  | { readonly challengeId: string; readonly otpCode: string; readonly statement?: never }
+  | { readonly challengeId: string; readonly statement: string; readonly otpCode?: never };
+
 export const WALLET_EMAIL_OTP_REGISTRATION_OPERATION = 'registration' as const;
 
 /** Linked-device enrollment: prove control of the wallet's enrolled email

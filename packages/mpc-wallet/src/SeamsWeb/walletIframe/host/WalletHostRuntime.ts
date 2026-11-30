@@ -188,6 +188,11 @@ export class WalletHostRuntime {
       createRuntime: createBrowserSigningRuntime,
       initializeRuntime: initializeBrowserSigningRuntime,
       shouldPrewarmUiConfirmUi: shouldPrewarmBrowserUi,
+      emailOtpAuthClient: {
+        publishableKey,
+        environmentId: projectEnvironmentId,
+        appOrigin: parentOrigin,
+      },
     });
     this.signingEngine = browserSigningSurface;
     this.appearance = this.configs.ui.appearance;

@@ -204,8 +204,13 @@ Worker then sends and checks the code, and the release stays in the Gateway:
 5. The release takes that grant (`kind: 'verified_grant'`), as it takes the grant of
    a code that the Gateway checked.
 
-The Gateway makes no call to the Auth Worker. The signing step-up and the export
-still take a code of the Gateway.
+The Gateway makes no call to the Auth Worker.
+
+A step-up (`transaction_sign` or `export_key`) follows steps 1 to 3, with the
+operation fingerprint in the challenge when the operation has one. The step-up
+route then takes the statement in place of `otp_code`, and checks it as step 4
+does, against the binding of the operation. The audience `wallet` of the Auth
+Worker needs the purpose of each of these operations.
 
 The server cannot compute the POPRF output without x, so it cannot open `S`.
 `tests/unit/emailOtpFactorOprf.unit.test.ts` loads the seal root, the

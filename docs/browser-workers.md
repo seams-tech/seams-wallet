@@ -268,8 +268,12 @@ One separation has no recorded reason:
   reason is rule 1, but no document states it.
 
 When the deployment has an Auth Worker, the `emailOtp` worker also asks it for the unlock code
-and sends it the code that the owner types ([Email OTP](otp/email-otp.md)). The worker already
-sent the code to the Gateway, so no new kind of secret enters it.
+and the step-up codes, and sends it the code that the owner types ([Email OTP](otp/email-otp.md)).
+The worker already sent the code to the Gateway, so no new kind of secret enters it. For a
+step-up, the operation `proveStepUpEmailCode` gives the main thread the statement of the Auth
+Worker in place of the code. The statement is bound to one challenge, and the Gateway checks it
+against the binding of the operation, so it is not a new kind of secret for the main thread. A
+NEAR re-hydrate proves the code in the worker, because the worker issues that step-up itself.
 
 The Ed25519 warm seal of the Email OTP factor secret stays in the `emailOtp` worker. That
 worker opens it again for the NEAR re-hydrate, so the sealed value never needs to leave it,

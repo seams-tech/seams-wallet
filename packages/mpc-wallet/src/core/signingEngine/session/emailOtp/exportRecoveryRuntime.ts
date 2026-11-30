@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import type { Variant } from '@shared/utils/variant';
 import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import type { AccountId } from '@/core/types/accountIds';
@@ -110,6 +111,7 @@ export class EmailOtpExportRecoveryRuntime {
     private readonly ports: {
       getSignerWorkerContext: () => WorkerOperationContext | null | undefined;
       requireRelayUrl: () => string;
+      authClient?: EmailOtpAuthClient;
       resolveSelectedWalletAuthority: (
         walletId: string,
       ) => Promise<ResolveSelectedWalletAuthorityResultV1>;
@@ -172,6 +174,7 @@ export class EmailOtpExportRecoveryRuntime {
       requireRelayUrl: this.ports.requireRelayUrl,
       resolveSelectedWalletAuthority: this.ports.resolveSelectedWalletAuthority,
       buildSigningSessionRoutePlan: buildEmailOtpSigningSessionRoutePlan,
+      ...(this.ports.authClient ? { authClient: this.ports.authClient } : {}),
     };
   }
 }

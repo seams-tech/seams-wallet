@@ -1160,8 +1160,9 @@ Rules for the cleanup:
   3. Set `AUTH_ISSUER` (the Worker's URL), `AUTH_APP_NAME`, `AUTH_RP_ID` (today's Wallet origin
      host) and `AUTH_ACCOUNT_ORIGINS`.
   4. Set `AUTH_AUDIENCES_JSON` for the audience `wallet`, with `statementFactors` `webauthn` and
-     `email_code`, and the purposes `wallet_unlock`, `export_key`, `create_wallet` and
-     `add_to_wallet`.
+     `email_code`, and the purposes `wallet_unlock`, `transaction_sign`, `export_key`,
+     `create_wallet` and `add_to_wallet`. `transaction_sign` is for the email step-up of a
+     signature (Refactor 262, Slice 8 Part 3).
   5. Set `AUTH_REMOVAL_SUBSCRIBERS` to `/wallet/method-removal` of the Gateway, and
      `AUTH_WALLET_METHOD_SOURCE` to `/wallet/method-source`. Set the second one only together with
      step 7.
@@ -1208,7 +1209,7 @@ Rules for the cleanup:
   - **The variables of the Auth Worker for the wallet.** `AUTH_WALLET_METHOD_SOURCE` is the method
     source (Refactor 262, Q9). `AUTH_AUDIENCES_JSON` needs, for the audience `wallet`, the
     `statementFactors` `webauthn` and `email_code`, and the purposes `wallet_unlock`,
-    `export_key`, `create_wallet` and `add_to_wallet`. The Gateway compares the claim `env_id`
+    `transaction_sign`, `export_key`, `create_wallet` and `add_to_wallet`. The Gateway compares the claim `env_id`
     with its environment ID. In a deployment with linked devices, set the method source and
     `AUTH_ISSUER` together: an email method that auth does not have could not unlock.
   - **The Gateway pin.** `getWalletServiceHtml(path, variant, gatewayOrigin)` writes the only Gateway

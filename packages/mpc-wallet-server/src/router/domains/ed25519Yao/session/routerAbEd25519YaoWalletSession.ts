@@ -26,6 +26,7 @@ import type {
   RouterAbEd25519OperationStepUpMaterialRecoveryResponse,
 } from '@protocol/router-ab/routerAbNormalSigningIdentity';
 import type { VerifiedOwnerProof } from '../../../../authorization/factorEvidence';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
 
 export type RouterAbEd25519YaoSessionPolicyV1 = {
   readonly version: 'threshold_session_v1';
@@ -86,11 +87,9 @@ export type RouterAbEd25519YaoOperationStepUpGrantCommandV1 =
             readonly kind: 'email_otp';
             readonly authorityRef: WalletAuthAuthorityRef;
             readonly providerSubjectId: string;
-            readonly challengeId: string;
-            readonly otpCode: string;
             readonly webauthnAuthentication?: never;
             readonly authority?: never;
-          };
+          } & StepUpEmailCode;
           readonly materialRecovery: RouterAbEd25519YaoOperationStepUpMaterialRecoveryRequest;
         }
     );

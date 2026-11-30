@@ -57,10 +57,14 @@ import type {
 import {
   walletAuthAuthorityRef,
 } from '@protocol/walletAuthAuthority';
-import { WALLET_EMAIL_OTP_EXPORT_OPERATION } from '@protocol/emailOtpDomain';
+import { WALLET_EMAIL_OTP_EXPORT_OPERATION, type StepUpEmailCode } from '@protocol/emailOtpDomain';
 import { base64UrlEncode } from '@shared/utils/encoders';
 import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
 import { isPlainObject } from '@shared/utils/validation';
+import {
+  hashEmailOtpOperationBinding,
+  verifyStepUpEmailCode,
+} from '../../emailOtp/emailOtpSessionRouteHelpers';
 import {
   parseVoiceIdOperationAssertion,
   type VoiceIdOperationAssertion,
@@ -274,16 +278,14 @@ type RouterAbEd25519YaoExportAdmissionAuthorization = ReadonlyExclusiveUnion<
       readonly kind: 'passkey';
       readonly webauthnAuthentication: WebAuthnAuthenticationCredential;
     }
-  | {
+  | ({
       readonly kind: 'email_otp_factor';
       readonly providerSubjectId: string;
       /* Several active methods can share one wallet's verified email once a
          device is linked, so the exact method must be named here the way the
          Passkey branch names its exact credential. */
       readonly walletAuthMethodId: string;
-      readonly challengeId: string;
-      readonly otpCode: string;
-    }
+    } & StepUpEmailCode)
   | {
       readonly kind: 'voiceid_device';
       /* The exact VoiceID method; its enrolled device key signed the statement. */
@@ -1496,7 +1498,10 @@ async function authorizeEmailOtpExportAdmission(args: {
   >;
   readonly input: ExportAdmissionAuthorizationInput;
   readonly tenantId: string;
-  readonly emailOtp: Pick<RouterApiEmailOtpRouteService, 'verifyEmailOtpChallenge'>;
+  readonly emailOtp: Pick<
+    RouterApiEmailOtpRouteService,
+    'verifyEmailOtpChallenge' | 'verifyEmailStatement'
+  >;
 }): Promise<RouterAbEd25519YaoExportAuthorizationResult> {
   if (
     args.input.authorization.kind !== 'email_otp_factor' ||
@@ -1509,27 +1514,25 @@ async function authorizeEmailOtpExportAdmission(args: {
     });
   }
   const requestOrigin = args.input.expectedOrigin;
-  const authorityRef = await walletAuthAuthorityRef({ authority: args.authority });
-  const ownerProofBindingDigest = base64UrlEncode(
-    await sha256BytesUtf8(
-      alphabetizeStringify({
-        walletId: args.authority.walletId,
-        providerUserId: args.authority.factor.providerUserId,
-        orgId: args.tenantId,
-        operation: WALLET_EMAIL_OTP_EXPORT_OPERATION,
-        requestOrigin,
-        audience: requestOrigin,
-        authorityRef,
-      }),
-    ),
-  );
-  const verified = await args.emailOtp.verifyEmailOtpChallenge({
-    userId: args.authority.factor.providerUserId,
-    walletId: String(args.authority.walletId),
+  const ownerProofBindingDigest = await hashEmailOtpOperationBinding({
+    walletId: args.authority.walletId,
+    providerUserId: args.authority.factor.providerUserId,
     orgId: args.tenantId,
-    challengeId: args.input.authorization.challengeId,
-    otpCode: args.input.authorization.otpCode,
-    otpChannel: 'email_otp',
+    operation: WALLET_EMAIL_OTP_EXPORT_OPERATION,
+    requestOrigin,
+    audience: requestOrigin,
+    authorityRef: await walletAuthAuthorityRef({ authority: args.authority }),
+  });
+  const { authorization } = args.input;
+  const verified = await verifyStepUpEmailCode(args.emailOtp, {
+    code:
+      authorization.statement !== undefined
+        ? { challengeId: authorization.challengeId, statement: authorization.statement }
+        : { challengeId: authorization.challengeId, otpCode: authorization.otpCode },
+    walletId: args.authority.walletId,
+    walletAuthMethodId: args.authority.bindingId,
+    providerUserId: args.authority.factor.providerUserId,
+    orgId: args.tenantId,
     ownerProofBindingDigest,
     operation: WALLET_EMAIL_OTP_EXPORT_OPERATION,
   });
@@ -1550,7 +1553,10 @@ async function authorizeEmailOtpExportAdmission(args: {
 async function authorizeExportAdmission(args: {
   readonly input: ExportAdmissionAuthorizationInput;
   readonly webAuthn: Pick<RouterApiWebAuthnService, 'verifyWebAuthnAuthenticationLite'>;
-  readonly emailOtp: Pick<RouterApiEmailOtpRouteService, 'verifyEmailOtpChallenge'>;
+  readonly emailOtp: Pick<
+    RouterApiEmailOtpRouteService,
+    'verifyEmailOtpChallenge' | 'verifyEmailStatement'
+  >;
   readonly voiceId: Pick<RouterApiWalletUnlockService, 'verifyVoiceIdOperation'>;
   readonly walletAuthMethods: Pick<
     RouterApiWalletAuthMethodService,
@@ -2098,7 +2104,10 @@ function exportOwnerProofRejected(code: string): RouterAbEd25519YaoExportAuthori
 export class RouterAbEd25519YaoExportOwnerProofAuthorizationAdapter implements RouterAbEd25519YaoExportAuthorizationAdapter {
   constructor(
     private readonly webAuthn: Pick<RouterApiWebAuthnService, 'verifyWebAuthnAuthenticationLite'>,
-    private readonly emailOtp: Pick<RouterApiEmailOtpRouteService, 'verifyEmailOtpChallenge'>,
+    private readonly emailOtp: Pick<
+      RouterApiEmailOtpRouteService,
+      'verifyEmailOtpChallenge' | 'verifyEmailStatement'
+    >,
     private readonly voiceId: Pick<RouterApiWalletUnlockService, 'verifyVoiceIdOperation'>,
     private readonly walletAuthMethods: Pick<
       RouterApiWalletAuthMethodService,
@@ -2299,6 +2308,7 @@ function parseEmailOtpExportAdmissionAuthorization(
     'walletAuthMethodId',
     'challengeId',
     'otpCode',
+    'statement',
   ]);
   if (unexpectedField) {
     return {
@@ -2316,8 +2326,14 @@ function parseEmailOtpExportAdmissionAuthorization(
   if (typeof authorization.challengeId !== 'string' || !authorization.challengeId.trim()) {
     return { ok: false, message: 'challengeId is required' };
   }
-  if (typeof authorization.otpCode !== 'string' || !authorization.otpCode.trim()) {
-    return { ok: false, message: 'otpCode is required' };
+  // The code that the Gateway sent, or the statement of the Auth Worker for its code.
+  const byStatement = Object.hasOwn(authorization, 'statement');
+  const proven = byStatement ? authorization.statement : authorization.otpCode;
+  if (Object.hasOwn(authorization, 'otpCode') === byStatement) {
+    return { ok: false, message: 'Email OTP export needs exactly one of otpCode and statement' };
+  }
+  if (typeof proven !== 'string' || !proven.trim()) {
+    return { ok: false, message: `${byStatement ? 'statement' : 'otpCode'} is required` };
   }
   if (
     typeof authorization.walletAuthMethodId !== 'string' ||
@@ -2331,8 +2347,9 @@ function parseEmailOtpExportAdmissionAuthorization(
       kind: 'email_otp_factor',
       providerSubjectId,
       walletAuthMethodId: authorization.walletAuthMethodId.trim(),
-      challengeId: authorization.challengeId.trim(),
-      otpCode: authorization.otpCode.trim(),
+      ...(byStatement
+        ? { challengeId: authorization.challengeId.trim(), statement: proven.trim() }
+        : { challengeId: authorization.challengeId.trim(), otpCode: proven.trim() }),
     },
   };
 }

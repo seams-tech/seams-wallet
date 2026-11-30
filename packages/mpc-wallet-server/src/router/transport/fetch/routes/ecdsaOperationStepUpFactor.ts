@@ -31,7 +31,10 @@ import type {
   RouterApiWebAuthnService,
 } from '../../../framework/authServicePort';
 import { walletAuthAuthoritiesMatch } from '@protocol/walletAuthAuthority';
-import { hashEmailOtpOperationBinding } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
+import {
+  hashEmailOtpOperationBinding,
+  verifyStepUpEmailCode,
+} from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
 import { json, jsonFailure } from '../../../framework/http';
 import { webAuthnCredentialIdB64uFromCredential } from '../../../auth/webAuthnCredentialCodecs';
 import { operationStepUpFactorExpiredResponse } from '../../../domains/signingOperations/routerAbOperationStepUp';
@@ -60,7 +63,7 @@ export async function verifyEcdsaOperationStepUpFactor(input: {
   readonly webAuthn: Pick<RouterApiWebAuthnService, 'verifyWebAuthnAuthenticationLite'>;
   readonly emailOtp: Pick<
     RouterApiEmailOtpRouteService,
-    'verifyEmailOtpChallenge' | 'consumeEmailOtpGrant'
+    'verifyEmailOtpChallenge' | 'verifyEmailStatement' | 'consumeEmailOtpGrant'
   >;
   readonly voiceId: Pick<RouterApiWalletUnlockService, 'verifyVoiceIdOperation'>;
 }): Promise<VerifiedStepUpFactorResult> {
@@ -144,13 +147,15 @@ export async function verifyEcdsaOperationStepUpFactor(input: {
         authorityRef: input.authorityRef,
         ...(isExport ? {} : { operationFingerprintDigest: input.operation.digests.laneDigest }),
       });
-      const verified = await input.emailOtp.verifyEmailOtpChallenge({
-        userId: proof.authority.factor.providerUserId,
+      const verified = await verifyStepUpEmailCode(input.emailOtp, {
+        code:
+          proof.statement !== undefined
+            ? { challengeId: proof.challenge_id, statement: proof.statement }
+            : { challengeId: proof.challenge_id, otpCode: proof.otp_code },
         walletId: input.walletId,
+        walletAuthMethodId: proof.authority.bindingId,
+        providerUserId: proof.authority.factor.providerUserId,
         orgId: input.operation.tenantId,
-        challengeId: proof.challenge_id,
-        otpCode: proof.otp_code,
-        otpChannel: EMAIL_OTP_CHANNEL,
         ownerProofBindingDigest: operationBinding,
         operation: emailOtpOperation,
       });

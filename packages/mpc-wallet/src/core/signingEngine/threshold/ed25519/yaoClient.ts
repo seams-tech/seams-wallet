@@ -1,3 +1,4 @@
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
 import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import { buildWalletHomeRoutingHeaders } from '@/core/rpcClients/relayer/relayerHttp';
 import {
@@ -159,15 +160,13 @@ type RouterAbEd25519YaoExportFreshAuthorizationV1 =
       webauthnAuthentication: WebAuthnAuthenticationCredential;
       providerSubjectId?: never;
     }
-  | {
+  | ({
       kind: 'email_otp_factor';
       providerSubjectId: string;
       /** The exact method this export acts as; linked wallets have several. */
       walletAuthMethodId: string;
-      challengeId: string;
-      otpCode: string;
       webauthnAuthentication?: never;
-    }
+    } & StepUpEmailCode)
   | {
       kind: 'voiceid_device';
       walletAuthMethodId: string;
@@ -228,8 +227,12 @@ function buildRouterAbEd25519YaoExportAdmissionBodyV1(args: {
           kind: 'email_otp_factor',
           providerSubjectId: args.authorization.providerSubjectId,
           walletAuthMethodId: args.authorization.walletAuthMethodId,
-          challengeId: args.authorization.challengeId,
-          otpCode: args.authorization.otpCode,
+          ...(args.authorization.statement !== undefined
+            ? {
+                challengeId: args.authorization.challengeId,
+                statement: args.authorization.statement,
+              }
+            : { challengeId: args.authorization.challengeId, otpCode: args.authorization.otpCode }),
         },
       };
     case 'voiceid_device':

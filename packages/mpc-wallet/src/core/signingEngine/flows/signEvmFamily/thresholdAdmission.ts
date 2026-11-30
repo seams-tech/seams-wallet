@@ -1,3 +1,5 @@
+import type { WorkerOperationContext } from '../../workerManager/executeWorkerOperation';
+import { stepUpEmailCode, stepUpEmailCodeWire } from '../../session/emailOtp/stepUpEmailCode';
 import type { WalletSessionOperationCredentialV1 } from '@protocol/device-linking/contracts';
 import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
 import type { TransactionSigningIntent } from '../../session/operationState/transactionState';
@@ -68,10 +70,13 @@ export async function authorizeEvmFamilyEcdsaOperationStepUp(args: {
   readonly prepared: PreparedEcdsaOperationStepUp;
   readonly material: HydratedEcdsaSignerMaterial;
   readonly operationCredential: WalletSessionOperationCredentialV1;
+  /** The email worker, which holds the codes that the Auth Worker sent. */
+  readonly workerCtx: WorkerOperationContext | null | undefined;
 }): Promise<ReadySecp256k1SigningMaterial> {
-  const proof = operationStepUpProof({
+  const proof = await operationStepUpProof({
     authority: args.authority,
     authorization: args.authorization,
+    workerCtx: args.workerCtx,
   });
   const authorization = await issueEcdsaOperationStepUpAuthorization({
     relayerUrl: args.relayerUrl,
@@ -99,9 +104,10 @@ export async function authorizeEvmFamilyEcdsaOperationStepUp(args: {
   });
 }
 
-function operationStepUpProof(args: {
+async function operationStepUpProof(args: {
   readonly authority: WalletAuthAuthority;
   readonly authorization: EvmFamilyEcdsaOperationStepUpAuthorization;
+  readonly workerCtx: WorkerOperationContext | null | undefined;
 }) {
   switch (args.authorization.kind) {
     case 'passkey': {
@@ -134,8 +140,7 @@ function operationStepUpProof(args: {
       return {
         kind: 'email_otp' as const,
         authority: args.authority,
-        challenge_id: args.authorization.challengeId,
-        otp_code: args.authorization.otpCode,
+        ...stepUpEmailCodeWire(await stepUpEmailCode(args.workerCtx, args.authorization)),
       };
   }
 }
