@@ -1,8 +1,7 @@
-import { alphabetizeStringify, sha256BytesUtf8 } from '@shared/utils/digests';
-import { base64UrlEncode } from '@shared/utils/base64';
 import { secureRandomId } from '@shared/utils/secureRandomId';
 import { normalizeThresholdEd25519ParticipantIds } from '@protocol/threshold/participants';
 import {
+  computeEd25519SessionPolicyDigest32,
   DEFAULT_WALLET_SESSION_REMAINING_USES,
   DEFAULT_WALLET_SESSION_TTL_MS,
   MAX_WALLET_SESSION_REMAINING_USES,
@@ -201,14 +200,6 @@ export function clampThresholdSessionPolicy(input: { ttlMs: number; remainingUse
 
 function generateThresholdSessionId(): string {
   return secureRandomId('tsess', 32, 'threshold session IDs');
-}
-
-export async function computeEd25519SessionPolicyDigest32(
-  policy: Ed25519SessionPolicy,
-): Promise<string> {
-  const json = alphabetizeStringify(policy);
-  const bytes = await sha256BytesUtf8(json);
-  return base64UrlEncode(bytes);
 }
 
 export async function buildEd25519SessionPolicy(params: {

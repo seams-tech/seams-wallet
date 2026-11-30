@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { AfterCall, RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
 import type { RegistrationWebContext } from '@/SeamsWeb/signingSurface/types';
 import {
@@ -206,7 +207,7 @@ async function addPasskeyWalletAuthMethodInternal(args: {
   const allowCredentials = addAuthMethodSourcePasskeyAllowCredentials(sourceClaim.sourceAuthMethod);
   const credential = await args.context.signingEngine.getAuthenticationCredentialsSerialized({
     subjectId: String(args.walletId),
-    challengeB64u: intentResponse.addAuthMethodIntentDigestB64u,
+    challengeB64u: await walletWebAuthnChallengeB64u(intentResponse.addAuthMethodIntentDigestB64u),
     allowCredentials,
     includeSecondPrfOutput: false,
   });

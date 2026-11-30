@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { RegistrationWebContext } from '@/SeamsWeb/signingSurface/types';
 import { IndexedDBManager } from '@/core/indexedDB';
 import type { WebAuthnAllowCredential } from '@/core/signingEngine/webauthnAuth/credentials/collectAuthenticationCredentialForChallengeB64u';
@@ -155,7 +156,7 @@ async function rotateWithPasskey(args: {
       const adminCredential =
         await args.context.signingEngine.getAuthenticationCredentialsSerialized({
           subjectId: args.walletId,
-          challengeB64u: challengeDigest,
+          challengeB64u: await walletWebAuthnChallengeB64u(challengeDigest),
           allowCredentials,
           includeSecondPrfOutput: false,
         });

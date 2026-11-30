@@ -170,16 +170,8 @@ export type SigningAuthPlan =
       emailOtpPrompt?: EmailOtpConfirmPrompt;
     };
 
-export type WebAuthnChallenge = ExclusiveUnion<
-  | { kind: 'intent_digest'; challengeB64u: string }
-  | { kind: 'threshold_session_policy'; digest32B64u: string }
-  | {
-      kind: 'ecdsa_role_local_bootstrap';
-      digest32B64u: string;
-      requestId: string;
-      thresholdSessionId: string;
-    }
->;
+/** The challenge of the wallet server for one operation. The passkey signs it for the audience `wallet`. */
+export type WebAuthnChallenge = { kind: 'intent_digest'; challengeB64u: string };
 
 export function isWarmSessionSigningAuthPlan(
   plan: Pick<SigningAuthPlan, 'kind'> | null | undefined,

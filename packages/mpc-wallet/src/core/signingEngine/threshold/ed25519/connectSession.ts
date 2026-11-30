@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { WorkerOperationContext } from '../../workerManager/executeWorkerOperation';
 import { collectAuthenticationCredentialForChallengeB64u } from '../../webauthnAuth/credentials/collectAuthenticationCredentialForChallengeB64u';
 import type { ThresholdCredentialStorePort, ThresholdWebAuthnPromptPort } from '../crypto/webauthn';
@@ -106,7 +107,7 @@ function passkeyAuthorityFromEd25519SessionPolicyAuthority(
 /**
  * Wallet-origin helper:
  * - build a threshold session policy (and digest)
- * - collect a WebAuthn assertion with challenge = `sessionPolicyDigest32`
+ * - collect a WebAuthn assertion of `sessionPolicyDigest32` for the audience `wallet`
  * - mint an exact Wallet Session operation credential or reuse an existing one
  *
  * Notes:
@@ -169,7 +170,7 @@ export async function connectEd25519Session(args: {
       credentialStore: args.credentialStore,
       touchIdPrompt: args.touchIdPrompt,
       nearAccountId: args.nearAccountId,
-      challengeB64u: sessionPolicyDigest32,
+      challengeB64u: await walletWebAuthnChallengeB64u(sessionPolicyDigest32),
     });
     auth = {
       kind: 'threshold_session_policy_webauthn',

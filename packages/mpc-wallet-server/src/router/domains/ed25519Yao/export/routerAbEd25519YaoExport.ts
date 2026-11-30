@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { WalletExecutionAuthority } from '../../walletRegistration/walletRegistrationReservation';
 import {
   ROUTER_AB_ED25519_YAO_EXPORT_ADMISSION_PATH_V1,
@@ -1472,7 +1473,9 @@ async function authorizePasskeyExportAdmission(args: {
   const verified = await args.webAuthn.verifyWebAuthnAuthenticationLite({
     userId: String(args.authority.walletId),
     rpId: args.authority.verifier.rpId,
-    expectedChallenge: base64UrlEncode(Uint8Array.from(args.confirmationDigest)),
+    expectedChallenge: await walletWebAuthnChallengeB64u(
+      base64UrlEncode(Uint8Array.from(args.confirmationDigest)),
+    ),
     webauthn_authentication: args.input.authorization.webauthnAuthentication,
     expected_origin: args.input.expectedOrigin,
   });

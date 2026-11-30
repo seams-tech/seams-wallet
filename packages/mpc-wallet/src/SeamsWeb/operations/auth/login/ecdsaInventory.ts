@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { WalletAuthMethod } from '@/core/types/seams';
 import type { LoginWebContext, WalletSessionWebContext } from '@/SeamsWeb/signingSurface/types';
 import type { WebAuthnAuthenticationCredential } from '@/core/types';
@@ -116,7 +117,9 @@ async function resolveWalletEcdsaKeyFactsInventoryWithWebAuthn(args: {
     serverNonceB64u,
     ...(args.runtimePolicyScope ? { runtimePolicyScope: args.runtimePolicyScope } : {}),
   });
-  const credential = await args.collectCredential(expectedChallengeDigestB64u);
+  const credential = await args.collectCredential(
+    await walletWebAuthnChallengeB64u(expectedChallengeDigestB64u),
+  );
   return await fetchWalletEcdsaKeyFactsInventoryWithWebAuthn({
     relayerUrl: args.relayerUrl,
     walletId: args.walletId,

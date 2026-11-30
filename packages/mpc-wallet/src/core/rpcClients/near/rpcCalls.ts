@@ -6,7 +6,7 @@
  * Wallet unlock verification and NEAR RPC helpers share this transport module.
  */
 
-import { webauthnChallengeB64u } from '../../../../../auth/src/proofs/audience';
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { WebAuthnAuthenticationCredential } from '../../types/webauthn';
 import type { ThresholdEcdsaChainTarget } from '../../platform';
 
@@ -859,9 +859,6 @@ type LinkedDevicePasskeyWalletSessionUnlockResult =
       readonly ed25519Session: PasskeyWalletUnlockEd25519Session | null;
     };
 
-/** A passkey unlock is a proof of Seams Auth for this audience. */
-const WALLET_AUDIENCE = 'wallet';
-
 type PasskeyUnlockChallenge = {
   readonly challengeId: string;
   /** The WebAuthn challenge: auth's challenge for the audience `wallet` and the server's nonce. */
@@ -899,7 +896,7 @@ export async function requestPasskeyUnlockChallenge(args: {
   }
   const challengeId = typeof body.challengeId === 'string' ? body.challengeId.trim() : '';
   const nonce = typeof body.challenge === 'string' ? body.challenge : '';
-  const challengeB64u = nonce ? await webauthnChallengeB64u(WALLET_AUDIENCE, nonce) : '';
+  const challengeB64u = nonce ? await walletWebAuthnChallengeB64u(nonce) : '';
   if (!challengeId || !challengeB64u || body.challengeB64u !== challengeB64u) {
     throw new Error('wallet/unlock/challenge returned an invalid challenge');
   }

@@ -6,12 +6,10 @@ import {
   type WalletId,
 } from '@protocol/domainIds';
 import { walletIdFromString } from '@protocol/registration/registrationIds';
+import { WALLET_AUDIENCE } from '@protocol/walletAudience';
 
 // The signed-in account, as the wallet's document sees it. The document is on the account
 // origin, so it reads the login session of the account frame. The app page cannot read it.
-
-/** An audience of `auth.prove`. Only the wallet can ask for it. */
-export const WALLET_AUDIENCE = 'wallet';
 
 /** The proof that founds a wallet for an account, as the Gateway reads it. */
 export type AccountProof = { readonly statement: string; readonly assertion?: unknown };

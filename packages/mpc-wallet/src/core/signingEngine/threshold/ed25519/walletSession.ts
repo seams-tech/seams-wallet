@@ -172,8 +172,8 @@ function parseWalletSessionMintRemainingUses(value: unknown): number | null {
 /**
  * Ed25519 Wallet Session mint.
  *
- * `threshold_session_policy_webauthn` sends a WebAuthn assertion whose challenge
- * is the `sessionPolicyDigest32`. The local PRF credential stays in wallet origin.
+ * `threshold_session_policy_webauthn` sends a WebAuthn assertion of the
+ * `sessionPolicyDigest32` for the audience `wallet`. The local PRF credential stays in wallet origin.
  *
  * Notes:
  * - PRF outputs must never be sent to the Router API; they should be used only in wallet origin.

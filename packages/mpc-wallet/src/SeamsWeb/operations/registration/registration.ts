@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { AccountMethod } from '@/account/walletAccount';
 import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import { openPasskeyRegistrationEd25519Material, passkeyRegistrationLocalMaterialIdentity, prepareOwnerRegistrationPublication } from './registrationPasskeyMaterial';
@@ -6101,7 +6102,7 @@ export async function addSigner(args: AddWalletSignerOperationArgs): Promise<Reg
     const allowCredentials = addSignerAllowCredentials(authenticators);
     const credential = await context.signingEngine.getAuthenticationCredentialsSerialized({
       subjectId: String(walletId),
-      challengeB64u: intentResponse.addSignerIntentDigestB64u,
+      challengeB64u: await walletWebAuthnChallengeB64u(intentResponse.addSignerIntentDigestB64u),
       allowCredentials,
       includeSecondPrfOutput: false,
     });

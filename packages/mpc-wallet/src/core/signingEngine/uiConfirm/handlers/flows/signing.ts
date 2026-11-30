@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { reviewAdmissionForBinding } from '../../transactionReviewAdmission';
 import type { UiConfirmContext } from '../../uiConfirm.types';
 import type { NormalizedConfirmationConfig } from '@/core/types/confirmationConfig';
@@ -281,10 +282,6 @@ function assertPasskeyCredentialLookupAllowed(args: {
   throw new Error('[SigningEngine] passkey_lookup_for_email_otp');
 }
 
-function assertNever(value: never): never {
-  throw new Error(`Unsupported WebAuthn challenge branch: ${JSON.stringify(value)}`);
-}
-
 function cancelNearOperationStepUpPreparation(args: {
   ctx: UiConfirmContext;
   requestId: string;
@@ -320,20 +317,10 @@ function resolveTypedWebAuthnChallenge(args: {
     return defaultChallengeB64u;
   }
 
-  switch (args.webauthnChallenge.kind) {
-    case 'intent_digest':
-      // An intent-digest challenge is a placeholder until the operation
-      // preparation replaces it; falling back to the resolved (prepared)
-      // challenge keeps WebAuthn bound to the exact prepared operation.
-      return (
-        requireBoundChallengeB64u(args.webauthnChallenge.challengeB64u) || defaultChallengeB64u
-      );
-    case 'threshold_session_policy':
-      return String(args.webauthnChallenge.digest32B64u || '').trim();
-    case 'ecdsa_role_local_bootstrap':
-      return String(args.webauthnChallenge.digest32B64u || '').trim();
-  }
-  return assertNever(args.webauthnChallenge);
+  // An intent-digest challenge is a placeholder until the operation preparation replaces it;
+  // falling back to the resolved (prepared) challenge keeps WebAuthn bound to the exact
+  // prepared operation.
+  return requireBoundChallengeB64u(args.webauthnChallenge.challengeB64u) || defaultChallengeB64u;
 }
 
 export async function handleTransactionSigningFlow(
@@ -808,7 +795,7 @@ export async function handleTransactionSigningFlow(
         ? { kind: 'abort_signal', signal: reviewAdmission.abortController.signal }
         : { kind: 'none' },
       walletId: request.payload.walletId,
-      challengeB64u,
+      challengeB64u: await walletWebAuthnChallengeB64u(challengeB64u),
     });
     reviewAdmission?.afterCredential();
     notifySigningOperationInteraction?.({
@@ -1044,6 +1031,7 @@ export async function handleIntentDigestSigningFlow(
       message: 'Authenticating with passkey...',
     });
 
+    const passkeyChallengeB64u = await walletWebAuthnChallengeB64u(challengeB64u);
     const serializedCredential =
       signingSubject.kind === 'near_wallet'
         ? await collectAuthenticationCredentialForChallengeB64u({
@@ -1054,7 +1042,7 @@ export async function handleIntentDigestSigningFlow(
               ? { kind: 'abort_signal', signal: reviewAdmission.abortController.signal }
               : { kind: 'none' },
             nearAccountId,
-            challengeB64u,
+            challengeB64u: passkeyChallengeB64u,
           })
         : await collectAuthenticationCredentialForWalletChallengeB64u({
             credentialStore: ctx.webauthnCredentialStore,
@@ -1064,7 +1052,7 @@ export async function handleIntentDigestSigningFlow(
               ? { kind: 'abort_signal', signal: reviewAdmission.abortController.signal }
               : { kind: 'none' },
             walletId: signingSubject.walletId,
-            challengeB64u,
+            challengeB64u: passkeyChallengeB64u,
           });
 
     reviewAdmission?.afterCredential();

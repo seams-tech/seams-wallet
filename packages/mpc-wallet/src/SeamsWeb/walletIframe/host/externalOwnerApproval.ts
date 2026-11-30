@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { AppearanceConfig, SeamsConfigsReadonly } from '@/core/types/seams';
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
 import type { MountedConfirmUIHandle } from '@/core/signingEngine/uiConfirm/ui/confirm-ui-types';
@@ -126,7 +127,7 @@ class OwnerPasskeyApproval {
         this.rpId,
       ).getAuthenticationCredentialsSerializedForChallengeB64u({
         subjectId: request.subjectId,
-        challengeB64u: request.challengeB64u,
+        challengeB64u: await walletWebAuthnChallengeB64u(request.challengeB64u),
         ...(request.credentialIdB64u
           ? {
               allowCredentials: [

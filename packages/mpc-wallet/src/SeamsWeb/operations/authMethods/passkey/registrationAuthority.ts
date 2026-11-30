@@ -1,5 +1,5 @@
-import { webauthnChallengeB64u } from '../../../../../../auth/src/proofs/audience';
-import { WALLET_AUDIENCE, type AccountProof, type AccountMethod } from '@/account/walletAccount';
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
+import type { AccountProof, AccountMethod } from '@/account/walletAccount';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import type { PasskeyLoginAssertionSurface } from '@/SeamsWeb/operations/authMethods/passkey/loginAssertion';
 import type { RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
@@ -189,7 +189,7 @@ export async function collectAccountPasskeyAuthority(args: {
   const transports: AuthenticatorTransport[] = [];
   const credential = await args.context.signingEngine.getAuthenticationCredentialsSerialized({
     subjectId: String(account.walletId),
-    challengeB64u: await webauthnChallengeB64u(WALLET_AUDIENCE, registrationIntentDigestB64u),
+    challengeB64u: await walletWebAuthnChallengeB64u(registrationIntentDigestB64u),
     allowCredentials: [{ id: account.credentialIdB64u, type: 'public-key', transports }],
     includeSecondPrfOutput: false,
   });

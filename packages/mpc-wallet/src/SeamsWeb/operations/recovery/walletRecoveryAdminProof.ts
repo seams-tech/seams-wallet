@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { computeWalletOwnerAdminChallengeDigest } from '@protocol/authorization/walletOwnerOperation';
 import { IndexedDBManager } from '@/core/indexedDB';
 import {
@@ -43,7 +44,7 @@ async function createWalletRecoveryAdminPasskeyProof(args: {
     credentialStore: IndexedDBManager,
     touchIdPrompt: new TouchIdPrompt(args.rpId),
     walletId,
-    challengeB64u: challengeDigest,
+    challengeB64u: await walletWebAuthnChallengeB64u(challengeDigest),
     includeSecondPrfOutput: false,
   });
   const credentialIdB64u = passkeyCredentialIdB64uFromAuthentication(credential);

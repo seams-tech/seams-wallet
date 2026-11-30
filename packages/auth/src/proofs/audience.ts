@@ -1,5 +1,6 @@
-import { base64UrlEncode } from '@shared/utils/base64';
-import { sha256BytesUtf8 } from '@shared/utils/digests';
+// Relative paths: the wallet's protocol imports this module, and every bundler must resolve it.
+import { base64UrlEncode } from '../../../shared-ts/src/utils/base64';
+import { sha256BytesUtf8 } from '../../../shared-ts/src/utils/digests';
 
 // A proof names one audience: the server that issued the challenge and that checks the proof.
 // To auth the name is only text. The name is in the bytes that the factor signs, so the server

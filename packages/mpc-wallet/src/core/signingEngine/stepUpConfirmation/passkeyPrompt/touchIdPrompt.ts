@@ -97,9 +97,8 @@ function requireExpectedPasskeyRegistrationUser(input: {
 interface AuthenticateCredentialsForChallengeB64uArgs {
   subjectId: string;
   /**
-   * Base64url-encoded 32-byte challenge.
-   *
-   * For lite threshold sessions, this should be `sessionPolicyDigest32`.
+   * Base64url-encoded 32-byte challenge. A proof for the wallet server passes
+   * `walletWebAuthnChallengeB64u` of the server's challenge, so the passkey signs the audience.
    */
   challengeB64u: string;
   /**
@@ -144,8 +143,8 @@ export class TouchIdPrompt {
   /**
    * Authenticate with a caller-provided 32-byte challenge (base64url string).
    *
-   * This is the preferred entry point for WebAuthn-only flows where the challenge
-   * is already a canonical digest (e.g. `sessionPolicyDigest32`).
+   * This is the preferred entry point for WebAuthn-only flows where the caller has derived
+   * the challenge already (e.g. `walletWebAuthnChallengeB64u(sessionPolicyDigest32)`).
    */
   getAuthenticationCredentialsSerializedForChallengeB64u(
     args: AuthenticateCredentialsForChallengeB64uArgs,

@@ -1,3 +1,5 @@
+import { computeEd25519SessionPolicyDigest32 } from '@protocol/threshold/sessionPolicy';
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import {
   resolveEd25519WalletSessionOperation,
   revalidateEd25519StepUpOperation,
@@ -331,13 +333,11 @@ async function validatePasskeyEd25519SessionAuthorization(input: {
       ),
     };
   }
-  const expectedChallenge = base64UrlEncode(
-    await sha256BytesUtf8(alphabetizeStringify(input.request.sessionPolicy)),
-  );
+  const expectedChallenge = await computeEd25519SessionPolicyDigest32(input.request.sessionPolicy);
   const verified = await input.ctx.service.webAuthn.verifyWebAuthnAuthenticationLite({
     userId: input.authority.walletId,
     rpId: input.authority.verifier.rpId,
-    expectedChallenge,
+    expectedChallenge: await walletWebAuthnChallengeB64u(expectedChallenge),
     expected_origin: expectedOrigin,
     webauthn_authentication: credential.webauthnAuthentication,
   });
@@ -1055,7 +1055,7 @@ async function issueEd25519OperationStepUpGrant(input: {
       const verified = await input.ctx.service.webAuthn.verifyWebAuthnAuthenticationLite({
         userId: authenticated.session.walletId,
         rpId: proof.authority.verifier.rpId,
-        expectedChallenge: challengeB64u,
+        expectedChallenge: await walletWebAuthnChallengeB64u(challengeB64u),
         expected_origin: requestOrigin,
         webauthn_authentication: credential,
       });

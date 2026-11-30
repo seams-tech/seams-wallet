@@ -7,7 +7,9 @@ import {
   parsePrincipalId,
   parseTenantId,
 } from '../../../packages/mpc-wallet/src/protocol/authorization/capabilityKinds';
+import { webauthnChallengeB64u } from '../../../packages/auth/src/proofs/audience';
 import { buildCapabilityOperationEnvelope } from '../../../packages/mpc-wallet/src/protocol/authorization/operationFingerprint';
+import { walletWebAuthnChallengeB64u } from '../../../packages/mpc-wallet/src/protocol/walletAudience';
 import { requireParsed } from '../../../packages/mpc-wallet/src/protocol/passkey-custody/primitives';
 import { base64UrlEncode } from '../../../packages/shared-ts/src/utils/base64';
 import { parseDigestB64u } from '../../../packages/shared-ts/src/utils/canonicalPrimitives';
@@ -112,7 +114,7 @@ async function refusalOf(result: Awaited<ReturnType<typeof verifyEcdsaOperationS
   return { status: result.response.status, body: await result.response.json() };
 }
 
-test('a passkey step-up verifies the assertion against the operation challenge', async () => {
+test('a passkey step-up verifies the assertion of the operation challenge for the audience wallet', async () => {
   const fake = await stepUpInput();
   const result = await verifyEcdsaOperationStepUpFactor(fake.input);
   expect(result.ok).toBe(true);
@@ -122,10 +124,14 @@ test('a passkey step-up verifies the assertion against the operation challenge',
     expect.objectContaining({
       userId: WALLET_ID,
       rpId: 'wallet.example.test',
-      expectedChallenge: OPERATION_CHALLENGE,
+      expectedChallenge: await walletWebAuthnChallengeB64u(OPERATION_CHALLENGE),
       expected_origin: APP_ORIGIN,
     }),
   ]);
+  // So an assertion of the bare operation digest, or one for the audience `login`, fails.
+  const expected = (fake.webAuthn.calls[0] as { expectedChallenge: string }).expectedChallenge;
+  expect(expected).not.toBe(OPERATION_CHALLENGE);
+  expect(expected).not.toBe(await webauthnChallengeB64u('login', OPERATION_CHALLENGE));
 });
 
 test('a passkey step-up refuses another passkey, a failed check and an expired operation', async () => {

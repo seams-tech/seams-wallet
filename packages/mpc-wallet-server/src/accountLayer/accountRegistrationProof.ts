@@ -16,7 +16,6 @@ import type {
 import { isAccountWalletId } from '@protocol/registration/registrationIds';
 import type { RegistrationIntentV1 } from '@protocol/registration/registrationIntent';
 import { deriveWebAuthnAuthenticatorDeviceInfo } from '@protocol/webauthnDeviceInfo';
-import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
 import {
   verifyLoginTokenWithJwks,
   verifyProofStatement,
@@ -24,7 +23,7 @@ import {
 } from '../../../auth/src/proofs/tokens';
 import { verifyPasskeyAssertion } from '../../../auth/src/proofs/webauthn';
 import type { AuthWorkerTrust } from './authWorkerTrust';
-import { WALLET_AUDIENCE } from './walletFactorProof';
+import { WALLET_AUDIENCE, walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 
 // The proof of a method of the signed-in account that becomes a method of the account's wallet:
 // the first one, or an added one. The account ID is the wallet ID, and the method keeps its ID.
@@ -119,7 +118,7 @@ export async function verifyAccountPasskey(
   const verified = await verifyPasskeyAssertion({
     assertion: input.proof.assertion,
     scope: { rpId: input.rpId, origins: [input.expectedOrigin] },
-    expectedChallengeB64u: await webauthnChallengeB64u(WALLET_AUDIENCE, input.intentDigestB64u),
+    expectedChallengeB64u: await walletWebAuthnChallengeB64u(input.intentDigestB64u),
     key: { ...passkey, counter: 0 },
   });
   if (!verified.ok) return failure(verified.code, verified.message);

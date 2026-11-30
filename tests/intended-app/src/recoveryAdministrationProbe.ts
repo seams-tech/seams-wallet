@@ -1,6 +1,7 @@
 import type { SeamsWeb } from '@seams/mpc-wallet/client';
 import { toWalletId } from '@seams/mpc-wallet/client';
 import { computeWalletOwnerAdminChallengeDigest } from '../../../packages/mpc-wallet/src/protocol/authorization/walletOwnerOperation';
+import { walletWebAuthnChallengeB64u } from '../../../packages/mpc-wallet/src/protocol/walletAudience';
 import { base64UrlDecode, base64UrlEncode } from '../../../packages/shared-ts/src/utils/base64';
 import { TEST_PRF_OUTPUT } from './recoveryProbePrf';
 
@@ -76,7 +77,7 @@ async function createStaleAcknowledgementPasskeyProof(input: {
   const credential = await navigator.credentials.get({
     publicKey: {
       rpId: input.rpId,
-      challenge: base64UrlDecode(challengeDigest),
+      challenge: base64UrlDecode(await walletWebAuthnChallengeB64u(challengeDigest)),
       allowCredentials: [{ id: base64UrlDecode(credentialIdB64u), type: 'public-key' }],
       userVerification: 'required',
       timeout: 60_000,

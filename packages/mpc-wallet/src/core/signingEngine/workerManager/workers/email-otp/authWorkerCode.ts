@@ -1,12 +1,10 @@
 /** The email code of the Auth Worker: this worker asks for it, and proves it to the Gateway. */
 import type { WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
 import { requireRecord, requireTrimmedString } from '@shared/utils/validation';
+import { WALLET_AUDIENCE } from '@protocol/walletAudience';
 import { createAuthApi, type AuthApi } from '../../../../../../../auth/src/origin/api';
 import type { EmailOtpAuthClient } from '../../workerTypes';
 import { postEmailOtpJson } from './fetch';
-
-/** A code is for this audience. The Gateway refuses a statement for another one. */
-const WALLET_AUDIENCE = 'wallet';
 
 type ProofScope = {
   readonly walletId: string;

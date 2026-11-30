@@ -22,10 +22,8 @@ const validPasskeyIntentPayload: SignIntentDigestPayload = {
   challengeB64u: 'transaction-digest',
   signingAuthPlan: passkeyPlan,
   webauthnChallenge: {
-    kind: 'ecdsa_role_local_bootstrap',
-    digest32B64u: 'role-local-bootstrap-digest',
-    requestId: 'tecdsa-keygen-1',
-    thresholdSessionId: 'threshold-session-1',
+    kind: 'intent_digest',
+    challengeB64u: 'operation-step-up-digest',
   },
 };
 void validPasskeyIntentPayload;

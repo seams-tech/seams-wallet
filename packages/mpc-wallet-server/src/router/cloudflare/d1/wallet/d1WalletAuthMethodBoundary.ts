@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { type WalletAuthMethodId } from '@protocol/domainIds';
 import {
   type AddAuthMethodIntentV1,
@@ -338,7 +339,7 @@ export async function verifyD1LinkedDeviceFreshRevokeProofV1(input: {
   const verified = await input.verifyWebAuthnAuthenticationLite({
     userId: String(input.walletId),
     rpId: input.proof.rpId,
-    expectedChallenge: String(input.operationFingerprintDigest),
+    expectedChallenge: await walletWebAuthnChallengeB64u(String(input.operationFingerprintDigest)),
     webauthn_authentication: input.proof.credential,
     expected_origin: input.expectedOrigin,
   });

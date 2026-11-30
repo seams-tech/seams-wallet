@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { WalletOperationEvidenceLookup } from '../../../authorization/service';
 import type { D1PreparedStatementLike } from '../../../storage/tenantRoute';
 import {
@@ -291,7 +292,7 @@ export async function prepareWalletOwnerOperation(
       const verified = await input.ctx.service.webAuthn.prepareWebAuthnAuthenticationLite({
         userId: input.walletId,
         rpId: authority.verifier.rpId,
-        expectedChallenge: challengeDigest,
+        expectedChallenge: await walletWebAuthnChallengeB64u(challengeDigest),
         expected_origin: requestOrigin,
         webauthn_authentication: credential,
       });

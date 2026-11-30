@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { UiConfirmContext } from '../../uiConfirm.types';
 import type { NormalizedConfirmationConfig } from '@/core/types/confirmationConfig';
 import { silentConfirmationConfig } from '@/core/types/confirmationConfig';
@@ -173,8 +174,12 @@ export async function handleLocalOnlyFlow(
       ? silentConfirmationConfig()
       : confirmationConfig;
 
-    const challengeB64u =
-      String(request.payload?.challengeB64u || '').trim() || createRandomChallengeB64u();
+    // The challenge of the wallet server is signed for the audience `wallet`. An export with no
+    // challenge is checked by no server, so it signs random bytes.
+    const operationChallengeB64u = String(request.payload?.challengeB64u || '').trim();
+    const challengeB64u = operationChallengeB64u
+      ? await walletWebAuthnChallengeB64u(operationChallengeB64u)
+      : createRandomChallengeB64u();
     // When this flow is initiated via worker→host messaging (wallet-iframe mode),
     // there is typically no transient user activation. If confirmationConfig chooses
     // a visible UI mode (modal/drawer), prompt first so the click lands inside the

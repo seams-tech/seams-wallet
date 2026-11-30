@@ -412,10 +412,28 @@ one is taken as recommended. Q7 was decided on its own before.
   `magic_link`, `password`) go. One rule in `requireStepUpAuth.ts` gives
   `require_fresh_same_method` for each factor. No wire format changes.
 
-  **Part 2: the audience in each passkey challenge.** Each of the five challenges becomes
-  `webauthnChallengeB64u('wallet', digest)` of `packages/auth/src/proofs/audience.ts`, with
-  today's digest. One helper on each side, and the Gateway derives and compares as now. So the
-  passkey signs the audience name, and an assertion of a step-up passes no other audience.
+  **Part 2: the audience in each passkey challenge. Built, not released.** Each step-up passkey
+  signs `walletWebAuthnChallengeB64u(digest)` of `packages/mpc-wallet/src/protocol/walletAudience.ts`,
+  which is `webauthnChallengeB64u('wallet', digest)`, with today's digest. The browser calls it at
+  each prompt, and the Gateway at each check. The digest itself does not change, so the email code
+  and VoiceID of the same operation, the stored operation fingerprint and the proof IDs keep it.
+  - Eight step-ups, not five: the five of the table, and three more with a passkey over a server
+    challenge: the revocation of a method (`revokeAuthMethod.ts`, `d1WalletAuthMethodBoundary.ts`),
+    the owner operations of the wallet and the ECDSA key inventory (`ecdsaInventory.ts`,
+    `walletRegistrationRoutes.ts`). One check, `walletOwnerOperationAuthorization.ts`, takes each
+    owner operation, so its three prompts sign for the audience: the recovery administration
+    (`walletRecoveryAdminProof.ts`), the recovery-code rotation (`walletRecoveryRotation.ts`) and
+    the external owner approval of an application account (`externalOwnerApproval.ts`).
+  - The one module also holds `WALLET_AUDIENCE`, which had four copies.
+  - The challenge kinds `threshold_session_policy` and `ecdsa_role_local_bootstrap` had no
+    producer, so they went, and `WebAuthnChallenge` is the intent-digest challenge alone.
+  - Not changed, for a later part: these prompts still sign a bare server challenge: device
+    linking (`linkedDeviceUnlock.ts`), account sync (`syncAccount.ts`), the envelope read of the
+    recovery-code rotation (`walletRecoveryRotation.ts`), the wallet move (`requestWalletMove.ts`),
+    the passkey of the auth menu (`auth-menu/passkey.ts`) and the unlock of a pending ECDSA
+    registration. Their server checks are not the step-up
+    routes. A new wallet's passkey creation signs the bare registration intent digest; it is an
+    attestation, which no assertion check takes.
   - Why the operation digest and not a nonce of the server: row 4.6 asks for the operation in
     the challenge. The digest holds the operation ID and its expiry, and the Gateway already
     refuses a used operation. A nonce would add one request before each signature.
@@ -435,5 +453,7 @@ one is taken as recommended. Q7 was decided on its own before.
   "fresh proof" journeys, `tests/e2e/step-up-expiry.e2e.mjs`, `voiceid.key-export`, the step-up
   cases of `passkey.registration`, and a full contract run.
 
-  **Order.** Part 1, then Part 2, then Part 3, one commit each. The code waits until 0.78.0 is
-  released, because a commit on `dev` before the release would go into it.
+  **Order.** Part 2, then Part 3, then Part 1, one commit each. Part 2 carries the security fix
+  and needs no part before it. Part 1 changes the VoiceID step-up paths, and three VoiceID
+  contracts fail since before Release A, so it goes last. The code waited until 0.78.0 was
+  released, because a commit on `dev` before the release would have gone into it.

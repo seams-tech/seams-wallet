@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { parseAccountProof } from '../../../accountLayer/accountRegistrationProof';
 import {
   parseOptionalWalletSessionBudget,
@@ -2595,7 +2596,9 @@ export async function handleRouterApiWalletAddSignerStart(
     const verified = await input.services.walletRegistration.verifyWebAuthnAuthenticationLite({
       userId: walletId,
       rpId: parsedRpId.rpId,
-      expectedChallenge: parsedBody.value.auth.expectedChallengeDigestB64u,
+      expectedChallenge: await walletWebAuthnChallengeB64u(
+        parsedBody.value.auth.expectedChallengeDigestB64u,
+      ),
       expected_origin: origin.expectedOrigin,
       webauthn_authentication: parsedBody.value.auth.credential,
     });
@@ -2783,7 +2786,9 @@ export async function handleRouterApiWalletAddAuthMethodStart(
     const verified = await input.services.walletRegistration.verifyWebAuthnAuthenticationLite({
       userId: walletId,
       rpId: parsedRpId.rpId,
-      expectedChallenge: parsedRequest.auth.expectedChallengeDigestB64u,
+      expectedChallenge: await walletWebAuthnChallengeB64u(
+        parsedRequest.auth.expectedChallengeDigestB64u,
+      ),
       expected_origin: origin.expectedOrigin,
       webauthn_authentication: parsedRequest.auth.credential,
     });
@@ -2979,7 +2984,9 @@ export async function handleRouterApiWalletEcdsaKeyFactsInventory(
       const verified = await input.services.walletRegistration.verifyWebAuthnAuthenticationLite({
         userId: walletId,
         rpId: parsedRpId.rpId,
-        expectedChallenge: parsedBody.value.auth.expectedChallengeDigestB64u,
+        expectedChallenge: await walletWebAuthnChallengeB64u(
+          parsedBody.value.auth.expectedChallengeDigestB64u,
+        ),
         expected_origin: origin.expectedOrigin,
         webauthn_authentication: parsedBody.value.auth.credential,
       });

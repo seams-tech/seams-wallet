@@ -5,6 +5,7 @@ import {
   buildSigningOnlyDelegatedWalletAuthorityV1,
 } from '../../../packages/mpc-wallet/src/protocol/authorization/delegatedAuthority';
 import { computeWalletOwnerAdminChallengeDigest } from '../../../packages/mpc-wallet/src/protocol/authorization/walletOwnerOperation';
+import { walletWebAuthnChallengeB64u } from '../../../packages/mpc-wallet/src/protocol/walletAudience';
 import { buildPasskeyWalletAuthAuthority } from '../../../packages/mpc-wallet/src/protocol/walletAuthAuthority';
 import { buildVerifiedOwnerProof } from '../../../packages/mpc-wallet-server/src/authorization/factorEvidence';
 import { APP_ORIGIN, recordedCalls, routerWith, webAuthnAssertion } from './routeHarness';
@@ -105,7 +106,7 @@ test('POST /wallets/:walletId/custody/credentials lists the credentials after a 
     expect.objectContaining({
       userId: WALLET_ID,
       rpId: RP_ID,
-      expectedChallenge: expectedChallengeDigest(WALLET_ID, APP_ORIGIN),
+      expectedChallenge: await walletWebAuthnChallengeB64u(expectedChallengeDigest(WALLET_ID, APP_ORIGIN)),
       expected_origin: APP_ORIGIN,
     }),
   ]);

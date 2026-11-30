@@ -1,6 +1,6 @@
 import type { WalletId } from '@protocol/domainIds';
 import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
-import { webauthnChallengeB64u } from '../../../auth/src/proofs/audience';
+import { WALLET_AUDIENCE, walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { verifyDeviceKeySignature } from '../../../auth/src/proofs/deviceKey';
 import { verifyProofStatement, verifyRemovalNotice } from '../../../auth/src/proofs/tokens';
 import type { AuthWorkerTrust } from './authWorkerTrust';
@@ -12,8 +12,6 @@ import { verifyPasskeyAssertion } from '../../../auth/src/proofs/webauthn';
 // it with no call to the Auth Worker. An email code comes as a statement of the Auth Worker; the
 // wallet checks it with the Worker's public keys from its own configuration, and the address
 // in it must be the address that the wallet pinned.
-
-export const WALLET_AUDIENCE = 'wallet';
 
 /** The proof as the MPC wallet plugin sends it, with the method that it names. */
 export type WalletFactorProof =
@@ -67,7 +65,7 @@ export async function verifyWalletFactorProof(input: {
       const verified = await verifyPasskeyAssertion({
         assertion: proof.assertion,
         scope: { rpId: method.rpId, origins: context.passkeyOrigins },
-        expectedChallengeB64u: await webauthnChallengeB64u(WALLET_AUDIENCE, input.challenge),
+        expectedChallengeB64u: await walletWebAuthnChallengeB64u(input.challenge),
         key: {
           credentialIdB64u: method.credentialIdB64u,
           publicKeyB64u: method.credentialPublicKeyB64u,

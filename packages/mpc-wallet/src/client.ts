@@ -423,9 +423,9 @@ export {
 export {
   THRESHOLD_SESSION_POLICY_VERSION,
   buildEd25519SessionPolicy,
-  computeEd25519SessionPolicyDigest32,
   type Ed25519SessionPolicy,
 } from './core/signingEngine/threshold/sessionPolicy';
+export { computeEd25519SessionPolicyDigest32 } from './protocol/threshold/sessionPolicy';
 export {
   PRF_FIRST_SALT_V1,
   PRF_SECOND_SALT_V1,

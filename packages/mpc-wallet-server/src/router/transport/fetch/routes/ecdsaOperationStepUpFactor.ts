@@ -1,3 +1,4 @@
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import type { CapabilityOperationEnvelope } from '@protocol/authorization/operationFingerprint';
 import { parseAuthFactorId } from '@protocol/authorization/capabilityKinds';
 import {
@@ -86,7 +87,7 @@ export async function verifyEcdsaOperationStepUpFactor(input: {
       const verified = await input.webAuthn.verifyWebAuthnAuthenticationLite({
         userId: input.walletId,
         rpId: proof.authority.verifier.rpId,
-        expectedChallenge: input.expectedChallenge,
+        expectedChallenge: await walletWebAuthnChallengeB64u(input.expectedChallenge),
         expected_origin: input.requestOrigin,
         webauthn_authentication: credential,
       });

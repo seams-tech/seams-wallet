@@ -256,7 +256,7 @@ export type RegisterAccountPayload = ExclusiveUnion<
       walletId: string;
       nearAccountId?: string;
       signerSlot?: number;
-      webauthnChallenge?: Extract<WebAuthnChallenge, { kind: 'intent_digest' }>;
+      webauthnChallenge?: WebAuthnChallenge;
     }
   | { walletId: string; walletRecoveryRegistration: WalletRecoveryRegistrationOptions }
   | { walletId: string; walletAddAuthMethodRegistration: WalletAddAuthMethodRegistrationOptions }

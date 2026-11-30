@@ -11,6 +11,7 @@
  * this device is not a linked device, and the wallet's own auth-method route
  * wants a factor proof bound to this exact revocation instead.
  */
+import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { toError } from '@shared/utils/errors';
 import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { type WalletId } from '@protocol/registration/registrationIntent';
@@ -120,7 +121,7 @@ async function passkeySourceProof(args: {
 }): Promise<WalletAuthMethodRevocationProof> {
   const credential = await args.context.signingEngine.getAuthenticationCredentialsSerialized({
     subjectId: String(args.walletId),
-    challengeB64u: args.operationFingerprintDigest,
+    challengeB64u: await walletWebAuthnChallengeB64u(args.operationFingerprintDigest),
     allowCredentials: args.allowCredentials,
     includeSecondPrfOutput: false,
   });
