@@ -47,7 +47,11 @@ export interface AuthWorkerEnv {
    * itself (a recovery, a linked device) is no sign-in method.
    */
   readonly AUTH_WALLET_METHOD_SOURCE?: string;
-  /** `dev_outbox` keeps each email in the database for a local run. It sends no email. */
+  /**
+   * `dev_outbox` keeps each email in the database for a local run. It sends no email. Its route
+   * gives the code of any address with no credential, so it needs an `AUTH_ISSUER` on this
+   * computer: `localhost`, a `.localhost` name, `127.0.0.1` or `[::1]`.
+   */
   readonly AUTH_EMAIL_DELIVERY_MODE?: string;
 }
 
@@ -88,6 +92,22 @@ function parseAudiences(json: string | undefined): Record<string, AuthAudienceCo
 
 const DEV_OUTBOX_MODE = 'dev_outbox';
 export const DEV_OUTBOX_PATH = '/dev/email-outbox';
+
+/** True when the issuer is on this computer. A deployed Worker has a public issuer. */
+function isLocalIssuer(issuer: string): boolean {
+  let hostname: string;
+  try {
+    hostname = new URL(issuer).hostname;
+  } catch {
+    return false;
+  }
+  return (
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]'
+  );
+}
 
 function devOutbox(database: AuthDatabase) {
   return {
@@ -138,12 +158,17 @@ export async function createAuthWorker(
     ? parseAuthJwks(JSON.parse(env.AUTH_TOKEN_OLDER_JWKS))
     : { keys: [] };
   if (!older) throw new Error('AUTH_TOKEN_OLDER_JWKS is not a valid key set');
-  const outbox = env.AUTH_EMAIL_DELIVERY_MODE === DEV_OUTBOX_MODE ? devOutbox(env.AUTH_DB) : null;
+  const issuer = requireVariable(env, 'AUTH_ISSUER');
+  const withOutbox = env.AUTH_EMAIL_DELIVERY_MODE === DEV_OUTBOX_MODE;
+  if (withOutbox && !isLocalIssuer(issuer)) {
+    throw new Error('AUTH_EMAIL_DELIVERY_MODE=dev_outbox needs a local AUTH_ISSUER');
+  }
+  const outbox = withOutbox ? devOutbox(env.AUTH_DB) : null;
   const sendEmail = overrides.sendEmail ?? outbox?.sendEmail;
   if (!sendEmail) throw new Error('The Auth Worker has no email sender');
   const handler = createAuthWorkerHandler({
     config: {
-      issuer: requireVariable(env, 'AUTH_ISSUER'),
+      issuer,
       appName: requireVariable(env, 'AUTH_APP_NAME'),
       passkeys: {
         rpId: requireVariable(env, 'AUTH_RP_ID'),

@@ -130,6 +130,37 @@ test('an Auth Worker with no email sender or no signing key does not start', asy
   }
 });
 
+test('only an Auth Worker with a local issuer keeps the email outbox', async () => {
+  const d1 = await openAuthD1();
+  try {
+    const env = await localEnv(d1.database as unknown as AuthDatabase);
+    // The outbox route gives the code of any address with no credential. A deployed Worker
+    // has a public issuer, so it refuses the outbox and needs its own email sender.
+    for (const issuer of [
+      'https://auth.staging.example.test',
+      'http://localhost.example.test',
+      'not a url',
+    ]) {
+      await expect(createAuthWorker({ ...env, AUTH_ISSUER: issuer })).rejects.toThrow(
+        'dev_outbox needs a local AUTH_ISSUER',
+      );
+    }
+    await createAuthWorker(
+      {
+        ...env,
+        AUTH_ISSUER: 'https://auth.staging.example.test',
+        AUTH_EMAIL_DELIVERY_MODE: undefined,
+      },
+      { sendEmail: async () => {} },
+    );
+    for (const issuer of ['http://127.0.0.1:4400', 'http://[::1]:4400', 'https://auth.localhost']) {
+      await createAuthWorker({ ...env, AUTH_ISSUER: issuer });
+    }
+  } finally {
+    await d1.close();
+  }
+});
+
 test('the variable of the wallet server lets it answer for a method of a wallet', async () => {
   const d1 = await openAuthD1();
   try {
