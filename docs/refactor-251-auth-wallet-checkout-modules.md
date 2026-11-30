@@ -1141,8 +1141,8 @@ Rules for the cleanup:
   | # | Step | Who | State |
   | --- | --- | --- | --- |
   | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Owner | The version commit is `86a79ba44`: all contracts on one build, the packed boundaries and the journeys pass. The CI fix of the checkout tests is `b4ca2da36` (Refactor 250). Push `dev`, dispatch `validate-wallet`, then the release workflow. `@seams/auth` stays `private` |
-  | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Code, in `seams-console` | Needs 0.78.0, because it imports `@seams/host/auth-worker` |
-  | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Owner (deploy) | Committed in `seams-console`, not deployed |
+  | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Code, in `seams-console` | Needs 0.78.0, because it imports `@seams/host/auth-worker`. The entry (`d1AuthWorker.ts`) and its email sender are written and tested against the 0.78.0 build, not committed: 5 cases, among them 8 parallel requests. The D1 binding and the deploy step are not written |
+  | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Owner (deploy) | The migration is committed in `seams-console`, not deployed. The pin renames `WalletRegistrationContextResult` (3 files) and one type import of `domainIds`; then every Console type check passes on the 0.78.0 build |
   | 4 | Signer migrations `0002` and `0003`, then the Gateways | Owner (deploy) | In the package |
   | 5 | The Auth Worker on staging: D1 database, secrets, variables, account frame | Owner | Below |
   | 6 | Copy the accounts: `copyWalletMethodsToAuth` of `@seams/host/auth-worker`, in a Worker of the operator that binds each signer database and the auth database | Code in `seams-console`, then owner | The copy can run again, and changes nothing in the wallet's database. Its report lists each email method that it copies as revoked |
