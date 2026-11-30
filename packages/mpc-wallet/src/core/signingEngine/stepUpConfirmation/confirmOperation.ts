@@ -75,17 +75,25 @@ type EmailOtpSigningConfirmationAuthParams = {
   emailOtpPrompt: EmailOtpConfirmPrompt;
 };
 
+type VoiceIdSigningConfirmationAuthParams = {
+  signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
+  webauthnChallenge?: never;
+  emailOtpPrompt?: never;
+};
+
 type OrchestrateSigningConfirmationAuthParams =
   | WarmSessionSigningConfirmationAuthParams
   | ActiveWalletAuthoritySigningConfirmationAuthParams
   | PasskeySigningConfirmationAuthParams
-  | EmailOtpSigningConfirmationAuthParams;
+  | EmailOtpSigningConfirmationAuthParams
+  | VoiceIdSigningConfirmationAuthParams;
 
 type OrchestrateIntentDigestSigningConfirmationAuthParams =
   | (PasskeySigningConfirmationAuthParams & { webauthnChallenge: WebAuthnChallenge })
   | WarmSessionSigningConfirmationAuthParams
   | ActiveWalletAuthoritySigningConfirmationAuthParams
-  | EmailOtpSigningConfirmationAuthParams;
+  | EmailOtpSigningConfirmationAuthParams
+  | VoiceIdSigningConfirmationAuthParams;
 
 export function buildSigningConfirmationAuthParams(args: {
   signingAuthPlan: SigningAuthPlan;
@@ -116,6 +124,8 @@ export function buildSigningConfirmationAuthParams(args: {
         emailOtpPrompt,
       };
     }
+    case SigningAuthPlanKinds.VoiceIdReauth:
+      return { signingAuthPlan: args.signingAuthPlan };
     default:
       return assertNeverSigningAuthPlan(args.signingAuthPlan);
   }
@@ -325,6 +335,11 @@ function validateSigningConfirmationAuthRoute(request: OrchestrateSigningConfirm
       return;
     case SigningAuthPlanKinds.EmailOtpReauth:
       if (raw.webauthnChallenge !== undefined || !raw.emailOtpPrompt) {
+        throw new Error('[SigningConfirmation] auth_method_route_mismatch');
+      }
+      return;
+    case SigningAuthPlanKinds.VoiceIdReauth:
+      if (raw.emailOtpPrompt !== undefined || raw.webauthnChallenge !== undefined) {
         throw new Error('[SigningConfirmation] auth_method_route_mismatch');
       }
       return;

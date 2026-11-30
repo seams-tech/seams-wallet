@@ -415,20 +415,79 @@ one is taken as recommended. Q7 was decided on its own before.
     `email_code`) through `STEP_UP_FACTORS` in `methodRunners.ts`. A missing runner gives
     `unsupported_step_up_method`. The deferred runners and the `force_method` policy, which
     nothing made, are gone.
-  - **Open (Part 1b), a decision for the owner:** the `device_key` runner cannot simply return
-    the new session. The VoiceID material of a NEAR operation is bound to the session that the
-    operation planned (`prepareVoiceIdNearSigning` compares `thresholdSessionId`), so after a
-    fresh VoiceID session the plan is stale. And the Gateway refuses a VoiceID proof for a
-    signing step-up on purpose: "a VoiceID session signs without a step-up; a fresh voice check
-    covers export only" (`ecdsaOperationStepUpFactor.ts`). So the error, catch and retry stay
-    until one of these is chosen:
-    - A: the Gateway takes a VoiceID operation proof for signing step-ups, NEAR and ECDSA, as it
-      does for export. VoiceID then steps up one operation like a passkey: no new session, no
-      retry. This changes the wire and the policy (one operation in place of a new session of
-      five signatures).
-    - B: the retry moves from `BrowserSigningSurface.ts` into the flows, which re-plan after the
-      new session. No wire change, but the same retry in another place.
-    - C: the retry stays.
+  - **Part 1b: the VoiceID operation step-up (option A, chosen by the owner on 2026-11-30).**
+    Why a choice was needed: the `device_key` runner cannot simply return a new session. The
+    VoiceID material of a NEAR operation is bound to the session that the operation planned
+    (`prepareVoiceIdNearSigning` in `BrowserSigningSurface.ts` compares `thresholdSessionId`), so
+    after a fresh session the plan is stale. And the Gateway took a VoiceID proof for export
+    only. The owner chose A over B (the retry moves into the flows) and C (the retry stays): a
+    fresh voice check steps up one operation, as a passkey does, with no new session and no
+    retry. It is tighter than today, where a VoiceID step-up mints a session of five signatures.
+    It changes the wire, so it ships in a release, the Gateway and the Wallet host together.
+    - **1b.1, built (`0f137ecb4`).** The VoiceID operation statement has the kinds `near.sign`
+      and `evm.sign` beside the export kinds. `verifyVoiceIdOperationStepUpFactor`
+      (`routes/voiceIdOperationStepUpFactor.ts`) checks the active method, its device key, the
+      authority, the expiry and the factor once. `ecdsaOperationStepUpFactor.ts` takes it for a
+      signature (`evm.sign`); the NEAR operation step-up (`thresholdEd25519.ts`, parser in
+      `thresholdEd25519RequestValidation.ts`) takes `proof.kind: 'voiceid'` with the exact
+      authority and its assertion, over the challenge that a passkey signs, with no material
+      recovery. Conformance: `stepUpFactors.test.ts`.
+    - **1b.2, built (`8be965753`).** The plugin's `confirmOperation` takes `purpose` and
+      `mountCapture`. `purpose: 'step_up'` mounts the capture in the operation's card, labels it
+      "Confirm with VoiceID" and starts at once (`capture/surface.ts`, purpose `confirm`). The
+      VoiceID host API stays 12: a plugin that reads no purpose treats the check as an export.
+    - **1b.3, started.** Built: the plan kind `voiceIdReauth` (method `voiceid`) and the card
+      mode `voiceId` (session-style prompt, button "Confirm with VoiceID", no passkey mark),
+      through `confirmOperation.ts`, `flowOrchestrator.ts`, `confirmTypes.ts`,
+      `signingConfirmation.ts` and `confirmation-model.ts`. Nothing makes the kind yet. Next:
+      1. Make the plan: in `signingConfirmation.ts` (the builder from the session plan) a lane
+         whose auth is `voiceid` gives `voiceIdReauth` in place of `passkeyReauth`; the session
+         planner (`planner.ts`) falls through to `PasskeyReauth` for it today.
+         `signingAuthPlanForNearMaterialRequirement` (`requireNearStepUpAuth.ts`) and the EVM
+         `authPlanning.ts` (`operation_step_up` with a VoiceID authority) return it in place of
+         `VoiceIdStepUpRequiredError`.
+      2. Add the `device_key` runner to `STEP_UP_FACTORS` routes (`methodSelection.ts`,
+         `requireStepUpAuth.ts`), and a NEAR VoiceID step-up hook beside
+         `NearPasskeyEd25519OperationStepUpHook` (`interfaces/near.ts`): it plans
+         `{ thresholdSessionId, authority: VoiceIdWalletAuthAuthority }`, the authority built from
+         the lane's `walletAuthMethodId` and `deviceKeyId`.
+      3. The confirm handlers (`uiConfirm/handlers/flows/signing.ts`, the NEAR transaction path
+         near "Collect authentication credential" and the signature-only path near line 1014):
+         in mode `voiceId`, after the operation step-up preparation gives `challengeB64u`, run
+         the voice check in the card through a new context port that the surface sets from
+         `setVoiceIdOperationConfirm`: `operationKind` `near.sign`, `begin` returns the challenge
+         and an expiry of at most 60 s, `mountCapture` puts the capture in the card with
+         `session.updateUI({ authMethodCapture })`. Answer the decision with the assertion (a new
+         field of `UserConfirmDecision`), and zero `factorSecret32` unless step 5 needs it.
+      4. The proofs: `Ed25519OperationStepUpProof` (`walletSession.ts`) gets
+         `{ kind: 'voiceid', authority, assertion }` and its wire; the NEAR flows build it in
+         `buildNearEd25519OperationStepUpProof` (`ed25519YaoNormalSigning.ts`) and issue the
+         authorization as for a passkey. ECDSA: `EvmFamilyEcdsaOperationStepUpAuthorization`
+         and `operationStepUpProof` (`thresholdAdmission.ts`) get `voiceid`, with `evm.sign`.
+         The EVM and Tempo confirm path gets the same mode.
+      5. The material: a VoiceID lane whose session cannot sign must still resolve its live
+         material by activation (`ed25519YaoActiveClients.resolve`), as `passkey_live` does,
+         without the session read of `prepareVoiceIdNearSigning`. After a reload the material is
+         gone: the operation proof's `factorSecret32` opens the sealed material, as the passkey
+         PRF and the email factor do for `*_sealed` (`ed25519YaoCapabilityResolution.ts`,
+         `authorizeAndRehydrate`). Check that the Gateway's sealed-material route takes a VoiceID
+         factor; if it does not, that is one more Gateway change in 1b.1's style.
+    - **1b.4.** Remove `VoiceIdStepUpRequiredError`, `isVoiceIdStepUpRequired`,
+      `afterVoiceIdStepUp` (`voiceIdStepUp.ts`), `withVoiceIdStepUp`, `stepUpVoiceIdInCard`,
+      `stepUpVoiceIdBeforeSigning`, `runVoiceIdStepUp` and `setVoiceIdStepUp` in
+      `BrowserSigningSurface.ts` and `WalletHostRuntime.ts`, the throws in
+      `BrowserSigningSurface.ts` (about six) and `signNear.ts` (the Wallet Session renewal), and
+      the modal holds in `signNear.ts` and `signEvmFamily.ts` with `holdTransactionPreparationModal`,
+      `releaseTransactionPreparationModal` and `runTransactionPreparationStepUp` in
+      `UiConfirmManager.ts` if nothing else uses them. One rule in `requireStepUpAuth.ts`: a fresh
+      step-up by the lane's own factor meets `require_fresh_same_method`. Update
+      `docs/browser-workers.md` if a worker operation changes.
+    - **1b.5.** Conformance and unit cases for the new branches; the VoiceID contracts
+      (`passkey.voiceid-selection` checks the step-up in the card, with a 3-use budget, and the
+      passkey unlock count stays 0), the 23 VoiceID and presign-pool cases, then the full
+      contract run. Docs: README "Next release" (breaking wire: a VoiceID signing step-up is an
+      operation proof, no new session), `concepts/auth-methods/voiceid.md` EN and JA, and this
+      plan. Then one release with Parts 1a and 1b.
 
   **Part 2: the audience in each passkey challenge. Built, not released.** Each step-up passkey
   signs `walletWebAuthnChallengeB64u(digest)` of `packages/mpc-wallet/src/protocol/walletAudience.ts`,

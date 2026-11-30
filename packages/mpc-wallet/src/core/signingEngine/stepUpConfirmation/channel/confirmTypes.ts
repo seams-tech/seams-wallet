@@ -231,6 +231,10 @@ type NearTransactionSigningPayload = SignTransactionPayloadBase & {
         nearFundingRequest: NearFundingRequest;
         emailOtpPrompt: EmailOtpConfirmPrompt;
       }
+    | {
+        signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
+        nearFundingRequest: NearFundingRequest;
+      }
   >;
 
 type NearDelegateSigningPayload = SignTransactionPayloadBase & {
@@ -247,6 +251,7 @@ type NearDelegateSigningPayload = SignTransactionPayloadBase & {
         signingAuthPlan: Extract<SigningAuthPlan, { kind: 'emailOtpReauth' }>;
         emailOtpPrompt: EmailOtpConfirmPrompt;
       }
+    | { signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }> }
   >;
 
 export type SignTransactionPayload = NearTransactionSigningPayload | NearDelegateSigningPayload;

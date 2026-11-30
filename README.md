@@ -30,6 +30,11 @@ changes that npm does not yet publish.
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
 
+## Next release (not released yet)
+
+- VoiceID (`@seams/host`): the Gateway takes a VoiceID operation proof for the step-up of one signature, NEAR (`near.sign`) and ECDSA (`evm.sign`), as it takes one for a key export. The statement names its kind, so a proof of a signature cannot export. The Wallet does not send it yet (Refactor 262, Slice 8 Part 1b).
+- `@seams/mpc-wallet/voiceid`: `confirmOperation` of a host plugin takes an optional `purpose` and `mountCapture`, so the voice check of a signing step-up can run inside the operation's card. A plugin that reads neither treats the check as a key export, so the VoiceID host API stays 12.
+
 ## Release 0.79.0
 
 - Breaking (wire): each passkey step-up signs its challenge for the audience `wallet`: `webauthnChallengeB64u('wallet', challenge)` of `@seams/auth`, as the unlock does since 0.78.0. This covers ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session budget, the Ed25519 export, the added method and the added signer, the revocation of a method, the owner operations of the wallet, and the ECDSA key inventory. An assertion of the bare operation digest, or one for another audience, no longer passes. The email code and VoiceID of an operation keep the bare digest. Deploy the Gateway and the Wallet host together.

@@ -99,6 +99,8 @@ export function normalizeConfirmationModel(input: {
       break;
     }
     case 'warmSession':
+    // The voice check follows the click inside this card, so the button shows no passkey mark.
+    case 'voiceId':
       prompt = { kind: 'session' };
       break;
     case 'webauthn':
@@ -141,7 +143,9 @@ export function normalizeConfirmationModel(input: {
           confirmText:
             source.signingAuthMode === 'emailOtp'
               ? 'Confirm Code'
-              : (source.confirmText ?? 'Confirm'),
+              : source.signingAuthMode === 'voiceId'
+                ? 'Confirm with VoiceID'
+                : (source.confirmText ?? 'Confirm'),
           cancelText,
           errorMessage,
           onCancel: input.callbacks.cancel,
@@ -166,6 +170,7 @@ function confirmationHeading(source: ConfirmationPresentationInput): string {
     case 'emailOtp':
       return source.emailOtpPrompt?.title?.trim() || 'Enter email code to sign';
     case 'warmSession':
+    case 'voiceId':
       return 'Review transaction';
     case 'webauthn':
       return passkeyHeading;

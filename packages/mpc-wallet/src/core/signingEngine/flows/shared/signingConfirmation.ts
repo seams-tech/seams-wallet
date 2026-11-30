@@ -261,6 +261,8 @@ export function resolveSigningConfirmationAuthMethod(
       return 'warm_session';
     case SigningAuthPlanKind.PasskeyReauth:
       return 'passkey';
+    case SigningAuthPlanKind.VoiceIdReauth:
+      return 'voiceid';
     default: {
       const exhaustive: never = authPlan.kind;
       throw new Error(`Unsupported signing confirmation auth method: ${String(exhaustive)}`);

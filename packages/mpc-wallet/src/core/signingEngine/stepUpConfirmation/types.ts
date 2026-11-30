@@ -105,13 +105,15 @@ type UserConfirmFailureDecision = UserConfirmFailureDecisionBase &
 
 export type UserConfirmDecision = UserConfirmSuccessDecision | UserConfirmFailureDecision;
 
-export type SigningAuthMode = 'webauthn' | 'warmSession' | 'emailOtp';
+export type SigningAuthMode = 'webauthn' | 'warmSession' | 'emailOtp' | 'voiceId';
 
 export const SigningAuthPlanKind = {
   WarmSession: 'warmSession',
   ActiveWalletAuthority: 'active_wallet_authority',
   PasskeyReauth: 'passkeyReauth',
   EmailOtpReauth: 'emailOtpReauth',
+  /** A fresh voice check signed by the enrolled device key steps up one operation. */
+  VoiceIdReauth: 'voiceIdReauth',
 } as const;
 
 export type SigningAuthPlanKind = (typeof SigningAuthPlanKind)[keyof typeof SigningAuthPlanKind];
@@ -168,6 +170,10 @@ export type SigningAuthPlan =
       kind: typeof SigningAuthPlanKind.EmailOtpReauth;
       method: 'email_otp';
       emailOtpPrompt?: EmailOtpConfirmPrompt;
+    }
+  | {
+      kind: typeof SigningAuthPlanKind.VoiceIdReauth;
+      method: 'voiceid';
     };
 
 /** The challenge of the wallet server for one operation. The passkey signs it for the audience `wallet`. */
@@ -201,6 +207,7 @@ export function signingAuthModeFromSigningAuthPlan(plan: SigningAuthPlan): Signi
   if (plan.kind === SigningAuthPlanKind.WarmSession) return 'warmSession';
   if (plan.kind === SigningAuthPlanKind.ActiveWalletAuthority) return 'warmSession';
   if (plan.kind === SigningAuthPlanKind.EmailOtpReauth) return 'emailOtp';
+  if (plan.kind === SigningAuthPlanKind.VoiceIdReauth) return 'voiceId';
   return 'webauthn';
 }
 

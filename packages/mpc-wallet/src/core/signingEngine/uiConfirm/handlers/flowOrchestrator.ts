@@ -86,6 +86,8 @@ function buildSignTransactionPayload(args: {
         signingAuthPlan: args.params.signingAuthPlan,
         emailOtpPrompt: args.params.emailOtpPrompt,
       };
+    case SigningAuthPlanKind.VoiceIdReauth:
+      return { ...base, signingAuthPlan: args.params.signingAuthPlan };
     default:
       return assertNeverTransactionSigningAuthParams(args.params.signingAuthPlan);
   }
@@ -140,6 +142,8 @@ function buildDelegateSignTransactionPayload(args: {
         emailOtpPrompt,
       };
     }
+    case SigningAuthPlanKind.VoiceIdReauth:
+      return { ...base, signingAuthPlan: args.params.signingAuthPlan };
     default:
       return assertNeverTransactionSigningAuthParams(args.params.signingAuthPlan);
   }
