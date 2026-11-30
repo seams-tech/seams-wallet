@@ -79,8 +79,7 @@ export async function requireNearStepUpAuth(args: {
     methods: {
       ...(args.emailOtpEd25519StepUp
         ? {
-            emailOtp: {
-              method: 'email_otp' as const,
+            email_code: {
               prepareChallenge: async () =>
                 await args.emailOtpEd25519StepUp!.prepare({
                   operationFingerprintDigest: args.operationFingerprintDigest,
@@ -97,8 +96,7 @@ export async function requireNearStepUpAuth(args: {
             },
           }
         : {}),
-      passkey: {
-        method: 'passkey' as const,
+      webauthn: {
         prepare: async () => {
           if (!args.passkeyEd25519OperationStepUp) {
             throw new Error(

@@ -3,12 +3,19 @@ import type {
   EmailOtpStepUpConfirmation,
   PasskeyPromptPlan,
   PasskeyStepUpConfirmation,
-  StepUpMethod,
   StepUpPolicy,
 } from './types';
 
+/** The factor of each method of a lane. A step-up runs the runner of the lane's factor. */
+export const STEP_UP_FACTORS = {
+  passkey: 'webauthn',
+  email_otp: 'email_code',
+  voiceid: 'device_key',
+} as const;
+
+export type StepUpLaneMethod = keyof typeof STEP_UP_FACTORS;
+
 type PasskeyStepUpRunner<TLane extends { authMethod: string }, TOperation, TAuthorization> = {
-  method: 'passkey';
   prepare(): Promise<PasskeyPromptPlan>;
   complete(input: {
     operation: TOperation;
@@ -25,7 +32,6 @@ export type EmailOtpSigningChallenge = {
 };
 
 type EmailOtpStepUpRunner<TLane extends { authMethod: string }, TOperation, TAuthorization> = {
-  method: 'email_otp';
   prepareChallenge(input: {
     operation: TOperation;
     selectedLane: TLane;
@@ -46,19 +52,13 @@ type EmailOtpStepUpRunner<TLane extends { authMethod: string }, TOperation, TAut
   }): Promise<TAuthorization>;
 };
 
-type DeferredStepUpRunner<TMethod extends Exclude<StepUpMethod, 'passkey' | 'email_otp'>> = {
-  method: TMethod;
-};
-
+/** The step-up runners of an operation, by factor. A factor with no runner cannot step up. */
 export type StepUpMethodRunners<
   TLane extends { authMethod: string },
   TOperation,
   TPasskeyAuthorization,
   TEmailOtpAuthorization,
 > = {
-  passkey?: PasskeyStepUpRunner<TLane, TOperation, TPasskeyAuthorization>;
-  emailOtp?: EmailOtpStepUpRunner<TLane, TOperation, TEmailOtpAuthorization>;
-  authenticatorOtp?: DeferredStepUpRunner<'authenticator_otp'>;
-  magicLink?: DeferredStepUpRunner<'magic_link'>;
-  password?: DeferredStepUpRunner<'password'>;
+  webauthn?: PasskeyStepUpRunner<TLane, TOperation, TPasskeyAuthorization>;
+  email_code?: EmailOtpStepUpRunner<TLane, TOperation, TEmailOtpAuthorization>;
 };

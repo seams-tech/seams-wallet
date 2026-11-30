@@ -204,13 +204,6 @@ export function signingAuthModeFromSigningAuthPlan(plan: SigningAuthPlan): Signi
   return 'webauthn';
 }
 
-export type StepUpMethod =
-  | 'passkey'
-  | 'email_otp'
-  | 'authenticator_otp'
-  | 'magic_link'
-  | 'password';
-
 export type PasskeyPromptPlan = {
   title?: string;
   body?: string;
@@ -243,10 +236,6 @@ export type StepUpWarmSessionAuthorization =
 export type StepUpPolicy =
   | {
       kind: 'use_selected_lane';
-    }
-  | {
-      kind: 'force_method';
-      method: StepUpMethod;
     }
   | {
       kind: 'reuse_warm_session';

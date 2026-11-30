@@ -153,8 +153,7 @@ export async function requireEvmFamilyStepUpAuth(args: {
     methods: {
       ...(runtime?.emailOtpSigning
         ? {
-            emailOtp: {
-              method: 'email_otp' as const,
+            email_code: {
               prepareChallenge: runtime.emailOtpSigning.prepare,
               ...(runtime.emailOtpSigning.resend
                 ? { resendChallenge: runtime.emailOtpSigning.resend }
@@ -163,8 +162,7 @@ export async function requireEvmFamilyStepUpAuth(args: {
             },
           }
         : {}),
-      passkey: {
-        method: 'passkey' as const,
+      webauthn: {
         prepare: async () => ({}),
         complete: async () => undefined,
       },

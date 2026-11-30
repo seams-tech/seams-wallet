@@ -411,6 +411,24 @@ one is taken as recommended. Q7 was decided on its own before.
   `signNear.ts` and `signEvmFamily.ts` and the deferred runners (`authenticator_otp`,
   `magic_link`, `password`) go. One rule in `requireStepUpAuth.ts` gives
   `require_fresh_same_method` for each factor. No wire format changes.
+  - **Built, not released (Part 1a):** `StepUpMethodRunners` is keyed by factor (`webauthn`,
+    `email_code`) through `STEP_UP_FACTORS` in `methodRunners.ts`. A missing runner gives
+    `unsupported_step_up_method`. The deferred runners and the `force_method` policy, which
+    nothing made, are gone.
+  - **Open (Part 1b), a decision for the owner:** the `device_key` runner cannot simply return
+    the new session. The VoiceID material of a NEAR operation is bound to the session that the
+    operation planned (`prepareVoiceIdNearSigning` compares `thresholdSessionId`), so after a
+    fresh VoiceID session the plan is stale. And the Gateway refuses a VoiceID proof for a
+    signing step-up on purpose: "a VoiceID session signs without a step-up; a fresh voice check
+    covers export only" (`ecdsaOperationStepUpFactor.ts`). So the error, catch and retry stay
+    until one of these is chosen:
+    - A: the Gateway takes a VoiceID operation proof for signing step-ups, NEAR and ECDSA, as it
+      does for export. VoiceID then steps up one operation like a passkey: no new session, no
+      retry. This changes the wire and the policy (one operation in place of a new session of
+      five signatures).
+    - B: the retry moves from `BrowserSigningSurface.ts` into the flows, which re-plan after the
+      new session. No wire change, but the same retry in another place.
+    - C: the retry stays.
 
   **Part 2: the audience in each passkey challenge. Built, not released.** Each step-up passkey
   signs `walletWebAuthnChallengeB64u(digest)` of `packages/mpc-wallet/src/protocol/walletAudience.ts`,
