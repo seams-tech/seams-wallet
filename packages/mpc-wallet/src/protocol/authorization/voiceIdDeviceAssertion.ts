@@ -184,8 +184,18 @@ export function voiceIdWalletSessionChallengeBytes(
 
 const OPERATION_DOMAIN = 'seams:wallet-operation:voiceid-device:v1';
 
-/** The operations a fresh voice check can authorize; signing uses a Wallet Session. */
-export type VoiceIdOperationKind = 'near.export_key' | 'evm.export_key';
+/**
+ * The operations a fresh voice check can authorize: a key export, or the step-up of one signing
+ * operation when the VoiceID Wallet Session cannot sign it.
+ */
+export type VoiceIdOperationKind = 'near.export_key' | 'evm.export_key' | 'near.sign' | 'evm.sign';
+
+const VOICE_ID_OPERATION_KINDS: readonly VoiceIdOperationKind[] = [
+  'near.export_key',
+  'evm.export_key',
+  'near.sign',
+  'evm.sign',
+];
 
 /**
  * What the enrolled device key signs after a local voice match for one
@@ -214,7 +224,8 @@ export type VoiceIdOperationAssertion = Readonly<{
 }>;
 
 function parseVoiceIdOperationKind(value: unknown): VoiceIdOperationKind {
-  if (value === 'near.export_key' || value === 'evm.export_key') return value;
+  const kind = VOICE_ID_OPERATION_KINDS.find((candidate) => candidate === value);
+  if (kind) return kind;
   throw new Error('VoiceID operation kind is unsupported');
 }
 

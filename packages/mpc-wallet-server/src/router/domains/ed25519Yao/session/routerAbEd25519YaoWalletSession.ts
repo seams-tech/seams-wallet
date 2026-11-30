@@ -3,6 +3,7 @@ import type { WalletSessionBudget } from '@protocol/threshold/walletSessionBudge
 import type { RouterAbEd25519NormalSigningState } from '@protocol/signingSessionSeal';
 import type {
   PasskeyWalletAuthAuthority,
+  VoiceIdWalletAuthAuthority,
   WalletAuthAuthority,
   WalletAuthAuthorityRef,
 } from '@protocol/walletAuthAuthority';
@@ -91,6 +92,21 @@ export type RouterAbEd25519YaoOperationStepUpGrantCommandV1 =
             readonly authority?: never;
           } & StepUpEmailCode;
           readonly materialRecovery: RouterAbEd25519YaoOperationStepUpMaterialRecoveryRequest;
+        }
+      | {
+          /* The enrolled device key signed the step-up challenge after a voice match. */
+          readonly proof: {
+            readonly kind: 'voiceid';
+            readonly authority: VoiceIdWalletAuthAuthority;
+            readonly assertion: Record<string, unknown>;
+            readonly webauthnAuthentication?: never;
+            readonly challengeId?: never;
+            readonly otpCode?: never;
+          };
+          readonly materialRecovery: Extract<
+            RouterAbEd25519YaoOperationStepUpMaterialRecoveryRequest,
+            { kind: 'not_requested' }
+          >;
         }
     );
 

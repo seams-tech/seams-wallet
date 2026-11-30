@@ -13,6 +13,7 @@ import {
 } from '@protocol/domainIds';
 import {
   isPasskeyWalletAuthAuthority,
+  isVoiceIdWalletAuthAuthority,
   parseWalletAuthAuthority,
   parseWalletAuthAuthorityRef,
 } from '@protocol/walletAuthAuthority';
@@ -43,6 +44,7 @@ const OPERATION_STEP_UP_EMAIL_OTP_PROOF_KEYS = [
   'otp_code',
   'statement',
 ] as const;
+const OPERATION_STEP_UP_VOICEID_PROOF_KEYS = ['kind', 'authority', 'assertion'] as const;
 const OPERATION_STEP_UP_NO_MATERIAL_RECOVERY_KEYS = ['kind'] as const;
 const OPERATION_STEP_UP_EMAIL_OTP_MATERIAL_RECOVERY_KEYS = ['kind', 'device_factors'] as const;
 import {
@@ -438,7 +440,45 @@ export function parseThresholdEd25519OperationStepUpGrantRequest(
         },
       };
     }
+    case 'voiceid': {
+      const unsupportedProofKey = findUnexpectedRouteKey(
+        proof,
+        OPERATION_STEP_UP_VOICEID_PROOF_KEYS,
+      );
+      if (unsupportedProofKey) {
+        return invalidThresholdEd25519Body(
+          `Unsupported VoiceID operation step-up proof field: ${unsupportedProofKey}`,
+        );
+      }
+      const authority = parseWalletAuthAuthority(proof.authority);
+      if (!authority || !isVoiceIdWalletAuthAuthority(authority)) {
+        return invalidThresholdEd25519Body('proof.authority must be an exact VoiceID authority');
+      }
+      // The VoiceID check parses the signed statement; here it only has to be an object.
+      if (!isPlainObject(proof.assertion)) {
+        return invalidThresholdEd25519Body('proof.assertion is required');
+      }
+      const unsupportedMaterialRecoveryKey = findUnexpectedRouteKey(
+        materialRecovery,
+        OPERATION_STEP_UP_NO_MATERIAL_RECOVERY_KEYS,
+      );
+      if (unsupportedMaterialRecoveryKey || materialRecovery.kind !== 'not_requested') {
+        return invalidThresholdEd25519Body(
+          'VoiceID operation step-up materialRecovery.kind must be not_requested',
+        );
+      }
+      return {
+        ok: true,
+        request: {
+          kind: 'router_ab_ed25519_yao_operation_step_up_grant_v1',
+          normalSigningRequest: raw.normalSigningRequest,
+          displayDigest: displayDigest.request,
+          proof: { kind: 'voiceid', authority, assertion: proof.assertion },
+          materialRecovery: { kind: 'not_requested' },
+        },
+      };
+    }
     default:
-      return invalidThresholdEd25519Body('proof.kind must be passkey or email_otp');
+      return invalidThresholdEd25519Body('proof.kind must be passkey, email_otp or voiceid');
   }
 }

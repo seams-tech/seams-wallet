@@ -25,6 +25,7 @@ import {
 } from '../../../packages/mpc-wallet/src/protocol/walletAuthAuthority';
 import { parseSessionOrigin } from '../../../packages/mpc-wallet-server/src/authorization/domain';
 import { verifyEcdsaOperationStepUpFactor } from '../../../packages/mpc-wallet-server/src/router/transport/fetch/routes/ecdsaOperationStepUpFactor';
+import { parseThresholdEd25519OperationStepUpGrantRequest } from '../../../packages/mpc-wallet-server/src/router/domains/ed25519Yao/session/thresholdEd25519RequestValidation';
 import {
   resolveEd25519WalletSessionOperation,
   revalidateEd25519StepUpOperation,
@@ -286,39 +287,78 @@ test('an Email OTP step-up refusal is 400 for a bad body and 401 otherwise', asy
   }
 });
 
-test('a VoiceID step-up covers key export only, and a rejected proof is 401', async () => {
+test('a VoiceID step-up covers one signature or the export of its own lane, and a rejected proof is 401', async () => {
   const voiceProof = {
     kind: 'voiceid',
     authority: VOICE_ID,
     assertion: { kind: 'conformance' },
   } as unknown as StepUpInput['proof'];
-  const signing = await stepUpInput({
+  const otherDevice = await stepUpInput({
     proof: voiceProof,
-    authSource: { kind: 'voiceid', deviceKeyId: DEVICE_KEY_ID },
+    authSource: { kind: 'voiceid', deviceKeyId: 'other-device-key' as never },
   });
-  expect(await refusalOf(await verifyEcdsaOperationStepUpFactor(signing.input))).toEqual({
+  expect(await refusalOf(await verifyEcdsaOperationStepUpFactor(otherDevice.input))).toEqual({
     status: 403,
     body: { ok: false, code: 'scope_mismatch', message: 'VoiceID authority changed' },
   });
-  expect(signing.voiceId.calls).toEqual([]);
+  expect(otherDevice.voiceId.calls).toEqual([]);
 
-  const exporting = await stepUpInput({
-    proof: voiceProof,
-    authSource: { kind: 'voiceid', deviceKeyId: DEVICE_KEY_ID },
-    operation: ecdsaOperation(EVM_ECDSA_MPC_OPERATION_KINDS.exportKey),
+  for (const [operation, operationKind] of [
+    [EVM_ECDSA_MPC_OPERATION_KINDS.signTransaction, 'evm.sign'],
+    [EVM_ECDSA_MPC_OPERATION_KINDS.exportKey, 'evm.export_key'],
+  ] as const) {
+    const fake = await stepUpInput({
+      proof: voiceProof,
+      authSource: { kind: 'voiceid', deviceKeyId: DEVICE_KEY_ID },
+      operation: ecdsaOperation(operation),
+    });
+    expect(await refusalOf(await verifyEcdsaOperationStepUpFactor(fake.input))).toEqual({
+      status: 401,
+      body: {
+        ok: false,
+        code: 'not_verified',
+        message: 'VoiceID operation proof was not verified',
+      },
+    });
+    // The statement names the kind of operation, so a proof of a signature cannot export.
+    expect(fake.voiceId.calls).toEqual([
+      expect.objectContaining({
+        walletId: WALLET_ID,
+        operationKind,
+        operationChallenge: OPERATION_CHALLENGE,
+        requestOrigin: APP_ORIGIN,
+      }),
+    ]);
+  }
+});
+
+test('a NEAR step-up takes a VoiceID proof of its exact authority, with no material recovery', () => {
+  const grant = (proof: object, materialRecovery: object = { kind: 'not_requested' }) =>
+    parseThresholdEd25519OperationStepUpGrantRequest({
+      kind: 'router_ab_ed25519_yao_operation_step_up_grant_v1',
+      normalSigningRequest: {},
+      displayDigest: 'display-digest',
+      proof,
+      materialRecovery,
+    });
+  const assertion = { kind: 'voiceid_operation_assertion_v1' };
+  const accepted = grant({ kind: 'voiceid', authority: VOICE_ID, assertion });
+  expect(accepted.ok && accepted.request.proof).toEqual({
+    kind: 'voiceid',
+    authority: VOICE_ID,
+    assertion,
   });
-  expect(await refusalOf(await verifyEcdsaOperationStepUpFactor(exporting.input))).toEqual({
-    status: 401,
-    body: { ok: false, code: 'not_verified', message: 'VoiceID operation proof was not verified' },
-  });
-  expect(exporting.voiceId.calls).toEqual([
-    expect.objectContaining({
-      walletId: WALLET_ID,
-      operationKind: 'evm.export_key',
-      operationChallenge: OPERATION_CHALLENGE,
-      requestOrigin: APP_ORIGIN,
-    }),
-  ]);
+  for (const [proof, materialRecovery] of [
+    [{ kind: 'voiceid', authority: PASSKEY, assertion }, undefined],
+    [{ kind: 'voiceid', authority: VOICE_ID }, undefined],
+    [{ kind: 'voiceid', authority: VOICE_ID, assertion, otp_code: '123456' }, undefined],
+    [
+      { kind: 'voiceid', authority: VOICE_ID, assertion },
+      { kind: 'email_otp_factor_evaluation_v1' },
+    ],
+  ] as const) {
+    expect(grant(proof, materialRecovery).ok).toBe(false);
+  }
 });
 
 // The Ed25519 routes keep a prepared operation and check it again before they sign.

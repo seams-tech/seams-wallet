@@ -20,7 +20,6 @@ import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   buildVerifiedWalletOperationEmailOtpFactorResult,
   buildVerifiedWalletOperationPasskeyFactorResult,
-  buildVerifiedWalletOperationVoiceIdFactorResult,
   type VerifiedWalletOperationFactorResult,
 } from '../../../../authorization/factorEvidence';
 import type { SessionOrigin } from '../../../../authorization/domain';
@@ -30,7 +29,6 @@ import type {
   RouterApiWalletUnlockService,
   RouterApiWebAuthnService,
 } from '../../../framework/authServicePort';
-import { walletAuthAuthoritiesMatch } from '@protocol/walletAuthAuthority';
 import {
   hashEmailOtpOperationBinding,
   verifyStepUpEmailCode,
@@ -38,6 +36,7 @@ import {
 import { json, jsonFailure } from '../../../framework/http';
 import { webAuthnCredentialIdB64uFromCredential } from '../../../auth/webAuthnCredentialCodecs';
 import { operationStepUpFactorExpiredResponse } from '../../../domains/signingOperations/routerAbOperationStepUp';
+import { verifyVoiceIdOperationStepUpFactor } from './voiceIdOperationStepUpFactor';
 
 type StepUpUnseal =
   | { readonly kind: 'not_requested' }
@@ -234,9 +233,8 @@ export async function verifyEcdsaOperationStepUpFactor(input: {
       };
     }
     case 'voiceid': {
-      /* A VoiceID session signs without a step-up; a fresh voice check covers export only. */
+      // A fresh voice check steps up one operation of a VoiceID lane: a signature or the export.
       if (
-        input.operation.operation.operationKind !== 'evm.export_key' ||
         input.authSource.kind !== 'voiceid' ||
         proof.authority.factor.deviceKeyId !== input.authSource.deviceKeyId
       ) {
@@ -245,45 +243,24 @@ export async function verifyEcdsaOperationStepUpFactor(input: {
           response: jsonFailure(403, 'scope_mismatch', 'VoiceID authority changed'),
         };
       }
-      const verified = await input.voiceId.verifyVoiceIdOperation({
-        walletId: input.walletId,
-        walletAuthMethodId: proof.authority.bindingId,
+      const verified = await verifyVoiceIdOperationStepUpFactor({
+        voiceId: input.voiceId,
+        authority: proof.authority,
         assertion: proof.assertion,
-        operationKind: 'evm.export_key',
+        operationKind:
+          input.operation.operation.operationKind === 'evm.export_key'
+            ? 'evm.export_key'
+            : 'evm.sign',
         operationChallenge: parseDigestB64u(input.expectedChallenge),
+        operation: input.operation,
+        walletId: input.walletId,
         requestOrigin: input.requestOrigin,
-        nowMs: Date.now(),
+        authorityRef: input.authorityRef,
+        expiresAtMs: input.expiresAtMs,
       });
-      if (verified.kind === 'rejected' || !walletAuthAuthoritiesMatch(verified.authority, proof.authority)) {
-        return {
-          ok: false,
-          response: jsonFailure(401, 'not_verified', 'VoiceID operation proof was not verified'),
-        };
-      }
-      const verifiedAtMs = Date.now();
-      const expiresAtMs = Math.min(input.expiresAtMs, verified.proof.statement.expiresAtMs);
-      if (expiresAtMs <= verifiedAtMs) {
-        return expiredStepUpFactor();
-      }
-      const factorId = parseAuthFactorId(`voiceid:${proof.authority.factor.deviceKeyId}`);
-      if (!factorId.ok) throw new Error(factorId.error.message);
-      return {
-        ok: true,
-        factor: buildVerifiedWalletOperationVoiceIdFactorResult({
-          tenantId: input.operation.tenantId,
-          principalId: input.operation.principalId,
-          walletId: input.walletId,
-          requestOrigin: input.requestOrigin,
-          audience: input.requestOrigin,
-          factorId: factorId.value,
-          authorityRef: input.authorityRef,
-          operation: input.operation,
-          proof: verified.proof,
-          verifiedAtMs,
-          expiresAtMs,
-        }),
-        unseal: { kind: 'not_requested' },
-      };
+      return verified.ok
+        ? { ok: true, factor: verified.factor, unseal: { kind: 'not_requested' } }
+        : verified;
     }
     default:
       proof satisfies never;

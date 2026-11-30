@@ -1,5 +1,6 @@
 import { computeEd25519SessionPolicyDigest32 } from '@protocol/threshold/sessionPolicy';
 import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
+import { verifyVoiceIdOperationStepUpFactor } from './voiceIdOperationStepUpFactor';
 import {
   resolveEd25519WalletSessionOperation,
   revalidateEd25519StepUpOperation,
@@ -179,6 +180,9 @@ async function resolveActiveEd25519OperationStepUpAuthority(
         walletAuthMethodId: proof.authorityRef.walletAuthMethodId,
         providerUserId: proof.providerSubjectId,
       });
+    case 'voiceid':
+      // The operation check below reads the active method and its device key.
+      return { ok: true as const, authority: proof.authority };
     default:
       proof satisfies never;
       throw new Error('Unsupported Ed25519 operation step-up proof');
@@ -928,7 +932,7 @@ async function issueEd25519OperationStepUpGrant(input: {
   if (!activeAuthority.ok) {
     return jsonFailure(403, 'scope_mismatch', 'Operation step-up authority is not active');
   }
-  const authority = proof.kind === 'passkey' ? proof.authority : activeAuthority.authority;
+  const authority = proof.kind === 'email_otp' ? activeAuthority.authority : proof.authority;
   const operation = parseRouterAbOperationStepUpOperation(
     input.request.normalSigningRequest.intent,
   );
@@ -1019,9 +1023,9 @@ async function issueEd25519OperationStepUpGrant(input: {
   });
   const challengeB64u = await computeCapabilityOperationFingerprintDigest(envelope);
   const authorityRef =
-    proof.kind === 'passkey'
-      ? await walletAuthAuthorityRef({ authority: proof.authority })
-      : proof.authorityRef;
+    proof.kind === 'email_otp'
+      ? proof.authorityRef
+      : await walletAuthAuthorityRef({ authority: proof.authority });
   if (
     authorityRef.walletId !== authenticated.authorityRef.walletId ||
     authorityRef.authorityDigest !== authenticated.authorityRef.authorityDigest ||
@@ -1089,6 +1093,24 @@ async function issueEd25519OperationStepUpGrant(input: {
         verifiedAtMs,
         expiresAtMs,
       });
+      materialRecovery = { kind: 'not_requested' };
+      break;
+    }
+    case 'voiceid': {
+      const verified = await verifyVoiceIdOperationStepUpFactor({
+        voiceId: input.ctx.service.walletUnlock,
+        authority: proof.authority,
+        assertion: proof.assertion,
+        operationKind: 'near.sign',
+        operationChallenge: challengeB64u,
+        operation: envelope,
+        walletId: walletIdFromString(authenticated.session.walletId),
+        requestOrigin,
+        authorityRef: authenticated.authorityRef,
+        expiresAtMs,
+      });
+      if (!verified.ok) return verified.response;
+      factor = verified.factor;
       materialRecovery = { kind: 'not_requested' };
       break;
     }
