@@ -69,7 +69,7 @@ function emitNearSigningEvent(
 
 function nearPreparedStepUpEventAuthMethod(
   preparedStepUp: NearPreparedStepUpAuth,
-): 'warm_session' | 'passkey' | 'email_otp' {
+): 'warm_session' | 'passkey' | 'email_otp' | 'voiceid' {
   switch (preparedStepUp.kind) {
     case 'warm_session':
       return 'warm_session';
@@ -77,6 +77,8 @@ function nearPreparedStepUpEventAuthMethod(
       return 'passkey';
     case 'email_otp':
       return 'email_otp';
+    case 'voiceid':
+      return 'voiceid';
     default:
       return assertNeverNearPreparedStepUp(preparedStepUp);
   }
@@ -100,7 +102,7 @@ export async function runNearDelegateActionSigning({
   signerSlot,
   signingSessionCoordinator,
   forceFreshAuth,
-  passkeyEd25519OperationStepUp,
+  ed25519OperationStepUp,
   emailOtpEd25519StepUp,
   yaoSigningPreparation,
   yaoMaterialExecutor,
@@ -211,7 +213,7 @@ export async function runNearDelegateActionSigning({
   };
   const stepUp = await prepareNearSignatureOnlyStepUp(operation, {
     signingAuthPlan,
-    passkeyEd25519OperationStepUp,
+    ed25519OperationStepUp,
     emailOtpEd25519StepUp,
   });
   const confirmationAuthPayload = stepUp.preparedStepUp.confirmationAuthPayload;

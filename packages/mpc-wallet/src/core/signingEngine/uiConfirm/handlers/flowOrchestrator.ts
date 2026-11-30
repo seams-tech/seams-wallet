@@ -471,6 +471,7 @@ export async function orchestrateSigningConfirmation(
       credential: decision.credential,
       otpCode: decision.otpCode,
       emailOtpChallengeId: decision.emailOtpChallengeId,
+      voiceIdAssertion: decision.voiceIdAssertion,
     };
   }
 
@@ -482,6 +483,7 @@ export async function orchestrateSigningConfirmation(
       operationStepUpPreparation: decision.operationStepUpPreparation,
       otpCode: decision.otpCode,
       emailOtpChallengeId: decision.emailOtpChallengeId,
+      voiceIdAssertion: decision.voiceIdAssertion,
     };
   }
 
@@ -497,6 +499,7 @@ export async function orchestrateSigningConfirmation(
     operationStepUpPreparation: decision.operationStepUpPreparation,
     otpCode: decision.otpCode,
     emailOtpChallengeId: decision.emailOtpChallengeId,
+    voiceIdAssertion: decision.voiceIdAssertion,
   };
 }
 

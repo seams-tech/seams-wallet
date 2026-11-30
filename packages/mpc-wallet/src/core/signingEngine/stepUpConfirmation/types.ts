@@ -1,3 +1,5 @@
+import type { WalletAuthMethodId } from '@protocol/domainIds';
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import type {
   WalletAuthCurve,
   WalletAuthIntent,
@@ -71,6 +73,8 @@ type UserConfirmSuccessDecisionBase = UserConfirmDecisionBase & {
   operationStepUpPreparation?: NearOperationStepUpPreparationRef;
   otpCode?: string;
   emailOtpChallengeId?: string;
+  /** The voice check of a VoiceID step-up: the device key signed the operation's challenge. */
+  voiceIdAssertion?: VoiceIdOperationAssertion;
   registrationDiagnostics?: RegistrationConfirmationDiagnostics;
   error?: never;
 };
@@ -88,6 +92,7 @@ type UserConfirmFailureDecisionBase = UserConfirmDecisionBase & {
   credential?: never;
   otpCode?: never;
   emailOtpChallengeId?: never;
+  voiceIdAssertion?: never;
   transactionContext?: never;
   nonceLeases?: never;
   nearTransactionReadiness?: never;
@@ -174,6 +179,8 @@ export type SigningAuthPlan =
   | {
       kind: typeof SigningAuthPlanKind.VoiceIdReauth;
       method: 'voiceid';
+      /** The VoiceID method of the lane, whose device key signs the operation's challenge. */
+      walletAuthMethodId: WalletAuthMethodId;
     };
 
 /** The challenge of the wallet server for one operation. The passkey signs it for the audience `wallet`. */

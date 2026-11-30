@@ -47,7 +47,7 @@ During enrollment, `walletOrigin` creates two non-extractable WebCrypto keys in 
 1. **Ed25519 device signing key** — signs server-verified challenges proving possession of the enrolled browser credential.
 2. **AES-GCM-256 wrapping key** — encrypts the 32-byte random method factor at rest with `walletOrigin`, `walletId`, `walletAuthMethodId`, and `deviceKeyId` bound as additional authenticated data (AAD). The factor is decrypted only along a passing local voice check and zeroed after handoff to the custody worker or Yao client.
 
-Session unlock (`seams:wallet-session:voiceid-device:v1`) and single-use sensitive operations (`seams:wallet-operation:voiceid-device:v1`, used for `near.export_key` and `evm.export_key`) sign distinct, domain-separated statements.
+Session unlock (`seams:wallet-session:voiceid-device:v1`) and single-use operations (`seams:wallet-operation:voiceid-device:v1`, used for `near.export_key` and `evm.export_key`, and for the step-up of one signature with `near.sign` and `evm.sign`) sign distinct, domain-separated statements.
 Neither proof can be replayed in place of the other.
 
 ### Host-composed plugin boundary
@@ -145,10 +145,12 @@ VoiceID works like a passkey. A VoiceID unlock opens a normal signing session. U
 existing [transaction APIs](/examples/signing) on any chain and network: transfers, contract
 calls, delegate actions, and message signing. Each operation shows the ordinary **Confirm**,
 with no further voice check, within the session's uses and expiry.
-When the session runs out or expires, the next operation asks for VoiceID again inside the
-Wallet, then signs. A transaction asks inside its own confirm card: the card shows
-**Confirm with VoiceID**, the voice capture replaces the review in the same card, and the
-card then turns into the receipt. A VoiceID session never asks for a passkey. Key export asks for one more
+When the session runs out or expires, the next operation steps up with one fresh voice check
+inside its own confirm card: the card shows **Confirm with VoiceID**, the voice capture
+replaces the review in the same card, and the card then turns into the receipt. The check
+approves that one operation and starts no new session. After a page reload, the browser no
+longer holds the VoiceID signing material, so the Wallet asks for a VoiceID unlock before the
+operation. A VoiceID session never asks for a passkey. Key export asks for one more
 voice check inside the Wallet, bound to that export, and never for a passkey or Email OTP.
 
 Enabling or enrolling VoiceID does not select it for passkey or Email OTP signing.

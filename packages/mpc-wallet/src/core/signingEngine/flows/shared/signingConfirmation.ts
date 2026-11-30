@@ -243,6 +243,15 @@ export function signingAuthPlanFromSigningSessionPlan(args: {
       ...(args.emailOtpPrompt ? { emailOtpPrompt: args.emailOtpPrompt } : {}),
     };
   }
+  // The session planner re-authenticates a VoiceID lane as it does a passkey lane; the step-up
+  // of a VoiceID lane is a fresh voice check.
+  if (plan.lane.auth.kind === 'voiceid') {
+    return {
+      kind: SigningAuthPlanKind.VoiceIdReauth,
+      method: 'voiceid',
+      walletAuthMethodId: plan.lane.auth.walletAuthMethodId,
+    };
+  }
   return {
     kind: SigningAuthPlanKind.PasskeyReauth,
     method: 'passkey',

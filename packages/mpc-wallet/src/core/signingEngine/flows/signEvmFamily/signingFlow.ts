@@ -913,7 +913,7 @@ export async function signEvmFamilyWithUiConfirm<TRequest, TResult extends objec
       confirmationConfigOverride: input.confirmationConfigOverride,
     };
     const confirmationRequest: ConfirmIntentDigestSigningOperationRequest =
-      stepUp.kind === 'passkey'
+      stepUp.kind === 'passkey' || stepUp.kind === 'voiceid'
         ? {
             ...confirmationRequestBase,
             ...stepUp.confirmationAuthPayload,

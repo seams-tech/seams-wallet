@@ -28,6 +28,10 @@ type PreparedStepUpAuth<TPasskeyAuthorization, TEmailOtpAuthorization> =
       method: 'email_otp';
       prompt: EmailOtpConfirmPrompt;
       complete: (confirmation: EmailOtpStepUpConfirmation) => Promise<TEmailOtpAuthorization>;
+    }
+  | {
+      /* The voice check runs in the confirm card, after the operation's challenge exists. */
+      method: 'voiceid';
     };
 
 export async function prepareStepUpAuth<
@@ -52,6 +56,11 @@ export async function prepareStepUpAuth<
       method: 'warm_session',
       authorization: route.authorization,
     };
+  }
+
+  if (route.method === 'voiceid') {
+    await route.runner.prepare();
+    return { method: 'voiceid' };
   }
 
   if (route.method === 'passkey') {

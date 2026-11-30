@@ -158,6 +158,12 @@ type ResolveNearOperationStepUpMaterialArgs = ExclusiveUnion<
       credential: WebAuthnAuthenticationCredential;
     }
   | {
+      // A VoiceID step-up signs with the live material; a lost one needs an unlock first.
+      kind: 'voiceid';
+      material: Extract<NearOperationStepUpMaterial, { kind: 'passkey_live' }>;
+      expectedActivation: MpcMaterialActivationRef;
+    }
+  | {
       kind: 'email_otp_live';
       material: Extract<NearOperationStepUpMaterial, { kind: 'email_otp_live' }>;
       expectedActivation: MpcMaterialActivationRef;
@@ -203,6 +209,8 @@ export async function resolveNearOperationStepUpMaterial(
       material = resolved.material;
       issuedAuthorization = resolved.issuedAuthorization;
     }
+  } else if (args.kind === 'voiceid') {
+    material = args.material.material;
   } else {
     material =
       args.material.kind === 'passkey_live'

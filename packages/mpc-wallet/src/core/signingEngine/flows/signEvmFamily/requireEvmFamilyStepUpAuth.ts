@@ -13,6 +13,7 @@ import type { EvmFamilyThresholdEcdsaOperation } from './thresholdAdmission';
 import type {
   EvmFamilyEcdsaEmailOtpStepUpAuthorization,
   EvmFamilyEcdsaPasskeyStepUpAuthorization,
+  EvmFamilyEcdsaVoiceIdStepUpAuthorization,
 } from './stepUpAuthorization';
 import type { EvmFamilySigningAuthSideEffect } from './freshAuthRetryPolicy';
 import type { OperationDigestSet } from '@protocol/authorization/operationFingerprint';
@@ -36,7 +37,8 @@ type EvmFamilyOperationStepUpRuntime = {
   authorize: (args: {
     authorization:
       | EvmFamilyEcdsaEmailOtpStepUpAuthorization
-      | EvmFamilyEcdsaPasskeyStepUpAuthorization;
+      | EvmFamilyEcdsaPasskeyStepUpAuthorization
+      | EvmFamilyEcdsaVoiceIdStepUpAuthorization;
     prepared: PreparedEcdsaOperationStepUp;
     material: HydratedEcdsaSignerMaterial;
   }) => Promise<ReadySecp256k1SigningMaterial>;
@@ -73,7 +75,7 @@ export type EvmFamilyThresholdEcdsaStepUp =
     };
 
 type EvmFamilyPreparedStepUpAuthBase = {
-  kind: 'warm_session' | 'active_wallet_authority' | 'email_otp' | 'passkey';
+  kind: 'warm_session' | 'active_wallet_authority' | 'email_otp' | 'passkey' | 'voiceid';
   confirmationAuthPayload: { signingAuthPlan: SigningAuthPlan };
 };
 
@@ -106,11 +108,19 @@ type EvmFamilyPasskeyStepUpAuth = EvmFamilyPreparedStepUpAuthBase & {
   };
 };
 
+type EvmFamilyVoiceIdStepUpAuth = EvmFamilyPreparedStepUpAuthBase & {
+  kind: 'voiceid';
+  confirmationAuthPayload: {
+    signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
+  };
+};
+
 export type EvmFamilyPreparedStepUpAuth =
   | EvmFamilyWarmSessionStepUpAuth
   | EvmFamilyActiveWalletAuthorityStepUpAuth
   | EvmFamilyEmailOtpStepUpAuth
-  | EvmFamilyPasskeyStepUpAuth;
+  | EvmFamilyPasskeyStepUpAuth
+  | EvmFamilyVoiceIdStepUpAuth;
 
 export function signingAuthPlanFromThresholdEcdsaStepUp(
   stepUp: EvmFamilyThresholdEcdsaStepUp,
@@ -166,6 +176,8 @@ export async function requireEvmFamilyStepUpAuth(args: {
         prepare: async () => ({}),
         complete: async () => undefined,
       },
+      // The authority is the capability's; the voice check runs in the confirm card.
+      device_key: { prepare: async () => undefined },
     },
   });
   if (prepared.method === 'warm_session') {
@@ -176,6 +188,12 @@ export async function requireEvmFamilyStepUpAuth(args: {
       kind: 'warm_session',
       confirmationAuthPayload: { signingAuthPlan },
     };
+  }
+  if (prepared.method === 'voiceid') {
+    if (signingAuthPlan?.kind !== 'voiceIdReauth') {
+      throw new Error('[chains] VoiceID step-up requires a VoiceID signing auth plan');
+    }
+    return { kind: 'voiceid', confirmationAuthPayload: { signingAuthPlan } };
   }
   if (prepared.method === 'email_otp') {
     const plan = signingAuthPlanFromPreparedEvmFamilyStepUp({ signingAuthPlan, prepared });

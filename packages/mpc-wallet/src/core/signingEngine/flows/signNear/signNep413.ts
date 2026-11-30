@@ -50,7 +50,7 @@ export async function signNep413Message({
   signingSessionCoordinator,
   payload,
   forceFreshAuth,
-  passkeyEd25519OperationStepUp,
+  ed25519OperationStepUp,
   emailOtpEd25519StepUp,
   yaoSigningPreparation,
   yaoMaterialExecutor,
@@ -139,7 +139,7 @@ export async function signNep413Message({
   };
   const stepUp = await prepareNearSignatureOnlyStepUp(operation, {
     signingAuthPlan,
-    passkeyEd25519OperationStepUp,
+    ed25519OperationStepUp,
     emailOtpEd25519StepUp,
   });
   // The server prepare leaves now and is answered while the user reads the

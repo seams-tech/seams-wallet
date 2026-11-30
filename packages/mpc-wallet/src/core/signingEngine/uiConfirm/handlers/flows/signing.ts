@@ -1,3 +1,8 @@
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
+import { parseWalletAuthMethodId } from '@protocol/domainIds';
+import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
+import type { ConfirmUIUpdate } from '../../ui/confirm-ui-types';
+import { toWalletId } from '@/core/signingEngine/interfaces/ecdsaChainTarget';
 import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { reviewAdmissionForBinding } from '../../transactionReviewAdmission';
 import type { UiConfirmContext } from '../../uiConfirm.types';
@@ -609,7 +614,8 @@ export async function handleTransactionSigningFlow(
       notifySigningOperationInteraction({
         kind: SigningOperationInteractionEventKind.ReviewApproved,
       });
-      session.dismissReviewSurface();
+      // A VoiceID step-up runs its voice check in this card, so the card stays until it ends.
+      if (signingAuthMode !== 'voiceId') session.dismissReviewSurface();
     }
 
     const nearRpc = nearContextPromise ? nearRpcResolved || (await nearContextPromise) : undefined;
@@ -760,6 +766,35 @@ export async function handleTransactionSigningFlow(
         requestId: request.requestId,
         intentDigest: resolvedIntentDigestForResponse,
         confirmed: true,
+        ...nearReadinessDecisionFields(nearTransactionReadiness),
+      });
+      return;
+    }
+
+    if (signingAuthMode === 'voiceId') {
+      if (!operationStepUpPreparation) {
+        throw new Error('A VoiceID step-up requires the operation challenge');
+      }
+      notifySigningOperationInteraction?.({
+        kind: SigningOperationInteractionEventKind.AuthenticationStarted,
+      });
+      const voiceIdAssertion = await confirmVoiceIdStepUpInCard({
+        ctx,
+        session,
+        plan: request.payload.signingAuthPlan,
+        walletId: request.payload.walletId,
+        operationKind: 'near.sign',
+        challengeB64u: operationStepUpPreparation.challengeB64u,
+      });
+      notifySigningOperationInteraction?.({
+        kind: SigningOperationInteractionEventKind.AuthenticationCompleted,
+      });
+      session.confirmAndCloseModal({
+        requestId: request.requestId,
+        intentDigest: resolvedIntentDigestForResponse,
+        confirmed: true,
+        voiceIdAssertion,
+        operationStepUpPreparation,
         ...nearReadinessDecisionFields(nearTransactionReadiness),
       });
       return;
@@ -1007,6 +1042,25 @@ export async function handleIntentDigestSigningFlow(
       });
     }
 
+    if (signingAuthMode === 'voiceId') {
+      const challengeB64u = request.payload.webauthnChallenge?.challengeB64u;
+      if (!challengeB64u) throw new Error('A VoiceID step-up requires the operation challenge');
+      const voiceIdAssertion = await confirmVoiceIdStepUpInCard({
+        ctx,
+        session,
+        plan: request.payload.signingAuthPlan,
+        walletId: signingSubject.walletId,
+        operationKind: signingSubject.kind === 'near_wallet' ? 'near.sign' : 'evm.sign',
+        challengeB64u,
+      });
+      return session.confirmAndCloseModal({
+        requestId: request.requestId,
+        intentDigest: resolvedIntentDigest,
+        confirmed: true,
+        voiceIdAssertion,
+      });
+    }
+
     assertPasskeyCredentialLookupAllowed({
       stage: 'intent_digest_prompt',
       subjectId,
@@ -1091,4 +1145,40 @@ export async function handleIntentDigestSigningFlow(
       error: cancelled ? ERROR_MESSAGES.cancelled : msg || ERROR_MESSAGES.collectCredentialsFailed,
     });
   }
+}
+
+/**
+ * The voice check of a VoiceID step-up, inside the operation's card: after a voice match the
+ * enrolled device key signs the operation's challenge. The step-up needs no factor secret.
+ */
+async function confirmVoiceIdStepUpInCard(args: {
+  ctx: UiConfirmContext;
+  session: { updateUI: (props: ConfirmUIUpdate) => void };
+  plan: { kind: string; walletAuthMethodId?: unknown };
+  walletId: string;
+  operationKind: 'near.sign' | 'evm.sign';
+  challengeB64u: string;
+}): Promise<VoiceIdOperationAssertion> {
+  const confirm = args.ctx.voiceIdOperationConfirm;
+  if (!confirm) throw new Error('VoiceID is unavailable in this Wallet host.');
+  if (args.plan.kind !== SigningAuthPlanKind.VoiceIdReauth) {
+    throw new Error('A VoiceID step-up requires a VoiceID plan');
+  }
+  const walletAuthMethodId = parseWalletAuthMethodId(args.plan.walletAuthMethodId);
+  if (!walletAuthMethodId.ok) throw new Error('The VoiceID method of this step-up is invalid');
+  const operationChallenge = parseDigestB64u(args.challengeB64u);
+  const proof = await confirm({
+    walletId: toWalletId(args.walletId),
+    walletAuthMethodId: walletAuthMethodId.value,
+    operationKind: args.operationKind,
+    begin: async () => ({ operationChallenge, expiresAtMs: Date.now() + 60_000 }),
+    mountCapture: (element) => {
+      args.session.updateUI({ authMethodCapture: element });
+      return (settlement) => {
+        if (settlement !== 'succeeded') args.session.updateUI({ authMethodCapture: null });
+      };
+    },
+  });
+  proof.factorSecret32.fill(0);
+  return proof.assertion;
 }

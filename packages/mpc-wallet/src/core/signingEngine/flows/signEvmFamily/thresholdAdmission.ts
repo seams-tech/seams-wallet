@@ -7,9 +7,11 @@ import type { SigningAuthPlan } from '../../stepUpConfirmation/types';
 import type {
   EvmFamilyEcdsaEmailOtpStepUpAuthorization,
   EvmFamilyEcdsaPasskeyStepUpAuthorization,
+  EvmFamilyEcdsaVoiceIdStepUpAuthorization,
 } from './stepUpAuthorization';
 import {
   isEmailOtpWalletAuthAuthority,
+  isVoiceIdWalletAuthAuthority,
   isPasskeyWalletAuthAuthority,
   type WalletAuthAuthority,
 } from '@protocol/walletAuthAuthority';
@@ -34,7 +36,8 @@ export type EvmFamilyThresholdEcdsaOperation = {
 
 type EvmFamilyEcdsaOperationStepUpAuthorization =
   | EvmFamilyEcdsaEmailOtpStepUpAuthorization
-  | EvmFamilyEcdsaPasskeyStepUpAuthorization;
+  | EvmFamilyEcdsaPasskeyStepUpAuthorization
+  | EvmFamilyEcdsaVoiceIdStepUpAuthorization;
 
 export async function prepareEvmFamilyEcdsaOperationStepUp(args: {
   readonly operation: EvmFamilyThresholdEcdsaOperation;
@@ -141,6 +144,15 @@ async function operationStepUpProof(args: {
         kind: 'email_otp' as const,
         authority: args.authority,
         ...stepUpEmailCodeWire(await stepUpEmailCode(args.workerCtx, args.authorization)),
+      };
+    case 'voiceid':
+      if (!isVoiceIdWalletAuthAuthority(args.authority)) {
+        throw new Error('[chains] VoiceID step-up requires the exact VoiceID authority');
+      }
+      return {
+        kind: 'voiceid' as const,
+        authority: args.authority,
+        assertion: args.authorization.assertion,
       };
   }
 }

@@ -1,3 +1,4 @@
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import { normalizeAuthenticationCredential } from '@/core/signingEngine/webauthnAuth/credentials/helpers';
 import type { ConfirmIntentDigestSigningOperationResult } from '../shared/signingConfirmation';
 import type { EvmFamilyPreparedStepUpAuth } from './requireEvmFamilyStepUpAuth';
@@ -21,10 +22,18 @@ export type EvmFamilyEcdsaPasskeyStepUpAuthorization = PasskeyStepUpAuthorizatio
   Extract<SigningAuthPlan, { kind: 'passkeyReauth' }>
 >;
 
+/** A fresh voice check: the enrolled device key signed the operation's step-up challenge. */
+export type EvmFamilyEcdsaVoiceIdStepUpAuthorization = {
+  kind: 'voiceid';
+  signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
+  assertion: VoiceIdOperationAssertion;
+};
+
 type EvmFamilyEcdsaStepUpAuthorization =
   | EvmFamilyEcdsaWarmSessionStepUpAuthorization
   | EvmFamilyEcdsaEmailOtpStepUpAuthorization
-  | EvmFamilyEcdsaPasskeyStepUpAuthorization;
+  | EvmFamilyEcdsaPasskeyStepUpAuthorization
+  | EvmFamilyEcdsaVoiceIdStepUpAuthorization;
 
 function buildEvmFamilyWarmSessionStepUpAuthorization(args: {
   signingAuthPlan: Extract<SigningAuthPlan, { kind: 'warmSession'; curve: 'ecdsa' }>;
@@ -82,6 +91,17 @@ export function buildEvmFamilyEcdsaStepUpAuthorization(args: {
     return buildEvmFamilyWarmSessionStepUpAuthorization({
       signingAuthPlan: args.prepared.confirmationAuthPayload.signingAuthPlan,
     });
+  }
+
+  if (args.prepared.kind === 'voiceid') {
+    if (!args.confirmation.voiceIdAssertion) {
+      throw new Error('[chains] missing VoiceID assertion for EVM-family step-up authorization');
+    }
+    return {
+      kind: 'voiceid',
+      signingAuthPlan: args.prepared.confirmationAuthPayload.signingAuthPlan,
+      assertion: args.confirmation.voiceIdAssertion,
+    };
   }
 
   if (args.prepared.kind === 'email_otp') {

@@ -1,3 +1,4 @@
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import type { TransactionInputWasm } from '@/core/types/actions';
 import type { NearTokenMetadataByContract } from '../chains/near/tokenTransfers';
 import type { RpcCallPayload, ConfirmationConfig } from '@/core/types/signer-worker';
@@ -77,7 +78,8 @@ type EmailOtpSigningConfirmationAuthParams = {
 
 type VoiceIdSigningConfirmationAuthParams = {
   signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
-  webauthnChallenge?: never;
+  /** The server's challenge of the operation; the device key signs it after the voice check. */
+  webauthnChallenge?: WebAuthnChallenge;
   emailOtpPrompt?: never;
 };
 
@@ -125,7 +127,10 @@ export function buildSigningConfirmationAuthParams(args: {
       };
     }
     case SigningAuthPlanKinds.VoiceIdReauth:
-      return { signingAuthPlan: args.signingAuthPlan };
+      return {
+        signingAuthPlan: args.signingAuthPlan,
+        ...(args.webauthnChallenge ? { webauthnChallenge: args.webauthnChallenge } : {}),
+      };
     default:
       return assertNeverSigningAuthPlan(args.signingAuthPlan);
   }
@@ -233,6 +238,7 @@ type SigningConfirmationResultBase = {
   operationStepUpPreparation?: NearOperationStepUpPreparationRef;
   otpCode?: string;
   emailOtpChallengeId?: string;
+  voiceIdAssertion?: VoiceIdOperationAssertion;
 };
 
 export type NearTransactionSigningConfirmationResult = SigningConfirmationResultBase & {
@@ -245,6 +251,7 @@ export interface SigningConfirmationResultIntentDigest {
   credential?: SerializableCredential;
   otpCode?: string;
   emailOtpChallengeId?: string;
+  voiceIdAssertion?: VoiceIdOperationAssertion;
 }
 
 export interface SigningConfirmationResultSignatureOnly {
@@ -254,6 +261,7 @@ export interface SigningConfirmationResultSignatureOnly {
   operationStepUpPreparation?: NearOperationStepUpPreparationRef;
   otpCode?: string;
   emailOtpChallengeId?: string;
+  voiceIdAssertion?: VoiceIdOperationAssertion;
 }
 
 export type ConfirmSigningOperationRuntime = {
@@ -339,7 +347,7 @@ function validateSigningConfirmationAuthRoute(request: OrchestrateSigningConfirm
       }
       return;
     case SigningAuthPlanKinds.VoiceIdReauth:
-      if (raw.emailOtpPrompt !== undefined || raw.webauthnChallenge !== undefined) {
+      if (raw.emailOtpPrompt !== undefined) {
         throw new Error('[SigningConfirmation] auth_method_route_mismatch');
       }
       return;

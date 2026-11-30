@@ -33,8 +33,12 @@ import {
   buildWalletSessionAuthorizationHeaders,
   buildRelayerJsonPostRequestInit,
 } from '@/core/rpcClients/relayer/relayerHttp';
-import type { PasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
-import type { WalletAuthAuthorityRef } from '@protocol/walletAuthAuthority';
+import type {
+  PasskeyWalletAuthAuthority,
+  VoiceIdWalletAuthAuthority,
+  WalletAuthAuthorityRef,
+} from '@protocol/walletAuthAuthority';
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import {
   parseThresholdEd25519SessionId,
   type ThresholdEd25519SessionId,
@@ -381,7 +385,16 @@ export type Ed25519OperationStepUpProof =
       challengeId?: never;
       otpCode?: never;
     }
-  | (Ed25519EmailOtpStepUpSubject & { challengeId: string; otpCode: string });
+  | (Ed25519EmailOtpStepUpSubject & { challengeId: string; otpCode: string })
+  | {
+      /* The enrolled device key signed the step-up challenge after a voice match. */
+      kind: 'voiceid';
+      authority: VoiceIdWalletAuthAuthority;
+      assertion: VoiceIdOperationAssertion;
+      credential?: never;
+      challengeId?: never;
+      otpCode?: never;
+    };
 
 type Ed25519EmailOtpStepUpSubject = {
   kind: 'email_otp';
@@ -418,7 +431,7 @@ export type Ed25519OperationStepUpAuthorizationRequest =
   Ed25519OperationStepUpAuthorizationRequestBase &
     (
       | {
-          proof: Extract<Ed25519OperationStepUpProof, { kind: 'passkey' }>;
+          proof: Extract<Ed25519OperationStepUpProof, { kind: 'passkey' | 'voiceid' }>;
           materialRecovery: Ed25519NoMaterialRecoveryRequest;
         }
       | {
@@ -438,7 +451,12 @@ type Ed25519OperationStepUpProofWire =
       kind: 'email_otp';
       authority_ref: WalletAuthAuthorityRef;
       provider_subject_id: string;
-    } & ReturnType<typeof stepUpEmailCodeWire>);
+    } & ReturnType<typeof stepUpEmailCodeWire>)
+  | {
+      kind: 'voiceid';
+      authority: VoiceIdWalletAuthAuthority;
+      assertion: VoiceIdOperationAssertion;
+    };
 
 function serializeEd25519OperationStepUpProof(
   proof: Ed25519OperationStepUpAuthorizationRequest['proof'],
@@ -465,6 +483,8 @@ function serializeEd25519OperationStepUpProof(
             : { otpCode: requireNonEmptyEd25519SecretSourceString(proof.otpCode, 'otpCode') }),
         }),
       };
+    case 'voiceid':
+      return { kind: 'voiceid', authority: proof.authority, assertion: proof.assertion };
     default:
       proof satisfies never;
       throw new Error('[threshold-ed25519] unsupported operation step-up proof');
@@ -517,9 +537,10 @@ function buildEd25519OperationStepUpMaterialRecoveryRequest(
 ): RouterAbEd25519OperationStepUpMaterialRecoveryRequest {
   switch (request.proof.kind) {
     case 'passkey':
+    case 'voiceid':
       if (request.materialRecovery.kind !== 'not_requested') {
         throw new Error(
-          '[threshold-ed25519] passkey operation step-up cannot request material recovery',
+          `[threshold-ed25519] ${request.proof.kind} operation step-up cannot request material recovery`,
         );
       }
       return { kind: 'not_requested' };

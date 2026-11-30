@@ -52,6 +52,14 @@ type EmailOtpStepUpRunner<TLane extends { authMethod: string }, TOperation, TAut
   }): Promise<TAuthorization>;
 };
 
+/**
+ * The device key of a VoiceID lane signs the operation's challenge after a voice check inside the
+ * confirm card, so the runner only plans the authority before the card opens.
+ */
+type DeviceKeyStepUpRunner = {
+  prepare(): Promise<void>;
+};
+
 /** The step-up runners of an operation, by factor. A factor with no runner cannot step up. */
 export type StepUpMethodRunners<
   TLane extends { authMethod: string },
@@ -61,4 +69,5 @@ export type StepUpMethodRunners<
 > = {
   webauthn?: PasskeyStepUpRunner<TLane, TOperation, TPasskeyAuthorization>;
   email_code?: EmailOtpStepUpRunner<TLane, TOperation, TEmailOtpAuthorization>;
+  device_key?: DeviceKeyStepUpRunner;
 };

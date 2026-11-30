@@ -11,15 +11,14 @@ import {
 } from '@/core/signingEngine/stepUpConfirmation/types';
 import type {
   NearEmailOtpEd25519StepUpHook,
-  NearPasskeyEd25519OperationStepUpHook,
-  NearPasskeyOperationStepUpPlan,
+  NearEd25519OperationStepUpHook,
+  NearOperationStepUpPlan,
 } from '@/core/signingEngine/interfaces/near';
 import type { DigestB64u } from '@shared/utils/canonicalPrimitives';
 import {
   signingLaneAuthMethod,
   type SigningLaneAuthBinding,
 } from '@/core/signingEngine/session/identity/signingLaneAuthBinding';
-import { VoiceIdStepUpRequiredError } from '@/core/signingEngine/stepUpConfirmation/voiceIdStepUp';
 
 type NearPreparedStepUpAuthBase = {
   confirmationAuthPayload: { signingAuthPlan: SigningAuthPlan };
@@ -37,7 +36,7 @@ type NearPasskeyStepUpAuth = NearPreparedStepUpAuthBase & {
   confirmationAuthPayload: {
     signingAuthPlan: Extract<SigningAuthPlan, { kind: 'passkeyReauth' }>;
   };
-  plannedPasskeyOperationStepUp: NearPasskeyOperationStepUpPlan;
+  plannedOperationStepUp: NearOperationStepUpPlan;
 };
 
 type NearEmailOtpStepUpAuth = NearPreparedStepUpAuthBase & {
@@ -48,27 +47,40 @@ type NearEmailOtpStepUpAuth = NearPreparedStepUpAuthBase & {
   emailOtpPrompt: EmailOtpConfirmPrompt;
 };
 
+type NearVoiceIdStepUpAuth = NearPreparedStepUpAuthBase & {
+  kind: 'voiceid';
+  confirmationAuthPayload: {
+    signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
+  };
+  plannedOperationStepUp: NearOperationStepUpPlan;
+};
+
 export type NearPreparedStepUpAuth =
   | NearWarmSessionStepUpAuth
   | NearEmailOtpStepUpAuth
-  | NearPasskeyStepUpAuth;
+  | NearPasskeyStepUpAuth
+  | NearVoiceIdStepUpAuth;
 
 export async function requireNearStepUpAuth(args: {
   signingAuthPlan: SigningAuthPlan;
   signingLaneAuth: SigningLaneAuthBinding;
   requiredSignatureUses: number;
   operationFingerprintDigest: DigestB64u;
-  passkeyEd25519OperationStepUp?: NearPasskeyEd25519OperationStepUpHook | null;
+  ed25519OperationStepUp?: NearEd25519OperationStepUpHook | null;
   emailOtpEd25519StepUp?: NearEmailOtpEd25519StepUpHook | null;
 }): Promise<NearPreparedStepUpAuth> {
   if (isEmailOtpSigningAuthPlan(args.signingAuthPlan) && !args.emailOtpEd25519StepUp) {
     throw new Error('[SigningEngine][near] Email OTP step-up runner is unavailable');
   }
-  if (isPasskeySigningAuthPlan(args.signingAuthPlan) && !args.passkeyEd25519OperationStepUp) {
-    throw new Error('[SigningEngine][near] Passkey operation step-up runner is unavailable');
+  if (
+    (isPasskeySigningAuthPlan(args.signingAuthPlan) ||
+      args.signingAuthPlan.kind === 'voiceIdReauth') &&
+    !args.ed25519OperationStepUp
+  ) {
+    throw new Error('[SigningEngine][near] operation step-up runner is unavailable');
   }
 
-  let plannedPasskeyOperationStepUp: NearPasskeyOperationStepUpPlan | null = null;
+  let plannedOperationStepUp: NearOperationStepUpPlan | null = null;
   const prepared = await prepareStepUpAuth({
     operation: {
       kind: 'near_ed25519_step_up' as const,
@@ -98,16 +110,25 @@ export async function requireNearStepUpAuth(args: {
         : {}),
       webauthn: {
         prepare: async () => {
-          if (!args.passkeyEd25519OperationStepUp) {
+          if (!args.ed25519OperationStepUp) {
             throw new Error(
               '[SigningEngine][near] Passkey operation step-up runner is unavailable',
             );
           }
-          plannedPasskeyOperationStepUp = await args.passkeyEd25519OperationStepUp.prepare();
+          plannedOperationStepUp = await args.ed25519OperationStepUp.prepare();
           return {};
         },
         complete: completeNearPasskeyPreparation,
       },
+      ...(args.ed25519OperationStepUp
+        ? {
+            device_key: {
+              prepare: async () => {
+                plannedOperationStepUp = await args.ed25519OperationStepUp!.prepare();
+              },
+            },
+          }
+        : {}),
     },
   });
 
@@ -121,6 +142,16 @@ export async function requireNearStepUpAuth(args: {
       confirmationAuthPayload: {
         signingAuthPlan,
       },
+    };
+  }
+  if (prepared.method === 'voiceid') {
+    if (signingAuthPlan.kind !== 'voiceIdReauth') {
+      throw new Error('[SigningEngine][near] VoiceID step-up requires a VoiceID plan');
+    }
+    return {
+      kind: 'voiceid',
+      confirmationAuthPayload: { signingAuthPlan },
+      plannedOperationStepUp: requirePlannedOperationStepUp(plannedOperationStepUp),
     };
   }
   if (prepared.method === 'email_otp') {
@@ -146,9 +177,7 @@ export async function requireNearStepUpAuth(args: {
     confirmationAuthPayload: {
       signingAuthPlan,
     },
-    plannedPasskeyOperationStepUp: requirePlannedPasskeyOperationStepUp(
-      plannedPasskeyOperationStepUp,
-    ),
+    plannedOperationStepUp: requirePlannedOperationStepUp(plannedOperationStepUp),
   };
 }
 
@@ -157,7 +186,11 @@ export function signingAuthPlanForNearMaterialRequirement(
 ): SigningAuthPlan {
   switch (auth.kind) {
     case 'voiceid':
-      throw new VoiceIdStepUpRequiredError();
+      return {
+        kind: 'voiceIdReauth',
+        method: 'voiceid',
+        walletAuthMethodId: auth.walletAuthMethodId,
+      };
     case 'passkey':
       return { kind: 'passkeyReauth', method: 'passkey' };
     case 'email_otp':
@@ -172,9 +205,9 @@ async function completeNearEmailOtpPreparation(): Promise<void> {}
 
 async function completeNearPasskeyPreparation(): Promise<void> {}
 
-function requirePlannedPasskeyOperationStepUp(
-  planned: NearPasskeyOperationStepUpPlan | null,
-): NearPasskeyOperationStepUpPlan {
+function requirePlannedOperationStepUp(
+  planned: NearOperationStepUpPlan | null,
+): NearOperationStepUpPlan {
   if (!planned) {
     throw new Error('[SigningEngine][near] Passkey operation step-up plan is required');
   }

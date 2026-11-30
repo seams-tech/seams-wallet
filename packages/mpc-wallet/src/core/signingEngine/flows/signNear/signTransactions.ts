@@ -71,7 +71,6 @@ import { buildNearEd25519StepUpAuthorization } from './stepUpAuthorization';
 import { requiredNearTransactionSignatureUses } from './signatureUses';
 import {
   buildNearEd25519OperationStepUpProof,
-  buildNearEmailOtpEd25519OperationStepUpProof,
   prepareRouterAbEd25519NearTransactionOperationStepUp,
   requireNearEd25519OperationStepUpProof,
   requireIssuedNearEd25519OperationStepUpAuthorization,
@@ -257,6 +256,16 @@ async function resolveNearTransactionOperationStepUpMaterial(args: {
       credential: args.authorization.credential,
     });
   }
+  if (args.authorization.kind === 'voiceid') {
+    if (args.material.kind !== 'passkey_live') {
+      throw new Error('[SigningEngine][near] VoiceID transaction material is not live');
+    }
+    return await resolveNearOperationStepUpMaterial({
+      kind: 'voiceid',
+      material: args.material,
+      expectedActivation: args.prepared.materialActivation,
+    });
+  }
   if (args.material.kind !== 'email_otp_live' && args.material.kind !== 'email_otp_sealed') {
     throw new Error('[SigningEngine][near] Email OTP transaction material changed factor');
   }
@@ -322,7 +331,7 @@ async function requireActiveAuthorizedWalletSessionState(args: {
   }
 }
 
-type NearTransactionStepUpMethod = 'passkey' | 'email_otp';
+type NearTransactionStepUpMethod = 'passkey' | 'email_otp' | 'voiceid';
 
 type NearTransactionOperationPreparationContext = Omit<
   Parameters<typeof prepareRouterAbEd25519NearTransactionOperationStepUp>[0],
@@ -479,7 +488,7 @@ async function runNearAuthorizationRequiredTransactionSigning(
     selection,
     yaoSigningPreparation,
     yaoMaterialExecutor,
-    passkeyEd25519OperationStepUp,
+    ed25519OperationStepUp,
     emailOtpEd25519StepUp,
   } = payload;
   const operationId = signingOperationState.operationId;
@@ -570,7 +579,7 @@ async function runNearAuthorizationRequiredTransactionSigning(
     signingLaneAuth: candidate.auth,
     requiredSignatureUses: requiredNearTransactionSignatureUses(transaction),
     operationFingerprintDigest,
-    ...(passkeyEd25519OperationStepUp ? { passkeyEd25519OperationStepUp } : {}),
+    ...(ed25519OperationStepUp ? { ed25519OperationStepUp } : {}),
     ...(emailOtpEd25519StepUp ? { emailOtpEd25519StepUp } : {}),
   });
   if (preparedStepUp.kind === 'warm_session') {
@@ -764,7 +773,7 @@ async function runAuthorizedNearTransactionWithActionsSigning({
   signingSessionCoordinator: sessionCoordinator,
   transactionOperation,
   ed25519SigningBoundary,
-  passkeyEd25519OperationStepUp,
+  ed25519OperationStepUp,
   emailOtpEd25519StepUp,
   yaoSigningPreparation,
   yaoMaterialExecutor,
@@ -920,7 +929,7 @@ async function runAuthorizedNearTransactionWithActionsSigning({
     signingLaneAuth: signingLane.auth,
     requiredSignatureUses,
     operationFingerprintDigest,
-    ...(passkeyEd25519OperationStepUp ? { passkeyEd25519OperationStepUp } : {}),
+    ...(ed25519OperationStepUp ? { ed25519OperationStepUp } : {}),
     ...(emailOtpEd25519StepUp ? { emailOtpEd25519StepUp } : {}),
   });
   const warmSigningMaterialTask =
@@ -1281,22 +1290,12 @@ async function runAuthorizedNearTransactionWithActionsSigning({
               kind: 'operation_step_up',
               prepared: requirePreparedNearOperationStepUp(preparedOperationStepUp),
               displayDigest: confirmation.intentDigest,
-              proof:
-                stepUpAuthorization.kind === 'passkey'
-                  ? {
-                      kind: 'passkey',
-                      authority: stepUpAuthorization.plannedPasskeyOperationStepUp.authority,
-                      credential: stepUpAuthorization.credential,
-                    }
-                  : {
-                      ...buildNearEmailOtpEd25519OperationStepUpProof({
-                        preparation: yaoSigningPreparation,
-                        auth: transactionOperation.lane.auth,
-                        walletId: commandSubject.walletSession.walletId,
-                        challengeId: stepUpAuthorization.challengeId,
-                        otpCode: stepUpAuthorization.otpCode,
-                      }),
-                    },
+              proof: buildNearEd25519OperationStepUpProof({
+                authorization: stepUpAuthorization,
+                preparation: yaoSigningPreparation,
+                auth: transactionOperation.lane.auth,
+                walletId: commandSubject.walletSession.walletId,
+              }),
               issuedAuthorization,
             },
           })

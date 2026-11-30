@@ -233,16 +233,18 @@ export class WalletHostRuntime {
     this.deviceLinkingDispose = deviceDomain.dispose;
     this.resumePendingAcknowledgementsV1 = deviceDomain.resumePendingAcknowledgementsV1;
     const sessionCommands = createWalletHostSessionCommands(this.getContext.bind(this), parentOrigin);
-    // A VoiceID session that cannot sign re-authenticates with VoiceID, never another method.
-    browserSigningSurface.setVoiceIdStepUp(async ({ walletId, walletAuthMethodId, mountCapture }) => {
-      const unlocked = await sessionCommands.unlockWithAuthMethod(
-        { walletId, walletAuthMethodId, method: 'voiceid', purpose: 'step_up' },
-        undefined,
-        mountCapture,
-      );
-      if (!unlocked.success) throw new Error(unlocked.error || 'VoiceID step-up did not finish.');
+    // A VoiceID wallet whose material this page lost unlocks with VoiceID before it signs.
+    browserSigningSurface.setVoiceIdUnlock(async ({ walletId, walletAuthMethodId }) => {
+      const unlocked = await sessionCommands.unlockWithAuthMethod({
+        walletId,
+        walletAuthMethodId,
+        method: 'voiceid',
+        purpose: 'step_up',
+      });
+      if (!unlocked.success) throw new Error(unlocked.error || 'VoiceID unlock did not finish.');
     });
-    // Key export with VoiceID asks for a fresh voice check, never another method.
+    // Key export and the step-up of one signature ask for a fresh voice check, never another
+    // method.
     browserSigningSurface.setVoiceIdOperationConfirm(sessionCommands.confirmVoiceIdOperation);
     this.readExternalSession = sessionCommands.readExternalSession;
     this.captureExternalOwnerOperation = sessionCommands.captureExternalOwnerOperation;

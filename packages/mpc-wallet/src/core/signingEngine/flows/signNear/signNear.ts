@@ -2,6 +2,7 @@ import { reviewAdmissionForBinding } from '../../uiConfirm/transactionReviewAdmi
 import { toAccountId, type AccountId } from '@/core/types/accountIds';
 import { parseSignerSlot } from '@protocol/signerSlot';
 import {
+  buildVoiceIdWalletAuthAuthority,
   parsePasskeyWalletAuthAuthority,
   walletAuthAuthorityRef,
   type PasskeyWalletAuthAuthority,
@@ -23,7 +24,7 @@ import type {
 import type {
   NearEd25519YaoMaterialExecutor,
   NearEmailOtpEd25519StepUpHook,
-  NearPasskeyEd25519OperationStepUpHook,
+  NearEd25519OperationStepUpHook,
   NearTransactionWithActionsPayload,
 } from '../../interfaces/near';
 import type { NearEd25519YaoSigningPreparation } from '../../session/material/nearEd25519YaoSigningPreparation';
@@ -143,7 +144,6 @@ import {
 } from '../../session/operationState/transactionState';
 import { requiredNearTransactionSignatureUses } from './signatureUses';
 import { requirePositiveSafeInteger } from '@shared/utils/validation';
-import { VoiceIdStepUpRequiredError, isVoiceIdStepUpRequired } from '../../stepUpConfirmation/voiceIdStepUp';
 import type { ExclusiveUnion } from '@shared/utils/variant';
 
 function nearOwnerOperationAuthorizationDecisionFromError(
@@ -377,7 +377,7 @@ type PreparedNearTransactionExecutionState = {
   signingLane: NearTransactionSigningLane;
   signingSessionCoordinator: SigningSessionCoordinator;
   transactionOperation: PreparedTransactionOperation<SelectedEd25519Lane>;
-  passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+  ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
   emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
 };
 
@@ -683,7 +683,7 @@ type PreparedNearAdHocSigningSession = ExclusiveUnion<
       kind: 'authorized';
       selectedLane: SelectedEd25519Lane;
       forceFreshAuth: boolean;
-      passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+      ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
       emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
       yaoSigningPreparation: NearEd25519YaoSigningPreparation;
       yaoMaterialExecutor: NearEd25519YaoMaterialExecutor;
@@ -693,7 +693,7 @@ type PreparedNearAdHocSigningSession = ExclusiveUnion<
       candidate: AuthorizationRequiredEd25519LaneCandidate;
       materialIdentity: NearEd25519MaterialIdentity;
       forceFreshAuth: true;
-      passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+      ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
       emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
       yaoSigningPreparation: NearEd25519YaoSigningPreparation;
       yaoMaterialExecutor: NearEd25519YaoMaterialExecutor;
@@ -704,7 +704,7 @@ function buildPreparedNearTransactionExecutionState(args: {
   preparedSigningSession: PreparedNearEd25519TransactionSigningSession;
   thresholdSessionId: ThresholdEd25519SessionId;
   signingSessionCoordinator: SigningSessionCoordinator;
-  passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+  ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
   emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
 }): PreparedNearTransactionExecutionState {
   return {
@@ -715,7 +715,7 @@ function buildPreparedNearTransactionExecutionState(args: {
     signingLane: args.preparedSigningSession.signingLane,
     signingSessionCoordinator: args.signingSessionCoordinator,
     transactionOperation: args.preparedSigningSession.transactionOperation,
-    passkeyEd25519OperationStepUp: args.passkeyEd25519OperationStepUp,
+    ed25519OperationStepUp: args.ed25519OperationStepUp,
     emailOtpEd25519StepUp: args.emailOtpEd25519StepUp,
   };
 }
@@ -755,12 +755,22 @@ function nearAdHocEd25519WalletSessionQuotaAdmissionQueueKey(args: {
   });
 }
 
-function buildNearPasskeyEd25519OperationStepUp(args: {
+function buildNearEd25519OperationStepUp(args: {
   auth: Ed25519LaneCandidate['auth'];
   signer: NearEd25519SignerBinding;
   thresholdSessionId: ThresholdEd25519SessionId;
   preparation: NearEd25519YaoSigningPreparation;
-}): NearPasskeyEd25519OperationStepUpHook | undefined {
+}): NearEd25519OperationStepUpHook | undefined {
+  if (args.auth.kind === 'voiceid') {
+    const authority = buildVoiceIdWalletAuthAuthority({
+      walletId: args.signer.account.wallet.walletId,
+      walletAuthMethodId: args.auth.walletAuthMethodId,
+      deviceKeyId: args.auth.deviceKeyId,
+    });
+    return {
+      prepare: async () => ({ thresholdSessionId: args.thresholdSessionId, authority }),
+    };
+  }
   if (args.auth.kind !== 'passkey') return undefined;
   const auth = args.auth;
   return {
@@ -921,8 +931,8 @@ async function prepareNearAdHocSigningSession(args: {
       commandSubject: args.commandSubject,
       materialIdentity,
     });
-    const passkeyEd25519OperationStepUp =
-      buildNearPasskeyEd25519OperationStepUp({
+    const ed25519OperationStepUp =
+      buildNearEd25519OperationStepUp({
         auth: candidate.auth,
         signer,
         thresholdSessionId: materialIdentity.thresholdSessionId,
@@ -942,7 +952,7 @@ async function prepareNearAdHocSigningSession(args: {
       candidate,
       materialIdentity,
       forceFreshAuth: true,
-      passkeyEd25519OperationStepUp,
+      ed25519OperationStepUp,
       emailOtpEd25519StepUp,
       yaoSigningPreparation: materialBoundary.preparation,
       yaoMaterialExecutor: materialBoundary.executor,
@@ -957,8 +967,8 @@ async function prepareNearAdHocSigningSession(args: {
   const forceFreshAuth =
     args.attempt.forceFreshAuth ||
     nearEd25519PreparationRequiresAuthorization(materialBoundary.preparation);
-  const passkeyEd25519OperationStepUp =
-    buildNearPasskeyEd25519OperationStepUp({
+  const ed25519OperationStepUp =
+    buildNearEd25519OperationStepUp({
       auth: selectedLane.auth,
       signer: selectedLane.identity.signer,
       thresholdSessionId: selectedLane.identity.thresholdSessionId,
@@ -977,7 +987,7 @@ async function prepareNearAdHocSigningSession(args: {
     kind: 'authorized' as const,
     selectedLane,
     forceFreshAuth,
-    passkeyEd25519OperationStepUp,
+    ed25519OperationStepUp,
     emailOtpEd25519StepUp,
     yaoSigningPreparation: materialBoundary.preparation,
     yaoMaterialExecutor: materialBoundary.executor,
@@ -1011,7 +1021,7 @@ async function prepareNearAuthorizationRequiredTransaction(args: {
   candidate: AuthorizationRequiredEd25519LaneCandidate;
   preparation: NearEd25519YaoSigningPreparation;
   executor: NearEd25519YaoMaterialExecutor;
-  passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+  ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
   emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
 } | null> {
   const availableLanes = args.availableLanes;
@@ -1049,8 +1059,8 @@ async function prepareNearAuthorizationRequiredTransaction(args: {
     candidate,
     preparation: materialBoundary.preparation,
     executor: materialBoundary.executor,
-    passkeyEd25519OperationStepUp:
-      buildNearPasskeyEd25519OperationStepUp({
+    ed25519OperationStepUp:
+      buildNearEd25519OperationStepUp({
         auth: candidate.auth,
         signer,
         thresholdSessionId: materialIdentity.thresholdSessionId,
@@ -1472,10 +1482,6 @@ async function signTransaction(
     return await signTransactionWithActionsAttempt(deps, args, {
       signingOperationState: createSigningOperationStateRef({ operationId }),
     });
-  } catch (error) {
-    // A VoiceID step-up runs inside this card, so the card outlives the attempt.
-    if (isVoiceIdStepUpRequired(error)) deps.touchConfirm.holdTransactionPreparationModal();
-    throw error;
   } finally {
     deps.touchConfirm.closeTransactionPreparationModal();
   }
@@ -1548,8 +1554,8 @@ async function signTransactionWithActionsAttempt(
               kind: 'authorization_required',
               candidate: authorizationRequired.candidate,
             },
-            passkeyEd25519OperationStepUp:
-              authorizationRequired.passkeyEd25519OperationStepUp || undefined,
+            ed25519OperationStepUp:
+              authorizationRequired.ed25519OperationStepUp || undefined,
             emailOtpEd25519StepUp: authorizationRequired.emailOtpEd25519StepUp || undefined,
             sensitivePolicy: args.sensitivePolicy,
             yaoSigningPreparation: authorizationRequired.preparation,
@@ -1593,7 +1599,7 @@ async function signTransactionWithActionsAttempt(
       task: async () => {
         const ctx = deps.getSignerWorkerContext();
         const materialBoundary = preparedSigningSession;
-        const passkeyEd25519OperationStepUp = buildNearPasskeyEd25519OperationStepUp({
+        const ed25519OperationStepUp = buildNearEd25519OperationStepUp({
           auth: transactionLane.auth,
           signer: transactionLane.identity.signer,
           thresholdSessionId,
@@ -1611,7 +1617,7 @@ async function signTransactionWithActionsAttempt(
           preparedSigningSession,
           thresholdSessionId,
           signingSessionCoordinator,
-          passkeyEd25519OperationStepUp: passkeyEd25519OperationStepUp || null,
+          ed25519OperationStepUp: ed25519OperationStepUp || null,
           emailOtpEd25519StepUp: emailOtpEd25519StepUp || null,
         });
         const ed25519SigningBoundary = {
@@ -1641,9 +1647,9 @@ async function signTransactionWithActionsAttempt(
           ed25519SigningBoundary,
           yaoSigningPreparation: materialBoundary.preparation,
           yaoMaterialExecutor: materialBoundary.executor,
-          ...(executionState.passkeyEd25519OperationStepUp
+          ...(executionState.ed25519OperationStepUp
             ? {
-                passkeyEd25519OperationStepUp: executionState.passkeyEd25519OperationStepUp,
+                ed25519OperationStepUp: executionState.ed25519OperationStepUp,
               }
             : {}),
           ...(executionState.emailOtpEd25519StepUp
@@ -1668,7 +1674,8 @@ async function signTransactionWithActionsAttempt(
   } catch (error: unknown) {
     const alreadyAttemptedFreshAuth =
       signingAuthPlan.kind === SigningAuthPlanKind.PasskeyReauth ||
-      signingAuthPlan.kind === SigningAuthPlanKind.EmailOtpReauth;
+      signingAuthPlan.kind === SigningAuthPlanKind.EmailOtpReauth ||
+      signingAuthPlan.kind === SigningAuthPlanKind.VoiceIdReauth;
     const ownerDecision = nearOwnerOperationAuthorizationDecisionFromError(error);
     const admissionDecision = nearWalletSessionQuotaAdmissionDecisionFromError(error);
     const walletSessionFailure = walletSessionFailureFromError(error);
@@ -1694,10 +1701,8 @@ async function signTransactionWithActionsAttempt(
         lane: preparedSigningSession.transactionLane,
         expiresAtMs: preparationAuthorization.authorization.status.expiresAtMs,
       });
-      if (transactionLane.auth.kind === 'voiceid') {
-        throw new VoiceIdStepUpRequiredError('Unlock with VoiceID again to renew the NEAR Wallet Session.');
-      }
       const isEmailOtpSession = transactionLane.auth.kind === 'email_otp';
+      const reauthMethod = transactionLane.auth.kind === 'voiceid' ? 'VoiceID' : 'passkey';
       const ownerStepUpReason =
         ownerDecision?.kind === 'step_up_required' ? ownerDecision.reason : undefined;
       const reason = admissionDecision
@@ -1714,7 +1719,7 @@ async function signTransactionWithActionsAttempt(
         status: 'running',
         message: isEmailOtpSession
           ? 'Signing session needs reauthorization; requesting Email OTP'
-          : 'Signing session needs reauthorization; requesting passkey',
+          : `Signing session needs reauthorization; requesting ${reauthMethod}`,
         interaction: { kind: 'none', overlay: 'none' },
         data: {
           chain: 'near',
@@ -1791,7 +1796,7 @@ async function runPreparedNearDelegateSigning(args: {
         args.prepared.kind === 'authorized'
           ? { kind: 'authorized', selectedLane: args.prepared.selectedLane }
           : { kind: 'authorization_required', candidate: args.prepared.candidate },
-      passkeyEd25519OperationStepUp: args.prepared.passkeyEd25519OperationStepUp,
+      ed25519OperationStepUp: args.prepared.ed25519OperationStepUp,
       emailOtpEd25519StepUp: args.prepared.emailOtpEd25519StepUp,
       yaoSigningPreparation: args.prepared.yaoSigningPreparation,
       yaoMaterialExecutor: args.prepared.yaoMaterialExecutor,
@@ -1922,7 +1927,7 @@ async function runPreparedNearNep413Signing(args: {
         args.prepared.kind === 'authorized'
           ? { kind: 'authorized', selectedLane: args.prepared.selectedLane }
           : { kind: 'authorization_required', candidate: args.prepared.candidate },
-      passkeyEd25519OperationStepUp: args.prepared.passkeyEd25519OperationStepUp,
+      ed25519OperationStepUp: args.prepared.ed25519OperationStepUp,
       emailOtpEd25519StepUp: args.prepared.emailOtpEd25519StepUp,
       yaoSigningPreparation: args.prepared.yaoSigningPreparation,
       yaoMaterialExecutor: args.prepared.yaoMaterialExecutor,

@@ -1,3 +1,7 @@
+import {
+  isPasskeyWalletAuthAuthority,
+  isVoiceIdWalletAuthAuthority,
+} from '@protocol/walletAuthAuthority';
 import type { WorkerOperationContext } from '../../../workerManager/executeWorkerOperation';
 import { stepUpEmailCode } from '../../../session/emailOtp/stepUpEmailCode';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
@@ -988,13 +992,21 @@ export function buildNearEd25519OperationStepUpProof(args: {
   auth: SigningLaneAuthBinding;
   walletId: string;
 }): Ed25519OperationStepUpProof {
+  const authority =
+    args.authorization.kind === 'email_otp'
+      ? null
+      : args.authorization.plannedOperationStepUp.authority;
   switch (args.authorization.kind) {
     case 'passkey':
-      return {
-        kind: 'passkey',
-        authority: args.authorization.plannedPasskeyOperationStepUp.authority,
-        credential: args.authorization.credential,
-      };
+      if (!authority || !isPasskeyWalletAuthAuthority(authority)) {
+        throw new Error('[SigningEngine][near] passkey step-up requires a passkey authority');
+      }
+      return { kind: 'passkey', authority, credential: args.authorization.credential };
+    case 'voiceid':
+      if (!authority || !isVoiceIdWalletAuthAuthority(authority)) {
+        throw new Error('[SigningEngine][near] VoiceID step-up requires a VoiceID authority');
+      }
+      return { kind: 'voiceid', authority, assertion: args.authorization.assertion };
     case 'email_otp':
       return buildNearEmailOtpEd25519OperationStepUpProof({
         preparation: args.preparation,
@@ -1049,6 +1061,7 @@ async function resolveIssuedEd25519OperationStepUpAuthorization(args: {
   if (args.issuedAuthorization) return args.issuedAuthorization;
   switch (args.proof.kind) {
     case 'passkey':
+    case 'voiceid':
       return await issueEd25519OperationStepUpAuthorization({
         relayerUrl: args.relayerUrl,
         normalSigningRequest: args.normalSigningRequest,

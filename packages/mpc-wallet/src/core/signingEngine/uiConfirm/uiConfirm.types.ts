@@ -1,4 +1,4 @@
-import type { AuthMethodCaptureMount } from '@/core/authMethods/hostPlugin';
+import type { VoiceIdOperationConfirm } from '@/core/authMethods/voiceId/operationProof';
 import type { TransactionReviewAdmission } from './transactionReviewAdmission';
 import type { WarmSessionMaterialOperationTarget } from '../session/emailOtp/sealedRuntimePurpose';
 /**
@@ -113,6 +113,8 @@ export interface UiConfirmContext {
   evmExplorerUrl?: string;
   loadEcdsaRoleLocalReadyRecord: DurableRecordStore['loadEcdsaRoleLocalReadyRecord'];
   surfaceMeasurementBinding: UiConfirmSurfaceMeasurementBinding;
+  /** The Wallet host's fresh voice check of one operation; a VoiceID step-up runs it in the card. */
+  voiceIdOperationConfirm?: VoiceIdOperationConfirm;
 }
 
 export type WarmSessionStatusResult =
@@ -307,12 +309,6 @@ export interface UiConfirmContextPort {
 export interface UiConfirmSigningPort {
   openTransactionPreparationModal(params: OpenTransactionPreparationModalParams): Promise<void>;
   closeTransactionPreparationModal(): void;
-  holdTransactionPreparationModal(): boolean;
-  releaseTransactionPreparationModal(): void;
-  runTransactionPreparationStepUp(args: {
-    readonly confirmText: string;
-    readonly stepUp: (mountCapture: AuthMethodCaptureMount) => Promise<void>;
-  }): Promise<boolean>;
   orchestrateSigningConfirmation(
     params: Extract<OrchestrateSigningConfirmationParams, { kind: 'intentDigest' }>,
   ): Promise<SigningConfirmationResultIntentDigest>;

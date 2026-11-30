@@ -12,7 +12,7 @@ export type {
   NearEd25519PasskeyStepUpAuthorization,
   NearEd25519StepUpAuthorization,
   NearEd25519WarmSessionStepUpAuthorization,
-  NearPasskeyOperationStepUpPlan,
+  NearOperationStepUpPlan,
 } from '@/core/signingEngine/interfaces/near';
 
 function buildNearEd25519WarmSessionStepUpAuthorization(
@@ -52,6 +52,18 @@ export function buildNearEd25519StepUpAuthorization(args: {
     };
   }
 
+  if (args.prepared.kind === 'voiceid') {
+    if (!args.confirmation.voiceIdAssertion) {
+      throw new Error('[SigningEngine] missing VoiceID assertion for NEAR step-up authorization');
+    }
+    return {
+      kind: 'voiceid',
+      signingAuthPlan: args.prepared.confirmationAuthPayload.signingAuthPlan,
+      plannedOperationStepUp: args.prepared.plannedOperationStepUp,
+      assertion: args.confirmation.voiceIdAssertion,
+    };
+  }
+
   if (!args.confirmation.credential) {
     throw new Error('[SigningEngine] missing WebAuthn credential for NEAR step-up authorization');
   }
@@ -59,7 +71,7 @@ export function buildNearEd25519StepUpAuthorization(args: {
     kind: 'passkey',
     signingAuthPlan: args.prepared.confirmationAuthPayload.signingAuthPlan,
     credential: normalizeAuthenticationCredential(args.confirmation.credential),
-    plannedPasskeyOperationStepUp: args.prepared.plannedPasskeyOperationStepUp,
+    plannedOperationStepUp: args.prepared.plannedOperationStepUp,
   };
 }
 

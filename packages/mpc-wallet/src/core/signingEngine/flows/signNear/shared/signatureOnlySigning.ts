@@ -12,7 +12,7 @@ import type {
   NearEd25519StepUpAuthorization,
   NearEd25519YaoMaterialExecutor,
   NearEmailOtpEd25519StepUpHook,
-  NearPasskeyEd25519OperationStepUpHook,
+  NearEd25519OperationStepUpHook,
 } from '@/core/signingEngine/interfaces/near';
 import type { NearOperationStepUpPreparationRef } from '@/core/signingEngine/interfaces/operationStepUpPreparation';
 import type { NearSigningRuntimeDeps } from '@/core/signingEngine/interfaces/runtime';
@@ -223,6 +223,16 @@ async function resolveSignatureOnlyOperationStepUpCapability(args: {
       credential: args.authorization.credential,
     });
   }
+  if (args.authorization.kind === 'voiceid') {
+    if (args.material.kind !== 'passkey_live') {
+      throw new Error(`[SigningEngine][near] VoiceID ${args.label} material is not live`);
+    }
+    return await resolveNearOperationStepUpMaterial({
+      kind: 'voiceid',
+      material: args.material,
+      expectedActivation: args.prepared.materialActivation,
+    });
+  }
   if (args.material.kind !== 'email_otp_live' && args.material.kind !== 'email_otp_sealed') {
     throw new Error(`[SigningEngine][near] Email OTP ${args.label} material changed factor`);
   }
@@ -322,7 +332,7 @@ export async function prepareNearSignatureOnlyStepUp(
   operation: NearSignatureOnlyOperation,
   args: {
     signingAuthPlan: SigningAuthPlan;
-    passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+    ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
     emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
   },
 ): Promise<NearSignatureOnlyStepUp> {
@@ -333,7 +343,7 @@ export async function prepareNearSignatureOnlyStepUp(
     operationFingerprintDigest: parseSigningOperationFingerprintDigest(
       operation.signingOperation.operationFingerprint,
     ),
-    passkeyEd25519OperationStepUp: args.passkeyEd25519OperationStepUp,
+    ed25519OperationStepUp: args.ed25519OperationStepUp,
     emailOtpEd25519StepUp: args.emailOtpEd25519StepUp,
   });
   if (preparedStepUp.kind === 'warm_session') {

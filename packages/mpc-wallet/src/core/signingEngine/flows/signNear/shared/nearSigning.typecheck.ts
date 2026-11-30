@@ -11,7 +11,7 @@ import type {
   ExactEcdsaSigningLaneIdentity,
 } from '@/core/signingEngine/session/identity/exactSigningLaneIdentity';
 import type { SigningLaneAuthBinding } from '@/core/signingEngine/session/identity/signingLaneAuthBinding';
-import type { NearPasskeyOperationStepUpPlan } from '@/core/signingEngine/interfaces/near';
+import type { NearOperationStepUpPlan } from '@/core/signingEngine/interfaces/near';
 import type {
   MpcWalletSigningQuotaId,
   WalletSessionId,
@@ -64,12 +64,12 @@ const ed25519LaneWithLegacyAccountId: ExactEd25519SigningLaneIdentity = {
 };
 void ed25519LaneWithLegacyAccountId;
 
-declare const operationStepUpPlan: NearPasskeyOperationStepUpPlan;
+declare const operationStepUpPlan: NearOperationStepUpPlan;
 const exactOperationThresholdSession: ThresholdEd25519SessionId =
   operationStepUpPlan.thresholdSessionId;
 void exactOperationThresholdSession;
 
-const operationStepUpWithReusableGrant: NearPasskeyOperationStepUpPlan = {
+const operationStepUpWithReusableGrant: NearOperationStepUpPlan = {
   thresholdSessionId,
   // @ts-expect-error A reusable Wallet Session ID cannot authorize a one-operation step-up.
   authorizationGrantRef: walletSessionId,
@@ -77,7 +77,7 @@ const operationStepUpWithReusableGrant: NearPasskeyOperationStepUpPlan = {
 };
 void operationStepUpWithReusableGrant;
 
-const operationStepUpWithoutGrant: NearPasskeyOperationStepUpPlan = {
+const operationStepUpWithoutGrant: NearOperationStepUpPlan = {
   thresholdSessionId,
   authority: operationStepUpPlan.authority,
 };

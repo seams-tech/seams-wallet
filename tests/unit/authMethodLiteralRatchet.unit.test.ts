@@ -15,11 +15,15 @@ const CLIENT_SOURCES = ['packages/mpc-wallet/src', 'packages/voiceid/src'];
 /** The contracts that the browser and the server share are not client code. */
 const PROTOCOL = path.join('packages', 'mpc-wallet', 'src', 'protocol');
 
-/** Counted on 2026-11-28. */
+/**
+ * Counted on 2026-11-30. VoiceID rose when its signing step-up became an operation proof: it
+ * now has the step-up arms that passkey and email already had. A factor table that maps each
+ * method once lowers all three counts.
+ */
 const RECORDED = {
-  passkey: { files: 191, caseArms: 107 },
-  email_otp: { files: 188, caseArms: 109 },
-  voiceid: { files: 70, caseArms: 56 },
+  passkey: { files: 190, caseArms: 105 },
+  email_otp: { files: 187, caseArms: 107 },
+  voiceid: { files: 85, caseArms: 65 },
 } as const;
 
 type Method = keyof typeof RECORDED;

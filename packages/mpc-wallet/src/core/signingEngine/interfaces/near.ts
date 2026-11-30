@@ -31,7 +31,11 @@ import type { RouterAbEd25519NormalSigningState } from '../threshold/ed25519/rou
 import type { RouterAbEd25519SigningWalletSession } from '../session/routerAbSigningWalletSession';
 import type { RouterAbEd25519YaoActiveClientV1 } from '../threshold/ed25519/yaoClient';
 import type { EmailOtpTransactionSigningChallenge } from '../session/emailOtp/publicTypes';
-import type { PasskeyWalletAuthAuthority } from '@protocol/walletAuthAuthority';
+import type {
+  PasskeyWalletAuthAuthority,
+  VoiceIdWalletAuthAuthority,
+} from '@protocol/walletAuthAuthority';
+import type { VoiceIdOperationAssertion } from '@protocol/authorization/voiceIdDeviceAssertion';
 import type { ResolvedRouterAbEd25519WalletSessionState } from '../session/warmCapabilities/routerAbEd25519WalletSessionState';
 import type { MpcMaterialActivationRef, ThresholdEd25519SessionId } from '@protocol/domainIds';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
@@ -55,9 +59,10 @@ type NearResolvedEd25519WalletSessionAuth = {
   walletSessionToken: string;
 };
 
-export type NearPasskeyOperationStepUpPlan = {
+/** The authority of a NEAR operation step-up: the lane's passkey, or its VoiceID device key. */
+export type NearOperationStepUpPlan = {
   thresholdSessionId: ThresholdEd25519SessionId;
-  authority: PasskeyWalletAuthAuthority;
+  authority: PasskeyWalletAuthAuthority | VoiceIdWalletAuthAuthority;
 };
 
 export type NearEd25519WarmSessionStepUpAuthorization = WarmSessionStepUpAuthorization<
@@ -67,7 +72,7 @@ export type NearEd25519WarmSessionStepUpAuthorization = WarmSessionStepUpAuthori
 export type NearEd25519PasskeyStepUpAuthorization = PasskeyStepUpAuthorization<
   Extract<SigningAuthPlan, { kind: 'passkeyReauth' }>,
   {
-    plannedPasskeyOperationStepUp: NearPasskeyOperationStepUpPlan;
+    plannedOperationStepUp: NearOperationStepUpPlan;
   }
 >;
 
@@ -75,10 +80,19 @@ export type NearEd25519EmailOtpStepUpAuthorization = EmailOtpStepUpAuthorization
   Extract<SigningAuthPlan, { kind: 'emailOtpReauth' }>
 >;
 
+/** A fresh voice check: the enrolled device key signed the operation's step-up challenge. */
+export type NearEd25519VoiceIdStepUpAuthorization = {
+  kind: 'voiceid';
+  signingAuthPlan: Extract<SigningAuthPlan, { kind: 'voiceIdReauth' }>;
+  plannedOperationStepUp: NearOperationStepUpPlan;
+  assertion: VoiceIdOperationAssertion;
+};
+
 export type NearEd25519StepUpAuthorization =
   | NearEd25519WarmSessionStepUpAuthorization
   | NearEd25519EmailOtpStepUpAuthorization
-  | NearEd25519PasskeyStepUpAuthorization;
+  | NearEd25519PasskeyStepUpAuthorization
+  | NearEd25519VoiceIdStepUpAuthorization;
 
 export type NearResolvedEd25519SigningSessionState = {
   walletSessionAuth: NearResolvedEd25519WalletSessionAuth;
@@ -178,11 +192,8 @@ export type NearEd25519YaoPreparedMaterialBoundary = {
   executor: NearEd25519YaoMaterialExecutor;
 };
 
-export type NearPasskeyEd25519OperationStepUpHook = {
-  prepare: () => Promise<{
-    thresholdSessionId: ThresholdEd25519SessionId;
-    authority: PasskeyWalletAuthAuthority;
-  }>;
+export type NearEd25519OperationStepUpHook = {
+  prepare: () => Promise<NearOperationStepUpPlan>;
 };
 
 export type NearEmailOtpEd25519StepUpHook = {
@@ -216,7 +227,7 @@ type NearTransactionWithActionsPayloadBase = {
   signerSlot?: number;
   signingOperationState: SigningOperationStateRef;
   signingSessionCoordinator: SigningSessionCoordinator;
-  passkeyEd25519OperationStepUp?: NearPasskeyEd25519OperationStepUpHook;
+  ed25519OperationStepUp?: NearEd25519OperationStepUpHook;
   emailOtpEd25519StepUp?: NearEmailOtpEd25519StepUpHook;
   sensitivePolicy?: SensitiveOperationPolicy;
   yaoSigningPreparation: NearEd25519YaoSigningPreparation;
@@ -272,7 +283,7 @@ export type NearDelegateActionPayload = {
   signerSlot?: number;
   forceFreshAuth: boolean;
   selection: NearAdHocEd25519Selection;
-  passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+  ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
   emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
   yaoSigningPreparation: NearEd25519YaoSigningPreparation;
   yaoMaterialExecutor: NearEd25519YaoMaterialExecutor;
@@ -288,7 +299,7 @@ export type NearNep413Payload = {
   onEvent?: (update: SigningFlowEvent) => void;
   forceFreshAuth: boolean;
   selection: NearAdHocEd25519Selection;
-  passkeyEd25519OperationStepUp: NearPasskeyEd25519OperationStepUpHook | null;
+  ed25519OperationStepUp: NearEd25519OperationStepUpHook | null;
   emailOtpEd25519StepUp: NearEmailOtpEd25519StepUpHook | null;
   yaoSigningPreparation: NearEd25519YaoSigningPreparation;
   yaoMaterialExecutor: NearEd25519YaoMaterialExecutor;

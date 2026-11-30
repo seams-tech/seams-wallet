@@ -369,10 +369,7 @@ import type {
   SdkLifecycleEventListener,
   SigningFlowEvent,
 } from '@/core/types/sdkSentEvents';
-import {
-  createNearProvisioningStateChangedEvent,
-  SigningEventPhase,
-} from '@/core/types/sdkSentEvents';
+import { createNearProvisioningStateChangedEvent } from '@/core/types/sdkSentEvents';
 import type {
   AppearanceConfig,
   SeamsConfigsReadonly,
@@ -380,7 +377,6 @@ import type {
   WalletAuthenticationState,
 } from '@/core/types/seams';
 import type { ConfirmationConfig } from '@/core/types/signer-worker';
-import type { AuthMethodCaptureMount } from '@/core/authMethods/hostPlugin';
 import type { OwnerNearSigningOptions } from './types';
 import { walletIframeRequestIdFromBoundary } from '@/core/types/walletIframeIdentity';
 import type { WebAuthnRegistrationCredential } from '@/core/types/webauthn';
@@ -475,38 +471,23 @@ import type {
   RejoinedWalletCustodyEvmFamilyKeySetV1,
   ReissuedWalletCustodyNearEd25519KeySetV1,
 } from './ports';
-import {
-  afterVoiceIdStepUp,
-  isVoiceIdStepUpRequired,
-  VoiceIdStepUpRequiredError,
-} from '@/core/signingEngine/stepUpConfirmation/voiceIdStepUp';
 import type { VoiceIdOperationConfirm } from '@/core/authMethods/voiceId/operationProof';
 import type { ParsedYaoRecoveryCapabilityV1 } from '@/core/signingEngine/session/passkey/ed25519YaoRecoveryCapability';
 import type { VoiceIdEd25519YaoExportContextV1 } from '@/core/signingEngine/flows/recovery/voiceIdEd25519YaoExport';
 
 /** Runs the VoiceID unlock in the Wallet and installs a fresh VoiceID session. */
-export type VoiceIdStepUp = (input: {
+export type VoiceIdUnlock = (input: {
   readonly walletId: WalletId;
   readonly walletAuthMethodId: string;
-  /** Places the capture inside the operation's own card; without it the capture has its own. */
-  readonly mountCapture?: AuthMethodCaptureMount;
 }) => Promise<void>;
 
-// A VoiceID session in one of these states signs again only after a voice step-up.
-const VOICE_ID_STEP_UP_READS = new Set(['missing', 'expired', 'exhausted', 'superseded']);
+// A VoiceID session in one of these states can sign again only after a new unlock.
+const VOICE_ID_UNLOCK_READS = new Set(['missing', 'superseded']);
 
-/**
- * One signing attempt inside a VoiceID step-up. The operation routes its event
- * listener and confirm override through it, so a retry after the user approved
- * does not ask for the same approval again.
- */
-type SigningEventListener = (event: SigningFlowEvent) => void;
-type ConfirmationOverride = Partial<ConfirmationConfig> | undefined;
-type VoiceIdSigningAttempt = {
-  readonly onEvent: (listener: SigningEventListener | undefined) => SigningEventListener;
-  readonly confirmation: (override: ConfirmationOverride) => ConfirmationOverride;
-  readonly args: <T extends object>(args: T) => T;
-};
+/** VoiceID signing needs material that only an unlock restores. */
+function voiceIdUnlockRequired(message = 'Unlock with VoiceID before signing.'): Error {
+  return new Error(message);
+}
 
 function requireEmailOtpEcdsaRehydrationManifest(
   manifests: readonly ActiveEcdsaCapabilityManifest[],
@@ -1688,6 +1669,13 @@ function operationStepUpProofMatchesSelectedWalletAuthMethod(args: {
         args.proof.authorityRef.walletId === args.walletId &&
         args.proof.authorityRef.walletAuthMethodId === authMethod.walletAuthMethodId
       );
+    case 'voiceid':
+      return (
+        authMethod.kind === 'voiceid' &&
+        args.proof.authority.walletId === args.walletId &&
+        args.proof.authority.bindingId === authMethod.walletAuthMethodId &&
+        args.proof.authority.factor.deviceKeyId === authMethod.deviceKeyId
+      );
     default:
       args.proof satisfies never;
       throw new Error('[SigningEngine][near] unsupported operation step-up proof');
@@ -2317,7 +2305,7 @@ export class BrowserSigningSurface {
 
   readonly seamsWebConfigs: SeamsConfigsReadonly;
 
-  private voiceIdStepUp: VoiceIdStepUp | null = null;
+  private voiceIdUnlock: VoiceIdUnlock | null = null;
 
   private readNearEd25519SigningCandidate(walletId: WalletId) {
     return readBrowserNearEd25519SigningCandidate(
@@ -2342,9 +2330,13 @@ export class BrowserSigningSurface {
       state.signingLane.identity.signer.nearEd25519SigningKeyId ||
       identity.thresholdSessionId !== state.thresholdSessionId
     ) {
-      throw new VoiceIdStepUpRequiredError();
+      throw voiceIdUnlockRequired();
     }
     const read = await this.readNearEd25519SigningCandidate(args.walletId);
+    // A session that is used up or expired, with its material live, steps up this one operation
+    // with a fresh voice check, as a passkey does.
+    const operationStepUp = this.voiceIdNearOperationStepUpPreparation({ args, identity, state, read });
+    if (operationStepUp) return operationStepUp;
     if (
       read.kind !== 'found' ||
       read.authorization.selectedAuthMethod.kind !== 'voiceid' ||
@@ -2352,7 +2344,7 @@ export class BrowserSigningSurface {
       identity.auth.walletAuthMethodId ||
       read.authorization.operationCredential.walletSessionId !== state.walletSessionId
     ) {
-      throw new VoiceIdStepUpRequiredError('The VoiceID Wallet Session is unavailable. Unlock again.');
+      throw voiceIdUnlockRequired('The VoiceID Wallet Session is unavailable. Unlock again.');
     }
     const activation = read.authorization.selectedAuthority.signerActivations.ed25519;
     if (!activation) throw new Error('VoiceID Wallet Session has no NEAR signer.');
@@ -2361,7 +2353,7 @@ export class BrowserSigningSurface {
       nearAccountId: args.nearAccountId,
       materialActivation: activation.materialActivation,
     });
-    if (!material) throw new VoiceIdStepUpRequiredError('Unlock with VoiceID again to restore signing material.');
+    if (!material) throw voiceIdUnlockRequired('Unlock with VoiceID again to restore signing material.');
     validateExactNearEd25519YaoOperationMaterial({
       material,
       input: args,
@@ -2375,6 +2367,46 @@ export class BrowserSigningSurface {
       }),
       requirement: identity.auth,
       authorization: read.authorization,
+    });
+  }
+
+  private hasLiveVoiceIdNearMaterial(walletId: WalletId): boolean {
+    const state = this.voiceIdNearSessions.get(walletId);
+    const capability = this.voiceIdNearCapabilities.get(walletId);
+    if (!state || !capability) return false;
+    return Boolean(
+      this.enginePorts.ed25519YaoActiveClients.resolve({
+        walletId,
+        nearAccountId: capability.nearAccountId,
+        materialActivation: capability.materialActivation,
+      }),
+    );
+  }
+
+  private voiceIdNearOperationStepUpPreparation(input: {
+    args: PrepareNearEd25519YaoMaterialBoundaryInput;
+    identity: NearEd25519MaterialIdentity;
+    state: ResolvedRouterAbEd25519WalletSessionState;
+    read: Awaited<ReturnType<BrowserSigningSurface['readNearEd25519SigningCandidate']>>;
+  }): NearEd25519YaoSigningPreparation | null {
+    if (classifyNearEd25519WalletSessionAuthorization(input.read).kind !== 'operation_step_up') {
+      return null;
+    }
+    const materialActivation = this.voiceIdNearCapabilities.get(input.args.walletId)?.materialActivation;
+    if (!materialActivation) return null;
+    const material = this.enginePorts.ed25519YaoActiveClients.resolve({
+      walletId: input.args.walletId,
+      nearAccountId: input.args.nearAccountId,
+      materialActivation,
+    });
+    if (!material) return null;
+    return buildAuthorizationRequiredNearEd25519YaoSigningPreparation({
+      hydration: buildUseLiveRuntimeHydrationPlan({
+        authority: input.state.authority,
+        runtime: nearEd25519YaoRuntimeRef(materialActivation),
+        materialActivation,
+      }),
+      requirement: input.identity.auth,
     });
   }
 
@@ -3497,14 +3529,15 @@ export class BrowserSigningSurface {
     });
   }
 
-  /** The Wallet host provides the VoiceID unlock, so a VoiceID session steps up with voice. */
-  setVoiceIdStepUp(stepUp: VoiceIdStepUp): void {
-    this.voiceIdStepUp = stepUp;
+  /** The Wallet host provides the VoiceID unlock that restores material this page lost. */
+  setVoiceIdUnlock(unlock: VoiceIdUnlock): void {
+    this.voiceIdUnlock = unlock;
   }
 
-  /** The Wallet host provides the fresh voice check that key export needs. */
+  /** The Wallet host provides the fresh voice check of key export and of a VoiceID step-up. */
   setVoiceIdOperationConfirm(confirm: VoiceIdOperationConfirm): void {
     this.voiceIdOperationConfirm = confirm;
+    this.touchConfirm.getContext().voiceIdOperationConfirm = confirm;
   }
 
   private async confirmVoiceIdOperation(
@@ -3540,80 +3573,24 @@ export class BrowserSigningSurface {
   }
 
   /**
-   * Signs after a VoiceID step-up when the VoiceID session cannot sign: before the operation
-   * when the session read shows it, or once when the operation reports it before a signature.
-   * The new unlock is the fresh approval that `require_fresh_same_method` asks for.
+   * A VoiceID wallet whose material this page lost, or whose session is gone, unlocks before the
+   * operation plans. A session that is only used up or expired, with its material live, steps up
+   * the operation with a fresh voice check inside its card, so nothing runs here. A reviewed
+   * request shows Wallet UI only on its confirm card, so its client unlocks before the review.
    */
-  private async withVoiceIdStepUp<T>(
-    walletId: WalletId,
-    run: (attempt: VoiceIdSigningAttempt) => Promise<T>,
-    options: Readonly<{ inCard: boolean }>,
-  ): Promise<T> {
-    let approved = false;
-    const attempt = (skipConfirmClick: boolean, steppedUp = false): VoiceIdSigningAttempt => ({
-      onEvent: (listener) => (event) => {
-        if (event.phase === SigningEventPhase.STEP_05_CONFIRMATION_APPROVED) approved = true;
-        listener?.(event);
-      },
-      confirmation: (override) =>
-        skipConfirmClick ? { ...override, behavior: 'skipClick', autoProceedDelay: 0 } : override,
-      args: (args) => (steppedUp ? afterVoiceIdStepUp(args) : args),
-    });
-    try {
-      // A reviewed request shows Wallet UI only on its confirm card, so its client steps
-      // up before the review opens. Here it only reports that a step-up is still needed.
-      if (reviewAdmissionForBinding(this.getWalletIframeSurfaceMeasurementBinding())) {
-        return await run(attempt(false));
-      }
-      // An operation that steps up inside its own card asks for VoiceID there, after its review.
-      const steppedUp = options.inCard ? false : await this.stepUpVoiceIdBeforeSigning(walletId);
-      try {
-        return await run(attempt(false, steppedUp));
-      } catch (error) {
-        if (steppedUp || !isVoiceIdStepUpRequired(error)) throw error;
-        // The card's confirmation passed with the voice check and waits for this attempt.
-        if (await this.stepUpVoiceIdInCard(walletId)) return await run(attempt(false, true));
-        this.touchConfirm.releaseTransactionPreparationModal();
-        if (!(await this.runVoiceIdStepUp(walletId))) throw error;
-        // An approval before the unlock still holds, so the retry needs no second click.
-        return await run(attempt(approved, true));
-      }
-    } finally {
-      this.touchConfirm.releaseTransactionPreparationModal();
-    }
-  }
-
-  private async stepUpVoiceIdInCard(walletId: WalletId): Promise<boolean> {
-    const stepUp = this.voiceIdStepUp;
-    if (!stepUp) return false;
+  private async unlockVoiceIdBeforeSigning(walletId: WalletId): Promise<void> {
+    if (!this.voiceIdUnlock) return;
+    if (reviewAdmissionForBinding(this.getWalletIframeSurfaceMeasurementBinding())) return;
     const selected = await IndexedDBManager.resolveSelectedWalletAuthority(String(walletId));
-    if (selected.kind !== 'resolved' || selected.authMethod.kind !== 'voiceid') return false;
-    const walletAuthMethodId = selected.authMethod.walletAuthMethodId;
-    return await this.touchConfirm.runTransactionPreparationStepUp({
-      confirmText: 'Confirm with VoiceID',
-      stepUp: (mountCapture) => stepUp({ walletId, walletAuthMethodId, mountCapture }),
-    });
-  }
-
-  private async stepUpVoiceIdBeforeSigning(walletId: WalletId): Promise<boolean> {
-    if (!this.voiceIdStepUp) return false;
-    const selected = await IndexedDBManager.resolveSelectedWalletAuthority(String(walletId));
-    if (selected.kind !== 'resolved' || selected.authMethod.kind !== 'voiceid') return false;
-    // A read that fails leaves the decision to the operation, which reports a step-up itself.
+    if (selected.kind !== 'resolved' || selected.authMethod.kind !== 'voiceid') return;
+    // A read that fails leaves the decision to the operation, which reports it.
     const read = await this.readNearEd25519SigningCandidate(walletId).catch(() => null);
-    if (!read || !VOICE_ID_STEP_UP_READS.has(read.kind)) return false;
-    return await this.runVoiceIdStepUp(walletId);
-  }
-
-  private async runVoiceIdStepUp(walletId: WalletId): Promise<boolean> {
-    if (!this.voiceIdStepUp) return false;
-    const selected = await IndexedDBManager.resolveSelectedWalletAuthority(String(walletId));
-    if (selected.kind !== 'resolved' || selected.authMethod.kind !== 'voiceid') return false;
-    await this.voiceIdStepUp({
+    if (!read) return;
+    if (!VOICE_ID_UNLOCK_READS.has(read.kind) && this.hasLiveVoiceIdNearMaterial(walletId)) return;
+    await this.voiceIdUnlock({
       walletId,
       walletAuthMethodId: selected.authMethod.walletAuthMethodId,
     });
-    return true;
   }
 
   async signNear<TRequest extends NearSignIntentRequest>(
@@ -3621,22 +3598,8 @@ export class BrowserSigningSurface {
   ): Promise<NearSignIntentResult<TRequest>> {
     const walletId = request.args.commandSubject.walletSession.walletId;
     try {
-      return await this.withVoiceIdStepUp(
-        walletId,
-        (attempt) =>
-          signNearOperation(this.enginePorts.nearSigningDeps, {
-            ...request,
-            args: {
-              ...attempt.args(request.args),
-              onEvent: attempt.onEvent(request.args.onEvent),
-              confirmationConfigOverride: attempt.confirmation(
-                request.args.confirmationConfigOverride,
-              ),
-            },
-          }),
-        // Only a NEAR transaction opens a review card before it plans its signature.
-        { inCard: request.kind === 'transactionWithActions' },
-      );
+      await this.unlockVoiceIdBeforeSigning(walletId);
+      return await signNearOperation(this.enginePorts.nearSigningDeps, request);
     } catch (error) {
       if (isWalletSigningStateFailure(error)) {
         await this.terminateWalletStateAfterSigningFailure(walletId);
@@ -4663,7 +4626,7 @@ export class BrowserSigningSurface {
         const args = requireAuthorizedNearEd25519BoundaryInput(context.input);
         switch (args.auth.kind) {
           case 'voiceid':
-            throw new VoiceIdStepUpRequiredError('Unlock with VoiceID again to restore signing material.');
+            throw voiceIdUnlockRequired('Unlock with VoiceID again to restore signing material.');
           case WALLET_AUTH_METHODS.passkey: {
             const material = await this.rehydrateExactPasskeyEd25519YaoCapabilityForSigning(args);
             try {
@@ -4726,7 +4689,7 @@ export class BrowserSigningSurface {
     if (args.auth.kind === 'voiceid') {
       const state = this.voiceIdNearSessions.get(args.walletId);
       if (!state || state.walletSessionId !== args.laneIdentity.walletSessionId)
-        throw new VoiceIdStepUpRequiredError();
+        throw voiceIdUnlockRequired();
       return state;
     }
     if (args.auth.kind === WALLET_AUTH_METHODS.emailOtp) {
@@ -5124,7 +5087,7 @@ export class BrowserSigningSurface {
     const args = requireAuthorizedNearEd25519BoundaryInput(input.args);
     switch (args.auth.kind) {
       case 'voiceid':
-        throw new VoiceIdStepUpRequiredError();
+        throw voiceIdUnlockRequired();
       case WALLET_AUTH_METHODS.passkey: {
         const resolved = await this.resolvePasskeyEd25519YaoHydration({
           walletSessionState: input.walletSessionState,
@@ -5853,16 +5816,8 @@ export class BrowserSigningSurface {
     shouldAbort?: () => boolean;
     onEvent?: (event: SigningFlowEvent) => void;
   }): Promise<TempoSignedResult | EvmSignedResult> {
-    return await this.withVoiceIdStepUp(
-      args.walletSession.walletId,
-      (attempt) =>
-        signEvmFamilyOperation(this.enginePorts.tempoSigningDeps, {
-          ...args,
-          onEvent: attempt.onEvent(args.onEvent),
-          confirmationConfigOverride: attempt.confirmation(args.confirmationConfigOverride),
-        }),
-      { inCard: true },
-    );
+    await this.unlockVoiceIdBeforeSigning(args.walletSession.walletId);
+    return await signEvmFamilyOperation(this.enginePorts.tempoSigningDeps, args);
   }
 
   async reportTempoBroadcastAccepted(args: ReportTempoBroadcastAcceptedArgs): Promise<void> {

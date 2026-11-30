@@ -59,10 +59,15 @@ type FreshEmailOtpWalletSessionAuthority = NearWalletSessionFundingAuthorityBase
   provenance: 'email_otp_reauth';
 };
 
+type FreshVoiceIdWalletSessionAuthority = NearWalletSessionFundingAuthorityBase & {
+  provenance: 'voiceid_reauth';
+};
+
 type NearWalletSessionFundingAuthority =
   | EstablishedWalletSessionAuthority
   | FreshWalletSessionAuthority
-  | FreshEmailOtpWalletSessionAuthority;
+  | FreshEmailOtpWalletSessionAuthority
+  | FreshVoiceIdWalletSessionAuthority;
 
 function delayAccessKeyPoll(delayMs = ACCESS_KEY_POLL_DELAY_MS): Promise<void> {
   return new Promise((resolve) => {
@@ -112,6 +117,8 @@ function fundingAuthorityProvenance(
       return 'passkey_reauth';
     case 'email_otp':
       return 'email_otp_reauth';
+    case 'voiceid':
+      return 'voiceid_reauth';
     default:
       return assertNeverFundingAuthorization(authorization);
   }
@@ -125,6 +132,8 @@ function operationStepUpFundingProvenance(
       return 'passkey_reauth';
     case 'email_otp':
       return 'email_otp_reauth';
+    case 'voiceid':
+      return 'voiceid_reauth';
     default: {
       method satisfies never;
       throw new Error('[SigningEngine][near] unsupported operation step-up funding method');
