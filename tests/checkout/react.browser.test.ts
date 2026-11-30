@@ -48,6 +48,12 @@ async function openReactShop(page: Page): Promise<string> {
     platform: 'browser',
     target: 'es2022',
     define: { 'process.env.NODE_ENV': '"development"' },
+    // An app has one React, and the checkout takes it as a peer. A fresh install also keeps the
+    // checkout's own React beside the root's, and two copies of React render nothing.
+    alias: {
+      react: path.join(root, 'node_modules/react'),
+      'react-dom': path.join(root, 'node_modules/react-dom'),
+    },
     tsconfig: path.join(root, 'packages/checkout/tsconfig.json'),
   });
   await page.route(`${SHOP_ORIGIN}/react-page.js`, (route) =>

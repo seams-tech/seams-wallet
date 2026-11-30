@@ -406,6 +406,9 @@ test.describe('konbini, bank transfer and PayPay in the frame', () => {
 
     japan.pay('fp_1');
     await checkout.webhook('fp_1', 'fake2', japan);
+    // The customer comes back to the shop's tab. A page in the background reads nothing, and
+    // Firefox puts the shop's tab there while the wallet's tab is in front.
+    await page.bringToFront();
     await expect(frame.getByRole('heading', { name: 'Payment complete' })).toBeVisible();
   });
 

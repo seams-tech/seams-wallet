@@ -205,6 +205,20 @@ jobs:
           if-no-files-found: ignore
       - run: pnpm -C tests test:wallet-unit
       - run: pnpm -C tests test:conformance
+
+  # The checkout cases take about 24 minutes in three browsers, so they have a runner of their
+  # own beside the other browser cases.
+  checkout-browsers:
+    name: Test the frame kit and the checkout in browsers
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-wallet-ci
+        with:
+          restore-build: 'true'
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm -C tests test:frame-kit
       - run: pnpm -C tests test:checkout
       - name: Upload frame kit evidence
