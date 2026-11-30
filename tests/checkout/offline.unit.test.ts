@@ -313,6 +313,11 @@ test.describe('a refund that only the provider makes', () => {
     );
   const refundThroughCheckout = (orderId: string, body: Record<string, unknown>) =>
     checkout.call('POST', `/checkout/orders/${orderId}/refunds`, { bearer: SECRET_KEY, body });
+  /** The reference of each `order.refunded` event that the merchant got, in order. */
+  const refundedReferences = (): string[] =>
+    checkout.merchant.events.flatMap(({ event }) =>
+      event.type === 'order.refunded' ? [event.refund.reference] : [],
+    );
 
   test('the operator records it, the order counts it, and the merchant learns each one', async () => {
     const order = await paidAtKonbini();
@@ -344,13 +349,7 @@ test.describe('a refund that only the provider makes', () => {
     expect(rest.body.state).toBe('refunded');
     checkout.clock.nowMs += MINUTE;
     await checkout.tick();
-    const refunded = checkout.merchant.events.filter(
-      ({ event }) => event.type === 'order.refunded',
-    );
-    expect(refunded.map(({ event }) => event.refund.reference)).toEqual([
-      'provider:rf_1',
-      'provider:rf_2',
-    ]);
+    expect(refundedReferences()).toEqual(['provider:rf_1', 'provider:rf_2']);
     expect(japan.calls.filter((call) => call.startsWith('refund'))).toEqual([]);
   });
 
@@ -400,10 +399,7 @@ test.describe('a refund that only the provider makes', () => {
     expect(again.body.refunds).toMatchObject([{ reference: 'provider:rf_5', state: 'succeeded' }]);
     expect(again.body.refundedAmount).toBe(700);
     await checkout.tick();
-    const refunded = checkout.merchant.events.filter(
-      ({ event }) => event.type === 'order.refunded',
-    );
-    expect(refunded.map(({ event }) => event.refund.reference)).toEqual(['provider:rf_5']);
+    expect(refundedReferences()).toEqual(['provider:rf_5']);
     // A refund of this reference that failed is not a record: its repeat is refused.
     await checkout.db
       .prepare("UPDATE checkout_refunds SET state = 'failed' WHERE reference = 'provider:rf_5'")
