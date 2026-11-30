@@ -1140,7 +1140,7 @@ Rules for the cleanup:
 
   | # | Step | Who | State |
   | --- | --- | --- | --- |
-  | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Owner | Ready. Push `dev`, dispatch `validate-wallet`, then the release workflow. `@seams/auth` stays `private` |
+  | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Owner | The version commit is `86a79ba44`: all contracts on one build, the packed boundaries and the journeys pass. `validate-wallet` waits for the CI fix of the checkout tests (Refactor 250). Then push `dev`, dispatch `validate-wallet`, then the release workflow. `@seams/auth` stays `private` |
   | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Code, in `seams-console` | Needs 0.78.0, because it imports `@seams/host/auth-worker` |
   | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Owner (deploy) | Committed in `seams-console`, not deployed |
   | 4 | Signer migrations `0002` and `0003`, then the Gateways | Owner (deploy) | In the package |
