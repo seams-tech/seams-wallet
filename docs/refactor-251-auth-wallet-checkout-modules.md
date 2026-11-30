@@ -1166,6 +1166,24 @@ Rules for the cleanup:
   8. Check: `GET /.well-known/jwks.json` answers the key, and a login token of a test account passes
      `verifyLoginToken` with the project ID.
 
+  **The email code on staging. The owner chose on 2026-11-30:**
+  - The staging Auth Worker sends a real email with Resend (`RESEND_API_KEY`, and a new variable
+    for the sender address). Each real address gets a real email, so the copied accounts of staging
+    testers (step 6) stay safe.
+  - For the addresses of one reserved test domain only, the Console entry sends no email and adds
+    the code to the answer of `/v1/email-codes`. So an automated check gets a code. A production
+    lane refuses the variable of the test domain.
+  - The entry keeps the code of each request in `AsyncLocalStorage`. A module variable gave 7 of 8
+    parallel requests the code of another address (measured). The entry reads the code from the
+    subject, so a test pins the English and the Japanese subject.
+  - A person on the account page sees no code. A code that a person sees (a demo mode of auth) can
+    come with Release B.
+  - This is Console work after 0.78.0. It needs no change in `seams-wallet`.
+  - `createAuthWorker` refuses `dev_outbox` unless `AUTH_ISSUER` is on this computer
+    (`26aa8940c`), because its route gives the code of any address with no credential.
+  - Open for the owner: the sender address, and the test domain (a reserved name, for example
+    `@staging-accounts.test`).
+
   Not ready, because it ships Slice 8. What is prepared, and what the owner decides first:
   - **`@seams/auth` builds** (`pnpm -C packages/auth build`) with its three paths, and its build
     refuses a module that a path must not hold. It is still `private`. To publish it: remove
