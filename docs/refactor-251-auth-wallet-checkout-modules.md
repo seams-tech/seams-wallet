@@ -1142,9 +1142,9 @@ Rules for the cleanup:
   | # | Step | Who | State |
   | --- | --- | --- | --- |
   | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Done: on npm since 2026-11-30, from `main` `2d14444c3` (release run 46371099805, after Validate wallet run 46371045014 of the push). The first workflow publish of the three names. `@seams/auth` stays `private`. Production skips 0.77.0 (owner, 2026-11-30) |
-  | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Code, in `seams-console` | Needs 0.78.0, because it imports `@seams/host/auth-worker`. The entry (`d1AuthWorker.ts`) and its email sender are written and tested against the 0.78.0 build, not committed: 5 cases, among them 8 parallel requests. The D1 binding and the deploy step are not written |
-  | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Owner (deploy) | The migration is committed in `seams-console`, not deployed. The pin renames `WalletRegistrationContextResult` (3 files) and one type import of `domainIds`; then every Console type check passes on the 0.78.0 build |
-  | 4 | Signer migrations `0002` and `0003`, then the Gateways | Owner (deploy) | In the package |
+  | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Built in `seams-console`: the entry and its email sender (`279a8ce5`, on `dev`), and the deploy step `auth-worker` with its workflow (`1b94ad03`). Staging names `seams-auth-staging` at `https://staging.auth.seams.sh`, its D1 pending |
+  | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Done on staging: Console `279a8ce5` pins 0.78.0, and staging deploy run 46383547432 applied 0121 (2026-11-30) |
+  | 4 | Signer migrations `0002` and `0003`, then the Gateways | Done on staging in the same run: the signer migrations, then the Router, the SigningWorker and the Gateways. Production stays on 0.76.0 |
   | 5 | The Auth Worker on staging: D1 database, secrets, variables, account frame | Owner | Below |
   | 6 | Copy the accounts: `copyWalletMethodsToAuth` of `@seams/host/auth-worker`, in a Worker of the operator that binds each signer database and the auth database | Code in `seams-console`, then owner | The copy can run again, and changes nothing in the wallet's database. Its report lists each email method that it copies as revoked |
   | 7 | `AUTH_ISSUER` and `AUTH_JWKS_JSON` on the Gateways, with the Gateway pin of the Wallet document | Owner (deploy) | Accounts work from here |
