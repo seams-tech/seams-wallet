@@ -1,7 +1,28 @@
 ---
-title: リリース 0.78.0
-description: Seams Authのアカウントが自分のウォレットを持てるようになり、アカウントの新しいセットアップは停止したセットアップを置き換え、GatewayはAuth Workerを信頼できるようになります。RouterとSigningWorkerのWorkerをデプロイし、署名用マイグレーション0002と0003を適用してから、サーバーとWalletホストを一緒にデプロイしてください。
+title: リリース 0.79.0
+description: パスキーの各ステップアップは、オーディエンスwalletのチャレンジに署名します。メールのステップアップはAuth Workerのコードを使えます。サーバーとWalletホストを一緒にデプロイしてください。
 ---
+
+# リリース 0.79.0
+
+アプリは`@seams/mpc-wallet`と`@seams/wallet-connect`の **0.79.0** を、運用者は`@seams/host`の **0.79.0** をインストールします。デプロイがAuth Workerを使う場合は、先にそのオーディエンス`wallet`に用途`transaction_sign`を加えてください。次にサーバーとWalletホストを一緒にデプロイし、最後にアプリをデプロイしてください。
+
+0.78.0からの変更:
+
+- メールOTP: GatewayがAuth Workerを信頼する場合、ステップアップのコードもAuth Workerから届きます。対象はECDSAの署名と`evm.export_key`、NEARの署名、Ed25519のWallet Session、Ed25519のエクスポートです。WalletはAuth Workerでコードを証明し、ステップアップのルートは`otp_code`の代わりにAuth Workerの`statement`を受け取ります。Auth Workerがない場合は、これまでどおりGatewayがコードを送ります。
+
+破壊的変更:
+
+- パスキーの各ステップアップは、オーディエンス`wallet`のチャレンジに署名します。これは`@seams/auth`の`webauthnChallengeB64u('wallet', challenge)`で、0.78.0からのアンロックと同じです。対象はECDSAの署名と`evm.export_key`、NEARの署名、Ed25519のWallet Sessionの予算、Ed25519のエクスポート、追加する方式と追加する署名者、方式の取り消し、ウォレットの所有者の操作、ECDSAの鍵の一覧です。操作のダイジェストそのもの、または別のオーディエンスへのアサーションは通りません。操作のメールコードとVoiceIDは、ダイジェストそのものを使い続けます。
+- `@seams/mpc-wallet/client`の`computeEd25519SessionPolicyDigest32`は、ドメイン`seams:wallet:ed25519-session-policy:v1`でポリシーをハッシュします。セッションポリシーのダイジェストは、別の操作のダイジェストと同じになりません。値は変わります。
+
+互換性:
+
+- 0.79.0のWalletホストには0.79.0のサーバーが必要です。逆も同じです。パスキーのステップアップのチャレンジと、メールのステップアップの証明が両側で変わりました。
+- RouterとSigningWorkerのWorker、署名用D1マイグレーションは変わりません。
+- デプロイがAuth Workerを使う場合は、Walletホストのデプロイの前に、オーディエンス`wallet`に用途`transaction_sign`（`AUTH_AUDIENCES_JSON`）を加えてください。この用途がないと、Auth Workerは署名のステップアップのコードを拒否します。
+- VoiceIDのホストAPIは12のままです。`@seams/voice-verdict`、`@seams/voice-capture`、`@seams/voice-sign`は **0.72.0** のまま、`@seams/sayso-verdict`は **0.2.0** のままです。`@seams/cli`は **0.29.0** のままです。
+- ウォレットのiframeプロトコルは **25.0.0** のままです。`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を0.79.0でインストールしてください。
 
 # リリース 0.78.0
 

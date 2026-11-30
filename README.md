@@ -3,7 +3,7 @@
 Open-source browser and server Wallet SDKs, signer runtimes, Rust/Wasm
 implementation crates, documentation, examples, and recovery CLI.
 
-SDK version: **0.78.0**. [Read the documentation](https://docs.wallet.seams.sh/) or start with the [release notes](./apps/docs/src/releases.md).
+SDK version: **0.79.0**. [Read the documentation](https://docs.wallet.seams.sh/) or start with the [release notes](./apps/docs/src/releases.md).
 
 The packages are:
 
@@ -20,7 +20,7 @@ Seams Wallet is licensed under Apache-2.0. See `LICENSE.md`.
 
 The browser and server SDKs use wallet iframe protocol `25.0.0`. Upgrade the browser
 SDK, wallet-origin assets and server SDK together.
-The browser SDK and the server SDK use version **0.78.0**.
+The browser SDK and the server SDK use version **0.79.0**.
 The signed recovery CLI remains at **0.29.0**.
 See [release notes](./apps/docs/src/releases.md) and the
 [hosted integration guide](./apps/docs/src/deploy-and-operate/hosted-integration.md)
@@ -30,11 +30,13 @@ changes that npm does not yet publish.
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
 
-## Next release (not released yet)
+## Release 0.79.0
 
 - Breaking (wire): each passkey step-up signs its challenge for the audience `wallet`: `webauthnChallengeB64u('wallet', challenge)` of `@seams/auth`, as the unlock does since 0.78.0. This covers ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session budget, the Ed25519 export, the added method and the added signer, the revocation of a method, the owner operations of the wallet, and the ECDSA key inventory. An assertion of the bare operation digest, or one for another audience, no longer passes. The email code and VoiceID of an operation keep the bare digest. Deploy the Gateway and the Wallet host together.
 - Email OTP: when the Gateway trusts an Auth Worker, the code of a step-up also comes from it: ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session and the Ed25519 export. The step-up routes take the Auth Worker's `statement` in place of `otp_code`. The audience `wallet` of the Auth Worker then needs the purpose `transaction_sign`. Deploy the Gateway and the Wallet host together.
 - `computeEd25519SessionPolicyDigest32` of `@seams/mpc-wallet/client` now hashes the policy with the domain `seams:wallet:ed25519-session-policy:v1`, so the digest of a session policy cannot equal the digest of another operation. The value changes.
+- Deploy: the Router and SigningWorker Workers and the signer D1 migrations do not change. If the deployment runs an Auth Worker, add the purpose `transaction_sign` to its audience `wallet` first. Then deploy the server and the Wallet host together, then the apps.
+- Compatibility: the Wallet iframe protocol stays **25.0.0**, and the VoiceID host API stays 12. The voice libraries stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.79.0, and `@seams/cli` at 0.29.0. `@seams/auth` is not published yet.
 
 ## Release 0.78.0
 

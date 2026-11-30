@@ -1,7 +1,28 @@
 ---
-title: Release 0.78.0
-description: A Seams Auth account can own its wallet, a new setup of an account replaces a setup that stopped, and the Gateway can trust an Auth Worker. Deploy the Router and SigningWorker Workers, apply the signer migrations 0002 and 0003, then ship the server and the Wallet host together.
+title: Release 0.79.0
+description: Each passkey step-up signs its challenge for the audience wallet, and an email step-up can take the code of the Auth Worker. Ship the server and the Wallet host together.
 ---
+
+# Release 0.79.0
+
+The app installs `@seams/mpc-wallet` and `@seams/wallet-connect` **0.79.0**, and the operator installs `@seams/host` **0.79.0**. If the deployment runs an Auth Worker, add the purpose `transaction_sign` to its audience `wallet` first. Then deploy the server and the Wallet host together, and then the apps.
+
+Since 0.78.0:
+
+- Email OTP: when the Gateway trusts an Auth Worker, the code of a step-up also comes from it: ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session and the Ed25519 export. The Wallet proves the code at the Auth Worker, and the step-up routes take the Auth Worker's `statement` in place of `otp_code`. With no Auth Worker, the Gateway sends the code, as before.
+
+Breaking changes:
+
+- Each passkey step-up signs its challenge for the audience `wallet`: `webauthnChallengeB64u('wallet', challenge)` of `@seams/auth`, as the unlock does since 0.78.0. This covers ECDSA signing and `evm.export_key`, NEAR signing, the Ed25519 Wallet Session budget, the Ed25519 export, the added method and the added signer, the revocation of a method, the owner operations of the wallet, and the ECDSA key inventory. An assertion of the bare operation digest, or one for another audience, no longer passes. The email code and VoiceID of an operation keep the bare digest.
+- `computeEd25519SessionPolicyDigest32` of `@seams/mpc-wallet/client` now hashes the policy with the domain `seams:wallet:ed25519-session-policy:v1`, so the digest of a session policy cannot equal the digest of another operation. The value changes.
+
+Compatibility:
+
+- A Wallet host at 0.79.0 needs a server at 0.79.0, and the reverse: the passkey step-up challenge and the email step-up proof changed on both sides.
+- The Router and the SigningWorker Workers and the signer D1 migrations do not change.
+- If the deployment runs an Auth Worker, its audience `wallet` needs the purpose `transaction_sign` (`AUTH_AUDIENCES_JSON`) before the Wallet host deploys. Without it, the Auth Worker refuses the code of a signature step-up.
+- The VoiceID host API stays 12. `@seams/voice-verdict`, `@seams/voice-capture` and `@seams/voice-sign` stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. `@seams/cli` stays at **0.29.0**.
+- The Wallet iframe protocol stays **25.0.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.79.0.
 
 # Release 0.78.0
 
