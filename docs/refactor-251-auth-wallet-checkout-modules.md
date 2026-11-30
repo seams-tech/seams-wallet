@@ -1,11 +1,14 @@
 # Refactor 251: Auth, the MPC wallet, wallet connectors and checkout as separate modules
 
-Status: 2026-11-28. Slices 0 and 2 are done. Slice 1 (Release A) is released as 0.77.0; four of
-the owner's steps stay open (see Slice 1). Slice 3 (the frame kit) is built on `dev`; nothing
-uses it until Slice 6. Slices 4 (the project credentials in `packages/host`), 5 (the Auth Worker) and 6 (the auth
-client and the account origin) are built on `dev`. Slice 7 has its server check of the pinned
-keys; its browser half, Slice 8 and Slice 9 wait for it (see Slice 7). Revised on 2026-11-18 after a review of the architecture. [Refactor 250](refactor-250-seams-checkout.md) (the checkout) builds on this
-plan. The design of [Refactor 233](refactor-233-auth-methods-by-factor.md) (factors, gates, one
+Status: 2026-11-30. Slices 0 to 7 are done. Slice 1 (Release A) is 0.77.0 on npm, with the
+owner's steps. Slices 3 to 6 are built on `dev`, and auth and the checkout use the frame kit.
+Slice 7 is built: its server half here, its browser half as Slices 1 to 7 of
+[Refactor 262](refactor-262-mpc-wallet-plugin.md). Slice 8: rows 8.8 and 9.19 and areas 9 and
+10 are closed. The owner holds the deletion of the old code until the Auth Worker runs on staging
+(step 8 of the table in Slice 9). Step-up through `auth.prove` (rows 4.6 and 6.17) is not built.
+Slice 9: its first step is release 0.78.0, which the owner runs. Revised on 2026-11-18 after a
+review of the architecture. [Refactor 250](refactor-250-seams-checkout.md) (the checkout) builds
+on this plan. The design of [Refactor 233](refactor-233-auth-methods-by-factor.md) (factors, gates, one
 app API for methods) is the design of the new auth core.
 
 The owner's requests (2026-11-18):
