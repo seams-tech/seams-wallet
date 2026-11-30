@@ -5,8 +5,9 @@ owner's steps. Slices 3 to 6 are built on `dev`, and auth and the checkout use t
 Slice 7 is built: its server half here, its browser half as Slices 1 to 7 of
 [Refactor 262](refactor-262-mpc-wallet-plugin.md). Slice 8: rows 8.8 and 9.19 and areas 9 and
 10 are closed. The owner holds the deletion of the old code until the Auth Worker runs on staging
-(step 8 of the table in Slice 9). Step-up through `auth.prove` (rows 4.6 and 6.17) is not built.
-Slice 9: its first step is release 0.78.0, which the owner runs. Revised on 2026-11-18 after a
+(step 8 of the table in Slice 9). Step-up through `auth.prove` (rows 4.6 and 6.17) is
+[Refactor 262](refactor-262-mpc-wallet-plugin.md) Slice 8, in progress. Slice 9: its first step,
+release 0.78.0, is on npm (2026-11-30, from `main` `2d14444c3`). Revised on 2026-11-18 after a
 review of the architecture. [Refactor 250](refactor-250-seams-checkout.md) (the checkout) builds
 on this plan. The design of [Refactor 233](refactor-233-auth-methods-by-factor.md) (factors, gates, one
 app API for methods) is the design of the new auth core.
@@ -1140,7 +1141,7 @@ Rules for the cleanup:
 
   | # | Step | Who | State |
   | --- | --- | --- | --- |
-  | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Owner | The version commit is `86a79ba44`: all contracts on one build, the packed boundaries and the journeys pass. The CI fix of the checkout tests is `b4ca2da36` (Refactor 250). Push `dev`, dispatch `validate-wallet`, then the release workflow. `@seams/auth` stays `private` |
+  | 1 | Release 0.78.0 from `dev`: both sign-in APIs, and the Auth Worker as paths of `@seams/host` | Done: on npm since 2026-11-30, from `main` `2d14444c3` (release run 46371099805, after Validate wallet run 46371045014 of the push). The first workflow publish of the three names. `@seams/auth` stays `private`. Production skips 0.77.0 (owner, 2026-11-30) |
   | 2 | The Console Worker of the Auth Worker: entry, email sender, D1 binding, deploy step | Code, in `seams-console` | Needs 0.78.0, because it imports `@seams/host/auth-worker`. The entry (`d1AuthWorker.ts`) and its email sender are written and tested against the 0.78.0 build, not committed: 5 cases, among them 8 parallel requests. The D1 binding and the deploy step are not written |
   | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Owner (deploy) | The migration is committed in `seams-console`, not deployed. The pin renames `WalletRegistrationContextResult` (3 files) and one type import of `domainIds`; then every Console type check passes on the 0.78.0 build |
   | 4 | Signer migrations `0002` and `0003`, then the Gateways | Owner (deploy) | In the package |
