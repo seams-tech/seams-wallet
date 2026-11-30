@@ -30,8 +30,9 @@ function confirmOperation(
   input: OperationInput,
 ): ReturnType<WalletAuthMethodHostPlugin['confirmOperation']> {
   return showVoiceIdCaptureSurface({
-    purpose: 'export',
+    purpose: input.purpose === 'step_up' ? 'confirm' : 'export',
     measurement: input.surfaceMeasurementBinding,
+    mountCapture: input.mountCapture,
     prepare: prepareOperation.bind(null, model, input),
   });
 }

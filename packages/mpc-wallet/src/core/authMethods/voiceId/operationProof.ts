@@ -11,6 +11,7 @@ import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 import type { ActiveVoiceIdWalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
 import { readAuthMethodEnabled } from '../availability';
 import type { VoiceIdOperationChallenge, VoiceIdOperationPreparation } from './boundary';
+import type { AuthMethodCaptureMount } from '../hostPlugin';
 import type { VoiceIdOperationCapture } from './contracts';
 import { resolveVoiceEnrollmentScope } from './enrollmentStorage';
 
@@ -26,6 +27,8 @@ export type VoiceIdOperationRequest = Readonly<{
   walletId: WalletId;
   walletAuthMethodId: WalletAuthMethodId;
   operationKind: VoiceIdOperationKind;
+  /** The card of a signing step-up; the voice check then runs inside it. */
+  mountCapture?: AuthMethodCaptureMount;
   /**
    * Opens the operation after the voice models load, so its validity window
    * starts just before the recording. It returns the digest a passkey would sign.

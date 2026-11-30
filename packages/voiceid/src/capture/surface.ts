@@ -57,11 +57,12 @@ type CaptureState<T> =
   | { kind: 'capturing' }
   | { kind: 'succeeding' }
   | { kind: 'closed' };
-type VoiceCapturePurpose = 'activation' | 'unlock' | 'export';
+type VoiceCapturePurpose = 'activation' | 'unlock' | 'confirm' | 'export';
 type VoiceUnlockSuccess = 'show' | 'skip';
 const VOICE_CAPTURE_ACTION_LABELS: Readonly<Record<VoiceCapturePurpose, string>> = {
   activation: 'Activate VoiceID',
   unlock: 'Unlock with VoiceID',
+  confirm: 'Confirm with VoiceID',
   export: 'Export keys with VoiceID',
 };
 // The unlock success holds and fades on the auth menu's clock.
@@ -79,7 +80,7 @@ class VoiceIdCaptureSurface<T> {
   private readonly status: HTMLElement;
   private readonly prompt: VoicePrompt;
   private readonly unlockFrame: VoiceUnlockFrame | null;
-  private readonly autoStartUnlock: boolean;
+  private readonly autoStart: boolean;
   private readonly unlockSuccess: VoiceUnlockSuccess;
   private readonly unmountCapture: ((settlement: AuthMethodCaptureSettlement) => void) | null;
   private readonly measurement: WalletIframeSurfaceMeasurementReporter | null;
@@ -116,7 +117,10 @@ class VoiceIdCaptureSurface<T> {
     this.element.setAttribute('aria-label', actionLabel);
     // A step-up inside an operation's card keeps that card's toolbar and footer, and its
     // checking segments become the receipt's tracks.
-    const inCard = purpose === 'unlock' && unlockSuccess === 'skip' && mountCapture !== undefined;
+    // An unlock step-up and the step-up of a signature run in the operation's card.
+    const inCard =
+      mountCapture !== undefined &&
+      ((purpose === 'unlock' && unlockSuccess === 'skip') || purpose === 'confirm');
     this.prompt = new VoicePrompt(
       document,
       actionLabel,
@@ -127,7 +131,7 @@ class VoiceIdCaptureSurface<T> {
     this.element.append(this.prompt.element);
     this.unlockFrame =
       purpose === 'unlock' && !inCard ? new VoiceUnlockFrame(this.element, this.prompt) : null;
-    this.autoStartUnlock = purpose === 'unlock' && mountCapture !== undefined;
+    this.autoStart = (purpose === 'unlock' || purpose === 'confirm') && mountCapture !== undefined;
     if (inCard) {
       this.element.classList.add('seams-voiceid-in-card');
       // The card's toolbar closes the operation, so the capture has no close of its own.
@@ -140,7 +144,7 @@ class VoiceIdCaptureSurface<T> {
     this.activateButton = this.prompt.record;
     this.activateButton.textContent = actionLabel;
     this.activateButton.disabled = true;
-    this.activateButton.hidden = this.autoStartUnlock;
+    this.activateButton.hidden = this.autoStart;
     this.activateButton.addEventListener('click', this.begin);
     this.cancelButton = this.prompt.cancel;
     this.cancelButton.addEventListener('click', this.cancel);
@@ -225,7 +229,7 @@ class VoiceIdCaptureSurface<T> {
       // An unlock in a mounted card starts at once. An activation starts at once too: its
       // enrollment card takes this card's place and waits for "Record sample 1", so a press on
       // "Activate VoiceID" first would only add a click.
-      if (this.autoStartUnlock || this.purpose === 'activation') {
+      if (this.autoStart || this.purpose === 'activation') {
         this.element.dataset.preparation = 'ready';
         this.begin();
         return;
@@ -293,7 +297,7 @@ class VoiceIdCaptureSurface<T> {
       }
       // An action that started by itself needs a press in this frame before it records. The
       // card shows its control and waits. A mounted unlock has no control of its own.
-      if (error instanceof VoiceUserActionNeededError && !this.autoStartUnlock) {
+      if (error instanceof VoiceUserActionNeededError && !this.autoStart) {
         this.state = { kind: 'ready', capture };
         this.activateButton.disabled = false;
         await this.offerAction();

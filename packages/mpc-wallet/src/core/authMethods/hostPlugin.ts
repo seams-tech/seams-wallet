@@ -83,6 +83,12 @@ export interface WalletAuthMethodHostPlugin {
   confirmOperation(input: {
     readonly walletId: WalletId;
     readonly walletAuthMethodId: WalletAuthMethodId;
+    /**
+     * The step-up of a signature runs inside the operation's card and starts at once; a key export
+     * opens a card of its own. A plugin that reads no purpose treats the check as an export.
+     */
+    readonly purpose?: 'export' | 'step_up';
+    readonly mountCapture?: AuthMethodCaptureMount;
     readonly surfaceMeasurementBinding: UiConfirmSurfaceMeasurementBinding;
     readonly prepareOperation: (signal: AbortSignal) => Promise<VoiceIdOperationPreparation>;
   }): Promise<VoiceIdOperationProof>;

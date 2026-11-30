@@ -170,6 +170,8 @@ async function confirmVoiceIdOperation(
   return await plugin.confirmOperation({
     walletId: request.walletId,
     walletAuthMethodId: request.walletAuthMethodId,
+    purpose: request.operationKind.endsWith('.export_key') ? 'export' : 'step_up',
+    ...(request.mountCapture ? { mountCapture: request.mountCapture } : {}),
     surfaceMeasurementBinding: context.signingEngine.getWalletIframeSurfaceMeasurementBinding(),
     prepareOperation: prepareVoiceIdOperation.bind(null, request),
   });
