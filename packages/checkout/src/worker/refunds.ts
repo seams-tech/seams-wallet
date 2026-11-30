@@ -33,6 +33,8 @@ const CALL_LIFE_MS = 10 * 60_000;
 /** How often a writer reads a refund again when another writer was first. */
 const ROUNDS = 5;
 const MAX_REFERENCE = 200;
+/** The reference of a refund that the provider made, before the provider's refund ID. */
+const AT_PROVIDER = 'provider:';
 
 function notPossible(message: string): CheckoutError {
   return new CheckoutError('refund_not_possible', message);
@@ -98,32 +100,46 @@ export async function syncRefund(
   throw new Error('The refund changed too often. The provider sends the event again');
 }
 
-/** The refund of a request: a new one, or the one that has this reference. */
-async function refundOf(
+/** True when only the provider can refund the payment of this order, in its dashboard. */
+export function refundsOnlyAtProvider(context: CheckoutContext, loaded: LoadedOrder): boolean {
+  const paid = loaded.attempts.find((attempt) => attempt.state === 'succeeded');
+  const rail = paid ? context.rails.get(paid.rail_id) : undefined;
+  return Boolean(paid && rail?.refundsAtProviderOnly.has(paid.method));
+}
+
+/** True for the record of a refund that the provider made in its dashboard. */
+function isProviderRecord(refund: RefundRow): boolean {
+  return refund.reference.startsWith(AT_PROVIDER);
+}
+
+/**
+ * A new refund of `amount`, or of all that is left, stored before any rail call so that a retry
+ * uses the same ID at the provider. The store checks the amount again, in the same write. A record
+ * (`atProvider`) is only for a payment that only the provider can refund, and a refund of the
+ * checkout only for the others.
+ */
+async function newRefund(
   context: CheckoutContext,
   loaded: LoadedOrder,
-  input: unknown,
+  reference: string,
+  requested: unknown,
+  atProvider: boolean,
 ): Promise<RefundRow> {
   const { order, attempts, refunds } = loaded;
-  const body = isPlainObject(input) ? input : {};
-  const reference = isString(body.reference) ? body.reference.trim() : '';
-  if (!reference || reference.length > MAX_REFERENCE) {
-    throw new CheckoutError('invalid_request', 'The refund needs a reference');
-  }
-  const existing = refunds.find((refund) => refund.reference === reference);
-  if (existing) {
-    if (body.amount !== undefined && body.amount !== existing.amount) {
-      throw new CheckoutError('reference_reused', 'Another refund has this reference');
-    }
-    return existing;
-  }
   const paid = attempts.find((attempt) => attempt.state === 'succeeded');
   if (!paid || (order.state !== 'paid' && order.state !== 'partially_refunded')) {
     throw notPossible(`The order is ${order.state}`);
   }
+  if (refundsOnlyAtProvider(context, loaded) !== atProvider) {
+    throw notPossible(
+      atProvider
+        ? 'The checkout refunds this payment through its provider'
+        : 'Only the provider can refund this payment. Refund it there, and record it',
+    );
+  }
   // A pending refund keeps its amount, so two refunds cannot send back more than was paid.
   const left = order.amount - refundTotal(refunds, ['succeeded', 'pending']);
-  const amount = body.amount ?? left;
+  const amount = requested ?? left;
   if (!isPositiveAmount(amount) || amount > left) {
     throw notPossible(`The refund amount is a positive integer of at most ${left}`);
   }
@@ -139,13 +155,80 @@ async function refundOf(
     called_at_ms: null,
     created_at_ms: context.now(),
   };
-  // The refund is stored before the rail call, so a retry uses the same ID at the provider.
   const stored = await insertRefund(context.db, refund).catch((error: unknown) => {
     if (!isUniqueConflict(error)) throw error;
     return false;
   });
   if (!stored) throw notPossible('Another refund took the amount first');
   return refund;
+}
+
+/** The refund that has this reference, when a repeat names the same amount. */
+function sameRefund(loaded: LoadedOrder, reference: string, amount: unknown): RefundRow | null {
+  const existing = loaded.refunds.find((refund) => refund.reference === reference);
+  if (existing && amount !== undefined && amount !== existing.amount) {
+    throw new CheckoutError('reference_reused', 'Another refund has this reference');
+  }
+  return existing ?? null;
+}
+
+/** The refund of a request: a new one, or the one that has this reference. */
+async function refundOf(
+  context: CheckoutContext,
+  loaded: LoadedOrder,
+  input: unknown,
+): Promise<RefundRow> {
+  const body = isPlainObject(input) ? input : {};
+  const reference = isString(body.reference) ? body.reference.trim() : '';
+  if (!reference || reference.length > MAX_REFERENCE) {
+    throw new CheckoutError('invalid_request', 'The refund needs a reference');
+  }
+  if (reference.startsWith(AT_PROVIDER)) {
+    throw new CheckoutError(
+      'invalid_request',
+      `A reference that starts with ${AT_PROVIDER} is a refund of the provider`,
+    );
+  }
+  return (
+    sameRefund(loaded, reference, body.amount) ??
+    newRefund(context, loaded, reference, body.amount, false)
+  );
+}
+
+/**
+ * The operator refunded a payment in the provider's dashboard, because only the provider can
+ * refund it, and records that refund here. The order then counts it, and the merchant gets
+ * `order.refunded`. The provider's refund ID names the record, so a repeat is the same record.
+ */
+export async function recordProviderRefund(
+  context: CheckoutContext,
+  orderId: string,
+  input: unknown,
+): Promise<LoadedOrder> {
+  const body = isPlainObject(input) ? input : {};
+  const id = isString(body.providerRefundId) ? body.providerRefundId.trim() : '';
+  if (!id || id.length > MAX_REFERENCE - AT_PROVIDER.length) {
+    throw new CheckoutError('invalid_request', "The record needs the provider's refund ID");
+  }
+  if (!isPositiveAmount(body.amount)) {
+    throw new CheckoutError('invalid_request', 'The record needs the amount of the refund');
+  }
+  const loaded = await settleOrder(context, orderId);
+  const reference = `${AT_PROVIDER}${id}`;
+  const refund =
+    sameRefund(loaded, reference, body.amount) ??
+    (await newRefund(context, loaded, reference, body.amount, true).catch(
+      async (error: unknown) => {
+        // A repeat of the same record can come at the same time, and take the reference first.
+        const again = sameRefund(await settleOrder(context, orderId), reference, body.amount);
+        if (again) return again;
+        throw error;
+      },
+    ));
+  if (refund.state === 'failed') throw notPossible('This refund failed. It is not a record');
+  // The provider made it, so it is complete. A record whose end was lost ends with a repeat.
+  if (refund.state === 'pending') await endAs(context, refund, 'succeeded');
+  return (await loadOrder(context, orderId)) ?? loaded;
 }
 
 /**
@@ -233,10 +316,15 @@ function canStillRun(context: CheckoutContext, refund: RefundRow): boolean {
   return context.now() - (refund.called_at_ms ?? refund.created_at_ms) < CALL_LIFE_MS;
 }
 
-/** True for a refund with no result, when no call for it can make one any more. */
+/**
+ * True for a refund with no result, when no call for it can make one any more. A record is never
+ * decided: it ends when it is recorded again.
+ */
 export function canDecideRefund(context: CheckoutContext, refund: RefundRow): boolean {
   const old = context.now() - refund.created_at_ms > RETRY_WINDOW_MS;
-  return refund.state === 'pending' && old && !canStillRun(context, refund);
+  return (
+    refund.state === 'pending' && old && !canStillRun(context, refund) && !isProviderRecord(refund)
+  );
 }
 
 /**
@@ -256,6 +344,8 @@ export async function decideRefund(
   const loaded = await settleOrder(context, orderId);
   const refund = loaded.refunds.find((candidate) => candidate.reference === reference);
   if (!refund) throw new CheckoutError('not_found', 'No such refund');
+  // The provider has no refund of this ID, so a read would end the record as failed.
+  if (isProviderRecord(refund)) throw notPossible('A record ends when it is recorded again');
   if (!canDecideRefund(context, refund)) {
     throw notPossible('The provider decides this refund');
   }

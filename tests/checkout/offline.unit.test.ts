@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import type { CheckoutErrorBody } from '../../packages/checkout/src/shared/api';
+import type { CheckoutErrorBody, CheckoutOrder } from '../../packages/checkout/src/shared/api';
 import { FakeProvider, fakeRail } from './fakeRail';
-import { PROJECT, openCheckout, type TestCheckout } from './harness';
+import { PROJECT, SECRET_KEY, openCheckout, type TestCheckout } from './harness';
+import { failNext } from './races';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -19,7 +20,15 @@ test.beforeEach(async () => {
   checkout = await openCheckout({
     rails: [
       fakeRail(cards, 'fake', ['card', 'paypay']),
-      fakeRail(japan, 'fake2', ['konbini', 'bank_transfer', 'paypay', 'merpay', 'paidy']),
+      // As KOMOJU: only the provider refunds a store payment or a bank transfer.
+      fakeRail(
+        japan,
+        'fake2',
+        ['konbini', 'bank_transfer', 'paypay', 'merpay', 'paidy'],
+        [],
+        'stripe',
+        ['konbini', 'bank_transfer'],
+      ),
     ],
   });
 });
@@ -283,5 +292,157 @@ test.describe('methods and currencies', () => {
       });
       expect(answer.status, String(voucherDays)).toBe(400);
     }
+  });
+});
+
+test.describe('a refund that only the provider makes', () => {
+  /** An order that the customer paid at a konbini. */
+  async function paidAtKonbini() {
+    const order = await mixedProject();
+    await checkout.start(order.clientToken, KONBINI);
+    japan.pay(japan.last.ref);
+    await checkout.webhook(japan.last.ref, 'fake2', japan);
+    return order;
+  }
+  const orderPath = (orderId: string) => `/checkout/projects/${PROJECT}/orders/${orderId}`;
+  const record = (orderId: string, body: Record<string, unknown>) =>
+    checkout.operator<CheckoutOrder & CheckoutErrorBody>(
+      'POST',
+      `${orderPath(orderId)}/provider-refunds`,
+      body,
+    );
+  const refundThroughCheckout = (orderId: string, body: Record<string, unknown>) =>
+    checkout.call('POST', `/checkout/orders/${orderId}/refunds`, { bearer: SECRET_KEY, body });
+
+  test('the operator records it, the order counts it, and the merchant learns each one', async () => {
+    const order = await paidAtKonbini();
+    const detail = await checkout.operator<{ refundAtProvider: boolean }>(
+      'GET',
+      orderPath(order.id),
+    );
+    expect(detail.body.refundAtProvider).toBe(true);
+    // The checkout refuses the refund before any call to the provider.
+    const refused = await refundThroughCheckout(order.id, { reference: 'return-1', amount: 1000 });
+    expect(errorCode(refused.body)).toBe('refund_not_possible');
+    expect(japan.calls.filter((call) => call.startsWith('refund'))).toEqual([]);
+
+    const first = await record(order.id, { providerRefundId: ' rf_1 ', amount: 1000 });
+    expect(first.body.state).toBe('partially_refunded');
+    expect(first.body.refunds).toMatchObject([
+      { reference: 'provider:rf_1', amount: 1000, state: 'succeeded' },
+    ]);
+    // A repeat is the same record. The same ID with another amount is another refund.
+    expect(
+      (await record(order.id, { providerRefundId: 'rf_1', amount: 1000 })).body.refunds,
+    ).toHaveLength(1);
+    const reused = await record(order.id, { providerRefundId: 'rf_1', amount: 900 });
+    expect(errorCode(reused.body)).toBe('reference_reused');
+    // No record sends back more than was paid.
+    const tooMuch = await record(order.id, { providerRefundId: 'rf_2', amount: 3601 });
+    expect(errorCode(tooMuch.body)).toBe('refund_not_possible');
+    const rest = await record(order.id, { providerRefundId: 'rf_2', amount: 3600 });
+    expect(rest.body.state).toBe('refunded');
+    checkout.clock.nowMs += MINUTE;
+    await checkout.tick();
+    const refunded = checkout.merchant.events.filter(
+      ({ event }) => event.type === 'order.refunded',
+    );
+    expect(refunded.map(({ event }) => event.refund.reference)).toEqual([
+      'provider:rf_1',
+      'provider:rf_2',
+    ]);
+    expect(japan.calls.filter((call) => call.startsWith('refund'))).toEqual([]);
+  });
+
+  test('a record needs the ID and the amount, and the order must be paid', async () => {
+    const order = await mixedProject();
+    expect(errorCode((await record(order.id, { amount: 100 })).body)).toBe('invalid_request');
+    expect(errorCode((await record(order.id, { providerRefundId: 'rf_1' })).body)).toBe(
+      'invalid_request',
+    );
+    expect(
+      errorCode((await record(order.id, { providerRefundId: 'rf_1', amount: 1.5 })).body),
+    ).toBe('invalid_request');
+    // The order is not paid yet: nothing can be refunded, and the answer says so.
+    const unpaid = await record(order.id, { providerRefundId: 'rf_1', amount: 100 });
+    expect(unpaid.body.error).toEqual({
+      code: 'refund_not_possible',
+      message: `The order is ${order.state}`,
+    });
+  });
+
+  test('a record whose end was lost ends with a repeat, and the operator cannot fail it', async () => {
+    const order = await paidAtKonbini();
+    failNext(checkout, 'INTO checkout_events');
+    await expect(record(order.id, { providerRefundId: 'rf_5', amount: 700 })).rejects.toThrow(
+      'The database failed',
+    );
+    expect((await checkout.getOrder(order.id)).refunds).toMatchObject([
+      { reference: 'provider:rf_5', state: 'pending' },
+    ]);
+    // A day later it is still not one for the operator to decide: the provider has no refund of
+    // this ID, so a read would fail it.
+    checkout.clock.nowMs += 2 * DAY;
+    const detail = await checkout.operator<{ refundsToDecide: string[] }>(
+      'GET',
+      orderPath(order.id),
+    );
+    expect(detail.body.refundsToDecide).toEqual([]);
+    for (const state of ['failed', 'succeeded']) {
+      const decided = await checkout.operator<CheckoutErrorBody>(
+        'POST',
+        `${orderPath(order.id)}/refund-result`,
+        { reference: 'provider:rf_5', state },
+      );
+      expect(errorCode(decided.body)).toBe('refund_not_possible');
+    }
+    const again = await record(order.id, { providerRefundId: 'rf_5', amount: 700 });
+    expect(again.body.refunds).toMatchObject([{ reference: 'provider:rf_5', state: 'succeeded' }]);
+    expect(again.body.refundedAmount).toBe(700);
+    await checkout.tick();
+    const refunded = checkout.merchant.events.filter(
+      ({ event }) => event.type === 'order.refunded',
+    );
+    expect(refunded.map(({ event }) => event.refund.reference)).toEqual(['provider:rf_5']);
+    // A refund of this reference that failed is not a record: its repeat is refused.
+    await checkout.db
+      .prepare("UPDATE checkout_refunds SET state = 'failed' WHERE reference = 'provider:rf_5'")
+      .run();
+    const failed = await record(order.id, { providerRefundId: 'rf_5', amount: 700 });
+    expect(failed.body.error).toEqual({
+      code: 'refund_not_possible',
+      message: 'This refund failed. It is not a record',
+    });
+  });
+
+  test('a payment that the checkout refunds takes no record, and no reference looks like one', async () => {
+    const order = await mixedProject();
+    await checkout.start(order.clientToken, { method: 'card' });
+    cards.pay(cards.last.ref);
+    await checkout.webhook(cards.last.ref, 'fake', cards);
+    const detail = await checkout.operator<{ refundAtProvider: boolean }>(
+      'GET',
+      orderPath(order.id),
+    );
+    expect(detail.body.refundAtProvider).toBe(false);
+    const recorded = await record(order.id, { providerRefundId: 'rf_1', amount: 100 });
+    expect(errorCode(recorded.body)).toBe('refund_not_possible');
+    const named = await refundThroughCheckout(order.id, {
+      reference: 'provider:rf_1',
+      amount: 100,
+    });
+    expect(errorCode(named.body)).toBe('invalid_request');
+    expect((await checkout.getOrder(order.id)).refunds).toEqual([]);
+  });
+
+  test('records of one refund at the same time make one record', async () => {
+    const order = await paidAtKonbini();
+    const answers = await Promise.all(
+      [1, 2, 3].map(() => record(order.id, { providerRefundId: 'rf_9', amount: 500 })),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200]);
+    expect((await checkout.getOrder(order.id)).refunds).toMatchObject([
+      { reference: 'provider:rf_9', amount: 500, state: 'succeeded' },
+    ]);
   });
 });

@@ -154,6 +154,22 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+/**
+ * The settings parsers throw a plain Error whose message says which field is wrong and holds no
+ * key. Only those errors are a refusal of the input: a storage fault after them stays a fault.
+ */
+function parsedInput<T>(parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    if (error instanceof CheckoutError) throw error;
+    throw new CheckoutError(
+      'invalid_request',
+      error instanceof Error ? error.message : 'Bad input',
+    );
+  }
+}
+
 function unauthorized(): CheckoutError {
   return new CheckoutError('unauthorized', 'The credential is missing or not valid');
 }
@@ -257,10 +273,15 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
   async function putProjectConfig(projectId: string, input: unknown): Promise<Response> {
     const { configVersion, ...fields } = isPlainObject(input) ? input : {};
     if (!(Number.isInteger(configVersion) && Number(configVersion) >= 0)) {
-      throw new Error('A configuration change has the configVersion that it read: 0 at first');
+      throw new CheckoutError(
+        'invalid_request',
+        'A configuration change has the configVersion that it read: 0 at first',
+      );
     }
     const read = Number(configVersion);
-    const config = parseProjectConfig(fields, context.rails, context.checkoutOrigin);
+    const config = parsedInput(() =>
+      parseProjectConfig(fields, context.rails, context.checkoutOrigin),
+    );
     const configJson = JSON.stringify(config);
     if (read === 0) {
       // The merchant sees the event secret once, when the project is made.
@@ -303,7 +324,7 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
     if (!context.rails.has(railId) || !(await getProject(context.db, projectId))) {
       throw new CheckoutError('not_found', 'No such project or rail');
     }
-    const account = railModule(context, railId).parseAccount(input);
+    const account = parsedInput(() => railModule(context, railId).parseAccount(input));
     const secrets = await seal(
       railEncryptionKey(context, railId),
       railAccountSlot(projectId, railId),
@@ -382,18 +403,9 @@ export function createCheckoutWorker(options: CheckoutWorkerOptions): CheckoutWo
         return json(await operatorAct(context, first, rest, await readJson(request)));
     }
     if (path === CHECKOUT_ROUTES.projects && method === 'PUT' && first) {
-      try {
-        if (!second) return await putProjectConfig(first, await readJson(request));
-        if (second === 'rails' && third)
-          return await putAccount(first, third, await readJson(request));
-      } catch (error) {
-        if (error instanceof CheckoutError) throw error;
-        // The message says which field is wrong, and it holds no key.
-        throw new CheckoutError(
-          'invalid_request',
-          error instanceof Error ? error.message : 'Bad input',
-        );
-      }
+      if (!second) return await putProjectConfig(first, await readJson(request));
+      if (second === 'rails' && third)
+        return await putAccount(first, third, await readJson(request));
     }
     if (path === CHECKOUT_ROUTES.orders) {
       if (method === 'POST' && !first) {

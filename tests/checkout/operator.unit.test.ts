@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { CheckoutErrorBody, CheckoutOrder } from '../../packages/checkout/src/shared/api';
 import { verifyTimestamped } from '../../packages/checkout/src/shared/signature';
 import { PROJECT, SECRET_KEY, openCheckout, type TestCheckout } from './harness';
+import { failNext } from './races';
 
 let checkout: TestCheckout;
 let firstSecret: string;
@@ -81,6 +82,14 @@ test.describe('the operator routes', () => {
     for (const version of [undefined, null, -1, 1.5, '2']) {
       expect((await change(version, null)).status, String(version)).toBe(400);
     }
+    expect((await checkout.operator('GET', base)).body).toMatchObject({ configVersion: 2 });
+    // A storage fault is a fault of the Worker, not a refusal of the input.
+    failNext(checkout, 'SET config_json');
+    await expect(change(2, null)).rejects.toThrow('The database failed');
+    failNext(checkout, 'INTO checkout_rail_accounts');
+    await expect(checkout.operator('PUT', `${base}/rails/fake`, {})).rejects.toThrow(
+      'The database failed',
+    );
     expect((await checkout.operator('GET', base)).body).toMatchObject({ configVersion: 2 });
   });
 
@@ -177,7 +186,7 @@ test.describe('the operator routes', () => {
     expect(older.body.orders.map((order) => order.id)).toEqual([first.id]);
     // The order of another project is the place of no page.
     const other = '/checkout/projects/project-2';
-    await checkout.operator('PUT', other, { routing: {}, eventUrl: null });
+    await checkout.configure('project-2', { routing: {}, eventUrl: null });
     const foreign = await checkout.operator('GET', `${other}/orders?before=${second.id}`);
     expect(foreign.body).toEqual({ orders: [] });
     const review = await checkout.operator<{ orders: CheckoutOrder[] }>(

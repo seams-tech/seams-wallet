@@ -52,6 +52,13 @@ amount: 600 })`. A repeat with the same reference is the same refund, so a reque
 can be sent again. Use a new reference only when the refund is `failed`: until then the provider can
 have made it.
 
+Only KOMOJU can refund a konbini, bank-transfer or Pay-easy payment, in its dashboard. The checkout
+refuses such a refund before any call to the provider. An operator of the Console then records
+each refund that the provider made, and the order counts it. The record's reference is
+`provider:` and the provider's refund ID, and its `order.refunded` event has that reference. So
+handle an `order.refunded` whose reference you did not make. A reference that starts with
+`provider:` is refused in `refundOrder`.
+
 ## The merchant's page
 
 ```ts

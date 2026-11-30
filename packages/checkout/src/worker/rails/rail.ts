@@ -185,6 +185,11 @@ export type RailModule = {
   accepts(method: CheckoutMethod, currency: Currency, amount: MinorUnits): boolean;
   /** The customer details that the provider needs for a method. */
   fields(method: CheckoutMethod): readonly CustomerField[];
+  /**
+   * The methods whose payments only the provider can refund, by hand in its dashboard. The
+   * operator then records the refund in the checkout.
+   */
+  readonly refundsAtProviderOnly: ReadonlySet<CheckoutMethod>;
   /** Checks the keys that a merchant gives, and refuses a key with more access than needed. */
   parseAccount(input: unknown): RailAccount;
   connect(account: RailAccount, context: RailContext): PaymentRail;

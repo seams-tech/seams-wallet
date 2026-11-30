@@ -3,7 +3,13 @@ import { isPlainObject, isString } from '@shared/utils/validation';
 import { connectRail, projectConfig, type CheckoutContext } from './context';
 import { newEventSecret } from './events';
 import { CheckoutError, loadOrder, orderView, settleOrder } from './payments';
-import { canDecideRefund, decideRefund, refundOrder } from './refunds';
+import {
+  canDecideRefund,
+  decideRefund,
+  recordProviderRefund,
+  refundOrder,
+  refundsOnlyAtProvider,
+} from './refunds';
 import {
   clearReview,
   getOrder,
@@ -64,6 +70,8 @@ export async function operatorRead(
       .map((refund) => refund.reference),
     // Read before the payments, so the review of a newer payment stays open.
     reviewVersion: loaded.order.review_version,
+    // Only the provider can refund this payment. The operator records each such refund.
+    refundAtProvider: refundsOnlyAtProvider(context, loaded),
   };
 }
 
@@ -137,6 +145,9 @@ export async function operatorAct(
   const order = await projectOrder(context, projectId, orderId);
   if (action === 'refunds') return orderView(await refundOrder(context, order, body));
   if (action === 'refund-result') return orderView(await decideRefund(context, order, body));
+  if (action === 'provider-refunds') {
+    return orderView(await recordProviderRefund(context, order, body));
+  }
   if (action === 'review') {
     // The merchant refunded or accepted the unexpected payments. The records stay. A payment that
     // came after the operator read the order, or a refund that came back, keeps the review open.

@@ -210,6 +210,8 @@ test.describe('the theme and the layout', () => {
     await expect(button).toHaveCSS('background-color', 'rgb(43, 122, 82)');
     await expect(button).toHaveCSS('height', '56px');
     await expect(button).toHaveCSS('border-radius', '20px');
+    // The card fields come after the button.
+    await expect(frameOf(page).getByLabel('Card number')).toBeVisible();
     const stripe = await frameOf(page)
       .locator('main')
       .evaluate(() => (window as any).fakeStripe);

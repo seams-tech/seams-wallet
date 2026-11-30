@@ -244,10 +244,13 @@ export function fakeRail(
   methods: readonly CheckoutMethod[] = ['card'],
   fields: readonly CustomerField[] = [],
   cardFields: 'stripe' | 'komoju' = 'stripe',
+  /** The methods whose payments only the provider refunds, as KOMOJU's konbini. */
+  refundsAtProviderOnly: readonly CheckoutMethod[] = [],
 ): RailModule {
   return {
     id,
     methods: new Set(methods),
+    refundsAtProviderOnly: new Set(refundsAtProviderOnly),
     // As the real rails: each method but the card takes yen only.
     accepts: (method, currency) =>
       methods.includes(method) && (method === 'card' || currency === 'JPY'),

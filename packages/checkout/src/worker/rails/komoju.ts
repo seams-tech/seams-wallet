@@ -88,7 +88,13 @@ const STORES: Readonly<Record<KonbiniStore, string>> = {
   seicomart: 'seicomart',
 };
 /** The payment types that wait in `authorized` until the customer pays at a store or a bank. */
-const OFFLINE_TYPES: readonly unknown[] = ['konbini', 'bank_transfer', 'pay_easy'];
+/** KOMOJU makes a refund of these by hand, with the customer's bank account. */
+const OFFLINE_METHODS: ReadonlySet<CheckoutMethod> = new Set([
+  'konbini',
+  'bank_transfer',
+  'pay_easy',
+]);
+const OFFLINE_TYPES: readonly unknown[] = [...OFFLINE_METHODS];
 /** A payment that the server made directly has this prefix in its reference. A card has a session. */
 const PAYMENT_REF = 'payment:';
 
@@ -401,6 +407,7 @@ export const komojuRail: RailModule = {
   accepts: (method, currency, amount) =>
     acceptsOrder(METHODS, YEN_LIMITS, method, currency, amount),
   fields: (method) => FIELDS[method] ?? [],
+  refundsAtProviderOnly: OFFLINE_METHODS,
   parseAccount(input) {
     if (!hasExactKeys(input, ['publishableKey', 'secretKey', 'webhookSecret'])) {
       throw new Error('A KOMOJU account has a publishableKey, a secretKey and a webhookSecret');

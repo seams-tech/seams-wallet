@@ -491,6 +491,11 @@ test.describe('the KOMOJU rail: refunds and disputes', () => {
       kind: 'not_supported',
     });
     expect(store.sent).toHaveLength(1);
+    // The checkout learns this before the call, and the operator records the dashboard refund.
+    for (const type of ['konbini', 'bank_transfer', 'pay_easy'] as const) {
+      expect(komojuRail.refundsAtProviderOnly.has(type)).toBe(true);
+    }
+    expect([...komojuRail.refundsAtProviderOnly]).toHaveLength(3);
   });
 
   test('a refund is found by its description, and one of the dashboard is not taken for it', async () => {

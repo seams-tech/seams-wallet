@@ -489,6 +489,8 @@ export const stripeRail: RailModule = {
   accepts: (method, currency, amount) =>
     acceptsOrder(METHODS, YEN_LIMITS, method, currency, amount),
   fields: (method) => FIELDS[method] ?? [],
+  // Stripe refunds each method, also konbini and bank transfer.
+  refundsAtProviderOnly: new Set(),
   parseAccount(input) {
     if (!hasExactKeys(input, ['publishableKey', 'restrictedKey', 'webhookSecret'])) {
       throw new Error('A Stripe account has a publishableKey, a restrictedKey and a webhookSecret');

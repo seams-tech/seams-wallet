@@ -1561,8 +1561,48 @@ Each slice ships alone and keeps the invariants of Section 9.
   - **Tests:** refunds (full, partial, too large, pending then complete, failed, no answer and
     retry, not supported) and disputes, in `tests/checkout/refunds.unit.test.ts` and the rail
     tests.
-  - **Not built: a refund that is made in the provider's dashboard.** The Worker does not read
-    it, so the order state does not change. The merchant refunds through the checkout.
+  - **A refund that only the provider can make (2026-11-30).** KOMOJU refunds a konbini, bank
+    transfer or Pay-easy payment only by hand, in its dashboard. Each rail names these methods
+    (`refundsAtProviderOnly`). The checkout refuses a refund of such a payment before any call,
+    and the operator records the refund that the provider made:
+    `POST /checkout/projects/{project}/orders/{order}/provider-refunds` with the provider's refund
+    ID and the amount. The record is a complete refund with the reference `provider:<ID>`, so the
+    order state changes and the merchant gets `order.refunded`. The ID makes a repeat the same
+    record, also two at the same time, and no record goes past what is left. A merchant's own
+    reference cannot start with `provider:`. In the Console an editor records it with a passkey,
+    on the order's page. The screen follows a mock that the owner has not answered yet.
+    A record whose end was lost (a fault between its row and its event) stays pending. It is
+    never one for the operator to decide: the provider has no refund of that ID, so a read would
+    end it as failed. "Check again" on its row sends the same record, and that ends it.
+  - **Fresh review (2026-11-30)** of the settings version, the theme and the record, by a
+    reviewer who got the code, not the conclusions. It found seven faults. None counted money
+    twice, and no record went past what is left. Each fix has a case that fails without it:
+    1. A save of one settings card could make the next save of the other card fail with "Another
+       member changed these settings". A card learned the new version only from the read after
+       the save. The page now takes the answer of the save at once, and one card saves at a time.
+    2. A record whose end was lost could not be ended on any screen, and after a day "Set the
+       result" would end it as failed. See above.
+    3. A repeat of a refund of a `provider:` reference that had failed answered 200 and counted
+       nothing. It is refused.
+    4. After a save with no answer, the next save of the same version said that another member
+       changed the settings. That can be the lost save, so the text now says that the page
+       cannot know.
+    5. A storage fault in a save of the settings or of an account was a 400 refusal, so the
+       Console took it as sure. Only bad input is a refusal now.
+    6. The record of an unpaid order said that the checkout refunds the payment. It now gives the
+       order state. A test saved settings with no version.
+    7. The README did not say that `provider:` is reserved, and that `order.refunded` can name a
+       record.
+
+    Also fixed: a late read that is older than the settings on the page no longer replaces them.
+    No case covers it, because each card has its own version check. Unknown until T1: whether
+    KOMOJU's `payment.refunded` webhook after a refund in its dashboard changes the paid amount,
+    so that the order goes to review; and whether Stripe refunds konbini and bank-transfer
+    payments by API (its list of provider-only methods is empty).
+  - **Not built: the Worker reading the dashboard refunds itself.** It could read the provider's
+    list of refunds. For KOMOJU that is not safe before T1: that KOMOJU keeps the description
+    that marks the checkout's own refunds is not proven, and without it each own refund would
+    count twice.
 - **Slice 10: Console and deployment (seams-monorepo).** Deploy the checkout Worker and origin.
   Connect the provider accounts, set the receiving addresses, edit the routing table and the
   theme, set the merchant webhook URL, view orders, review unexpected payments and refund.
@@ -1865,7 +1905,12 @@ On 2026-11-30, after `bb37bd42`: those 9, `wallet-request-scope.e2e` 2 and
 settings version: 156 checkout unit cases in Chromium, the 9 Console cases, and the 7 cases of
 the real Worker in `look/`. After the project theme and its editor: `checkout/`, `frame-kit/`
 and `auth/` in Chromium and WebKit, 593 cases, 591 passed and 2 skipped, in 15 minutes; the 7
-Console cases of `checkout-screens.e2e`, and `pnpm check` of `seams-console`.
+Console cases of `checkout-screens.e2e`, and `pnpm check` of `seams-console`. After the record of
+a provider's refund and the fixes of the second fresh review: the same suites, 598 cases, 595
+passed and 2 skipped. One case of the project theme read the Stripe options before the frame made
+the card fields; it now waits for them, as the other theme cases do, and passed 6 runs. In
+`seams-console`: the 8 cases of `checkout-screens.e2e`, the 3 of `shared-account-checkout.e2e`,
+and `pnpm check`.
 
 | Open item | Waits for |
 | --- | --- |
