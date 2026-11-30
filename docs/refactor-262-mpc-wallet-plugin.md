@@ -4,8 +4,8 @@ Status: 2026-11-29. Slices 1 to 7 are built and committed on `dev`. Slice 1 has 
 own: its proofs for the audience `wallet` came with Slice 2. The commits are Slice 2 `d830b87da`,
 `14f8f89e1`, `f5ebd314b`; Slice 3 `ed64d571c`, `dcb37faf1`; Slice 4 `391890c34`, `c3cb4b26d`;
 Slices 5 and 6 `bef44e0ab`; the security review `efa74a78a`, `28daa7146`, `3c6f28df2`; one driver
-`762a805ba`; Slice 7 `a99f03e68`, `257d6f254`. Not built: step-up through `prove('wallet')` (Q6,
-after Refactor 233 Slice 5), and with it the owner's approval of a linked device. The other open
+`762a805ba`; Slice 7 `a99f03e68`, `257d6f254`. Not built: Slice 8, step-up through `prove('wallet')` (Q6),
+and with it the owner's approval of a linked device. The other open
 points are under "Not yet" and "Open" in the slices. No audit row closes before Refactor 251
 Slice 8 deletes the old code. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
@@ -381,3 +381,59 @@ one is taken as recommended. Q7 was decided on its own before.
     the menu goes, only these two views of it stay. The Google recovery still starts in the menu.
   - Not changed: the terminal-failure contract needs a dev-profile Router, and some VoiceID
     contracts fail since before Release A.
+
+- **Slice 8: step-up for the audience `wallet` (Q6). Not built.** Rows 4.6 and 6.17 of
+  Refactor 251. Refactor 233 Slice 5 says that Refactor 251 builds it, and Refactor 251 Slice 8
+  waits for Refactor 233 Slice 5, so no plan built it. This slice is both.
+
+  **What exists (read on 2026-11-30).** Five places make a passkey step-up challenge. In each one
+  the browser makes it from a digest of the operation, and the server makes the same digest again
+  and compares. None names the audience `wallet`, and the evidence names the page origin as its
+  audience.
+
+  | Operation | Browser | Gateway | Digest |
+  | --- | --- | --- | --- |
+  | ECDSA signing and `evm.export_key` | `threshold/ecdsa/operationStepUp.ts`, `flows/signEvmFamily/thresholdAdmission.ts`, `flows/recovery/ecdsaExportFlow.ts` | `routes/thresholdEcdsa.ts` (`issueEcdsaOperationStepUpAuthorization`), `ecdsaOperationStepUpFactor.ts` | `computeRouterAbEcdsaOperationStepUpChallengeB64u`: a domain and the operation (wallet, kind, operation ID, digests, expiry) |
+  | NEAR signing | `flows/signNear/shared/operationStepUpPreparation.ts` | `routes/thresholdEd25519.ts` (`issueEd25519OperationStepUpGrant`) | `computeCapabilityOperationFingerprintDigest` |
+  | Ed25519 session budget | `threshold/ed25519/connectSession.ts` | `routes/thresholdEd25519.ts` (`validatePasskeyEd25519SessionAuthorization`) | `computeEd25519SessionPolicyDigest32`: the sorted policy, **with no domain tag** |
+  | Ed25519 export | `passkeyMpcExportRuntime.ts`, `email-otp/ed25519YaoExport.ts`, `voiceIdEd25519YaoExport.ts` | `routerAbEd25519YaoExport.ts` | `deriveRouterAbEd25519YaoExportConfirmationDigestV1`: a domain, the export, a nonce of the browser, the times |
+  | Registration intents (add a signer, add a method) | `addPasskey.ts`, `addEmailOtp.ts`, `walletRegistration.ts` | `walletRegistrationRoutes.ts` | the intent digest, with a nonce of the server |
+
+  An email step-up takes a code of the Gateway for `transaction_sign` or `export_key`. Only the
+  unlock asks the Auth Worker for a code (`createEmailOtpCommands.ts`, `authClient`); the step-up
+  routes take `challenge_id` and `otp_code`. VoiceID signs the device message of the
+  wallet, which already names it (Refactor 251, Section 4), so VoiceID does not change.
+
+  **Part 1: the runners (Refactor 233, Section 5).** `StepUpMethodRunners` becomes a map from
+  factor to runner, and `selectStepUpMethod` reads the runner of the lane's factor
+  (`unsupported_step_up_method` for a missing one). `VoiceIdStepUpRequiredError`,
+  `withVoiceIdStepUp` in `BrowserSigningSurface.ts`, `afterVoiceIdStepUp`, the modal holds of
+  `signNear.ts` and `signEvmFamily.ts` and the deferred runners (`authenticator_otp`,
+  `magic_link`, `password`) go. One rule in `requireStepUpAuth.ts` gives
+  `require_fresh_same_method` for each factor. No wire format changes.
+
+  **Part 2: the audience in each passkey challenge.** Each of the five challenges becomes
+  `webauthnChallengeB64u('wallet', digest)` of `packages/auth/src/proofs/audience.ts`, with
+  today's digest. One helper on each side, and the Gateway derives and compares as now. So the
+  passkey signs the audience name, and an assertion of a step-up passes no other audience.
+  - Why the operation digest and not a nonce of the server: row 4.6 asks for the operation in
+    the challenge. The digest holds the operation ID and its expiry, and the Gateway already
+    refuses a used operation. A nonce would add one request before each signature.
+  - The session policy digest gets a domain tag, so it cannot equal the digest of another
+    operation.
+  - This changes the wire: the Gateway and the Wallet host ship together, in the release after
+    0.78.0.
+
+  **Part 3: an email step-up through the Auth Worker.** When the Gateway trusts an Auth Worker
+  (`AUTH_ISSUER`), the code of a step-up comes from it, as the code of an unlock does: the purpose
+  is `transaction_sign` or `export_key`, the challenge is the operation digest, and the step-up
+  route takes the statement in place of `challenge_id` and `otp_code`. With no Auth Worker the
+  Gateway sends the code, as today.
+
+  **Checks.** `tests/conformance/routes/stepUpFactors.test.ts` with a case for each place: an
+  assertion of the old challenge and an assertion for the audience `login` are refused. The two
+  "fresh proof" journeys, `tests/e2e/step-up-expiry.e2e.mjs`, `voiceid.key-export`, the step-up
+  cases of `passkey.registration`, and a full contract run.
+
+  **Order.** Part 1, then Part 2, then Part 3, one commit each. The code waits until 0.78.0 is
+  released, because a commit on `dev` before the release would go into it.

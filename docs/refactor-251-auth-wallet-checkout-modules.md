@@ -1122,7 +1122,8 @@ Rules for the cleanup:
      source. Done on 2026-11-29.
   3. A deployed Auth Worker on staging with the copied accounts. Until then no user has an account,
      and a wallet without the old flows would have no owner who can open it.
-  4. Refactor 233 Slice 5, because step-up (rows 4.6, 6.17) uses its factor table.
+  4. Step-up through `auth.prove` (rows 4.6, 6.17): Slice 8 of Refactor 262, which also builds
+     Refactor 233 Slice 5. Not built.
 
   **The owner decided on 2026-11-29: the old code goes after the Auth Worker runs on staging**
   (item 3). Until then `dev` holds both, and no release before Release B removes the old one.
