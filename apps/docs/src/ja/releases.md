@@ -41,6 +41,8 @@ description: Seams Authのアカウントが自分のウォレットを持てる
 - `acct_`と22文字の形のウォレットIDの登録には、そのSeams Authのアカウントの証明が必要です。そのセットアップには、アカウントのログイントークンが必要です。`passkey_`、`email_`、`voiceid_`と22文字の形の方式IDにも、アカウントの証明が必要です。
 - パスキー: `/wallet/unlock/challenge`は、WebAuthnのチャレンジと一緒にノンス（`challenge`）を返します。WebAuthnのチャレンジは、オーディエンス`wallet`とノンスから作ります。Walletは別のチャレンジを拒否します。
 - 追加するメールの方式の開始の応答は`emailOtpTargetKind`を含み、Walletはこれのない応答を拒否します。
+- `@seams/host/cloud-host`: 型`WalletRegistrationContextResult`は`RegistrationContextResult`に、`resolveWalletRegistrationContext`は`resolveRegistrationContext`になりました。`normalizeSourceIp`と`API_CREDENTIAL_ROUTE_SCOPES`はなくなりました。スコープの一覧は`ROUTER_API_CREDENTIAL_SCOPES`です。
+- `@seams/mpc-wallet/voiceid`は、VoiceIDのホストAPI 11のカードとマイクの関数（`minimizeCard`、`onCardPress`、`readVoiceMicrophonePreference`など）をエクスポートしなくなりました。`@seams/host` 0.78.0のVoiceIDのプラグインは`walletVoiceCaptureConfig`を使います。
 
 互換性:
 

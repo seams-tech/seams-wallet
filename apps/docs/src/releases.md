@@ -41,6 +41,8 @@ Breaking changes:
 - A registration with a wallet ID of the form `acct_` and 22 characters needs the proof of that Seams Auth account, and its setup needs the login token of the account. A method ID of the form `passkey_`, `email_` or `voiceid_` and 22 characters also needs the proof of the account.
 - Passkeys: `/wallet/unlock/challenge` answers a nonce (`challenge`) beside the WebAuthn challenge, which is derived from the audience `wallet` and the nonce. The Wallet refuses another challenge.
 - The start answer of an added email method carries `emailOtpTargetKind`, and the Wallet refuses an answer without it.
+- `@seams/host/cloud-host`: the type `WalletRegistrationContextResult` is `RegistrationContextResult`, and `resolveWalletRegistrationContext` is `resolveRegistrationContext`. `normalizeSourceIp` and `API_CREDENTIAL_ROUTE_SCOPES` are gone. The scope list is `ROUTER_API_CREDENTIAL_SCOPES`.
+- `@seams/mpc-wallet/voiceid` no longer exports the card and microphone functions of the VoiceID host API 11 (`minimizeCard`, `onCardPress`, `readVoiceMicrophonePreference` and others). The VoiceID plugin of `@seams/host` 0.78.0 uses `walletVoiceCaptureConfig`.
 
 Compatibility:
 
