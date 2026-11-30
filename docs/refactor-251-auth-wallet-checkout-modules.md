@@ -1166,7 +1166,7 @@ Rules for the cleanup:
   8. Check: `GET /.well-known/jwks.json` answers the key, and a login token of a test account passes
      `verifyLoginToken` with the project ID.
 
-  **The email code on staging. The owner chose on 2026-11-30:**
+  **The email code on staging. The owner chose option 2 and the guard on 2026-11-30:**
   - The staging Auth Worker sends a real email with Resend (`RESEND_API_KEY`, and a new variable
     for the sender address). Each real address gets a real email, so the copied accounts of staging
     testers (step 6) stay safe.
@@ -1179,8 +1179,8 @@ Rules for the cleanup:
   - A person on the account page sees no code. A code that a person sees (a demo mode of auth) can
     come with Release B.
   - This is Console work after 0.78.0. It needs no change in `seams-wallet`.
-  - `createAuthWorker` refuses `dev_outbox` unless `AUTH_ISSUER` is on this computer
-    (`26aa8940c`), because its route gives the code of any address with no credential.
+  - The guard: `createAuthWorker` refuses `dev_outbox` unless `AUTH_ISSUER` is on this computer
+    (`26aa8940c`, in 0.78.0), because its route gives the code of any address with no credential.
   - Open for the owner: the sender address, and the test domain (a reserved name, for example
     `@staging-accounts.test`).
 
