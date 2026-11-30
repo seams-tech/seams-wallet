@@ -1623,6 +1623,11 @@ Each slice ships alone and keeps the invariants of Section 9.
       made once. A name that the order has is not sent as new.
     - **Each request names the environment of its page.** The Console stores the selected
       environment for all tabs, so another tab can change it. The checkout screens do not read it.
+      Since `seams-console` `bb37bd42` no Wallet page reads it: each request goes through
+      `fetchWalletConsole` with the scope of its page, the passkey step-up names the scope of the
+      request that it serves, and a runtime snapshot goes to the lane of the environment that it
+      publishes. `wallet-request-scope.e2e` (2 cases) checks the wallet list and the
+      derivation-root page after another tab selects another environment.
     - **A settings save** keeps the settings that its draft came from. It stops when the checkout
       has other settings, also when they changed while the member used the passkey. A new read
       replaces only a draft that the member did not change.
@@ -1635,7 +1640,9 @@ Each slice ships alone and keeps the invariants of Section 9.
     - **Strictness check (2026-11-29):** 36 faults, each put alone into a copy of `seams-console`
       (`mutui.py` in the handoff tools). Each fault fails a case, and the code with no fault passes.
       Two faults passed the first tests: keys pasted with spaces, and a read of an order that
-      answers after a newer read. The test now has a case for each.
+      answers after a newer read. The test now has a case for each. On 2026-11-30, 6 more faults
+      for the scope of the other Wallet pages: each fails a case. One of them first passed: the
+      recovery download test compared the headers with `toEqual`, which ignores a missing one.
     - **Fresh review (2026-11-29)** by a reviewer who got the code and the properties to check,
       not the conclusions. It found seven faults. Each fix has a case that fails without it:
       1. A request named the environment that another tab selected last. A secret or the keys of
@@ -1823,6 +1830,8 @@ cases of the checkout and 20 frame-kit cases. The 2 skipped cases are the journe
 Auth Worker, which runs only in Chromium. Firefox has not run: it is not installed here, and the
 new CI step of Validate Wallet has not run because nothing is pushed. The Console screens:
 `checkout-screens.e2e` 6 passed and `shared-account-checkout.e2e` 3 passed in `seams-console`.
+On 2026-11-30, after `bb37bd42`: those 9, `wallet-request-scope.e2e` 2 and
+`step-up-enrollment.e2e` 1 passed, 13 unit cases passed, and `pnpm check` passed.
 
 | Open item | Waits for |
 | --- | --- |
