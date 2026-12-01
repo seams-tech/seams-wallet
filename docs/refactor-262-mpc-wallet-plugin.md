@@ -5,7 +5,7 @@ own: its proofs for the audience `wallet` came with Slice 2. The commits are Sli
 `14f8f89e1`, `f5ebd314b`; Slice 3 `ed64d571c`, `dcb37faf1`; Slice 4 `391890c34`, `c3cb4b26d`;
 Slices 5 and 6 `bef44e0ab`; the security review `efa74a78a`, `28daa7146`, `3c6f28df2`; one driver
 `762a805ba`; Slice 7 `a99f03e68`, `257d6f254`. Slice 8, step-up for the audience `wallet` (Q6): 0.79.0
-released Parts 2 and 3, and Part 1 is built and waits for 0.80.0. Not built: the owner's approval of a
+released Parts 2 and 3, and 0.80.0 released Part 1. Not built: the owner's approval of a
 linked device through `prove('wallet')` (Slice 5). The other open
 points are under "Not yet" and "Open" in the slices. No audit row closes before Refactor 251
 Slice 8 deletes the old code. This is the browser half of
@@ -384,7 +384,7 @@ one is taken as recommended. Q7 was decided on its own before.
     contracts fail since before Release A.
 
 - **Slice 8: step-up for the audience `wallet` (Q6).** Parts 2 and 3 were released in 0.79.0.
-  Part 1 is built and waits for 0.80.0. Rows 4.6 and 6.17 of Refactor 251. Refactor 233 Slice 5
+  Part 1 was released in 0.80.0. Rows 4.6 and 6.17 of Refactor 251. Refactor 233 Slice 5
   says that Refactor 251 builds it, and Refactor 251 Slice 8 waits for Refactor 233 Slice 5, so
   no plan built it. This slice is both.
 
@@ -413,7 +413,7 @@ one is taken as recommended. Q7 was decided on its own before.
   `signNear.ts` and `signEvmFamily.ts` and the deferred runners (`authenticator_otp`,
   `magic_link`, `password`) go. One rule in `requireStepUpAuth.ts` gives
   `require_fresh_same_method` for each factor. No wire format changes.
-  - **Built, waits for 0.80.0 (Part 1a):** `StepUpMethodRunners` is keyed by factor (`webauthn`,
+  - **Released in 0.80.0 (Part 1a):** `StepUpMethodRunners` is keyed by factor (`webauthn`,
     `email_code`) through `STEP_UP_FACTORS` in `methodRunners.ts`. A missing runner gives
     `unsupported_step_up_method`. The deferred runners and the `force_method` policy, which
     nothing made, are gone.
@@ -468,8 +468,7 @@ one is taken as recommended. Q7 was decided on its own before.
       with the voice check in the card and no passkey unlock.
     - **1b.5.** Done with 1b.3: the unit cases of `stepUpMethodSelection.unit.test.ts`, the
       method literal counts, README "Next release", and `concepts/auth-methods/voiceid.md` EN
-      and JA. Left: the full contract run, then one release with Parts 1a and 1b, the Gateway
-      and the Wallet host together.
+      and JA. Released in 0.80.0 with Part 1a, after a contract run on `e6026aa4a` (2026-12-01).
 
   **Part 2: the audience in each passkey challenge. Released in 0.79.0.** Each step-up passkey
   signs `walletWebAuthnChallengeB64u(digest)` of `packages/mpc-wallet/src/protocol/walletAudience.ts`,

@@ -1120,7 +1120,7 @@ Rules for the cleanup:
   3. A deployed Auth Worker on staging with the copied accounts. Until then no user has an account,
      and a wallet without the old flows would have no owner who can open it.
   4. Step-up through `auth.prove` (rows 4.6, 6.17): Slice 8 of Refactor 262, which also builds
-     Refactor 233 Slice 5. Built: Parts 2 and 3 are in 0.79.0, and Part 1 waits for 0.80.0.
+     Refactor 233 Slice 5. Built: Parts 2 and 3 are in 0.79.0, and Part 1 is in 0.80.0.
 
   **The owner decided on 2026-11-29: the old code goes after the Auth Worker runs on staging**
   (item 3). Until then `dev` holds both, and no release before Release B removes the old one.
@@ -1142,7 +1142,7 @@ Rules for the cleanup:
   | 3 | Console migration `0121_wallet_home_restarts.sql`, and the pin of 0.78.0 | Done on staging: Console `279a8ce5` pins 0.78.0, and staging deploy run 46383547432 applied 0121 (2026-11-30) |
   | 4 | Signer migrations `0002` and `0003`, then the Gateways | Done on staging in the same run: the signer migrations, then the Router, the SigningWorker and the Gateways. Production stays on 0.76.0 |
   | 5 | The Auth Worker on staging: D1 database, secrets, variables, account frame | Owner | Below |
-  | 6 | Copy the accounts: `copyWalletMethodsToAuth` of `@seams/host/auth-worker`, run by `scripts/copy-wallet-accounts-to-auth.mjs --lane <lane>` of `seams-console` through remote D1 bindings of each signer database and the auth database, so no Worker is deployed for it | Code built, waits for 0.80.0: the report of 0.79.0 compares one region with the whole auth scope, so the second region fails. Then owner | The copy can run again, and changes nothing in the wallet's database. Its report lists each email method that it copies as revoked |
+  | 6 | Copy the accounts: `copyWalletMethodsToAuth` of `@seams/host/auth-worker`, run by `scripts/copy-wallet-accounts-to-auth.mjs --lane <lane>` of `seams-console` through remote D1 bindings of each signer database and the auth database, so no Worker is deployed for it | Code built: the copy is in 0.80.0, and the script is in Console `6084cd8a` with its pin. 0.79.0 cannot run it: its report compares one region with the whole auth scope. Then owner | The copy can run again, and changes nothing in the wallet's database. Its report lists each email method that it copies as revoked |
   | 7 | `AUTH_ISSUER` and `AUTH_JWKS_JSON` on the Gateways, with the Gateway pin of the Wallet document | Owner (deploy) | Accounts work from here |
   | 8 | Delete `SeamsWeb`, the old sign-in and the old routes (Slice 8) | Code | The owner decided: after step 7 on staging |
   | 9 | Release B: `@seams/auth` public, `packages/host` takes the manifest, the new protocol version | Owner | After step 8 |
