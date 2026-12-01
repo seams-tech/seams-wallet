@@ -3123,6 +3123,7 @@ export class WalletIframeRouter {
     const res = await this.post<Awaited<ReturnType<AuthCapability['unlockAccount']>>>(
       {
         type: 'PM_UNLOCK_ACCOUNT',
+        payload: options.with ? { with: options.with } : {},
         options: { onProgress: this.wrapOnEvent(options.onEvent, isUnlockFlowEvent) },
       },
       { timeout: 'interactive' },

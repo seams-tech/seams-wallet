@@ -429,10 +429,15 @@ export class IntendedHarnessCore {
   }
 
   /** The user makes an account. Its wallet is made next, with the ID of the account. */
-  protected async signUpAccount(method: AccountMethodKind): Promise<void> {
+  async signUpAccount(method: AccountMethodKind): Promise<void> {
     this.walletId = await this.account.signUp(method);
     this.signedInWith = method;
     this.reloadIntendedPageBeforeNextAction = true;
+  }
+
+  /** The wallet of an account has the ID of the account. */
+  accountId(): string {
+    return this.walletId;
   }
 
   /**

@@ -95,6 +95,7 @@ import type {
 } from '@protocol/registration/registrationAuthMethodInput';
 import { parseWalletId } from '@protocol/domainIds';
 import type { PMUnlockPayload } from '@/core/types/login.types';
+import type { UnlockAccountOptions } from '@/SeamsWeb/publicApi/types';
 import {
   walletIframeRequestIdFromBoundary,
   type WalletIframeAuthMenuSessionId,
@@ -1666,7 +1667,7 @@ export type ParentToChildEnvelope =
   | RpcEnvelope<'PM_ADD_ACCOUNT_METHOD', PMAddAccountMethodPayload>
   | RpcEnvelope<'PM_REVOKE_AUTH_METHOD', PMRevokeAuthMethodPayload>
   | RpcEnvelope<'PM_UNLOCK', PMUnlockPayload>
-  | RpcEnvelope<'PM_UNLOCK_ACCOUNT'>
+  | RpcEnvelope<'PM_UNLOCK_ACCOUNT', Pick<UnlockAccountOptions, 'with'>>
   | RpcEnvelope<'PM_EXTERNAL_AUTH', import('@protocol/external-auth/externalAuth').ExternalAuthCommand>
   | (RpcEnvelope<
       'PM_EXTERNAL_OWNER_AUTH',

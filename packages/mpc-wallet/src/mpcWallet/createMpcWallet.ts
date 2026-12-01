@@ -1,6 +1,8 @@
 import type { RegistrationResult, SeamsConfigsInput, WalletSession } from '@/core/types/seams';
-import type { LoginHooksOptions, RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
+import type { RegistrationHooksOptions } from '@/core/types/sdkSentEvents';
 import { SeamsWeb } from '@/SeamsWeb';
+import type { WalletCardSurfaces } from '@/SeamsWeb/publicApi/surfaces';
+import type { UnlockAccountOptions } from '@/SeamsWeb/publicApi/types';
 import type { RegistrationCapability } from '@/SeamsWeb/signingSurface/types';
 import {
   buildHostedAuthMenuOpenRequest,
@@ -48,6 +50,8 @@ export type MpcWallet = Pick<
   | 'events'
   | 'connection'
 > & {
+  /** Wallet cards shown as steps of the app's own dialog. */
+  readonly surfaces: WalletCardSurfaces;
   /**
    * Makes the wallet of the account. It asks the user to sign in when nobody is signed in. The
    * wallet's first method is the one that signed in.
@@ -60,11 +64,13 @@ export type MpcWallet = Pick<
   }): Promise<{ readonly kind: 'created'; readonly wallet: CreatedWallet } | Cancelled>;
   /**
    * Unlocks the wallet of the account. The wallet asks for a proof of the method that signed in.
-   * The login itself unlocks nothing.
+   * The login itself unlocks nothing. With VoiceID in `with` the owner speaks instead, on a
+   * device where the wallet has VoiceID. `cancelled`: the user closed the sign-in. The call
+   * rejects when the user closes the proof. An email code and VoiceID send no `onEvent`.
    */
-  unlock(options?: {
-    readonly onEvent?: LoginHooksOptions['onEvent'];
-  }): Promise<{ readonly kind: 'unlocked'; readonly walletId: WalletId } | Cancelled>;
+  unlock(
+    options?: UnlockAccountOptions,
+  ): Promise<{ readonly kind: 'unlocked'; readonly walletId: WalletId } | Cancelled>;
   /**
    * Opens the wallet on a browser that has no method of it, with a recovery code or with another
    * device of the user. The wallet makes a new passkey for this browser.
@@ -164,6 +170,7 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
     config: client.config,
     events: client.events,
     connection: client.connection,
+    surfaces: client.surfaces,
     async create(options = {}) {
       if (!(await signedIn())) return { kind: 'cancelled' };
       const { signers, ...hooks } = options;

@@ -709,6 +709,11 @@ export type RequestEmailCodeInput = ExclusiveUnion<
   onEvent?: GoogleEmailOtpWalletAuthStartInput['onEvent'];
 };
 
+export type UnlockAccountOptions = {
+  readonly with?: WalletAuthMethodPlugin['kind'];
+  readonly onEvent?: LoginHooksOptions['onEvent'];
+};
+
 export interface AuthCapability {
   authenticate(input: ExternalAuthenticateInput): Promise<ExternalAuthResult<ExternalWalletAuthentication>>;
   prepareExternalAuth(walletId: string): Promise<ExternalAuthResult<ExternalAuthAttempt>>;
@@ -729,11 +734,10 @@ export interface AuthCapability {
   unlock(walletId: string, options?: LoginHooksOptions): Promise<LoginAndCreateSessionResult>;
   /**
    * Unlocks the wallet of the account that is signed in to Seams Auth, with the method that
-   * signed in. The wallet asks for a proof of that method.
+   * signed in. The wallet asks for a proof of that method. With VoiceID in `with` the
+   * owner speaks instead, on a device where the wallet has VoiceID.
    */
-  unlockAccount(options?: {
-    onEvent?: LoginHooksOptions['onEvent'];
-  }): Promise<{ walletId: WalletId }>;
+  unlockAccount(options?: UnlockAccountOptions): Promise<{ walletId: WalletId }>;
   lock(): Promise<void>;
   getSession(walletId?: string): Promise<WalletSession>;
   getRecentUnlocks(): Promise<GetRecentUnlocksResult>;

@@ -157,7 +157,7 @@ test(`rs256 passkey manages VoiceID, voice unlocks and signs, and enrollment cha
   const voiceMethodId = await page.evaluate(readVoiceMethodId);
   await toggle.click();
   await expect.poll(readAuthentication.bind(null, page)).toBe('locked');
-  await expect(page.evaluate(attemptDisabledUnlock, voiceMethodId)).rejects.toThrow('turned off');
+  await expect(page.evaluate(attemptDisabledUnlock)).rejects.toThrow('turned off');
   const closeSettings = page.getByRole('button', { name: 'Close wallet settings', exact: true });
   if (await closeSettings.isVisible()) await closeSettings.click();
   await page.getByTestId('asset-open-auth-menu').click();
@@ -510,9 +510,9 @@ async function readVoiceMethodId(): Promise<string> {
   }
   throw new Error('VoiceID method is unavailable');
 }
-function attemptDisabledUnlock(walletAuthMethodId: string) {
+function attemptDisabledUnlock() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID helper is unavailable');
-  return window.__seamsIntendedVoiceId.unlock(walletAuthMethodId);
+  return window.__seamsIntendedVoiceId.unlock();
 }
 
 function isDevelopmentReloadSocket(url: URL): boolean {

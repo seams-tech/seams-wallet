@@ -73,14 +73,9 @@ async function verifyUnlock(
   expect((await page.evaluate(readSession)).authentication.kind).toBe('signed_out');
   await page.reload();
   await expect(page.getByTestId('intended-register-passkey')).toBeVisible();
-  const coldPreparation = await measureColdPreparation(
-    context,
-    page,
-    method.walletAuthMethodId,
-    testInfo,
-  );
-  const preparation = await verifyPreparationCancellation(context, page, method.walletAuthMethodId);
-  await verifyLockDuringUnlock(context, page, method.walletAuthMethodId);
+  const coldPreparation = await measureColdPreparation(context, page, testInfo);
+  const preparation = await verifyPreparationCancellation(context, page);
+  await verifyLockDuringUnlock(context, page);
   const qualityRequests = new QualityRetryRequests();
   context.on('request', qualityRequests.observe);
   const verifiedResponse = page.waitForResponse(isVerifyResponse);
@@ -88,7 +83,7 @@ async function verifyUnlock(
     path.resolve(import.meta.dirname, '../../fixtures/audio/aurora/short.wav'),
   );
   await wallet.locator('body').evaluate(useNextAudio, shortAudio.toString('base64'));
-  const unlocked = page.evaluate(unlock, method.walletAuthMethodId);
+  const unlocked = page.evaluate(unlock);
   await beginDirectVoiceUnlock(page);
   await expect(wallet.getByRole('button', { name: 'Try again', exact: true })).toBeEnabled({
     timeout: 15_000,
@@ -123,11 +118,9 @@ async function verifyUnlock(
   await wallet.locator('body').evaluate(useNextDelayedAudio, naturalAudio.toString('base64'));
   await wallet.getByRole('button', { name: 'Try again', exact: true }).click();
   await unlocked;
-  expect(await unlocked).toMatchObject({
-    success: true,
-    kind: 'near_wallet_unlocked',
-    walletId: identity.walletId,
-    operationalPublicKey: identity.publicKey,
+  expect(await unlocked).toEqual({ kind: 'unlocked', walletId: identity.walletId });
+  expect((await page.evaluate(readSession)).appIdentity).toMatchObject({
+    nearOperationalPublicKey: identity.publicKey,
   });
   expect(qualityRequests.verifies).toBe(1);
   expect(qualityRequests.challenges).toBe(1);
@@ -249,7 +242,6 @@ function waitFiveSeconds(resolve: (value: void) => void): void {
 async function verifyPreparationCancellation(
   context: BrowserContext,
   page: Page,
-  methodId: string,
 ): Promise<{
   dialogVisibleMs: number;
   delayedChallengeMs: number;
@@ -258,7 +250,7 @@ async function verifyPreparationCancellation(
   const challenge = new DelayedChallenge();
   await context.route('**/wallet/voiceid/challenge', challenge.serve);
   const started = performance.now();
-  const operation = page.evaluate(unlock, methodId).then(unexpectedUnlock, rejectedUnlock);
+  const operation = page.evaluate(unlock).then(unexpectedUnlock, rejectedUnlock);
   const wallet = page.frameLocator('iframe.seams-wallet-overlay-iframe');
   await expect(
     wallet.getByRole('dialog', { name: 'Unlock with VoiceID', exact: true }),
@@ -298,15 +290,11 @@ class HeldVerification {
   }
 }
 
-async function verifyLockDuringUnlock(
-  context: BrowserContext,
-  page: Page,
-  walletAuthMethodId: string,
-): Promise<void> {
+async function verifyLockDuringUnlock(context: BrowserContext, page: Page): Promise<void> {
   const held = new HeldVerification();
   const handler = held.serve.bind(held);
   await context.route('**/wallet/voiceid/verify', handler);
-  const result = page.evaluate(unlock, walletAuthMethodId).then(unexpectedUnlock, rejectedUnlock);
+  const result = page.evaluate(unlock).then(unexpectedUnlock, rejectedUnlock);
   await beginDirectVoiceUnlock(page);
   await held.captured.promise;
   await page.evaluate(lock);
@@ -352,13 +340,11 @@ async function verifyUnlockWithoutCustodyCache(
   expect(await frame.evaluate(removeCustodyCacheInBrowser, identity.walletId)).toBe(1);
   const yao = new YaoCustodyResponses();
   page.on('response', yao.observe.bind(yao));
-  const unlocked = page.evaluate(unlock, method.walletAuthMethodId);
+  const unlocked = page.evaluate(unlock);
   await beginDirectVoiceUnlock(page);
-  expect(await unlocked).toMatchObject({
-    success: true,
-    kind: 'near_wallet_unlocked',
-    walletId: identity.walletId,
-    operationalPublicKey: identity.publicKey,
+  expect(await unlocked).toEqual({ kind: 'unlocked', walletId: identity.walletId });
+  expect((await page.evaluate(readSession)).appIdentity).toMatchObject({
+    nearOperationalPublicKey: identity.publicKey,
   });
   expect(yao.responses).toEqual([
     { path: '/router-ab/ed25519/yao/reissue/admit', status: 200 },
@@ -411,9 +397,9 @@ function activate() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID acceptance helper is unavailable');
   return window.__seamsIntendedVoiceId.activate();
 }
-function unlock(walletAuthMethodId: string) {
+function unlock() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID acceptance helper is unavailable');
-  return window.__seamsIntendedVoiceId.unlock(walletAuthMethodId);
+  return window.__seamsIntendedVoiceId.unlock();
 }
 function readSession() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID acceptance helper is unavailable');
@@ -475,12 +461,7 @@ function waitFourSeconds(resolve: () => void): void {
   setTimeout(resolve, 4_000);
 }
 
-async function measureColdPreparation(
-  context: BrowserContext,
-  page: Page,
-  methodId: string,
-  testInfo: TestInfo,
-) {
+async function measureColdPreparation(context: BrowserContext, page: Page, testInfo: TestInfo) {
   const wallet = page.frameLocator('iframe.seams-wallet-overlay-iframe');
   const dialog = wallet.getByRole('dialog', { name: 'Unlock with VoiceID', exact: true });
   const module = new DelayedPreparationAsset();
@@ -488,7 +469,7 @@ async function measureColdPreparation(
   const requests = new QualityRetryRequests();
   context.on('request', requests.observe);
   const started = performance.now();
-  const operation = page.evaluate(unlock, methodId).then(unexpectedUnlock, rejectedUnlock);
+  const operation = page.evaluate(unlock).then(unexpectedUnlock, rejectedUnlock);
   await expect(dialog).toBeVisible({ timeout: 1_500 });
   await expectPaintedPrompt(page);
   const moduleVisibleMs = performance.now() - started;
@@ -513,7 +494,7 @@ async function measureColdPreparation(
   const runtime = new DelayedPreparationAsset();
   await context.route('**/ort.wasm.bundle.min.js', runtime.serve);
   const runtimeStarted = performance.now();
-  const retry = page.evaluate(unlock, methodId).then(unexpectedUnlock, rejectedUnlock);
+  const retry = page.evaluate(unlock).then(unexpectedUnlock, rejectedUnlock);
   await expect(dialog).toBeVisible({ timeout: 1_500 });
   await expectPaintedPrompt(page);
   const runtimeVisibleMs = performance.now() - runtimeStarted;

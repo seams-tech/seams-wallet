@@ -36,12 +36,14 @@ if (token) await wallet.unlock();
 | `seams.authMenu.open(...)` to recover or link | `wallet.restore({ with: 'recovery_code' })` or `wallet.restore({ with: 'linked_device' })` |
 | `seams.registration.registerWallet(...)` | `wallet.create({ signers })`. The wallet has the ID of the account |
 | `seams.auth.unlock(walletId)` | `wallet.unlock()`. No call names a wallet |
+| `seams.auth.unlockWithAuthMethod({ method: 'voiceid', ... })` | `wallet.unlock({ with: 'voiceid' })`, on a device where the wallet has VoiceID |
 | `seams.auth.lock()`, `getSession()` | `wallet.lock()`, `wallet.session()` |
 | The session exchange of an app backend | `auth.token()`, and `verifyLoginToken(token, { projectId, issuer })` of `@seams/auth/server` |
 | `registration.addPasskey`, `addEmail` | `auth.methods.add({ method })`, then `wallet.methods.add({ id })` with the ID that auth gives |
 | `registration.removeAuthMethod` | `auth.methods.remove({ id })` removes it from the account and from the wallet. `wallet.methods.remove({ id })` takes only the wallet from it |
 | `registration.addSigner` | `wallet.signers.add` |
 | `registration.getNearAccountState`, `onNearAccountChange`, `waitForNearAccount` | `wallet.nearAccount.state`, `.onChange`, `.wait` |
+| `seams.surfaces.mount` with a confirm or a Speak-to-Sign card | `wallet.surfaces.mount`. It has no `auth_menu` |
 | `seams.near`, `tempo`, `evm`, `keys`, `devices`, `recovery` | The same names on `wallet` |
 
 ## What an app must check

@@ -45,24 +45,37 @@ type WireAccount = {
   }[];
 };
 
-/**
- * Reads a method of the account that is signed in on the account origin. With no method ID it is
- * the method that signed in.
- */
-export async function readAccountMethod(
-  app: {
-    readonly publishableKey: string;
-    readonly environmentId: string;
-    readonly appOrigin: string;
-  },
-  methodId?: string,
-): Promise<AccountMethod> {
+type AccountApp = {
+  readonly publishableKey: string;
+  readonly environmentId: string;
+  readonly appOrigin: string;
+};
+
+/** The Auth Worker answers only a live login, and only an app that the publishable key allows. */
+async function readAccount(app: AccountApp) {
   const session = createSessionStore(app.environmentId).read();
   if (!session) throw new Error('Sign in before you use the wallet of the account.');
   const { sessionToken } = session;
   const api = createAuthApi({ baseUrl: session.authApiUrl, ...app });
   const account = await api.post<WireAccount>('/v1/account', {}, sessionToken);
   if (!account.ok) throw new Error(account.message);
+  return { api, sessionToken, account };
+}
+
+/** The wallet of the account that is signed in on the account origin. */
+export async function readAccountWalletId(app: AccountApp): Promise<WalletId> {
+  return walletIdFromString((await readAccount(app)).account.accountId);
+}
+
+/**
+ * Reads a method of the account that is signed in on the account origin. With no method ID it is
+ * the method that signed in.
+ */
+export async function readAccountMethod(
+  app: AccountApp,
+  methodId?: string,
+): Promise<AccountMethod> {
+  const { api, sessionToken, account } = await readAccount(app);
   const id = methodId ?? account.methodId;
   const method = account.methods.find((candidate) => candidate.id === id);
   const parsedId = parseWalletAuthMethodId(method?.id);

@@ -45,11 +45,9 @@ for (const profile of ['ecdsa_only', 'add_ecdsa_after_voice'] as const) {
     const method = requireActivatedVoiceId(await activation);
     if (profile === 'add_ecdsa_after_voice') {
       await harness.lockWallet();
-      const firstUnlock = page.evaluate(unlock, method.walletAuthMethodId);
+      const firstUnlock = page.evaluate(unlock);
       await beginDirectVoiceUnlock(page);
-      expect(await firstUnlock).toMatchObject({
-        success: true,
-      });
+      expect(await firstUnlock).toEqual({ kind: 'unlocked', walletId: method.walletId });
       const passkeysBefore = await wallet.locator('body').evaluate(readPasskeyRequests);
       await addEvmFromAccountsMenu(page, testInfo);
       expect(await wallet.locator('body').evaluate(readPasskeyRequests)).toBe(passkeysBefore + 1);
@@ -59,14 +57,10 @@ for (const profile of ['ecdsa_only', 'add_ecdsa_after_voice'] as const) {
       throw new Error('ECDSA owner identity is unavailable');
     const ownerAddress = owner.appIdentity.thresholdEcdsaEthereumAddress;
     await harness.lockWallet();
-    const unlockOperation = page.evaluate(unlock, method.walletAuthMethodId);
+    const unlockOperation = page.evaluate(unlock);
     await beginDirectVoiceUnlock(page);
     const unlocked = await unlockOperation;
-    expect(unlocked).toMatchObject({
-      success: true,
-      kind: profile === 'ecdsa_only' ? 'ecdsa_wallet_unlocked' : 'near_wallet_unlocked',
-      walletId: method.walletId,
-    });
+    expect(unlocked).toEqual({ kind: 'unlocked', walletId: method.walletId });
     const active = await page.evaluate(session);
     expect(active.authentication).toMatchObject({ kind: 'authenticated', authMethod: 'voiceid' });
     expect(active.appIdentity).toMatchObject({
@@ -215,9 +209,9 @@ function activate() {
   if (!window.__seamsIntendedVoiceId) throw new Error('Missing VoiceID helper');
   return window.__seamsIntendedVoiceId.activate();
 }
-function unlock(id: string) {
+function unlock() {
   if (!window.__seamsIntendedVoiceId) throw new Error('Missing VoiceID helper');
-  return window.__seamsIntendedVoiceId.unlock(id);
+  return window.__seamsIntendedVoiceId.unlock();
 }
 async function confirmArcTransfer(page: Page, rpc: VoiceIdArcRpc, count: number): Promise<void> {
   await (await waitForWalletIframeReviewedConfirm(page)).click();

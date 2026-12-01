@@ -523,11 +523,7 @@ class IntendedPageController {
   }
 
   readVoiceIdContext() {
-    return {
-      walletId: this.walletId,
-      auth: this.seams.auth,
-      registration: this.seams.registration,
-    };
+    return { walletId: this.walletId, wallet: this.wallet };
   }
 
   moveWalletForIntendedTest = async (

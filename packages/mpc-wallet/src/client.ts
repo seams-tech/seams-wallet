@@ -15,6 +15,7 @@ export {
   type MpcWalletAuth,
   type MpcWalletConfig,
 } from './mpcWallet/createMpcWallet';
+export type { UnlockAccountOptions } from './SeamsWeb/publicApi/types';
 export { SeamsWeb } from './SeamsWeb';
 export type {
   WalletAuthMethodPlugin,
@@ -122,6 +123,8 @@ export type {
 export type {
   AuthMenuModalSteps,
   MountedWalletSurface,
+  WalletCardMountOptions,
+  WalletCardSurfaces,
   WalletSurfaceMountOptions,
   WalletSurfaceSend,
   WalletSurfacesCapability,

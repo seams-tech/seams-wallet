@@ -36,11 +36,9 @@ test('an Email-backed VoiceID session adds its first passkey with one fresh emai
   await enrollBrowserMicrophone(page);
   const method = requireActivatedVoiceId(await activation);
   await harness.lockWallet();
-  const unlockOperation = page.evaluate(unlockVoice, method.walletAuthMethodId);
+  const unlockOperation = page.evaluate(unlockVoice);
   await beginDirectVoiceUnlock(page);
-  expect(await unlockOperation).toMatchObject({
-    success: true,
-  });
+  expect(await unlockOperation).toEqual({ kind: 'unlocked', walletId: method.walletId });
   const before = (await page.evaluate(session)).authentication;
   expect(before).toMatchObject({ kind: 'authenticated', authMethod: 'voiceid' });
   const evidence = new VoicePasskeyAdditionEvidence();
@@ -78,7 +76,7 @@ function activateVoice() {
   if (!window.__seamsIntendedVoiceId) throw new Error('Missing VoiceID helper');
   return window.__seamsIntendedVoiceId.activate();
 }
-function unlockVoice(methodId: string) {
+function unlockVoice() {
   if (!window.__seamsIntendedVoiceId) throw new Error('Missing VoiceID helper');
-  return window.__seamsIntendedVoiceId.unlock(methodId);
+  return window.__seamsIntendedVoiceId.unlock();
 }

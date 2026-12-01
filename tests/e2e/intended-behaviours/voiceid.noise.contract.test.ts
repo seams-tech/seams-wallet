@@ -49,12 +49,10 @@ async function verifyNoise(
   const wallet = page.frameLocator('iframe.seams-wallet-overlay-iframe');
   const activation = page.evaluate(activate);
   await enrollBrowserMicrophone(page);
-  const method = requireActivatedVoiceId(await activation);
+  requireActivatedVoiceId(await activation);
   await harness.lockWallet();
   await wallet.locator('body').evaluate(holdNextWorklet);
-  const cancelledUnlock = page
-    .evaluate(unlock, method.walletAuthMethodId)
-    .then(unexpectedUnlock, cancelledUnlockResult);
+  const cancelledUnlock = page.evaluate(unlock).then(unexpectedUnlock, cancelledUnlockResult);
   await beginDirectVoiceUnlock(page);
   await expect(wallet.locator('body')).toHaveAttribute('data-voice-test-worklet', 'waiting');
   await wallet.getByRole('button', { name: 'Back', exact: true }).click();
@@ -66,7 +64,7 @@ async function verifyNoise(
     path.resolve(import.meta.dirname, '../../fixtures/audio/voiceid-noise/noise.wav'),
   );
   await wallet.locator('body').evaluate(injectAudio, noise.toString('base64'));
-  const unlocked = page.evaluate(unlock, method.walletAuthMethodId);
+  const unlocked = page.evaluate(unlock);
   await beginDirectVoiceUnlock(page);
   await expect(wallet.getByRole('button', { name: 'Try again', exact: true })).toBeEnabled({
     timeout: 20_000,
@@ -121,9 +119,9 @@ function activate() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID unavailable');
   return window.__seamsIntendedVoiceId.activate();
 }
-function unlock(method: string) {
+function unlock() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID unavailable');
-  return window.__seamsIntendedVoiceId.unlock(method);
+  return window.__seamsIntendedVoiceId.unlock();
 }
 function session() {
   if (!window.__seamsIntendedVoiceId) throw new Error('VoiceID unavailable');

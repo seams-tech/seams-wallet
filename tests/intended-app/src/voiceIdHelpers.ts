@@ -1,20 +1,15 @@
-import type { useSeams } from '@seams/mpc-wallet/react';
+import type { MpcWallet } from '@seams/mpc-wallet/client';
 
-type Seams = ReturnType<typeof useSeams>['seams'];
-type VoiceIdContext = {
-  walletId: string;
-  auth: Seams['auth'];
-  registration: Seams['registration'];
-};
-type Activation = Awaited<ReturnType<Seams['registration']['activateAuthMethod']>>;
-type Unlock = Awaited<ReturnType<Seams['auth']['unlockWithAuthMethod']>>;
-type Session = Awaited<ReturnType<Seams['auth']['getSession']>>;
+type VoiceIdContext = { walletId: string; wallet: MpcWallet };
+type Activation = Awaited<ReturnType<MpcWallet['methods']['activateAuthMethod']>>;
+type Unlock = Awaited<ReturnType<MpcWallet['unlock']>>;
+type Session = Awaited<ReturnType<MpcWallet['session']>>;
 
 declare global {
   interface Window {
     __seamsIntendedVoiceId?: {
       activate(): Promise<Activation>;
-      unlock(walletAuthMethodId: string): Promise<Unlock>;
+      unlock(): Promise<Unlock>;
       session(): Promise<Session>;
     };
   }
@@ -32,24 +27,17 @@ export class IntendedVoiceIdHelpers {
   }
 
   private async activate(): Promise<Activation> {
-    const context = this.readContext();
-    return await context.registration.activateAuthMethod({
-      walletId: context.walletId,
-      method: 'voiceid',
-    });
+    const { wallet, walletId } = this.readContext();
+    return await wallet.methods.activateAuthMethod({ walletId, method: 'voiceid' });
   }
 
-  private async unlock(walletAuthMethodId: string): Promise<Unlock> {
-    const context = this.readContext();
-    return await context.auth.unlockWithAuthMethod({
-      walletId: context.walletId,
-      walletAuthMethodId,
-      method: 'voiceid',
-    });
+  /** The signed-in account names the wallet, and the wallet names its VoiceID method. */
+  private async unlock(): Promise<Unlock> {
+    return await this.readContext().wallet.unlock({ with: 'voiceid' });
   }
 
   private async session(): Promise<Session> {
-    const context = this.readContext();
-    return await context.auth.getSession(context.walletId);
+    const { wallet, walletId } = this.readContext();
+    return await wallet.session(walletId);
   }
 }

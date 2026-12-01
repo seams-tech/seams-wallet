@@ -1,7 +1,9 @@
 # Refactor 251, step 8: the scope of the deletion
 
-Status: 2026-12-01. A proposal. Nothing is deleted, and the owner did not decide yet. It covers row 8
-of the table "The order from here" in
+Status: 2026-12-02. The owner accepted the decisions S1 and S3 to S6. **S2 (Google) is open**, and 8B
+does not start before it is closed. 8A does not depend on it. Slice 8A.1 is built on `dev`. Nothing is
+deleted. A release, the first publish of `@seams/auth`, each deletion of 8B and each step of
+production still need the owner's yes. It covers row 8 of the table "The order from here" in
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 9. The code was read at
 `eb101cd27` (`dev`, 0.81.0 and the documents after it).
 
@@ -106,7 +108,14 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
 
 **Step 8A: add, and move the apps. Nothing breaks, so it can ship at any time (0.82.0).**
 
-1. `createMpcWallet` gets the VoiceID unlock (G1) and `surfaces` (G2). The VoiceID contracts move.
+1. **Built.** `createMpcWallet` gets the VoiceID unlock (G1) and `surfaces` (G2). The VoiceID contracts
+   move. `wallet.unlock({ with: 'voiceid' })` names no wallet and no method: the login of the account
+   origin names the wallet, and the wallet names the VoiceID method of this device. As for a passkey
+   and an email code, the Auth Worker first checks the login and the app that asks. The voice proof
+   unlocks, and not the login. An unlock that ends after the page cancelled it locks the wallet, for
+   all three methods. `wallet.surfaces` has no `auth_menu`. The release notes must say: deploy the
+   Wallet host before the app, because an older host answers `with: 'voiceid'` with the method of the
+   login.
 2. The recovery and link screens leave the old menu (rows 7.4 and 7.6).
 3. The account menu and the settings page use the account (G8).
 4. The remaining email codes of the Gateway move to the Auth Worker (G9). Each one is a change of the
@@ -126,7 +135,8 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
 4. The old kinds of registration, the old `addPasskey` and `addEmail`, the old login routes and the
    identity links.
 5. `NO_ACCOUNT_WALLET`, after a last account copy. Then the Gateway sends no code of an unlock.
-6. The public `SeamsWeb`, `SeamsWebProvider` and `useSeams`.
+6. The public `SeamsWeb`, `SeamsWebProvider` and `useSeams`. The VoiceID step-up before a review
+   (`boundCalls.ts`) still calls `unlockWithAuthMethod`, so it needs a path of its own first.
 7. The Console commit, the docs (EN and JA), the specs, the README and the bloat baseline.
 8. A full contract run on one build, the journeys, the review by a fresh reader, then the release.
 
@@ -150,7 +160,11 @@ go with them.
 - **Custody code.** Earlier changes of this kind needed three fresh reviews before their faults
   stopped. Slices 8A.1, 8A.2, 8A.4 and 8B.4 get a fresh reader.
 
-## Decisions for the owner
+## Decisions of the owner
+
+On 2026-12-02 the owner accepted the recommendations of S1 and S3 to S6. The owner put S2 off to
+before 8B, after a read-only count of the production wallets and their methods. That count and 8B each
+need a yes of their own. Rows G4 and G5 wait with it.
 
 | #   | Question                                                                                                                                             | Recommended                                                           |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

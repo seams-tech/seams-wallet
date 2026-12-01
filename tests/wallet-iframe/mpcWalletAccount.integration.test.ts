@@ -66,3 +66,44 @@ test('a sign-out and the sign-in of another account lock the wallet, and nothing
   expect(await locksAfter(page, { open: ACCOUNT, accountId: ACCOUNT })).toBe(0);
   expect(await locksAfter(page, { open: null, accountId: OTHER })).toBe(0);
 });
+
+test('an unlock names only VoiceID, and it needs the login of the account', async ({ page }) => {
+  const unlocks = await page.evaluate(async (accountId) => {
+    const module = await import('/_test-sdk/esm/mpcWallet/createMpcWallet.js');
+    const { defineSeamsConfig } = await import('/_test-sdk/esm/client.js');
+    let token: string | null = null;
+    const wallet = module.createMpcWallet({
+      ...defineSeamsConfig({
+        relayerUrl: 'https://api.example.test',
+        walletOrigin: 'https://sign.example.test',
+        projectEnvironmentId: 'project:dev',
+        publishableKey: 'pk_test_1',
+        chains: [{ network: 'near-testnet' }],
+      }),
+      auth: {
+        token: async () => token,
+        signIn: async () => null,
+        onSessionChange: () => () => {},
+      },
+    });
+    const asked: unknown[] = [];
+    Object.defineProperty(module.walletInternals(wallet).client, 'auth', {
+      value: {
+        unlockAccount: async (options: unknown) => {
+          asked.push(options);
+          return { walletId: accountId };
+        },
+      },
+    });
+    const cancelled = await wallet.unlock({ with: 'voiceid' });
+    token = 'login-token';
+    const unlocked = [await wallet.unlock({ with: 'voiceid' }), await wallet.unlock()];
+    return { cancelled, unlocked, asked };
+  }, ACCOUNT);
+  const unlocked = { kind: 'unlocked', walletId: ACCOUNT };
+  expect(unlocks).toEqual({
+    cancelled: { kind: 'cancelled' },
+    unlocked: [unlocked, unlocked],
+    asked: [{ with: 'voiceid' }, {}],
+  });
+});

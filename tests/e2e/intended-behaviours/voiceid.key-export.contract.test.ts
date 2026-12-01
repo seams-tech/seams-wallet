@@ -45,9 +45,9 @@ for (const exported of EXPORTS) {
     await enrollBrowserMicrophone(page);
     const method = requireActivatedVoiceId(await activation);
     await harness.lockWallet();
-    const unlocked = page.evaluate(unlock, method.walletAuthMethodId);
+    const unlocked = page.evaluate(unlock);
     await beginDirectVoiceUnlock(page);
-    expect(await unlocked).toMatchObject({ success: true, walletId: method.walletId });
+    expect(await unlocked).toEqual({ kind: 'unlocked', walletId: method.walletId });
     expect((await page.evaluate(session)).authentication).toMatchObject({
       kind: 'authenticated',
       authMethod: 'voiceid',
@@ -98,9 +98,9 @@ test('an interrupted VoiceID Ed25519 admission returns its envelope to the exact
   await enrollBrowserMicrophone(page);
   const method = requireActivatedVoiceId(await activation);
   await harness.lockWallet();
-  const unlocked = page.evaluate(unlock, method.walletAuthMethodId);
+  const unlocked = page.evaluate(unlock);
   await beginDirectVoiceUnlock(page);
-  expect(await unlocked).toMatchObject({ success: true });
+  expect(await unlocked).toEqual({ kind: 'unlocked', walletId: method.walletId });
   // The Gateway loses storage after the export authorization commits, then
   // answers the identical request from that authorization.
   const assertRetriedAdmission = harness.armInterruptedEd25519ExportAuthorization();
@@ -137,9 +137,9 @@ test('cancelling the VoiceID export check exports nothing', async ({
   await enrollBrowserMicrophone(page);
   const method = requireActivatedVoiceId(await activation);
   await harness.lockWallet();
-  const unlocked = page.evaluate(unlock, method.walletAuthMethodId);
+  const unlocked = page.evaluate(unlock);
   await beginDirectVoiceUnlock(page);
-  expect(await unlocked).toMatchObject({ success: true });
+  expect(await unlocked).toEqual({ kind: 'unlocked', walletId: method.walletId });
   const admissions: string[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.endsWith('/export/admit')) admissions.push(request.url());
@@ -185,9 +185,9 @@ function activate() {
   return window.__seamsIntendedVoiceId.activate();
 }
 
-function unlock(id: string) {
+function unlock() {
   if (!window.__seamsIntendedVoiceId) throw new Error('Missing VoiceID helper');
-  return window.__seamsIntendedVoiceId.unlock(id);
+  return window.__seamsIntendedVoiceId.unlock();
 }
 
 function useNaturalPhrases(): void {

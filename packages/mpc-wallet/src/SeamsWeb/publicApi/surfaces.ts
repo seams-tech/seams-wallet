@@ -20,16 +20,22 @@ import {
 /** A Wallet card that a call sends: a transaction confirm or a Speak-to-Sign request. */
 export type WalletSurfaceSend<T> = (presentation: AnchoredWalletPresentation) => Promise<T>;
 
-export type WalletSurfaceMountOptions<T> = WalletStepEvents &
+type WalletSurfaceOptions<Surface> = WalletStepEvents &
   Readonly<{
     /** Back, Close or both inside the card. Defaults to none. */
     chrome?: WalletStepChrome;
     /** How long the card waits and fades. Defaults to the Wallet's own times. */
     transition?: WalletStepTransition;
-    surface:
-      | Readonly<{ kind: 'auth_menu'; request: HostedAuthMenuOpenRequest }>
-      | Readonly<{ kind: 'transaction_confirm' | 'speak_to_sign'; send: WalletSurfaceSend<T> }>;
+    surface: Surface;
   }>;
+type WalletCard<T> = Readonly<{
+  kind: 'transaction_confirm' | 'speak_to_sign';
+  send: WalletSurfaceSend<T>;
+}>;
+
+export type WalletSurfaceMountOptions<T> = WalletSurfaceOptions<
+  Readonly<{ kind: 'auth_menu'; request: HostedAuthMenuOpenRequest }> | WalletCard<T>
+>;
 
 export type MountedWalletSurface<T> = Readonly<{
   /** Settles when the card's call settles. */
@@ -37,6 +43,17 @@ export type MountedWalletSurface<T> = Readonly<{
   /** Ends the card as cancelled. */
   dispose(): void;
 }>;
+
+export type WalletCardMountOptions<T> = WalletSurfaceOptions<WalletCard<T>>;
+
+/** The surfaces of `createMpcWallet`. The sign-in is the dialog of `createSeamsAuth`. */
+export interface WalletCardSurfaces {
+  /**
+   * Shows a Wallet card over `anchor`, as one step of the app's own dialog. The card paints in
+   * the top layer and follows the anchor until it ends.
+   */
+  mount<T>(anchor: HTMLElement, options: WalletCardMountOptions<T>): MountedWalletSurface<T>;
+}
 
 export interface WalletSurfacesCapability {
   /**

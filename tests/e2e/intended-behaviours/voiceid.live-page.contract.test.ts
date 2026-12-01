@@ -22,7 +22,10 @@ import { waitForWalletIframeConfirmationSettlement } from './wallet-iframe-confi
 import { startReviewedTransfer, VoiceIdNearSigningEvidence } from './voiceid-near-signing';
 import { DEFAULT_WALLET_SESSION_REMAINING_USES as SESSION_SIGNATURES } from '@protocol/threshold/sessionPolicy';
 
-test('manual VoiceID page allocates its wallet and signs after voice unlock', verifyLivePage);
+test(
+  'manual VoiceID page makes the wallet of its account and signs after voice unlock',
+  verifyLivePage,
+);
 test.use(voiceIdBrowserAudio);
 test.use({ video: 'off', trace: 'off', screenshot: 'off' });
 test.setTimeout(240_000);
@@ -40,6 +43,7 @@ async function verifyLivePage(
   await context.route('**/sdk/voiceid/redimnet-b1.onnx', download.hold);
   const assets = new VoiceAssetRequests();
   context.on('request', assets.observe);
+  await harness.signUpAccount('passkey');
   const url = new URL('/voiceid', process.env.SEAMS_INTENDED_APP_URL || 'http://localhost:4201');
   url.searchParams.set('authMethod', 'voiceid');
   await page.goto(url.href);
@@ -48,7 +52,6 @@ async function verifyLivePage(
     page.getByRole('button', { name: 'Unlock with passkey', exact: true }),
   ).toBeDisabled();
   await page.getByRole('button', { name: 'Create test wallet', exact: true }).click();
-  await wallet.getByRole('button', { name: 'Create passkey', exact: true }).click();
   const status = page.getByTestId('live-voiceid-operation');
   await expect(status).toHaveAttribute('data-state', 'succeeded', { timeout: 60_000 });
   await page.getByRole('button', { name: 'Save recovery codes', exact: true }).click();
@@ -59,6 +62,7 @@ async function verifyLivePage(
   await wallet.locator('[data-seams-wallet-recovery-backup-close]').click();
   await expect(status).toHaveAttribute('data-state', 'succeeded', { timeout: 60_000 });
   const walletId = await page.getByTestId('live-voiceid-wallet').innerText();
+  expect(walletId).toBe(harness.accountId());
   expect(new URL(page.url()).searchParams.get('walletId')).toBe(walletId);
   await expect(
     page.getByRole('button', { name: 'Create test wallet', exact: true }),
@@ -259,9 +263,7 @@ async function verifyLivePage(
     JSON.stringify(
       {
         status: 'passed',
-        initialRequestedId: null,
-        sdkAllocatedWalletId: walletId,
-        defaultAllocationUsed: true,
+        accountWalletId: walletId,
         pageUrlRetainsAllocatedId: true,
         setupRequiredBeforeUnlock: true,
         ownerLockBeforeActivationRecovered: true,

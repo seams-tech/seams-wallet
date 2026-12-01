@@ -157,7 +157,16 @@ export class WalletHostRuntime {
       UserPreferencesManager,
       'setConfirmationConfig' | 'setConfirmationBehavior' | 'onCurrentWalletChange'
     >;
-  readonly auth: WalletAuthCommands & Pick<WalletHostSessionCommands, 'unlockWithAuthMethod' | 'authenticate' | 'associateExternalAuth' | 'removeExternalAuth'>;
+  readonly auth: WalletAuthCommands &
+    Pick<
+      WalletHostSessionCommands,
+      'unlockWithAuthMethod' | 'authenticate' | 'associateExternalAuth' | 'removeExternalAuth'
+    > & {
+      unlockAccount(
+        options?: Parameters<WalletAuthCommands['unlockAccount']>[0],
+        assertActive?: () => void,
+      ): ReturnType<WalletAuthCommands['unlockAccount']>;
+    };
   readonly placement: WalletPlacementCapability;
   readonly registration: RegistrationCapability;
   readonly registerWalletCommand: import('@/SeamsWeb/publicApi/createPublicApi').WalletRegistrationCommands['registerWallet'];
@@ -296,6 +305,7 @@ export class WalletHostRuntime {
           configs: this.configs,
           appOrigin: parentOrigin,
           unlock: sessionCommands.unlock,
+          unlockWithAuthMethod: sessionCommands.unlockWithAuthMethod,
           syncAccount: this.syncAccountDomain.bind(this),
           startEmailUnlock: emailOtpCommands.startEmailUnlock,
           surface: browserSigningSurface,

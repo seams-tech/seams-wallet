@@ -1,5 +1,8 @@
 import { createPlacementWalletIframeHandlers } from './placement';
 import { parseExternalAuthCommand, externalAuthFailure } from '@protocol/external-auth/externalAuth';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
+import { isPlainObject } from '@shared/utils/validation';
+import type { UnlockAccountOptions } from '@/SeamsWeb/publicApi/types';
 import type { LoginHooksOptions } from '@/core/types/sdkSentEvents';
 import type { WalletSession } from '@/core/types/seams';
 import type { HandlerDeps, HandlerMap, Req } from './walletIframeHandler.types';
@@ -195,7 +198,12 @@ export function createAuthWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
     PM_UNLOCK_ACCOUNT: async (req: Req<'PM_UNLOCK_ACCOUNT'>) => {
       if (deps.respondIfCancelled(req.requestId)) return;
       const { auth } = deps.getWalletRuntime();
-      const result = await auth.unlockAccount(withProgress(deps, req.requestId, {}));
+      const result = await auth.unlockAccount(
+        withProgress(deps, req.requestId, readUnlockAccountPayload(req.payload)),
+        assertWalletRequestActive.bind(null, deps, req.requestId),
+      );
+      // The page does not learn this result, so it cannot lock the wallet after a login change.
+      if (deps.isCancelled(req.requestId)) await auth.lock();
       await deps.publishCurrentSession();
       if (deps.respondIfCancelled(req.requestId)) return;
       respondOkResult(deps, req.requestId, result);
@@ -261,6 +269,14 @@ export function createAuthWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
       respondOkResult(deps, req.requestId, result);
     },
   };
+}
+
+function readUnlockAccountPayload(payload: unknown): Pick<UnlockAccountOptions, 'with'> {
+  const method = isPlainObject(payload) ? payload.with : undefined;
+  if (method !== undefined && method !== WALLET_AUTH_METHODS.voiceId) {
+    throw new Error('The wallet cannot unlock with this method.');
+  }
+  return method ? { with: method } : {};
 }
 
 function assertWalletRequestActive(deps: HandlerDeps, requestId: string | undefined): void {
