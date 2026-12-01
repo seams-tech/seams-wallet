@@ -15,6 +15,7 @@ import type { PasskeyCustodyEnvelopeRecord } from '@protocol/passkey-custody';
 import type { RegistrationEstablishedSessionV2 } from '@protocol/registration/registrationEstablishedSession';
 import type { WalletId } from '@protocol/registration/registrationIntent';
 import { ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1 } from '@protocol/router-ab/routerAbEd25519Yao';
+import { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 import {
   buildRegistrationEmailOtpEd25519SessionState,
   type admitDeferredNearRegistration,
@@ -71,7 +72,7 @@ async function recoveryBootstrap(
       nearAccountId,
       nearEd25519SigningKeyId: args.nearEd25519SigningKeyId,
       authorityScope: {
-        kind: 'email_otp',
+        kind: WALLET_AUTH_METHODS.emailOtp,
         provider: emailOtpAuthContextProvider(args.authContext),
         providerUserId: emailOtpAuthContextProviderUserId(args.authContext),
       },
@@ -125,7 +126,7 @@ export async function activateEmailOtpRegistrationEd25519Material(
   args: EmailOtpRegistrationMaterial & { factorSecret32: ArrayBuffer },
 ): Promise<void> {
   const { factor } = args.envelope;
-  if (factor.kind !== 'email_otp') {
+  if (factor.kind !== WALLET_AUTH_METHODS.emailOtp) {
     throw new Error('Email OTP registration custody is sealed for another factor');
   }
   await args.signingEngine.activateEmailOtpEd25519RegistrationMaterialInternal({
