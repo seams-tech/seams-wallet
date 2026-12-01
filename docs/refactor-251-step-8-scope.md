@@ -34,21 +34,22 @@ of the table "The order from here" in
 Measured with an import graph of 1,820 files. "Orphans" are the files that nothing reaches after
 the cut. A shared file is not counted.
 
-| Part | Whole files | Lines | Orphans after the cut |
-| --- | ---: | ---: | --- |
-| The old auth menu in the browser (`host/auth-menu`, `host/ui/auth-menu`, `HostedSeamsAuthMenu`) | 22 | 10,092 | Four files. Three, with 1,314 lines, are recovery code and **stay** (below) |
-| Google sign-in, browser | 3 | 1,711 | 97 lines |
-| External auth, browser | 3 | 1,191 | none |
-| Google sign-in and Google recovery, server | 9 | 2,752 | 37 lines |
-| External auth, server | 3 | 1,171 | 110 lines |
-| The old login routes, the identity links and the OIDC code, server | 10 | 1,304 | 188 lines |
-| All of them together (a file that two rows name counts once), and what stays below is kept | 48 | 18,054 | 4 files, 399 lines |
+| Part                                                                                            | Whole files |  Lines | Orphans after the cut                                                       |
+| ----------------------------------------------------------------------------------------------- | ----------: | -----: | --------------------------------------------------------------------------- |
+| The old auth menu in the browser (`host/auth-menu`, `host/ui/auth-menu`, `HostedSeamsAuthMenu`) |          22 | 10,092 | Four files. Three, with 1,314 lines, are recovery code and **stay** (below) |
+| Google sign-in, browser                                                                         |           3 |  1,711 | 97 lines                                                                    |
+| External auth, browser                                                                          |           3 |  1,191 | none                                                                        |
+| Google sign-in and Google recovery, server                                                      |           9 |  2,752 | 37 lines                                                                    |
+| External auth, server                                                                           |           3 |  1,171 | 110 lines                                                                   |
+| The old login routes, the identity links and the OIDC code, server                              |          10 |  1,304 | 188 lines                                                                   |
+| All of them together (a file that two rows name counts once), and what stays below is kept      |          48 | 18,054 | 4 files, 399 lines                                                          |
 
 Also, inside shared files (not measured): the old kinds of `registerWallet` (`passkey`, `email_otp`),
 `registerOwnerWallet`, `addPasskey` and `addEmail` with their own ceremony, `getRecentUnlocks`,
 `hasPasskey`, `unlock(walletId)`, the five `PM_GOOGLE_EMAIL_OTP_*` messages and their handlers.
 
 **What stays, although its name is old:**
+
 - **The recovery and the link screen.** `wallet.restore` opens the old menu with one view
   (`onlyView`). They move to a small wallet surface before the menu goes (rows 7.4 and 7.6).
 - **The account sync** (2,447 lines, browser and server). `wallet.unlock` calls it on an empty browser
@@ -63,18 +64,18 @@ Also, inside shared files (not measured): the old kinds of `registerWallet` (`pa
 
 Each row blocks the deletion, or needs a decision.
 
-| # | What users have today | State in the new API | Recommended |
-| --- | --- | --- | --- |
-| G1 | **VoiceID unlock.** `auth.unlockWithAuthMethod`. All 4 staging wallets have a VoiceID method beside their passkey (measured: 8 methods, 4 passkey, 4 VoiceID, 0 email) | None. `unlockAccountWallet` refuses a method that is not a passkey and not an email address. Auth has `voiceId()`, but no package ships its gate `/sdk/voiceid/gate.js`, and auth takes no VoiceID method of the wallet (`methodSource.ts`) | Keep the wallet's own VoiceID: `wallet.unlock({ with: 'voiceid' })`, for the wallet of the signed-in account. VoiceID as a login (Q5 of Refactor 262) comes later, on its own |
-| G2 | **`surfaces` and the modal steps**, for the wallet's cards in the app's own dialog | Not in `MpcWallet` | Add `surfaces`. The code does not change |
-| G3 | **An embedded menu in the page** (`HostedSeamsAuthMenu`), with the app's copy, card radius and host event | `auth.signIn(stage)` opens a dialog. The copy exists, and the other two are contracts of integrators (Fact F16) | Keep the dialog only. The homepage then shows a button (S4) |
-| G4 | **Google sign-in** | The Auth Worker can check a Google token, but `createSeamsAuth` has no call for it, and a Google login opens no wallet by design | Delete it. The same address signs in with an email code (S2) |
-| G5 | **Google recovery and rotation** (5 contracts) | Row 5.15: no replacement. An email account recovers with a recovery code and a new passkey | Delete it with G4 (S2) |
-| G6 | **External auth**: the app's own login gives settings access, and links an app account | The Auth Worker checks a handoff, but `createSeamsAuth` has no call for it. `/wallet/external-auth/*` gives what no account needs | Delete the wallet's routes. Add the handoff to `createSeamsAuth` when an app asks for it (S3) |
-| G7 | **External wallets in the menu** | `@seams/wallet-connect` has its own components | Delete them from the menu |
-| G8 | **The account menu** (`AccountMenuButton`) and the settings page | They work below `MpcWalletProvider`, but they call `auth.unlock`, `getRecentUnlocks` and `hasPasskey`, and they add methods past auth | Move them to the account before the deletion |
-| G9 | **Email codes of the Gateway** for recovery-code rotation (`/wallets/custody/email-otp/challenge`), for adding an address and for a linked device | The Auth Worker sends the codes of unlock, signing, export, creation and adding a method of the account | Move each remaining code, or delete its flow. `NO_ACCOUNT_WALLET` goes after the last one |
-| G10 | **A linked device's approval** through `prove('wallet')` (Refactor 262, Slice 5, not built) | Today's owner proof works | Keep today's proof. It is not a part of this step |
+| #   | What users have today                                                                                                                                                  | State in the new API                                                                                                                                                                                                                        | Recommended                                                                                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | **VoiceID unlock.** `auth.unlockWithAuthMethod`. All 4 staging wallets have a VoiceID method beside their passkey (measured: 8 methods, 4 passkey, 4 VoiceID, 0 email) | None. `unlockAccountWallet` refuses a method that is not a passkey and not an email address. Auth has `voiceId()`, but no package ships its gate `/sdk/voiceid/gate.js`, and auth takes no VoiceID method of the wallet (`methodSource.ts`) | Keep the wallet's own VoiceID: `wallet.unlock({ with: 'voiceid' })`, for the wallet of the signed-in account. VoiceID as a login (Q5 of Refactor 262) comes later, on its own |
+| G2  | **`surfaces` and the modal steps**, for the wallet's cards in the app's own dialog                                                                                     | Not in `MpcWallet`                                                                                                                                                                                                                          | Add `surfaces`. The code does not change                                                                                                                                      |
+| G3  | **An embedded menu in the page** (`HostedSeamsAuthMenu`), with the app's copy, card radius and host event                                                              | `auth.signIn(stage)` opens a dialog. The copy exists, and the other two are contracts of integrators (Fact F16)                                                                                                                             | Keep the dialog only. The homepage then shows a button (S4)                                                                                                                   |
+| G4  | **Google sign-in**                                                                                                                                                     | The Auth Worker can check a Google token, but `createSeamsAuth` has no call for it, and a Google login opens no wallet by design                                                                                                            | Delete it. The same address signs in with an email code (S2)                                                                                                                  |
+| G5  | **Google recovery and rotation** (5 contracts)                                                                                                                         | Row 5.15: no replacement. An email account recovers with a recovery code and a new passkey                                                                                                                                                  | Delete it with G4 (S2)                                                                                                                                                        |
+| G6  | **External auth**: the app's own login gives settings access, and links an app account                                                                                 | The Auth Worker checks a handoff, but `createSeamsAuth` has no call for it. `/wallet/external-auth/*` gives what no account needs                                                                                                           | Delete the wallet's routes. Add the handoff to `createSeamsAuth` when an app asks for it (S3)                                                                                 |
+| G7  | **External wallets in the menu**                                                                                                                                       | `@seams/wallet-connect` has its own components                                                                                                                                                                                              | Delete them from the menu                                                                                                                                                     |
+| G8  | **The account menu** (`AccountMenuButton`) and the settings page                                                                                                       | They work below `MpcWalletProvider`, but they call `auth.unlock`, `getRecentUnlocks` and `hasPasskey`, and they add methods past auth                                                                                                       | Move them to the account before the deletion                                                                                                                                  |
+| G9  | **Email codes of the Gateway** for recovery-code rotation (`/wallets/custody/email-otp/challenge`), for adding an address and for a linked device                      | The Auth Worker sends the codes of unlock, signing, export, creation and adding a method of the account                                                                                                                                     | Move each remaining code, or delete its flow. `NO_ACCOUNT_WALLET` goes after the last one                                                                                     |
+| G10 | **A linked device's approval** through `prove('wallet')` (Refactor 262, Slice 5, not built)                                                                            | Today's owner proof works                                                                                                                                                                                                                   | Keep today's proof. It is not a part of this step                                                                                                                             |
 
 ## Who calls the old API
 
@@ -104,6 +105,7 @@ Each slice is one or more commits on `dev`, with `pnpm report:bloat --check` and
 changes a worker updates [Browser workers](browser-workers.md) in the same change.
 
 **Step 8A: add, and move the apps. Nothing breaks, so it can ship at any time (0.82.0).**
+
 1. `createMpcWallet` gets the VoiceID unlock (G1) and `surfaces` (G2). The VoiceID contracts move.
 2. The recovery and link screens leave the old menu (rows 7.4 and 7.6).
 3. The account menu and the settings page use the account (G8).
@@ -117,6 +119,7 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
    each one signs in and unlocks.
 
 **Step 8B: delete. Release B (a new major iframe protocol, no alias).**
+
 1. Google (G4, G5), browser and server.
 2. External auth (G6, G7), browser and server.
 3. The old menu and `HostedSeamsAuthMenu`.
@@ -149,14 +152,14 @@ go with them.
 
 ## Decisions for the owner
 
-| # | Question | Recommended |
-| --- | --- | --- |
-| S1 | Split the step: add and publish first (8A), delete after the real check on staging (8B)? Until now the order was: delete, then publish `@seams/auth` | **Split** |
-| S2 | Google: delete sign-in, recovery and rotation? The same user signs in with an email code | **Delete** |
-| S3 | External auth (the app's own login opens the settings): delete it from the wallet? | **Delete**, and add the handoff to `createSeamsAuth` when an app asks |
-| S4 | The homepage: a button that opens the sign-in dialog, in place of the embedded menu? | **A button**, with a mock first |
-| S5 | VoiceID: keep it as the wallet's own unlock, and make it a login later? | **Keep** |
-| S6 | Drop the old D1 tables in Release B, or one release later? | **Later** |
+| #   | Question                                                                                                                                             | Recommended                                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| S1  | Split the step: add and publish first (8A), delete after the real check on staging (8B)? Until now the order was: delete, then publish `@seams/auth` | **Split**                                                             |
+| S2  | Google: delete sign-in, recovery and rotation? The same user signs in with an email code                                                             | **Delete**                                                            |
+| S3  | External auth (the app's own login opens the settings): delete it from the wallet?                                                                   | **Delete**, and add the handoff to `createSeamsAuth` when an app asks |
+| S4  | The homepage: a button that opens the sign-in dialog, in place of the embedded menu?                                                                 | **A button**, with a mock first                                       |
+| S5  | VoiceID: keep it as the wallet's own unlock, and make it a login later?                                                                              | **Keep**                                                              |
+| S6  | Drop the old D1 tables in Release B, or one release later?                                                                                           | **Later**                                                             |
 
 ## What was not checked
 
