@@ -484,6 +484,9 @@ export type IntendedActionState =
  * session, not from Device 1, so the contract can prove the public signer
  * identity carried over.
  */
+/** The restore card shows its link's session only in the code. The page names it so. */
+export const INTENDED_RESTORE_LINK_ID = 'restore-card';
+
 export type IntendedDeviceLinkState =
   | { status: 'none' }
   | { status: 'awaiting_owner'; linkSessionId: string }
@@ -545,6 +548,7 @@ declare global {
     }>;
     /** The linked-device inventory, parsed strictly by the contract. */
     __seamsIntendedE2EReadLinkedDevices?: () => Promise<unknown>;
+    __seamsIntendedE2ERestoreWithLinkedDevice?: () => void;
     __seamsIntendedE2EProbeRecoveryAdministration?: () => Promise<RecoveryAdministrationProbe>;
     __seamsIntendedE2ERotateEmailOtpRecoveryCodes?: () => Promise<IntendedEmailOtpRecoveryRotationResult>;
     /** The QR payload Device 1 "scans"; the contract has no camera. */

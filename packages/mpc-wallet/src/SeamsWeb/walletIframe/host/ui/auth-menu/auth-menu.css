@@ -106,6 +106,12 @@
     border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The restore card is in a modal of the page. The page eases the box of the modal to a new
+   height, so the card itself takes each height at once. */
+.seams-restore-surface .seams-signup-menu-root {
+  --seams-duration-resize: 0s !important;
+}
+
 /* Back button */
 :where(.seams-auth-menu-surface) .seams-back-button {
   position: absolute;

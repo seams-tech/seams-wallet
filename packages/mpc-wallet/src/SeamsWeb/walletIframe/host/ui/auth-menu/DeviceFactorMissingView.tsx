@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { WalletText } from '@/core/signingEngine/uiConfirm/ui/preact/WalletLocale';
 import type { AuthMenuLoginViewModel } from '../../auth-menu/domain';
-import { AUTH_MENU_TITLE_ID } from './presentation';
+import { CARD_TITLE_ID } from '../wallet-card/presentation';
 import { RecoveryOptionList } from './RecoveryOptions';
 
 type DeviceFactorMissingViewProps = {
@@ -29,7 +29,7 @@ export function DeviceFactorMissingView({
         <p class="seams-device-factor-missing-account">
           <WalletText message="Signed in as {value}" values={{ value: account.emailHint }} />
         </p>
-        <div class="seams-otp-title" id={AUTH_MENU_TITLE_ID}>
+        <div class="seams-otp-title" id={CARD_TITLE_ID}>
           <WalletText message="Use your wallet on this device" />
         </div>
         <p class="seams-otp-description">

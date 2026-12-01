@@ -378,8 +378,9 @@ one is taken as recommended. Q7 was decided on its own before.
     email code through auth replaces the Google recovery (row 5.15).
   - **The recovery and linking screens (rows 7.4 and 7.6).** `wallet.restore({ with })` opens one
     of them alone (`onlyView` of the menu's request): no sign-in is in it, and Back ends it. Each
-    passkey recovery contract goes through it. The screens still live in the old menu's code. When
-    the menu goes, only these two views of it stay. The Google recovery still starts in the menu.
+    passkey recovery contract goes through it. The Google recovery still starts in the menu. Since
+    slice 8A.2 of [the scope of step 8](refactor-251-step-8-scope.md) the screens are in a card of
+    their own, and `onlyView` is deleted.
   - Not changed: the terminal-failure contract needs a dev-profile Router, and some VoiceID
     contracts fail since before Release A.
 

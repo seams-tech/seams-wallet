@@ -4,7 +4,6 @@ import {
   CONFORMANCE_AUTH_MENU_SESSION_ID,
   disposeHostedAuthMenu,
   hostedAuthMenuFrame,
-  hostedAuthMenuOutcome,
   openHostedAuthMenu,
   prepareHostedAuthMenuPage,
   recordedHostEvents,
@@ -110,26 +109,6 @@ test.describe('app copy (audit row 7.8)', () => {
   });
 });
 
-test.describe('one screen only', () => {
-  const screens = [
-    ['recovery', '[data-recovery-code]'],
-    ['link_device', 'input[name="linked-device-factor"]'],
-  ] as const;
-  for (const [onlyView, content] of screens) {
-    test(`${onlyView} opens first, and Back ends the menu`, async ({ page }) => {
-      await openHostedAuthMenu(page, { onlyView, chrome: 'close' });
-      const surface = hostedAuthMenuFrame(page).locator('.seams-auth-menu-surface');
-      await expect(surface.locator(content).first()).toBeVisible();
-      await expect(surface.getByText('Recover or link wallet')).toHaveCount(0);
-      expect(await hostedAuthMenuOutcome(page)).toBeNull();
-      await surface.getByRole('button', { name: 'Back', exact: true }).click();
-      await expect
-        .poll(() => hostedAuthMenuOutcome(page))
-        .toMatchObject({ kind: 'cancelled', reason: 'close_button' });
-    });
-  }
-});
-
 test.describe('host error event (audit rows 7.9 and 8.2)', () => {
   test('a passkey view failure sends its raw text once for each change, on the anchor', async ({
     page,
@@ -164,7 +143,7 @@ test.describe('host error event (audit rows 7.9 and 8.2)', () => {
     expectKnownFault(
       '8.2',
       'the link view reports no host event: presentedAuthMenuError returns null for ' +
-        "'link_device' (auth-menu/session.ts:544)",
+        "'link_device' (auth-menu/session.ts)",
     );
     await failRoute(page, '**/wallet/device-linking/**', 502);
     await openHostedAuthMenu(page);

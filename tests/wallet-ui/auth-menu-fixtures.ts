@@ -1,6 +1,6 @@
 import type { EmailOtpChallengeDelivery } from '@/core/signingEngine/session/emailOtp/publicTypes';
 import type {
-  AuthMenuLinkDeviceState,
+  LinkDeviceState,
   AuthMenuGoogleLoginViewModel,
   AuthMenuLoginViewModel,
   AuthMenuRegisterViewModel,
@@ -75,7 +75,7 @@ export function authBranchFixtures(
     recoveryCode: '',
     recoveryCodeError: null,
   };
-  const deviceStates: { name: string; state: AuthMenuLinkDeviceState }[] = [
+  const deviceStates: { name: string; state: LinkDeviceState }[] = [
     {
       name: 'factor-passkey',
       state: { kind: 'select_factor', targetFactor: { kind: 'passkey_prf' } },

@@ -16,6 +16,10 @@ export {
   type MpcWalletConfig,
 } from './mpcWallet/createMpcWallet';
 export type { UnlockAccountOptions } from './SeamsWeb/publicApi/types';
+export type {
+  WalletRestoreOutcome,
+  WalletRestoreRequest,
+} from './SeamsWeb/walletIframe/shared/walletRestore';
 export { SeamsWeb } from './SeamsWeb';
 export type {
   WalletAuthMethodPlugin,

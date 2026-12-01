@@ -62,6 +62,7 @@ import {
   reportCardControls,
   setAnchoredCardView,
 } from '@/core/signingEngine/uiConfirm/anchoredCard';
+import { lockWalletOfCancelledRequest } from './openedWallet';
 
 let initialized = false;
 
@@ -497,6 +498,7 @@ export function initWalletIFrame(options: WalletHostEntryOptions = {}): void {
               typeof rid === 'string' ? { kind: 'request', requestId: rid } : { kind: 'all' },
             );
             cancelOpenConfirmers();
+            await lockWalletOfCancelledRequest(rid).catch(() => undefined);
             if (rid) emitCancellationPayload(rid);
             post({ type: 'PONG', requestId });
             return;

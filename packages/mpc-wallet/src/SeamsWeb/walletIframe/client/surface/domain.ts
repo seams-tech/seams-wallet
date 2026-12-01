@@ -132,7 +132,7 @@ type ModalKeyExportConfirmSurface = OwnedWalletIframeSurface & {
 type ModalUnlockConfirmSurface = OwnedWalletIframeSurface & {
   kind: 'modal_unlock_confirm';
   identity: RequestSurfaceIdentity;
-  unlockKind: 'passkey' | 'device_link';
+  unlockKind: 'passkey' | 'device_link' | 'restore';
   userActivation: 'wallet_confirm_button_required';
 };
 

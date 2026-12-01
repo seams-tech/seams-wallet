@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import type { ComponentChildren } from 'preact';
-import type { AuthMenuLinkDeviceState } from '../../auth-menu/domain';
+import type { LinkDeviceState } from '../../restore/domain';
 
 const LINK_DEVICE_DOT_COUNT = 12;
 
@@ -42,10 +42,7 @@ export function linkDeviceDotRing(
   );
 }
 
-export type AuthMenuLinkDeviceEmailOtpState = Extract<
-  AuthMenuLinkDeviceState,
-  { kind: 'email_otp_required' }
->;
+export type LinkDeviceEmailOtpState = Extract<LinkDeviceState, { kind: 'email_otp_required' }>;
 
 /* One row per activation state, so the badge, heading, and status line can
    never disagree about which phase the view is in. `pending` marks the phases
@@ -59,7 +56,7 @@ type LinkDeviceEmailOtpPresentation = {
 };
 
 export function linkDeviceEmailOtpPresentation(
-  activation: AuthMenuLinkDeviceEmailOtpState['state'],
+  activation: LinkDeviceEmailOtpState['state'],
 ): LinkDeviceEmailOtpPresentation {
   switch (activation.kind) {
     case 'sending':

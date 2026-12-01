@@ -23,6 +23,8 @@ import {
   clearHostedWalletSessions,
 } from '../hostedWalletSeamsSession';
 import { createHostedAuthMenuHandlers } from './authMenu';
+import { createWalletRestoreHandlers } from './walletRestore';
+import { answerOpenedWallet } from './openedWallet';
 import { resolveExactWalletSessionState } from '../sessionObserver';
 import { WalletSessionStatusReadScope } from '@/core/rpcClients/relayer/walletSessionAuthorizationStatus';
 
@@ -165,6 +167,7 @@ export function createAuthWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
     PM_EXTERNAL_AUTH: handleExternalAuth.bind(null, deps),
     PM_EXTERNAL_OWNER_AUTH: handleExternalAuth.bind(null, deps),
     ...createHostedAuthMenuHandlers(deps),
+    ...createWalletRestoreHandlers(deps),
     PM_UNLOCK_AUTH_METHOD: async (req: Req<'PM_UNLOCK_AUTH_METHOD'>) => {
       const pm = deps.getWalletRuntime();
       if (!req.payload) throw new Error('Plugin unlock payload is required.');
@@ -197,16 +200,12 @@ export function createAuthWalletIframeHandlers(deps: HandlerDeps): HandlerMap {
 
     PM_UNLOCK_ACCOUNT: async (req: Req<'PM_UNLOCK_ACCOUNT'>) => {
       if (deps.respondIfCancelled(req.requestId)) return;
-      const { auth } = deps.getWalletRuntime();
-      const result = await auth.unlockAccount(
+      const runtime = deps.getWalletRuntime();
+      const result = await runtime.auth.unlockAccount(
         withProgress(deps, req.requestId, readUnlockAccountPayload(req.payload)),
         assertWalletRequestActive.bind(null, deps, req.requestId),
       );
-      // The page does not learn this result, so it cannot lock the wallet after a login change.
-      if (deps.isCancelled(req.requestId)) await auth.lock();
-      await deps.publishCurrentSession();
-      if (deps.respondIfCancelled(req.requestId)) return;
-      respondOkResult(deps, req.requestId, result);
+      await answerOpenedWallet(deps, runtime, req.requestId, result);
     },
 
     PM_LOCK: async (req: Req<'PM_LOCK'>) => {

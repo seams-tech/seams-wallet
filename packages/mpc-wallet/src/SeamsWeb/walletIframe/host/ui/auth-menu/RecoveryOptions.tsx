@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { WalletText } from '@/core/signingEngine/uiConfirm/ui/preact/WalletLocale';
 import type { HostedAuthMenuRecoveryOptions } from '../../../shared/authMenuPresentation';
-import { chevronIcon, linkDeviceIcon, recoveryIcon } from './icons';
+import { chevronIcon, linkDeviceIcon, recoveryIcon } from '../wallet-card/icons';
 
 type RecoveryOptionListProps = {
   readonly onLinkDevice: () => void;

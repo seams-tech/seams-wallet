@@ -6,7 +6,7 @@ import { alertIcon } from './icons';
 import type { HostedAuthMenuFooterBrand } from '../../../shared/authMenuPresentation';
 import type { WalletConnectionState } from '../../../shared/walletAlternatives';
 
-type AuthMenuFooterProps = {
+type CardFooterProps = {
   /** The failure to show in place of the brand line, or null when there is none. */
   readonly notice: string | null;
   readonly onRetry: () => void;
@@ -18,7 +18,7 @@ type AuthMenuFooterProps = {
  * The strip along the card's bottom edge. It names who secures the menu, and a
  * failure takes that line over, so reporting one never moves the controls.
  */
-export class AuthMenuFooter extends Component<AuthMenuFooterProps> {
+export class CardFooter extends Component<CardFooterProps> {
   // The last failure stays in the strip while it fades back to the brand line.
   private shownNotice = '';
 

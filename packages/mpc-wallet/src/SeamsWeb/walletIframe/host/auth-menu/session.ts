@@ -3,7 +3,7 @@ import {
   type WalletConnectionResolution,
 } from '../../shared/walletAlternatives';
 import type { WalletHostSessionCommands } from '../createSessionCommands';
-import { isUserCancellationError } from '@shared/utils/errors';
+import { errorMessage, isUserCancellationError } from '@shared/utils/errors';
 import type {
   AuthMethodCaptureMount,
   AuthMethodCaptureSettlement,
@@ -16,24 +16,38 @@ import {
   type AuthMenuGoogleLoginViewModel,
   type AuthMenuGoogleRegistrationViewModel,
   type AuthMenuLoginViewModel,
-  type AuthMenuLinkDeviceViewModel,
-  type AuthMenuRecoveryViewModel,
-  type AuthMenuSucceededStatus,
+  type AuthMenuRegisterViewModel,
   type AuthMenuViewModel,
-  authMenuFailureStatus,
   authMenuLoginAllowsEmailOtp,
   authMenuLoginAllowsPasskey,
-  authMenuSuccessCopy,
   authMenuSuccessViewModel,
-  passkeyCeremonyHeadline,
   resolveAuthMenuLoginAccount,
 } from './domain';
+import {
+  passkeyCeremonyHeadline,
+  walletCardFailureStatus,
+  walletCardSuccessCopy,
+  WALLET_CARD_SUCCESS_FADE_MS,
+  WALLET_CARD_SUCCESS_HOLD_MS,
+  type WalletCardSucceededStatus,
+} from '../restore/domain';
+import { LinkFlow, type StartDeviceLinking } from '../restore/linkFlow';
+import {
+  completeHostedPasskeyLogin,
+  type HostedPasskeyLoginOutcome,
+} from '../restore/passkeyLogin';
+import type { PasskeyLogin } from '../restore/recoveryFlow';
+import {
+  createExternalAuthRequestId,
+  GOOGLE_SIGN_IN_CANCELLED_STATUS,
+  GOOGLE_SIGN_IN_WAITING_STATUS,
+  GoogleRecoveryFlow,
+} from './googleRecoveryFlow';
 import {
   mountAuthMenuSurface,
   type AuthMenuSurfaceHandle,
 } from '../ui/auth-menu/mountAuthMenuSurface';
 import {
-  hostedAuthMenuExternalAuthRequestIdFromBoundary,
   parseHostedAuthMenuErrorEvent,
   type HostedAuthMenuExternalAuthRequest,
   type HostedAuthMenuExternalAuthResolution,
@@ -70,43 +84,14 @@ import {
 import {
   cancelHostedPasskeyPreparation,
   completeHostedPasskeyAccountSync,
-  completeHostedPasskeyLogin,
   startHostedPasskeyAccountSyncCredential,
   type HostedPasskeyAccountSyncPrepared,
-  type HostedPasskeyLoginOutcome,
   type HostedPasskeyPrepared,
 } from './passkey';
-import { parseWalletId, type WalletId } from '@protocol/domainIds';
+import { parseWalletId } from '@protocol/domainIds';
 import { createReadableWalletId } from '@protocol/registration/registrationIds';
-import {
-  classifyLinkDeviceFlowEvent,
-  RegistrationEventPhase,
-  type LinkDeviceFlowEvent,
-  type RegistrationFlowEvent,
-} from '@/core/types/sdkSentEvents';
-import type {
-  LinkedDeviceTargetEmailOtpActivationV1,
-  LinkedDeviceTargetFactorActivationV1,
-  LinkedDeviceTargetPasskeyActivationV1,
-  StartDevice2LinkingTargetV1,
-  StartDevice2LinkingFlowResults,
-} from '@/core/types/linkDevice';
-import { DeviceLinkingErrorCode } from '@/core/types/linkDevice';
-import type { LinkedDeviceTargetFactorV1 } from '@protocol/device-linking';
-import type {
-  HostedRecoveryFailure,
-  HostedRecoveryFinalizationOperation,
-  HostedRecoveryGoogleVerified,
-  HostedRecoveryPort,
-  HostedRecoveryPrepared,
-  HostedRecoveryTargetKind,
-} from '../recovery-port';
-import { normalizeLinkedDeviceTargetEmailAddressV1 } from '@/core/types/linkDevice';
-import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
-import {
-  normalizeWalletRecoveryCode,
-  WALLET_RECOVERY_CODE_CHAR_LENGTH,
-} from '@protocol/wallet-recovery/recoveryCodes';
+import { RegistrationEventPhase, type RegistrationFlowEvent } from '@/core/types/sdkSentEvents';
+import type { HostedRecoveryPort } from '../recovery-port';
 
 type HostedPasskeyMenuPrepared = HostedPasskeyRegistrationPrepared | HostedPasskeyPrepared;
 
@@ -116,31 +101,13 @@ type HostedPasskeyMenuPrepared = HostedPasskeyRegistrationPrepared | HostedPassk
  * still structured, so no stage has to guess from an error message.
  */
 type AuthMenuFailure =
-  { readonly kind: 'dismissed' } | { readonly kind: 'error'; readonly error: unknown };
+  | { readonly kind: 'dismissed' }
+  | { readonly kind: 'error'; readonly error: unknown };
 
 type PresentedAuthMenuError = {
   readonly mode: HostedAuthMenuMode;
   readonly message: string;
 };
-
-const RECOVERY_REFUSAL_MESSAGE = 'That recovery code can’t be used. Check the code and try again.';
-const RECOVERY_CODE_CONSUMED_MESSAGE =
-  'That recovery code has already been used. Use another code.';
-
-/** The device-side check before the method choice: the format only, never the code's validity. */
-function recoveryCodeFormatError(recoveryCode: string): string | null {
-  const characters = recoveryCode.replace(/[\s-]/g, '');
-  if (!characters) return 'Enter a recovery code.';
-  if (characters.length !== WALLET_RECOVERY_CODE_CHAR_LENGTH) {
-    return `Enter all ${WALLET_RECOVERY_CODE_CHAR_LENGTH} characters of the recovery code.`;
-  }
-  try {
-    normalizeWalletRecoveryCode(characters);
-    return null;
-  } catch {
-    return RECOVERY_REFUSAL_MESSAGE;
-  }
-}
 
 function cancelHostedPasskeyMenuPreparation(prepared: HostedPasskeyMenuPrepared): void {
   if (prepared.kind === 'hosted_passkey_registration_prepared_v1') {
@@ -148,14 +115,6 @@ function cancelHostedPasskeyMenuPreparation(prepared: HostedPasskeyMenuPrepared)
     return;
   }
   cancelHostedPasskeyPreparation(prepared);
-}
-
-function ignoreRecoveryCancellationFailure(): void {}
-
-function isPasskeyRecoveryPrepared(
-  operation: HostedRecoveryPrepared,
-): operation is Extract<HostedRecoveryPrepared, { readonly target: { readonly kind: 'passkey' } }> {
-  return operation.target.kind === 'passkey';
 }
 
 type AuthMenuSessionIdentity = {
@@ -185,7 +144,7 @@ type AuthMenuReturnState =
     }
   | {
       readonly kind: 'performing';
-      readonly viewModel: AuthMenuViewModel;
+      readonly viewModel: AuthMenuLoginViewModel | AuthMenuRegisterViewModel;
       readonly prepared: HostedPasskeyMenuPrepared;
     }
   | {
@@ -199,90 +158,16 @@ type AuthMenuReturnState =
       readonly flow: GoogleEmailOtpWalletAuthRegistrationFlow;
     };
 
-type AuthMenuRecoveryState =
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'enter_code' | 'choose_method' | 'preparing';
-      readonly viewModel: AuthMenuRecoveryViewModel;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation?: never;
-    }
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'passkey_ready';
-      readonly viewModel: Extract<AuthMenuRecoveryViewModel, { readonly stage: 'passkey_ready' }>;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation: Extract<
-        HostedRecoveryPrepared,
-        { readonly target: { readonly kind: 'passkey' } }
-      >;
-    }
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'google_ready';
-      readonly viewModel: Extract<AuthMenuRecoveryViewModel, { readonly stage: 'google_ready' }>;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation: Extract<
-        HostedRecoveryPrepared,
-        { readonly target: { readonly kind: 'google_email_otp' } }
-      >;
-    }
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'google_external_auth';
-      readonly viewModel: Extract<AuthMenuRecoveryViewModel, { readonly stage: 'finalizing' }>;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation: Extract<
-        HostedRecoveryPrepared,
-        { readonly target: { readonly kind: 'google_email_otp' } }
-      >;
-      readonly request: HostedAuthMenuExternalAuthRequest;
-    }
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'email_code_required';
-      readonly viewModel: Extract<
-        AuthMenuRecoveryViewModel,
-        { readonly stage: 'email_code_required' }
-      >;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation: HostedRecoveryGoogleVerified;
-    }
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'finalizing';
-      readonly viewModel: Extract<AuthMenuRecoveryViewModel, { readonly stage: 'finalizing' }>;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation: HostedRecoveryPrepared | HostedRecoveryFinalizationOperation;
-    }
-  | {
-      readonly kind: 'recovery';
-      readonly stage: 'sign_in_ready';
-      readonly viewModel: Extract<AuthMenuRecoveryViewModel, { readonly stage: 'sign_in_ready' }>;
-      readonly returnState: AuthMenuReturnState;
-      readonly operation?: never;
-    };
-
-function isIrreversibleRecoveryState(state: AuthMenuSessionState): state is Extract<
-  AuthMenuRecoveryState,
-  { readonly stage: 'finalizing' }
-> & {
-  readonly operation: HostedRecoveryFinalizationOperation;
-} {
-  return (
-    state.kind === 'recovery' &&
-    state.stage === 'finalizing' &&
-    (state.operation.kind === 'hosted_recovery_credential_created' ||
-      state.operation.kind === 'hosted_recovery_email_otp_verified')
-  );
-}
-
 type AuthMenuSessionState =
   | AuthMenuReturnState
-  | AuthMenuRecoveryState
+  | {
+      readonly kind: 'recovery';
+      readonly flow: GoogleRecoveryFlow;
+      readonly returnState: AuthMenuReturnState;
+    }
   | {
       readonly kind: 'link_device';
-      readonly viewModel: AuthMenuLinkDeviceViewModel;
+      readonly flow: LinkFlow;
       readonly returnState: AuthMenuReturnState;
     }
   | {
@@ -322,51 +207,13 @@ type PrepareLoginPasskey = (
   walletId: string | null,
   cancellation: Extract<WebAuthnPromptCancellation, { kind: 'abort_signal' }>,
 ) => Promise<HostedPasskeyMenuPrepared>;
-type PrepareRecoveredLogin = (
-  walletId: WalletId,
-  cancellation: Extract<WebAuthnPromptCancellation, { kind: 'abort_signal' }>,
-) => Promise<HostedPasskeyPrepared>;
-type StartDeviceLinking = (
-  target: StartDevice2LinkingTargetV1,
-  callbacks: {
-    readonly onEvent: (event: LinkDeviceFlowEvent) => void;
-    readonly onTargetFactorRequired: (activation: LinkedDeviceTargetFactorActivationV1) => void;
-  },
-) => Promise<StartDevice2LinkingFlowResults>;
-type CancelDeviceLinking = () => Promise<void>;
-
-function buildStartDeviceLinkingTargetV1(
-  input: StartDevice2LinkingTargetV1,
-): StartDevice2LinkingTargetV1 {
-  if (input.targetFactor.kind === 'email_otp') {
-    return {
-      targetFactor: input.targetFactor,
-      targetEmail: normalizeLinkedDeviceTargetEmailAddressV1(input.targetEmail),
-    };
-  }
-  return { targetFactor: input.targetFactor };
-}
-
 const AUTH_MENU_SELECTOR = '.seams-auth-menu-surface';
 const AUTH_MENU_PASSKEY_PREPARATION_TIMEOUT_MS = 20_000;
 /* A resend that returns in a few dozen ms flashes the busy state and reads as a
    glitch rather than as progress, so hold it for a legible beat. The request
    itself still starts immediately; only the settle is deferred. */
 const AUTH_MENU_RESEND_MINIMUM_BUSY_MS = 500;
-/* A successful session ends on the success view. The ring closes into a check
-   on the CSS timeline, the view holds so the result can be read, and then the
-   card fades out. Only then does the outcome reach the app, so the app's
-   signed-in view arrives after the menu has gone. The fade matches the
-   card's opacity transition in auth-menu.css. */
-const AUTH_MENU_SUCCESS_HOLD_MS = 1300;
-const AUTH_MENU_SUCCESS_FADE_MS = 240;
 const AUTH_MENU_PASSKEY_PREPARATION_TIMEOUT_MESSAGE = 'Passkey preparation timed out';
-const GOOGLE_SIGN_IN_CANCELLED_STATUS = {
-  kind: 'recoverable',
-  reason: 'error',
-  message: 'Google sign-in was cancelled.',
-} as const;
-
 function createPreparingViewModel(args: {
   request: HostedAuthMenuOpenRequest;
   appearance: AppearanceConfig;
@@ -439,18 +286,6 @@ function closeReasonForIntent(_intent: Extract<AuthMenuIntent, { kind: 'close' }
   return 'close_button';
 }
 
-function randomExternalAuthRequestId(): string {
-  try {
-    const uuid = globalThis.crypto?.randomUUID?.();
-    if (uuid) return `auth-menu-external-${uuid}`;
-  } catch {}
-  return `auth-menu-external-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message.trim() ? error.message.trim() : String(error);
-}
-
 function presentedAuthMenuError(viewModel: AuthMenuViewModel): PresentedAuthMenuError | null {
   switch (viewModel.kind) {
     case 'passkey':
@@ -474,284 +309,6 @@ function presentedAuthMenuError(viewModel: AuthMenuViewModel): PresentedAuthMenu
       throw new Error(`Unknown auth-menu view model: ${JSON.stringify(exhaustive)}`);
     }
   }
-}
-
-function linkDeviceViewModel(base: AuthMenuViewModel): AuthMenuLinkDeviceViewModel {
-  return {
-    kind: 'link_device',
-    appearance: base.appearance,
-    hostname: base.hostname,
-    closeLabel: base.closeLabel,
-    heading: 'Scan and link device',
-    subtitle: 'Scan this code with your other device.',
-    ctaLabel: '',
-    showProgress: base.showProgress,
-    enabledExternalProviders: base.enabledExternalProviders,
-    status: { kind: 'idle', interaction: 'actionable' },
-    mode: base.mode,
-    linkDevice: {
-      kind: 'select_factor',
-      targetFactor: { kind: 'passkey_prf' },
-    },
-  };
-}
-
-type RecoveryViewModelArgsBase = {
-  readonly base: AuthMenuViewModel;
-  readonly recoveryCode?: string;
-  readonly recoveryCodeError?: string | null;
-};
-
-type RecoveryViewModelArgs = RecoveryViewModelArgsBase &
-  (
-    | {
-        readonly stage?: 'enter_code';
-        readonly walletId?: never;
-        readonly status?: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'enter_code' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'choose_method';
-        readonly walletId?: never;
-        readonly status?: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'choose_method' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'preparing';
-        readonly target: WalletRecoveryTargetV1;
-        readonly walletId?: never;
-        readonly status: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'preparing' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'passkey_ready';
-        readonly target: Extract<WalletRecoveryTargetV1, { readonly kind: 'passkey' }>;
-        readonly walletId: string;
-        readonly status?: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'passkey_ready' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'google_ready';
-        readonly target: Extract<WalletRecoveryTargetV1, { readonly kind: 'google_email_otp' }>;
-        readonly walletId: string;
-        readonly status?: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'google_ready' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'email_code_required';
-        readonly target: Extract<WalletRecoveryTargetV1, { readonly kind: 'google_email_otp' }>;
-        readonly walletId: string;
-        readonly challengeId: string;
-        readonly emailHint: string;
-        readonly delivery: HostedRecoveryGoogleVerified['delivery'];
-        readonly otpCode?: string;
-        readonly status?: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'email_code_required' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'finalizing';
-        readonly target: WalletRecoveryTargetV1;
-        readonly walletId: string;
-        readonly status: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'finalizing' }
-        >['status'];
-      }
-    | {
-        readonly stage: 'sign_in_ready';
-        readonly target: WalletRecoveryTargetV1;
-        readonly walletId: string;
-        readonly status?: Extract<
-          AuthMenuRecoveryViewModel,
-          { readonly stage: 'sign_in_ready' }
-        >['status'];
-      }
-  );
-
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage?: 'enter_code' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'enter_code' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'choose_method' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'choose_method' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'preparing' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'preparing' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'passkey_ready' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'passkey_ready' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'google_ready' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'google_ready' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'email_code_required' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'email_code_required' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'finalizing' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'finalizing' }>;
-function recoveryViewModel(
-  args: Extract<RecoveryViewModelArgs, { readonly stage: 'sign_in_ready' }>,
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'sign_in_ready' }>;
-function recoveryViewModel(args: RecoveryViewModelArgs): AuthMenuRecoveryViewModel {
-  const common = {
-    kind: 'recovery',
-    mode: 'login',
-    appearance: args.base.appearance,
-    hostname: args.base.hostname,
-    closeLabel: args.base.closeLabel,
-    heading: 'Recover wallet',
-    subtitle:
-      args.stage === 'sign_in_ready'
-        ? args.target.kind === 'google_email_otp'
-          ? 'Your Google account is ready to unlock your wallet.'
-          : 'Your wallet is ready. Unlock it with your passkey.'
-        : args.stage === 'choose_method' || args.stage === 'preparing'
-          ? 'Choose how you will sign in to this wallet from now on.'
-          : 'Enter a recovery code to recover your wallet.',
-    ctaLabel:
-      args.stage === 'passkey_ready'
-        ? 'Create new passkey'
-        : args.stage === 'google_ready'
-          ? 'Continue with Google'
-          : args.stage === 'email_code_required'
-            ? 'Verify email code'
-            : args.stage === 'sign_in_ready'
-              ? args.target.kind === 'google_email_otp'
-                ? 'Unlock with Google'
-                : 'Unlock with new passkey'
-              : args.stage === 'preparing' || args.stage === 'choose_method'
-                ? 'Create a passkey'
-                : 'Continue',
-    showProgress: args.base.showProgress,
-    enabledExternalProviders: args.base.enabledExternalProviders,
-    recoveryCode: args.recoveryCode ?? '',
-    recoveryCodeError: args.recoveryCodeError ?? null,
-  } as const;
-  switch (args.stage) {
-    case undefined:
-    case 'enter_code':
-      return {
-        ...common,
-        stage: 'enter_code',
-        status: args.status ?? { kind: 'idle', interaction: 'actionable' },
-      };
-    case 'choose_method':
-      return {
-        ...common,
-        stage: 'choose_method',
-        status: args.status ?? { kind: 'idle', interaction: 'actionable' },
-      };
-    case 'preparing':
-      return { ...common, stage: args.stage, target: args.target, status: args.status };
-    case 'passkey_ready':
-      return {
-        ...common,
-        target: args.target,
-        walletId: args.walletId,
-        stage: args.stage,
-        status: args.status ?? { kind: 'idle', interaction: 'actionable' },
-      };
-    case 'google_ready':
-      return {
-        ...common,
-        target: args.target,
-        walletId: args.walletId,
-        stage: args.stage,
-        status: args.status ?? { kind: 'idle', interaction: 'actionable' },
-      };
-    case 'email_code_required':
-      return {
-        ...common,
-        target: args.target,
-        walletId: args.walletId,
-        stage: args.stage,
-        challengeId: args.challengeId,
-        emailHint: args.emailHint,
-        delivery: args.delivery,
-        otpCode: args.otpCode ?? '',
-        status: args.status ?? { kind: 'idle', interaction: 'awaiting_input' },
-      };
-    case 'finalizing':
-      return {
-        ...common,
-        target: args.target,
-        walletId: args.walletId,
-        stage: args.stage,
-        status: args.status,
-      };
-    case 'sign_in_ready':
-      return {
-        ...common,
-        target: args.target,
-        walletId: args.walletId,
-        stage: args.stage,
-        status: args.status ?? { kind: 'idle', interaction: 'actionable' },
-      };
-  }
-}
-
-function recoveryWalletId(viewModel: AuthMenuRecoveryViewModel): string {
-  if (
-    viewModel.stage === 'enter_code' ||
-    viewModel.stage === 'choose_method' ||
-    viewModel.stage === 'preparing'
-  ) {
-    throw new Error('recovery wallet id is unavailable before preparation');
-  }
-  return viewModel.walletId;
-}
-
-function recoveryTarget(viewModel: AuthMenuRecoveryViewModel): WalletRecoveryTargetV1 {
-  if (viewModel.stage === 'enter_code' || viewModel.stage === 'choose_method') {
-    throw new Error('recovery target is unavailable before preparation');
-  }
-  return viewModel.target;
-}
-
-function recoveryFailureStatus(
-  failure: HostedRecoveryFailure,
-): Extract<AuthMenuRecoveryViewModel['status'], { readonly kind: 'idle' | 'recoverable' }> {
-  if (failure.kind === 'dismissed') return { kind: 'idle', interaction: 'actionable' };
-  return {
-    kind: 'recoverable',
-    reason: 'error',
-    message:
-      failure.kind === 'consumed' ? RECOVERY_CODE_CONSUMED_MESSAGE : RECOVERY_REFUSAL_MESSAGE,
-  };
-}
-
-function recoveryRetryStatus(): Extract<
-  AuthMenuRecoveryViewModel['status'],
-  { readonly kind: 'recoverable' }
-> {
-  return {
-    kind: 'recoverable',
-    reason: 'error',
-    message: 'Recovery couldn’t be completed. Try again.',
-  };
-}
-
-function recoveryPasskeyCreationFailureStatus(
-  failure: HostedRecoveryFailure,
-): Extract<AuthMenuRecoveryViewModel['status'], { readonly kind: 'idle' | 'recoverable' }> {
-  if (failure.kind === 'dismissed') return { kind: 'idle', interaction: 'actionable' };
-  return {
-    kind: 'recoverable',
-    reason: 'error',
-    message: 'A passkey couldn’t be created. Try again.',
-  };
 }
 
 export class AuthMenuSession {
@@ -783,7 +340,8 @@ export class AuthMenuSession {
       this.menuLeaving.onfinish = this.finishMenuLeaving;
     }
     const origin = this.surface?.element.querySelector('.seams-menu-origin');
-    if (origin) element.querySelector('.seams-voiceid-unlock-header')?.prepend(origin.cloneNode(true));
+    if (origin)
+      element.querySelector('.seams-voiceid-unlock-header')?.prepend(origin.cloneNode(true));
     document.body.append(element);
     this.voiceCapture = element;
     this.measurementReporter = createWalletIframeSurfaceMeasurementReporter({
@@ -891,7 +449,7 @@ export class AuthMenuSession {
       if (this.state.kind !== 'complete') {
         this.stateValue = {
           kind: 'preparing',
-          viewModel: { ...viewModel, status: authMenuFailureStatus(errorMessage(error)) },
+          viewModel: { ...viewModel, status: walletCardFailureStatus(errorMessage(error)) },
         };
         this.updateElement();
       }
@@ -917,7 +475,7 @@ export class AuthMenuSession {
   private googleCancellation: AbortController | null = null;
   private beginGoogleEmailOtp: BeginGoogleEmailOtp;
   private readonly startDeviceLinking: StartDeviceLinking;
-  private readonly cancelDeviceLinking: CancelDeviceLinking;
+  private readonly cancelDeviceLinking: () => Promise<void>;
   private loginPreparation: PrepareLoginPasskey | null = null;
   private loginAccountOptions: readonly AuthMenuAccountOption[] = [];
   private selectedLoginAccount: AuthMenuAccountOption | null = null;
@@ -926,22 +484,13 @@ export class AuthMenuSession {
   private measurementReporter: WalletIframeSurfaceMeasurementReporter | null = null;
   private preparationGeneration = 0;
   private googleGeneration = 0;
-  private deviceLinkGeneration = 0;
-  private linkedDeviceActivationInProgress = false;
-  private targetPasskeyActivation: LinkedDeviceTargetPasskeyActivationV1 | null = null;
-  private targetEmailOtpActivation: LinkedDeviceTargetEmailOtpActivationV1 | null = null;
-  private linkedDeviceEmailOtpSendStarted = false;
-  private linkedDeviceTargetFactor: LinkedDeviceTargetFactorV1 = { kind: 'passkey_prf' };
-  private linkedDeviceTargetEmailAddress = '';
   private preparationDeadlineTimer: ReturnType<typeof setTimeout> | null = null;
   private preparationExpiryTimer: ReturnType<typeof setTimeout> | null = null;
   private lastReportedError: string | null = null;
+  /** The recovery or link view that the menu shows. */
+  private restoreFlow: GoogleRecoveryFlow | LinkFlow | null = null;
   private readonly recoveryPort: HostedRecoveryPort;
-  private readonly prepareRecoveredLogin: PrepareRecoveredLogin;
-  private recoveryGeneration = 0;
-  private recoveryCancellation: AbortController | null = null;
-  private recoveryLoginPrepared: HostedPasskeyPrepared | null = null;
-  private recoveryReturnState: AuthMenuReturnState | null = null;
+  private readonly passkeyLogin: PasskeyLogin;
 
   constructor(args: {
     request: HostedAuthMenuOpenRequest;
@@ -950,9 +499,9 @@ export class AuthMenuSession {
     hostname: string;
     beginGoogleEmailOtp: BeginGoogleEmailOtp;
     startDeviceLinking: StartDeviceLinking;
-    cancelDeviceLinking: CancelDeviceLinking;
+    cancelDeviceLinking: () => Promise<void>;
     recoveryPort: HostedRecoveryPort;
-    prepareRecoveredLogin: PrepareRecoveredLogin;
+    passkeyLogin: PasskeyLogin;
     sendToParent: (message: ChildToParentEnvelope) => void;
   }) {
     this.identity = {
@@ -964,7 +513,7 @@ export class AuthMenuSession {
     this.startDeviceLinking = args.startDeviceLinking;
     this.cancelDeviceLinking = args.cancelDeviceLinking;
     this.recoveryPort = args.recoveryPort;
-    this.prepareRecoveredLogin = args.prepareRecoveredLogin;
+    this.passkeyLogin = args.passkeyLogin;
     this.sendToParent = args.sendToParent;
     this.stateValue = {
       kind: 'preparing',
@@ -1100,8 +649,6 @@ export class AuthMenuSession {
     }
     const root = document.body || document.documentElement;
     if (!root) throw new Error('Wallet host document has no mount root');
-    if (this.request.onlyView === 'recovery') this.openRecovery();
-    if (this.request.onlyView === 'link_device') this.openLinkDevice();
     this.surface = mountAuthMenuSurface({
       parent: root,
       viewModel: this.currentViewModel(),
@@ -1137,7 +684,7 @@ export class AuthMenuSession {
       this.finish(this.stateValue.outcome);
       return;
     }
-    if (isIrreversibleRecoveryState(this.stateValue)) {
+    if (this.stateValue.kind === 'recovery' && this.stateValue.flow.irreversible) {
       if (reason === 'close_button') return;
       this.complete({
         kind: 'cancelled',
@@ -1237,7 +784,7 @@ export class AuthMenuSession {
           kind: 'preparing',
           viewModel: {
             ...viewModel,
-            status: authMenuFailureStatus(errorMessage(error)),
+            status: walletCardFailureStatus(errorMessage(error)),
           },
         };
         this.updateElement();
@@ -1246,11 +793,7 @@ export class AuthMenuSession {
   }
 
   private invalidatePreparation(): void {
-    this.invalidateRecovery();
-    if (this.stateValue.kind === 'link_device') {
-      this.deviceLinkGeneration += 1;
-      void this.cancelDeviceLinking().catch(() => {});
-    }
+    this.closeRestoreFlow();
     this.clearPreparationDeadlineTimer();
     this.clearPreparationExpiryTimer();
     this.preparationGeneration += 1;
@@ -1268,19 +811,6 @@ export class AuthMenuSession {
     if (this.stateValue.kind === 'google_login' || this.stateValue.kind === 'google_registration') {
       void this.stateValue.flow.cancel().catch(() => {});
     }
-  }
-
-  private invalidateRecovery(): void {
-    this.recoveryGeneration += 1;
-    this.recoveryCancellation?.abort();
-    this.recoveryCancellation = null;
-    const preparedLogin = this.recoveryLoginPrepared;
-    this.recoveryLoginPrepared = null;
-    if (preparedLogin) cancelHostedPasskeyMenuPreparation(preparedLogin);
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || !state.operation) return;
-    if (isIrreversibleRecoveryState(state)) return;
-    void this.recoveryPort.cancel(state.operation).catch(() => {});
   }
 
   private registrationValue(): string {
@@ -1335,7 +865,7 @@ export class AuthMenuSession {
       kind: 'preparing',
       viewModel: {
         ...state.viewModel,
-        status: authMenuFailureStatus(AUTH_MENU_PASSKEY_PREPARATION_TIMEOUT_MESSAGE),
+        status: walletCardFailureStatus(AUTH_MENU_PASSKEY_PREPARATION_TIMEOUT_MESSAGE),
       },
     };
     this.updateElement();
@@ -1443,7 +973,7 @@ export class AuthMenuSession {
           kind: 'preparing',
           viewModel: {
             ...baseViewModel,
-            status: authMenuFailureStatus(errorMessage(error)),
+            status: walletCardFailureStatus(errorMessage(error)),
           },
         };
         this.updateElement();
@@ -1455,16 +985,7 @@ export class AuthMenuSession {
     provider: HostedAuthMenuExternalAuthRequest['provider'],
   ): HostedAuthMenuExternalAuthRequest | null {
     if (this.stateValue.kind === 'complete') return null;
-    if (this.stateValue.kind === 'recovery' && this.stateValue.stage === 'google_ready') {
-      return this.requestRecoveryGoogleVerification(provider, this.stateValue);
-    }
-    if (
-      this.stateValue.kind === 'recovery' &&
-      this.stateValue.stage === 'sign_in_ready' &&
-      this.stateValue.viewModel.target.kind === 'google_email_otp'
-    ) {
-      return this.requestRecoveredGoogleSignIn(provider, this.stateValue);
-    }
+    if (this.stateValue.kind === 'recovery') return this.stateValue.flow.requestGoogle();
     const viewModel = this.currentViewModel();
     if (viewModel.kind !== 'passkey') return null;
     if (!this.request.enabledExternalProviders.includes(provider)) return null;
@@ -1481,17 +1002,8 @@ export class AuthMenuSession {
       authTarget = { mode: 'login', loginTarget: loginResolution.loginTarget };
     }
     this.invalidatePreparation();
-    const externalAuthRequestId = hostedAuthMenuExternalAuthRequestIdFromBoundary(
-      randomExternalAuthRequestId(),
-    );
-    if (!externalAuthRequestId) return null;
-    const request: HostedAuthMenuExternalAuthRequest = {
-      kind: 'hosted_auth_menu_external_auth_request_v1',
-      authMenuSessionId: this.identity.authMenuSessionId,
-      externalAuthRequestId,
-      provider,
-      mode: viewModel.mode,
-    };
+    const request = this.createExternalAuthRequest(provider, viewModel.mode);
+    if (!request) return null;
     this.stateValue = {
       kind: 'awaiting_external_auth',
       viewModel: {
@@ -1499,58 +1011,50 @@ export class AuthMenuSession {
         // 'performing' is what drives the surface's waiting view; 'preparing'
         // left the menu sitting on the form with no feedback during the SSO
         // round trip.
-        status: {
-          kind: 'busy',
-          headline: 'Waiting for Google login…',
-          illustration: 'google',
-          detail: 'Waiting for Google sign-in',
-        },
+        status: GOOGLE_SIGN_IN_WAITING_STATUS,
       },
       request,
       authTarget,
     };
     this.updateElement();
+    this.sendExternalAuthRequest(request);
+    return request;
+  }
+
+  /** Null: the app did not enable the provider. */
+  private createExternalAuthRequest(
+    provider: HostedAuthMenuExternalAuthRequest['provider'],
+    mode: HostedAuthMenuMode,
+  ): HostedAuthMenuExternalAuthRequest | null {
+    if (!this.request.enabledExternalProviders.includes(provider)) return null;
+    const externalAuthRequestId = createExternalAuthRequestId();
+    return externalAuthRequestId
+      ? {
+          kind: 'hosted_auth_menu_external_auth_request_v1',
+          authMenuSessionId: this.identity.authMenuSessionId,
+          externalAuthRequestId,
+          provider,
+          mode,
+        }
+      : null;
+  }
+
+  private readonly sendExternalAuthRequest = (request: HostedAuthMenuExternalAuthRequest): void => {
     this.sendToParent({
       type: 'AUTH_MENU_EXTERNAL_AUTH_REQUEST',
       requestId: this.identity.requestId,
       payload: request,
     });
-    return request;
-  }
+  };
 
   acceptExternalAuthResolution(resolution: HostedAuthMenuExternalAuthResolution): boolean {
     const state = this.stateValue;
-    if (state.kind === 'recovery' && state.stage === 'google_external_auth') {
-      if (
-        state.request.authMenuSessionId !== resolution.authMenuSessionId ||
-        state.request.externalAuthRequestId !== resolution.externalAuthRequestId ||
-        this.identity.requestId !== resolution.requestId
-      ) {
-        return false;
-      }
-      if (resolution.evidence.kind === 'google_id_token') {
-        this.startRecoveryGoogleVerification(state, resolution.evidence.idToken);
-        return true;
-      }
-      const status =
-        resolution.evidence.kind === 'cancelled'
-          ? GOOGLE_SIGN_IN_CANCELLED_STATUS
-          : authMenuFailureStatus(resolution.evidence.message);
-      this.stateValue = {
-        kind: 'recovery',
-        stage: 'google_ready',
-        operation: state.operation,
-        returnState: state.returnState,
-        viewModel: recoveryViewModel({
-          base: state.viewModel,
-          walletId: recoveryWalletId(state.viewModel),
-          stage: 'google_ready',
-          target: state.operation.target,
-          status,
-        }),
-      };
-      this.updateElement();
-      return true;
+    if (state.kind === 'recovery') {
+      return (
+        this.identity.authMenuSessionId === resolution.authMenuSessionId &&
+        this.identity.requestId === resolution.requestId &&
+        state.flow.accept(resolution)
+      );
     }
     if (
       state.kind !== 'awaiting_external_auth' ||
@@ -1570,7 +1074,7 @@ export class AuthMenuSession {
         const status =
           resolution.evidence.kind === 'cancelled'
             ? GOOGLE_SIGN_IN_CANCELLED_STATUS
-            : authMenuFailureStatus(resolution.evidence.message);
+            : walletCardFailureStatus(resolution.evidence.message);
         this.stateValue = { kind: 'preparing', viewModel: { ...state.viewModel, status } };
         this.updateElement();
         return true;
@@ -1580,95 +1084,24 @@ export class AuthMenuSession {
     }
   }
 
-  private requestRecoveryGoogleVerification(
-    provider: HostedAuthMenuExternalAuthRequest['provider'],
-    state: Extract<AuthMenuRecoveryState, { readonly stage: 'google_ready' }>,
-  ): HostedAuthMenuExternalAuthRequest | null {
-    if (!this.request.enabledExternalProviders.includes(provider)) return null;
-    const externalAuthRequestId = hostedAuthMenuExternalAuthRequestIdFromBoundary(
-      randomExternalAuthRequestId(),
-    );
-    if (!externalAuthRequestId) return null;
-    const request: HostedAuthMenuExternalAuthRequest = {
-      kind: 'hosted_auth_menu_external_auth_request_v1',
-      authMenuSessionId: this.identity.authMenuSessionId,
-      externalAuthRequestId,
-      provider,
-      mode: 'login',
-    };
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'google_external_auth',
-      operation: state.operation,
-      returnState: state.returnState,
-      request,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'finalizing',
-        target: state.operation.target,
-        status: {
-          kind: 'busy',
-          headline: 'Waiting for Google login…',
-          illustration: 'google',
-          detail: 'Waiting for Google sign-in',
-        },
-      }),
-    };
-    this.updateElement();
-    this.sendToParent({
-      type: 'AUTH_MENU_EXTERNAL_AUTH_REQUEST',
-      requestId: this.identity.requestId,
-      payload: request,
-    });
-    return request;
-  }
-
-  private requestRecoveredGoogleSignIn(
-    provider: HostedAuthMenuExternalAuthRequest['provider'],
-    state: Extract<AuthMenuRecoveryState, { readonly stage: 'sign_in_ready' }>,
-  ): HostedAuthMenuExternalAuthRequest | null {
-    if (!this.request.enabledExternalProviders.includes(provider)) return null;
-    const externalAuthRequestId = hostedAuthMenuExternalAuthRequestIdFromBoundary(
-      randomExternalAuthRequestId(),
-    );
-    if (!externalAuthRequestId) return null;
-    const request: HostedAuthMenuExternalAuthRequest = {
-      kind: 'hosted_auth_menu_external_auth_request_v1',
-      authMenuSessionId: this.identity.authMenuSessionId,
-      externalAuthRequestId,
-      provider,
-      mode: 'login',
-    };
+  /** The recovered wallet has Google as its sign-in method: the menu's own sign-in opens it. */
+  private readonly signInRecoveredWithGoogle = (walletId: string): void => {
+    const request = this.createExternalAuthRequest('google', 'login');
+    if (!request) return;
+    const { appearance, hostname } = this.currentViewModel();
+    this.closeRestoreFlow();
     this.stateValue = {
       kind: 'awaiting_external_auth',
       request,
-      authTarget: {
-        mode: 'login',
-        loginTarget: { kind: 'wallet', walletId: recoveryWalletId(state.viewModel) },
-      },
+      authTarget: { mode: 'login', loginTarget: { kind: 'wallet', walletId } },
       viewModel: {
-        ...createLoginPreparingViewModel({
-          request: this.request,
-          appearance: state.viewModel.appearance,
-          hostname: state.viewModel.hostname,
-        }),
-        status: {
-          kind: 'busy',
-          headline: 'Waiting for Google login…',
-          illustration: 'google',
-          detail: 'Waiting for Google sign-in',
-        },
+        ...createLoginPreparingViewModel({ request: this.request, appearance, hostname }),
+        status: GOOGLE_SIGN_IN_WAITING_STATUS,
       },
     };
     this.updateElement();
-    this.sendToParent({
-      type: 'AUTH_MENU_EXTERNAL_AUTH_REQUEST',
-      requestId: this.identity.requestId,
-      payload: request,
-    });
-    return request;
-  }
+    this.sendExternalAuthRequest(request);
+  };
 
   cleanup(): void {
     this.voiceCapture?.dispatchEvent(new Event('cancel', { cancelable: true }));
@@ -1696,9 +1129,10 @@ export class AuthMenuSession {
         return this.stateValue.viewModel;
       case 'google_login':
       case 'google_registration':
+        return this.stateValue.viewModel;
       case 'link_device':
       case 'recovery':
-        return this.stateValue.viewModel;
+        return this.stateValue.flow.viewModel;
       case 'complete':
         throw new Error('Completed auth-menu session has no view model');
     }
@@ -1811,49 +1245,23 @@ export class AuthMenuSession {
         this.openRecovery();
         return;
       case 'recovery_code_changed':
-        this.changeRecoveryCode(intent.recoveryCode);
-        return;
       case 'recovery_code_submit':
-        this.submitRecoveryCode();
-        return;
       case 'recovery_passkey_selected':
-        this.prepareRecovery('passkey');
-        return;
       case 'recovery_google_selected':
-        this.prepareRecovery('google_email_otp');
-        return;
       case 'recovery_google_otp_code_changed':
-        this.changeRecoveryGoogleOtpCode(intent.code);
-        return;
       case 'recovery_google_otp_submit':
-        this.submitRecoveryGoogleOtp();
-        return;
       case 'recovery_create_passkey':
-        this.createRecoveryPasskey();
-        return;
       case 'recovery_sign_in':
-        this.signInRecoveredWallet();
+        if (this.stateValue.kind === 'recovery') this.stateValue.flow.handle(intent);
         return;
       case 'link_device_factor_selected':
-        this.selectLinkedDeviceTargetFactor(intent.targetFactor);
-        return;
       case 'link_device_target_email_changed':
-        this.changeLinkedDeviceTargetEmailAddress(intent.emailAddress);
-        return;
       case 'link_device_start':
-        this.startSelectedDeviceLinking();
-        return;
       case 'link_device_create_passkey':
-        this.createLinkedDevicePasskey();
-        return;
       case 'link_device_email_otp_code_changed':
-        this.changeLinkedDeviceEmailOtpCode(intent.code);
-        return;
       case 'link_device_email_otp_resend':
-        this.resendLinkedDeviceEmailOtp();
-        return;
       case 'link_device_email_otp_submit':
-        this.submitLinkedDeviceEmailOtp();
+        if (this.stateValue.kind === 'link_device') this.stateValue.flow.handle(intent);
         return;
       case 'registration_reroll':
         this.rerollRegistrationWallet();
@@ -1990,16 +1398,13 @@ export class AuthMenuSession {
 
   private back(): void {
     if (this.stateValue.kind === 'recovery') {
-      if (this.stateValue.stage === 'finalizing') return;
-      if (this.stateValue.stage === 'choose_method') {
-        this.returnToRecoveryCode();
-        return;
-      }
-      this.closeRecovery();
+      const { flow } = this.stateValue;
+      if (flow.signingIn) this.showPasskeyMode(flow.viewModel.mode);
+      else if (flow.back() === 'leave') this.closeRestoreView();
       return;
     }
     if (this.stateValue.kind === 'link_device') {
-      this.closeLinkDevice();
+      this.closeRestoreView();
       return;
     }
     if (this.stateValue.kind === 'complete') return;
@@ -2015,1251 +1420,90 @@ export class AuthMenuSession {
     }
   }
 
+  /** What the menu shows when the user leaves the recovery or link view. */
+  private restoreReturnState(): AuthMenuReturnState | null {
+    const state = this.stateValue;
+    if (
+      (state.kind !== 'preparing' && state.kind !== 'ready') ||
+      state.viewModel.kind !== 'passkey'
+    ) {
+      return null;
+    }
+    return {
+      kind: 'preparing',
+      viewModel: { ...state.viewModel, status: { kind: 'idle', interaction: 'arming' } },
+    };
+  }
+
   private openRecovery(): void {
-    const state = this.stateValue;
-    if (
-      (state.kind !== 'preparing' && state.kind !== 'ready') ||
-      state.viewModel.kind !== 'passkey'
-    ) {
-      return;
-    }
-    const returnState: AuthMenuReturnState = {
-      kind: 'preparing',
-      viewModel: {
-        ...state.viewModel,
-        status: { kind: 'idle', interaction: 'arming' },
-      },
-    };
+    const returnState = this.restoreReturnState();
+    if (!returnState) return;
     this.invalidatePreparation();
-    this.recoveryReturnState = returnState;
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'enter_code',
-      returnState,
-      viewModel: recoveryViewModel({ base: state.viewModel }),
-    };
-    this.updateElement();
-  }
-
-  private closeRecovery(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery') return;
-    if (this.request.onlyView) return this.cancel('close_button');
-    const returnState = state.returnState;
-    this.invalidateRecovery();
-    this.recoveryReturnState = null;
-    this.stateValue = returnState;
-    this.updateElement();
-    this.preparePasskey = returnState.viewModel.mode === 'login' ? this.prepareSelectedLogin : null;
-    this.startPasskeyPreparation();
-  }
-
-  private changeRecoveryCode(recoveryCode: string): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || state.stage !== 'enter_code') return;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        recoveryCode,
-        recoveryCodeError: null,
-      },
-    };
-    this.updateElement();
-  }
-
-  private submitRecoveryCode(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || state.stage !== 'enter_code') return;
-    const recoveryCodeError = recoveryCodeFormatError(state.viewModel.recoveryCode);
-    if (recoveryCodeError) {
-      this.stateValue = {
-        ...state,
-        viewModel: {
-          ...state.viewModel,
-          recoveryCodeError,
-        },
-      };
-      this.updateElement();
-      return;
-    }
-    this.stateValue = {
-      ...state,
-      stage: 'choose_method',
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        recoveryCode: state.viewModel.recoveryCode,
-        stage: 'choose_method',
-      }),
-    };
-    this.updateElement();
-  }
-
-  private returnToRecoveryCode(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || state.stage !== 'choose_method') return;
-    this.stateValue = {
-      ...state,
-      stage: 'enter_code',
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        recoveryCode: state.viewModel.recoveryCode,
-      }),
-    };
-    this.updateElement();
-  }
-
-  private prepareRecovery(targetKind: HostedRecoveryTargetKind = 'passkey'): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || state.stage !== 'choose_method') return;
-    const recoveryCode = state.viewModel.recoveryCode.trim();
-    let target: WalletRecoveryTargetV1;
-    try {
-      target = this.recoveryPort.targetFor(targetKind);
-    } catch {
-      this.stateValue = {
-        ...state,
-        viewModel: recoveryViewModel({
-          base: state.viewModel,
-          recoveryCode: state.viewModel.recoveryCode,
-          stage: 'choose_method',
-          status: recoveryFailureStatus({ kind: 'refused' }),
-        }),
-      };
-      this.updateElement();
-      return;
-    }
-    const generation = ++this.recoveryGeneration;
-    const cancellation = new AbortController();
-    this.recoveryCancellation = cancellation;
-    this.stateValue = {
-      ...state,
-      stage: 'preparing',
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        recoveryCode: state.viewModel.recoveryCode,
-        stage: 'preparing',
-        target,
-        status: { kind: 'busy', headline: 'Checking recovery code…' },
-      }),
-    };
-    this.updateElement();
-    let preparation: ReturnType<HostedRecoveryPort['prepare']>;
-    try {
-      preparation = this.recoveryPort.prepare({
-        recoveryCode,
-        target,
-        signal: cancellation.signal,
-      });
-    } catch {
-      this.rejectRecoveryPreparation(generation);
-      return;
-    }
-    void preparation.then(
-      this.completeRecoveryPreparation.bind(this, generation),
-      this.rejectRecoveryPreparation.bind(this, generation),
-    );
-  }
-
-  private completeRecoveryPreparation(
-    generation: number,
-    result: Awaited<ReturnType<HostedRecoveryPort['prepare']>>,
-  ): void {
-    const state = this.stateValue;
-    if (generation !== this.recoveryGeneration || state.kind !== 'recovery') {
-      if (result.kind === 'hosted_recovery_prepared') {
-        void this.recoveryPort.cancel(result).catch(ignoreRecoveryCancellationFailure);
-      }
-      return;
-    }
-    this.recoveryCancellation = null;
-    if (result.kind !== 'hosted_recovery_prepared') {
-      this.stateValue = {
-        kind: 'recovery',
-        stage: 'enter_code',
-        returnState: state.returnState,
-        viewModel: recoveryViewModel({
-          base: state.viewModel,
-          recoveryCode: state.viewModel.recoveryCode,
-          status: recoveryFailureStatus(result),
-        }),
-      };
-      this.updateElement();
-      return;
-    }
-    if (isPasskeyRecoveryPrepared(result)) {
-      this.stateValue = {
-        kind: 'recovery',
-        stage: 'passkey_ready',
-        operation: result,
-        returnState: state.returnState,
-        viewModel: recoveryViewModel({
-          base: state.viewModel,
-          walletId: String(result.walletId),
-          recoveryCode: '',
-          stage: 'passkey_ready',
-          target: result.target,
-        }),
-      };
-      this.createRecoveryPasskey();
-      return;
-    }
-    const googleReadyState: Extract<AuthMenuRecoveryState, { readonly stage: 'google_ready' }> = {
-      kind: 'recovery',
-      stage: 'google_ready',
-      operation: result,
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: String(result.walletId),
-        recoveryCode: '',
-        stage: 'google_ready',
-        target: result.target,
-      }),
-    };
-    this.stateValue = googleReadyState;
-    if (!this.requestRecoveryGoogleVerification('google', googleReadyState)) {
-      this.stateValue = {
-        ...googleReadyState,
-        viewModel: recoveryViewModel({
-          base: googleReadyState.viewModel,
-          walletId: recoveryWalletId(googleReadyState.viewModel),
-          stage: 'google_ready',
-          target: googleReadyState.operation.target,
-          status: {
-            kind: 'recoverable',
-            reason: 'error',
-            message: 'Google sign-in is unavailable. Try again.',
-          },
-        }),
-      };
-      this.updateElement();
-    }
-  }
-
-  private rejectRecoveryPreparation(generation: number): void {
-    const state = this.stateValue;
-    if (generation !== this.recoveryGeneration || state.kind !== 'recovery') return;
-    this.recoveryCancellation = null;
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'enter_code',
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        recoveryCode: state.viewModel.recoveryCode,
-        status: recoveryFailureStatus({ kind: 'transport_uncertain' }),
-      }),
-    };
-    this.updateElement();
-  }
-
-  private startRecoveryGoogleVerification(
-    state: Extract<AuthMenuRecoveryState, { readonly stage: 'google_external_auth' }>,
-    idToken: string,
-  ): void {
-    const generation = ++this.recoveryGeneration;
-    const verification = this.recoveryPort.verifyGoogle(state.operation, idToken);
-    void verification.then(
-      this.completeRecoveryGoogleVerification.bind(this, generation),
-      this.rejectRecoveryGoogleVerification.bind(this, generation),
-    );
-  }
-
-  private completeRecoveryGoogleVerification(
-    generation: number,
-    result: Awaited<ReturnType<HostedRecoveryPort['verifyGoogle']>>,
-  ): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'google_external_auth'
-    ) {
-      if (result.kind === 'hosted_recovery_google_verified') {
-        void this.recoveryPort.cancel(result).catch(ignoreRecoveryCancellationFailure);
-      }
-      return;
-    }
-    if (result.kind !== 'hosted_recovery_google_verified') {
-      this.showRecoveryGoogleVerificationFailure(state, result);
-      return;
-    }
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'email_code_required',
-      operation: result,
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: String(result.walletId),
-        stage: 'email_code_required',
-        target: result.target,
-        challengeId: result.challengeId,
-        emailHint: result.delivery.emailHint,
-        delivery: result.delivery,
-      }),
-    };
-    this.updateElement();
-  }
-
-  private rejectRecoveryGoogleVerification(generation: number): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'google_external_auth'
-    ) {
-      return;
-    }
-    this.showRecoveryGoogleVerificationFailure(state, { kind: 'transport_uncertain' });
-  }
-
-  private showRecoveryGoogleVerificationFailure(
-    state: Extract<AuthMenuRecoveryState, { readonly stage: 'google_external_auth' }>,
-    failure: HostedRecoveryFailure,
-  ): void {
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'google_ready',
-      operation: state.operation,
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'google_ready',
-        target: state.operation.target,
-        status: recoveryFailureStatus(failure),
-      }),
-    };
-    this.updateElement();
-  }
-
-  private changeRecoveryGoogleOtpCode(code: string): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || state.stage !== 'email_code_required') return;
-    const otpCode = code.replace(/\D/g, '').slice(0, 6);
-    this.stateValue = {
-      ...state,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'email_code_required',
-        target: state.operation.target,
-        challengeId: state.operation.challengeId,
-        emailHint: state.operation.delivery.emailHint,
-        delivery: state.operation.delivery,
-        otpCode,
-      }),
-    };
-    this.updateElement();
-    if (/^\d{6}$/.test(otpCode)) this.submitRecoveryGoogleOtp();
-  }
-
-  private submitRecoveryGoogleOtp(): void {
-    const state = this.stateValue;
-    if (
-      state.kind === 'recovery' &&
-      state.stage === 'finalizing' &&
-      state.operation.kind === 'hosted_recovery_email_otp_verified' &&
-      state.viewModel.status.kind === 'recoverable'
-    ) {
-      this.finishRecovery(state.operation);
-      return;
-    }
-    if (state.kind !== 'recovery' || state.stage !== 'email_code_required') return;
-    const otpCode = state.viewModel.otpCode.trim();
-    if (!/^\d{6}$/.test(otpCode)) return;
-    const generation = ++this.recoveryGeneration;
-    this.stateValue = {
-      ...state,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'email_code_required',
-        target: state.operation.target,
-        challengeId: state.operation.challengeId,
-        emailHint: state.operation.delivery.emailHint,
-        delivery: state.operation.delivery,
-        otpCode,
-        status: { kind: 'busy', headline: 'Verifying email code…' },
-      }),
-    };
-    this.updateElement();
-    const verification = this.recoveryPort.verifyEmailOtp(state.operation, {
-      challengeId: state.operation.challengeId,
-      otpCode,
-    });
-    void verification.then(
-      this.completeRecoveryEmailOtpVerification.bind(this, generation),
-      this.rejectRecoveryEmailOtpVerification.bind(this, generation),
-    );
-  }
-
-  private completeRecoveryEmailOtpVerification(
-    generation: number,
-    result: Awaited<ReturnType<HostedRecoveryPort['verifyEmailOtp']>>,
-  ): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'email_code_required'
-    ) {
-      if (result.kind === 'hosted_recovery_email_otp_verified') {
-        void this.recoveryPort.cancel(result).catch(ignoreRecoveryCancellationFailure);
-      }
-      return;
-    }
-    if (result.kind !== 'hosted_recovery_email_otp_verified') {
-      this.showRecoveryEmailOtpFailure(state, result);
-      return;
-    }
-    this.finishRecovery(result);
-  }
-
-  private rejectRecoveryEmailOtpVerification(generation: number): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'email_code_required'
-    ) {
-      return;
-    }
-    this.showRecoveryEmailOtpFailure(state, { kind: 'transport_uncertain' });
-  }
-
-  private showRecoveryEmailOtpFailure(
-    state: Extract<AuthMenuRecoveryState, { readonly stage: 'email_code_required' }>,
-    failure: HostedRecoveryFailure,
-  ): void {
-    this.stateValue = {
-      ...state,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'email_code_required',
-        target: state.operation.target,
-        challengeId: state.operation.challengeId,
-        emailHint: state.operation.delivery.emailHint,
-        delivery: state.operation.delivery,
-        otpCode: state.viewModel.otpCode,
-        status: recoveryFailureStatus(failure),
-      }),
-    };
-    this.updateElement();
-  }
-
-  private createRecoveryPasskey(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery') return;
-    if (
-      state.stage === 'finalizing' &&
-      state.operation.kind === 'hosted_recovery_credential_created' &&
-      state.viewModel.status.kind === 'recoverable'
-    ) {
-      this.finishRecovery(state.operation);
-      return;
-    }
-    if (state.stage !== 'passkey_ready') return;
-    const generation = ++this.recoveryGeneration;
-    let creation: ReturnType<HostedRecoveryPort['createPasskey']>;
-    try {
-      creation = this.recoveryPort.createPasskey(state.operation);
-    } catch {
-      this.showRecoveryCreateFailure(state, { kind: 'refused' });
-      return;
-    }
-    this.stateValue = {
-      ...state,
-      stage: 'finalizing',
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'finalizing',
-        target: recoveryTarget(state.viewModel),
-        status: { kind: 'busy', headline: 'Creating new passkey…' },
-      }),
-    };
-    this.updateElement();
-    void creation.then(
-      this.completeRecoveryCredentialCreation.bind(this, generation),
-      this.rejectRecoveryCredentialCreation.bind(this, generation),
-    );
-  }
-
-  private completeRecoveryCredentialCreation(
-    generation: number,
-    result: Awaited<ReturnType<HostedRecoveryPort['createPasskey']>>,
-  ): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'finalizing' ||
-      state.operation.kind !== 'hosted_recovery_prepared'
-    ) {
-      if (result.kind === 'hosted_recovery_credential_created') {
-        void this.recoveryPort.cancel(result).catch(ignoreRecoveryCancellationFailure);
-      }
-      return;
-    }
-    if (result.kind !== 'hosted_recovery_credential_created') {
-      this.showRecoveryCreateFailure(
-        {
-          returnState: state.returnState,
-          viewModel: state.viewModel,
-          operation: state.operation,
-        },
-        result,
-      );
-      return;
-    }
-    this.finishRecovery(result);
-  }
-
-  private rejectRecoveryCredentialCreation(generation: number): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'finalizing' ||
-      state.operation.kind !== 'hosted_recovery_prepared'
-    ) {
-      return;
-    }
-    this.showRecoveryCreateFailure(
-      {
-        returnState: state.returnState,
-        viewModel: state.viewModel,
-        operation: state.operation,
-      },
-      { kind: 'refused' },
-    );
-  }
-
-  private showRecoveryCreateFailure(
-    state: {
-      readonly returnState: AuthMenuReturnState;
-      readonly viewModel: AuthMenuRecoveryViewModel;
-      readonly operation: HostedRecoveryPrepared;
-    },
-    failure: HostedRecoveryFailure,
-  ): void {
-    if (!isPasskeyRecoveryPrepared(state.operation)) {
-      void this.recoveryPort.cancel(state.operation).catch(ignoreRecoveryCancellationFailure);
-      this.stateValue = {
-        kind: 'recovery',
-        stage: 'enter_code',
-        returnState: state.returnState,
-        viewModel: recoveryViewModel({
-          base: state.viewModel,
-          recoveryCode: '',
-          status: recoveryFailureStatus(failure),
-        }),
-      };
-      this.updateElement();
-      return;
-    }
-    if (failure.kind === 'refused') {
-      void this.recoveryPort.cancel(state.operation).catch(ignoreRecoveryCancellationFailure);
-      this.stateValue = {
-        kind: 'recovery',
-        stage: 'enter_code',
-        returnState: state.returnState,
-        viewModel: recoveryViewModel({
-          base: state.viewModel,
-          recoveryCode: '',
-          status: recoveryFailureStatus(failure),
-        }),
-      };
-      this.updateElement();
-      return;
-    }
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'passkey_ready',
-      operation: state.operation,
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'passkey_ready',
-        target: state.operation.target,
-        status: recoveryPasskeyCreationFailureStatus(failure),
-      }),
-    };
-    this.updateElement();
-  }
-
-  private finishRecovery(operation: HostedRecoveryFinalizationOperation): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery') return;
-    const generation = ++this.recoveryGeneration;
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'finalizing',
-      operation,
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'finalizing',
-        target: recoveryTarget(state.viewModel),
-        status: { kind: 'busy', headline: 'Finishing recovery…' },
-      }),
-    };
-    this.updateElement();
-    let finalization: ReturnType<HostedRecoveryPort['finalize']>;
-    try {
-      finalization = this.recoveryPort.finalize(operation);
-    } catch {
-      this.rejectRecoveryFinalization(generation);
-      return;
-    }
-    void finalization.then(
-      this.completeRecoveryFinalization.bind(this, generation),
-      this.rejectRecoveryFinalization.bind(this, generation),
-    );
-  }
-
-  private completeRecoveryFinalization(
-    generation: number,
-    result: Awaited<ReturnType<HostedRecoveryPort['finalize']>>,
-  ): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'finalizing' ||
-      (state.operation.kind !== 'hosted_recovery_credential_created' &&
-        state.operation.kind !== 'hosted_recovery_email_otp_verified')
-    ) {
-      return;
-    }
-    if (result.kind !== 'ready_for_sign_in') {
-      if (result.kind === 'refused') {
-        void this.recoveryPort.cancel(state.operation).catch(() => {});
-        this.stateValue = {
-          kind: 'recovery',
-          stage: 'enter_code',
-          returnState: state.returnState,
-          viewModel: recoveryViewModel({
-            base: state.viewModel,
-            status: recoveryFailureStatus(result),
-          }),
-        };
-      } else {
-        this.stateValue = {
-          ...state,
-          viewModel: recoveryViewModel({
-            base: state.viewModel,
-            walletId: recoveryWalletId(state.viewModel),
-            stage: 'finalizing',
-            target: recoveryTarget(state.viewModel),
-            status: recoveryRetryStatus(),
-          }),
-        };
-      }
-      this.updateElement();
-      return;
-    }
-    if (state.operation.target.kind === 'passkey') {
-      this.prepareRecoveredPasskeyLogin(result.walletId, state.returnState);
-      return;
-    }
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'sign_in_ready',
-      returnState: state.returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: String(result.walletId),
-        stage: 'sign_in_ready',
-        target: state.operation.target,
-      }),
-    };
-    this.updateElement();
-  }
-
-  private rejectRecoveryFinalization(generation: number): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.recoveryGeneration ||
-      state.kind !== 'recovery' ||
-      state.stage !== 'finalizing' ||
-      (state.operation.kind !== 'hosted_recovery_credential_created' &&
-        state.operation.kind !== 'hosted_recovery_email_otp_verified')
-    ) {
-      return;
-    }
-    this.stateValue = {
-      ...state,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'finalizing',
-        target: recoveryTarget(state.viewModel),
-        status: recoveryRetryStatus(),
-      }),
-    };
-    this.updateElement();
-  }
-
-  private prepareRecoveredPasskeyLogin(walletId: WalletId, returnState: AuthMenuReturnState): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery') return;
-    const generation = ++this.recoveryGeneration;
-    const cancellation = new AbortController();
-    this.recoveryCancellation = cancellation;
-    const preparation = this.prepareRecoveredLogin(walletId, {
-      kind: 'abort_signal',
-      signal: cancellation.signal,
-    });
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'sign_in_ready',
-      returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: String(walletId),
-        stage: 'sign_in_ready',
-        target: recoveryTarget(state.viewModel),
-        status: { kind: 'busy', headline: 'Preparing to unlock…' },
-      }),
-    };
-    this.updateElement();
-    void preparation.then(
-      this.completeRecoveredLoginPreparation.bind(this, generation, returnState),
-      this.rejectRecoveredLoginPreparation.bind(this, generation, walletId, returnState),
-    );
-  }
-
-  private completeRecoveredLoginPreparation(
-    generation: number,
-    returnState: AuthMenuReturnState,
-    prepared: HostedPasskeyMenuPrepared,
-  ): void {
-    const state = this.stateValue;
-    if (generation !== this.recoveryGeneration || state.kind !== 'recovery') {
-      cancelHostedPasskeyMenuPreparation(prepared);
-      return;
-    }
-    this.recoveryCancellation = null;
-    if (
-      prepared.kind !== 'hosted_passkey_owner_login_prepared_v1' &&
-      prepared.kind !== 'hosted_passkey_linked_authority_login_prepared_v1'
-    ) {
-      cancelHostedPasskeyMenuPreparation(prepared);
-      const walletId = parseWalletId(recoveryWalletId(state.viewModel));
-      if (!walletId.ok) return;
-      this.rejectRecoveredLoginPreparation(generation, walletId.value, returnState);
-      return;
-    }
-    this.recoveryLoginPrepared = prepared;
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'sign_in_ready',
-      returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: recoveryWalletId(state.viewModel),
-        stage: 'sign_in_ready',
-        target: recoveryTarget(state.viewModel),
-      }),
-    };
-    this.updateElement();
-  }
-
-  private rejectRecoveredLoginPreparation(
-    generation: number,
-    walletId: string,
-    returnState: AuthMenuReturnState,
-  ): void {
-    const state = this.stateValue;
-    if (generation !== this.recoveryGeneration || state.kind !== 'recovery') return;
-    this.recoveryCancellation = null;
-    this.stateValue = {
-      kind: 'recovery',
-      stage: 'sign_in_ready',
-      returnState,
-      viewModel: recoveryViewModel({
-        base: state.viewModel,
-        walletId: String(walletId),
-        stage: 'sign_in_ready',
-        target: recoveryTarget(state.viewModel),
-        status: {
-          kind: 'recoverable',
-          reason: 'error',
-          message: 'Your wallet was recovered. Unlock it again to continue.',
-        },
-      }),
-    };
-    this.updateElement();
-  }
-
-  private signInRecoveredWallet(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'recovery' || state.stage !== 'sign_in_ready') return;
-    if (state.viewModel.target.kind === 'google_email_otp') {
-      this.requestExternalAuth('google');
-      return;
-    }
-    const prepared = this.recoveryLoginPrepared;
-    if (!prepared) {
-      const walletId = parseWalletId(recoveryWalletId(state.viewModel));
-      if (!walletId.ok) return;
-      this.prepareRecoveredPasskeyLogin(walletId.value, state.returnState);
-      return;
-    }
-    this.recoveryLoginPrepared = null;
-    this.performPreparedPasskey(prepared);
-  }
-
-  private openLinkDevice(): void {
-    const state = this.stateValue;
-    if (
-      (state.kind !== 'preparing' && state.kind !== 'ready') ||
-      state.viewModel.kind !== 'passkey'
-    ) {
-      return;
-    }
-    const returnState: AuthMenuReturnState = {
-      kind: 'preparing',
-      viewModel: {
-        ...state.viewModel,
-        status: { kind: 'idle', interaction: 'arming' },
-      },
-    };
-    this.invalidatePreparation();
-    this.linkedDeviceActivationInProgress = false;
-    this.targetPasskeyActivation = null;
-    this.targetEmailOtpActivation = null;
-    this.linkedDeviceEmailOtpSendStarted = false;
-    this.linkedDeviceTargetFactor = { kind: 'passkey_prf' };
-    this.linkedDeviceTargetEmailAddress = '';
-    this.stateValue = {
-      kind: 'link_device',
-      returnState,
-      viewModel: linkDeviceViewModel(state.viewModel),
-    };
-    this.updateElement();
-  }
-
-  private selectLinkedDeviceTargetFactor(targetFactor: LinkedDeviceTargetFactorV1): void {
-    const state = this.stateValue;
-    if (state.kind !== 'link_device' || state.viewModel.linkDevice.kind !== 'select_factor') return;
-    this.linkedDeviceTargetFactor = targetFactor;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice:
-          targetFactor.kind === 'email_otp'
-            ? {
-                kind: 'select_factor',
-                targetFactor,
-                targetEmail: this.linkedDeviceTargetEmailAddress,
-              }
-            : { kind: 'select_factor', targetFactor },
-      },
-    };
-    this.updateElement();
-  }
-
-  private changeLinkedDeviceTargetEmailAddress(emailAddress: string): void {
-    const state = this.stateValue;
-    if (
-      state.kind !== 'link_device' ||
-      state.viewModel.linkDevice.kind !== 'select_factor' ||
-      state.viewModel.linkDevice.targetFactor.kind !== 'email_otp'
-    ) {
-      return;
-    }
-    this.linkedDeviceTargetEmailAddress = emailAddress;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: {
-          kind: 'select_factor',
-          targetFactor: state.viewModel.linkDevice.targetFactor,
-          targetEmail: emailAddress,
-        },
-      },
-    };
-    this.updateElement();
-  }
-
-  private startSelectedDeviceLinking(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'link_device' || state.viewModel.linkDevice.kind !== 'select_factor') return;
-    const linkDevice = state.viewModel.linkDevice;
-    let target: StartDevice2LinkingTargetV1;
-    try {
-      if (linkDevice.targetFactor.kind === 'email_otp') {
-        const targetEmail = linkDevice.targetEmail;
-        if (typeof targetEmail !== 'string') {
-          throw new Error('linked-device target email address is unavailable');
-        }
-        target = buildStartDeviceLinkingTargetV1({
-          targetFactor: linkDevice.targetFactor,
-          targetEmail,
-        });
-      } else {
-        target = buildStartDeviceLinkingTargetV1({ targetFactor: linkDevice.targetFactor });
-      }
-    } catch (error: unknown) {
-      this.stateValue = {
-        ...state,
-        viewModel: {
-          ...state.viewModel,
-          linkDevice: {
-            ...state.viewModel.linkDevice,
-            error: errorMessage(error),
-          },
-        },
-      };
-      this.updateElement();
-      return;
-    }
-    const generation = ++this.deviceLinkGeneration;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: { kind: 'loading', message: 'Generating QR code...' },
-      },
-    };
-    this.updateElement();
-    void this.startDeviceLinking(target, {
-      onEvent: this.onLinkDeviceEvent.bind(this, generation),
-      onTargetFactorRequired: this.onTargetFactorRequired.bind(this, generation),
-    })
-      .then(this.completeLinkDeviceOpen.bind(this, generation))
-      .catch(this.failLinkDeviceOpen.bind(this, generation));
-  }
-
-  private onLinkDeviceEvent(generation: number, event: LinkDeviceFlowEvent): void {
-    const state = this.stateValue;
-    if (generation !== this.deviceLinkGeneration || state.kind !== 'link_device') return;
-    const outcome = classifyLinkDeviceFlowEvent(event);
-    switch (outcome.kind) {
-      case 'active':
-        if (this.linkedDeviceActivationInProgress) return;
-        this.linkedDeviceActivationInProgress = true;
+    const flow = new GoogleRecoveryFlow({
+      base: returnState.viewModel,
+      port: this.recoveryPort,
+      login: this.passkeyLogin,
+      onChange: () => this.updateRestoreView(flow),
+      onUnlocked: (walletId) =>
         this.complete({
           kind: 'authenticated',
           authMenuSessionId: this.identity.authMenuSessionId,
-          walletId: outcome.walletId,
-          method:
-            this.linkedDeviceTargetFactor.kind === 'email_otp' ? 'google_email_otp' : 'passkey',
+          walletId,
+          method: 'passkey',
+        }),
+      createRequest: () => this.createExternalAuthRequest('google', 'login'),
+      sendRequest: this.sendExternalAuthRequest,
+      signInWithGoogle: this.signInRecoveredWithGoogle,
+    });
+    this.restoreFlow = flow;
+    this.stateValue = { kind: 'recovery', flow, returnState };
+    this.updateElement();
+  }
+
+  private openLinkDevice(): void {
+    const returnState = this.restoreReturnState();
+    if (!returnState) return;
+    this.invalidatePreparation();
+    const flow = new LinkFlow({
+      base: returnState.viewModel,
+      start: this.startDeviceLinking,
+      cancel: this.cancelDeviceLinking,
+      onChange: () => this.updateRestoreView(flow),
+      onUnlocked: (walletId, method) => {
+        if (this.restoreFlow !== flow) return;
+        this.complete({
+          kind: 'authenticated',
+          authMenuSessionId: this.identity.authMenuSessionId,
+          walletId,
+          method: method === 'email_otp' ? 'google_email_otp' : 'passkey',
         });
-        return;
-      case 'invalid_active':
-        this.showLinkedDeviceActivationError(
-          state,
-          new Error('Linked-device activation omitted its wallet identity'),
-        );
-        return;
-      case 'failed':
-        if (event.error?.code === DeviceLinkingErrorCode.SESSION_EXPIRED) {
-          this.stateValue = {
-            ...state,
-            viewModel: {
-              ...state.viewModel,
-              linkDevice: {
-                kind: 'expired',
-                message: 'This linking request expired. Start again to link this device.',
-              },
-            },
-          };
-          this.updateElement();
-          return;
-        }
-        if (event.error?.code === DeviceLinkingErrorCode.DELIVERY_RECOVERY_REQUIRED) {
-          this.showLinkedDeviceActivationError(
-            state,
-            new Error(event.message || 'Go back and unlock the new linked method to finish setup.'),
-          );
-          return;
-        }
-        break;
-      case 'cancelled':
-        this.targetPasskeyActivation = null;
-        this.targetEmailOtpActivation = null;
-        this.linkedDeviceEmailOtpSendStarted = false;
-        this.stateValue = {
-          ...state,
-          viewModel: {
-            ...state.viewModel,
-            linkDevice: {
-              kind: 'cancelled',
-              message: 'The other device cancelled this linking request. Go back to try again.',
-            },
-          },
-        };
-        this.updateElement();
-        return;
-      case 'pending':
-        break;
-      default:
-        return assertNeverLinkDeviceFlowOutcome(outcome);
-    }
-    const message = event.message?.trim();
-    if (!message) return;
-    const current = state.viewModel.linkDevice;
-    const linkDevice =
-      current.kind === 'email_otp_required'
-        ? current
-        : current.kind === 'ready' ||
-            current.kind === 'passkey_required' ||
-            current.kind === 'creating_passkey'
-          ? { ...current, message }
-          : { kind: 'loading' as const, message };
-    this.stateValue = {
-      ...state,
-      viewModel: { ...state.viewModel, linkDevice },
-    };
-    this.updateElement();
-  }
-
-  private showLinkedDeviceActivationError(
-    state: Extract<AuthMenuSessionState, { kind: 'link_device' }>,
-    error: unknown,
-  ): void {
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: { kind: 'activation_error', message: errorMessage(error) },
       },
-    };
+    });
+    this.restoreFlow = flow;
+    this.stateValue = { kind: 'link_device', flow, returnState };
     this.updateElement();
   }
 
-  private completeLinkDeviceOpen(generation: number, result: StartDevice2LinkingFlowResults): void {
+  private updateRestoreView(flow: GoogleRecoveryFlow | LinkFlow): void {
+    if (this.restoreFlow === flow && this.stateValue.kind !== 'complete') this.updateElement();
+  }
+
+  private closeRestoreFlow(): void {
+    const flow = this.restoreFlow;
+    this.restoreFlow = null;
+    flow?.dispose();
+  }
+
+  private closeRestoreView(): void {
     const state = this.stateValue;
-    if (
-      generation !== this.deviceLinkGeneration ||
-      state.kind !== 'link_device' ||
-      this.linkedDeviceActivationInProgress ||
-      state.viewModel.linkDevice.kind !== 'loading'
-    ) {
-      return;
-    }
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: this.targetPasskeyActivation
-          ? { kind: 'passkey_required', message: 'Create a passkey to finish linking this device' }
-          : {
-              kind: 'ready',
-              qrCodeDataURL: result.qrCodeDataURL,
-              message: 'Waiting for device to scan',
-            },
-      },
-    };
-    this.updateElement();
-  }
-
-  private onTargetFactorRequired(
-    generation: number,
-    activation: LinkedDeviceTargetFactorActivationV1,
-  ): void {
-    switch (activation.kind) {
-      case 'linked_device_target_passkey_activation_v1':
-        this.onTargetPasskeyActivation(generation, activation);
-        return;
-      case 'linked_device_target_email_otp_activation_v1':
-        this.onTargetEmailOtpActivation(generation, activation);
-        return;
-      default:
-        return assertNeverLinkedDeviceTargetFactorActivation(activation);
-    }
-  }
-
-  private onTargetPasskeyActivation(
-    generation: number,
-    activation: LinkedDeviceTargetPasskeyActivationV1,
-  ): void {
-    const state = this.stateValue;
-    if (generation !== this.deviceLinkGeneration || state.kind !== 'link_device') return;
-    this.targetPasskeyActivation = activation;
-    if (state.viewModel.linkDevice.kind !== 'ready') return;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: {
-          kind: 'passkey_required',
-          message: 'Create a passkey to finish linking this device',
-        },
-      },
-    };
-    this.updateElement();
-  }
-
-  private onTargetEmailOtpActivation(
-    generation: number,
-    activation: Extract<
-      LinkedDeviceTargetFactorActivationV1,
-      { readonly kind: 'linked_device_target_email_otp_activation_v1' }
-    >,
-  ): void {
-    const state = this.stateValue;
-    if (generation !== this.deviceLinkGeneration || state.kind !== 'link_device') return;
-    this.targetEmailOtpActivation = activation;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: {
-          kind: 'email_otp_required',
-          state: activation.state,
-          otpCode:
-            state.viewModel.linkDevice.kind === 'email_otp_required'
-              ? state.viewModel.linkDevice.otpCode
-              : '',
-        },
-      },
-    };
-    this.updateElement();
-    if (activation.state.kind === 'sending' && !this.linkedDeviceEmailOtpSendStarted) {
-      this.linkedDeviceEmailOtpSendStarted = true;
-      void activation.sendCode().catch(this.failLinkedDeviceEmailOtp.bind(this));
-    }
-  }
-
-  private changeLinkedDeviceEmailOtpCode(code: string): void {
-    const state = this.stateValue;
-    if (state.kind !== 'link_device' || state.viewModel.linkDevice.kind !== 'email_otp_required') {
-      return;
-    }
-    const normalizedCode = code.replace(/\D/g, '').slice(0, 6);
-    const previousCode = state.viewModel.linkDevice.otpCode;
-    const activationState = state.viewModel.linkDevice.state;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: {
-          ...state.viewModel.linkDevice,
-          otpCode: normalizedCode,
-        },
-      },
-    };
-    this.updateElement();
-    if (
-      normalizedCode.length === 6 &&
-      normalizedCode !== previousCode &&
-      (activationState.kind === 'code_input' || activationState.kind === 'incorrect')
-    ) {
-      this.submitLinkedDeviceEmailOtpCode(normalizedCode);
-    }
-  }
-
-  private resendLinkedDeviceEmailOtp(): void {
-    const activation = this.targetEmailOtpActivation;
-    if (!activation) return;
-    void activation.resendCode().catch(this.failLinkedDeviceEmailOtp.bind(this));
-  }
-
-  private submitLinkedDeviceEmailOtp(): void {
-    const state = this.stateValue;
-    if (
-      state.kind !== 'link_device' ||
-      state.viewModel.linkDevice.kind !== 'email_otp_required' ||
-      state.viewModel.linkDevice.otpCode.length !== 6
-    ) {
-      return;
-    }
-    this.submitLinkedDeviceEmailOtpCode(state.viewModel.linkDevice.otpCode);
-  }
-
-  private submitLinkedDeviceEmailOtpCode(code: string): void {
-    const activation = this.targetEmailOtpActivation;
-    if (!activation) return;
-    void activation.submitCode(code).catch(this.failLinkedDeviceEmailOtp.bind(this));
-  }
-
-  private failLinkedDeviceEmailOtp(error: unknown): void {
-    const state = this.stateValue;
-    if (state.kind !== 'link_device') return;
-    this.showLinkedDeviceActivationError(state, error);
-  }
-
-  private createLinkedDevicePasskey(): void {
-    const state = this.stateValue;
-    const activation = this.targetPasskeyActivation;
-    if (
-      !activation ||
-      state.kind !== 'link_device' ||
-      state.viewModel.linkDevice.kind !== 'passkey_required'
-    ) {
-      return;
-    }
-    this.targetPasskeyActivation = null;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: {
-          kind: 'creating_passkey',
-          message: 'Follow the passkey prompt on your screen',
-        },
-      },
-    };
-    this.updateElement();
-    void activation.createPasskey().catch(this.failTargetPasskeyCreation.bind(this));
-  }
-
-  private failTargetPasskeyCreation(error: unknown): void {
-    const state = this.stateValue;
-    if (state.kind !== 'link_device') return;
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: { kind: 'error', message: errorMessage(error) },
-      },
-    };
-    this.updateElement();
-  }
-
-  private failLinkDeviceOpen(generation: number, error: unknown): void {
-    const state = this.stateValue;
-    if (
-      generation !== this.deviceLinkGeneration ||
-      state.kind !== 'link_device' ||
-      this.linkedDeviceActivationInProgress ||
-      state.viewModel.linkDevice.kind !== 'loading'
-    ) {
-      return;
-    }
-    this.stateValue = {
-      ...state,
-      viewModel: {
-        ...state.viewModel,
-        linkDevice: { kind: 'error', message: errorMessage(error) },
-      },
-    };
-    this.updateElement();
-  }
-
-  private closeLinkDevice(): void {
-    const state = this.stateValue;
-    if (state.kind !== 'link_device') return;
-    this.deviceLinkGeneration += 1;
-    this.targetPasskeyActivation = null;
-    this.targetEmailOtpActivation = null;
-    this.linkedDeviceEmailOtpSendStarted = false;
-    void this.cancelDeviceLinking().catch(() => {});
-    if (this.request.onlyView) return this.cancel('close_button');
+    if (state.kind !== 'recovery' && state.kind !== 'link_device') return;
+    this.closeRestoreFlow();
     this.stateValue = state.returnState;
     this.updateElement();
+    if (state.kind === 'recovery') {
+      this.preparePasskey =
+        state.returnState.viewModel.mode === 'login' ? this.prepareSelectedLogin : null;
+    }
     this.startPasskeyPreparation();
   }
 
@@ -3675,11 +1919,11 @@ export class AuthMenuSession {
       this.successTimers = [
         setTimeout(
           this.showSuccess.bind(this, lastView, outcome, 'leaving'),
-          AUTH_MENU_SUCCESS_HOLD_MS,
+          WALLET_CARD_SUCCESS_HOLD_MS,
         ),
         setTimeout(
           this.finish.bind(this, outcome),
-          AUTH_MENU_SUCCESS_HOLD_MS + AUTH_MENU_SUCCESS_FADE_MS,
+          WALLET_CARD_SUCCESS_HOLD_MS + WALLET_CARD_SUCCESS_FADE_MS,
         ),
       ];
       return;
@@ -3690,11 +1934,11 @@ export class AuthMenuSession {
   private showSuccess(
     lastView: AuthMenuViewModel,
     outcome: AuthMenuSuccessOutcome,
-    phase: AuthMenuSucceededStatus['phase'],
+    phase: WalletCardSucceededStatus['phase'],
   ): boolean {
     const view = authMenuSuccessViewModel(lastView, {
       kind: 'succeeded',
-      ...authMenuSuccessCopy(outcome.kind),
+      ...walletCardSuccessCopy(outcome.kind),
       phase,
     });
     if (!view || !this.surface) return false;
@@ -3732,32 +1976,19 @@ export class AuthMenuSession {
   private performPreparedPasskey(prepared: HostedPasskeyMenuPrepared): void {
     this.prepared = null;
     const viewModel = this.currentViewModel();
+    if (viewModel.kind !== 'passkey') return;
     this.stateValue = {
       kind: 'performing',
       prepared,
-      viewModel:
-        viewModel.kind === 'recovery'
-          ? recoveryViewModel({
-              base: viewModel,
-              walletId: recoveryWalletId(viewModel),
-              stage: 'sign_in_ready',
-              target: recoveryTarget(viewModel),
-              status: {
-                kind: 'busy',
-                headline: passkeyCeremonyHeadline('login'),
-                illustration: 'passkey',
-                detail: 'Continue with your passkey',
-              },
-            })
-          : {
-              ...viewModel,
-              status: {
-                kind: 'busy',
-                headline: passkeyCeremonyHeadline(viewModel.mode),
-                illustration: 'passkey',
-                detail: 'Continue with your passkey',
-              },
-            },
+      viewModel: {
+        ...viewModel,
+        status: {
+          kind: 'busy',
+          headline: passkeyCeremonyHeadline(viewModel.mode),
+          illustration: 'passkey',
+          detail: 'Continue with your passkey',
+        },
+      },
     };
     if (
       prepared.kind === 'hosted_passkey_owner_login_prepared_v1' ||
@@ -3918,28 +2149,6 @@ export class AuthMenuSession {
     const viewModel = this.stateValue.viewModel;
     cancelHostedPasskeyMenuPreparation(this.stateValue.prepared);
     this.prepared = null;
-    if (viewModel.kind === 'recovery') {
-      const returnState = this.recoveryReturnState;
-      if (!returnState) return;
-      this.recoveryLoginPrepared = null;
-      this.stateValue = {
-        kind: 'recovery',
-        stage: 'sign_in_ready',
-        returnState,
-        viewModel: recoveryViewModel({
-          base: viewModel,
-          walletId: recoveryWalletId(viewModel),
-          stage: 'sign_in_ready',
-          target: recoveryTarget(viewModel),
-          status:
-            failure.kind === 'dismissed'
-              ? { kind: 'idle', interaction: 'actionable' }
-              : authMenuFailureStatus(errorMessage(failure.error)),
-        }),
-      };
-      this.updateElement();
-      return;
-    }
     if (failure.kind === 'dismissed') {
       this.invalidatePreparation();
       this.stateValue = {
@@ -3955,7 +2164,7 @@ export class AuthMenuSession {
     }
     this.stateValue = {
       kind: 'preparing',
-      viewModel: { ...viewModel, status: authMenuFailureStatus(errorMessage(failure.error)) },
+      viewModel: { ...viewModel, status: walletCardFailureStatus(errorMessage(failure.error)) },
     };
     this.updateElement();
   }
@@ -3963,14 +2172,6 @@ export class AuthMenuSession {
 
 function assertNeverAuthMenuIntent(value: never): never {
   throw new Error(`Unhandled auth-menu intent: ${String(value)}`);
-}
-
-function assertNeverLinkDeviceFlowOutcome(value: never): never {
-  throw new Error(`Unhandled link-device flow outcome: ${String(value)}`);
-}
-
-function assertNeverLinkedDeviceTargetFactorActivation(value: never): never {
-  throw new Error(`Unhandled linked-device target-factor activation: ${String(value)}`);
 }
 
 function assertNeverHostedPasskeyPrepared(value: never): never {
@@ -3995,11 +2196,17 @@ function fadeOutInPlace(element: HTMLElement, bounds: DOMRect): Animation {
     height: `${bounds.height}px`,
     margin: '0px',
   };
-  return element.animate([{ ...place, opacity: 1 }, { ...place, opacity: 0 }], {
-    duration: 150,
-    easing: 'ease-out',
-    fill: 'both',
-  });
+  return element.animate(
+    [
+      { ...place, opacity: 1 },
+      { ...place, opacity: 0 },
+    ],
+    {
+      duration: 150,
+      easing: 'ease-out',
+      fill: 'both',
+    },
+  );
 }
 
 function voiceAccountForWallet(

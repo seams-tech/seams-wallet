@@ -22,7 +22,7 @@ const PROTOCOL = path.join('packages', 'mpc-wallet', 'src', 'protocol');
  */
 const RECORDED = {
   passkey: { files: 190, caseArms: 105 },
-  email_otp: { files: 187, caseArms: 107 },
+  email_otp: { files: 186, caseArms: 107 },
   voiceid: { files: 85, caseArms: 65 },
 } as const;
 

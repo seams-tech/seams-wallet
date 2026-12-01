@@ -1,18 +1,24 @@
 import {
   type BrowserContext,
   expect,
+  type Locator,
   type Page,
   type Route,
   type TestInfo,
 } from '@playwright/test';
-import { parseQrLinkedDeviceSessionPayloadV5 } from '@protocol/device-linking/parsers';
+import {
+  parseQrLinkedDeviceSessionPayloadV5,
+  parseQrLinkedDeviceSessionTextV5,
+} from '@protocol/device-linking/parsers';
 import type { Variant } from '@shared/utils/variant';
 import type {
   IntendedActionResult,
   IntendedDeviceLinkState,
   IntendedResult,
 } from '../../intended-app/src/intendedContract';
+import { INTENDED_RESTORE_LINK_ID } from '../../intended-app/src/intendedContract';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { RecoveryFlows } from './harness-recovery';
 import { requireAuthenticatedKind, requireRecord, requireString } from './harness-validation';
 import type { IntendedBehaviourHarness } from './harness';
@@ -28,6 +34,15 @@ import {
   autoConfirmWalletIframeUntil,
   type WalletIframeAutoConfirmDiagnostics,
 } from './wallet-iframe-confirm';
+
+// The wallet package owns the decoder. The test package has no copy of it.
+const jsQR: (
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+) => { readonly data: string } | null = createRequire(
+  new URL('../../../packages/mpc-wallet/package.json', import.meta.url),
+)('jsqr');
 
 const LOCAL_INTENDED_LINK_EXECUTE_FAULT_HEADER_V1 = 'x-seams-intended-link-execute-fault-v1';
 const LOCAL_INTENDED_LINK_EXECUTE_FAULT_TOKEN_HEADER_V1 =
@@ -113,7 +128,11 @@ export class DeviceLinkingFlows extends RecoveryFlows {
    * leave Device 1's founding method untouched, and hand Device 2 a Wallet
    * Session whose NEAR identity is the wallet's existing one.
    */
-  async linkDeviceWithPasskey(device2: IntendedBehaviourHarness): Promise<void> {
+  async linkDeviceWithPasskey(
+    device2: IntendedBehaviourHarness,
+    /** Where Device 2 shows the QR: its own page, or the card of `wallet.restore`. */
+    shown: 'page' | 'restore_card' = 'page',
+  ): Promise<void> {
     this.recordStage('device_link_with_passkey');
     const target = `Device ${device2.deviceNumber}`;
     if (this.linkedDevice?.harness !== device2) {
@@ -129,11 +148,14 @@ export class DeviceLinkingFlows extends RecoveryFlows {
       );
     }
 
-    const qr = await device2.showDeviceLinkQr();
+    const restores = shown === 'restore_card';
+    const qr = restores ? await device2.showDeviceRestoreQr() : await device2.showDeviceLinkQr();
     await this.ensureIntendedPageOpen();
     await this.page.evaluate(presentDeviceLinkQrToIntendedPage, qr.qrPayloadJson);
     const approvalRun = this.runIntendedPageAction('scanAndLinkDevice');
-    const activationRun = device2.waitForDeviceLinkAsTarget(qr.linkSessionId);
+    const activationRun = restores
+      ? device2.finishDeviceRestore()
+      : device2.waitForDeviceLinkAsTarget(qr.linkSessionId);
     /* Whichever side fails first names the failure. The other keeps running
        only until teardown closes its page, so its rejection is observed here. */
     approvalRun.catch(() => undefined);
@@ -494,6 +516,32 @@ export class DeviceLinkingFlows extends RecoveryFlows {
     return result;
   }
 
+  /** Device 2: the wallet's card shows the code, and the harness reads its picture. */
+  private async showDeviceRestoreQr(): Promise<
+    Pick<IntendedResult<'device_link_qr_ready'>, 'linkSessionId' | 'qrPayloadJson'>
+  > {
+    this.recordStage('device_restore_show_qr');
+    await this.ensureIntendedPageOpen();
+    await this.page.evaluate(() => window.__seamsIntendedE2ERestoreWithLinkedDevice?.());
+    const card = await restoreCard(this.page);
+    await card.locator('[data-auth-menu-primary]').click({ timeout: 30_000 });
+    const image = await card
+      .locator('img.qr-code-image')
+      .evaluate(readQrPicture, undefined, { timeout: 30_000 });
+    const decoded = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+    if (!decoded) throw new Error('The restore card shows no readable code');
+    const payload = parseQrLinkedDeviceSessionTextV5(decoded.data);
+    expect(payload.targetFactor.kind).toBe('passkey_prf');
+    return { linkSessionId: String(payload.linkSessionId), qrPayloadJson: JSON.stringify(payload) };
+  }
+
+  /** Device 2: the user creates the passkey in the card, and the wallet opens. */
+  private async finishDeviceRestore(): ReturnType<DeviceLinkingFlows['waitForDeviceLinkAsTarget']> {
+    const card = await restoreCard(this.page);
+    await card.locator('[data-link-device-passkey-action]').click({ timeout: 60_000 });
+    return await this.waitForDeviceLinkAsTarget(INTENDED_RESTORE_LINK_ID);
+  }
+
   /**
    * Device 2: wait for the link to settle. The page answers the passkey prompt
    * itself; nothing is clicked on this page mid-link because the wallet keeps
@@ -536,6 +584,31 @@ export class DeviceLinkingFlows extends RecoveryFlows {
     this.recordService(`Device ${this.deviceNumber} link active session=${linkSessionId}`);
     return active;
   }
+}
+
+async function restoreCard(page: Page): Promise<Locator> {
+  const frame = page.locator('iframe[src*="/wallet-service"]').last().contentFrame();
+  const card = frame.locator('.seams-restore-surface');
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  // The old sign-in menu has no part in it.
+  await expect(frame.locator('.seams-auth-menu-surface:not(.seams-restore-surface)')).toHaveCount(0);
+  return card;
+}
+
+function readQrPicture(image: Element): {
+  readonly data: number[];
+  readonly width: number;
+  readonly height: number;
+} {
+  if (!(image instanceof HTMLImageElement)) throw new Error('The code is not a picture');
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('The canvas is unavailable');
+  context.drawImage(image, 0, 0);
+  const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return { data: Array.from(data), width, height };
 }
 
 function intendedDeviceLinkSettled(): boolean {

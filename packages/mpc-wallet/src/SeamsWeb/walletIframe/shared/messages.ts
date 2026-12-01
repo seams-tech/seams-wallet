@@ -96,6 +96,7 @@ import type {
 import { parseWalletId } from '@protocol/domainIds';
 import type { PMUnlockPayload } from '@/core/types/login.types';
 import type { UnlockAccountOptions } from '@/SeamsWeb/publicApi/types';
+import type { WalletRestoreRequest } from './walletRestore';
 import {
   walletIframeRequestIdFromBoundary,
   type WalletIframeAuthMenuSessionId,
@@ -179,15 +180,10 @@ export type HostedAuthMenuCopyInput = {
   common?: Partial<HostedAuthMenuCopy['common']>;
 };
 
-/** The menu with one screen only. It has no sign-in: Back and Close end it. */
-export type HostedAuthMenuOnlyView = 'recovery' | 'link_device';
-
 export type HostedAuthMenuOpenRequest = {
   kind: 'hosted_auth_menu_open_v1';
   authMenuSessionId: HostedAuthMenuSessionId;
   initialMode: HostedAuthMenuMode;
-  /** Absent: the whole menu. */
-  onlyView?: HostedAuthMenuOnlyView;
   initialHeightCssPx?: number;
   loginTarget: HostedAuthMenuLoginTarget;
   registrationAccountInput: HostedAuthMenuRegistrationAccountInput;
@@ -559,7 +555,6 @@ function parseExternalProviders(value: unknown): HostedAuthMenuExternalProvider[
 const HOSTED_AUTH_MENU_OPEN_FIELDS = [
   'authMenuSessionId',
   'initialMode',
-  'onlyView',
   'initialHeightCssPx',
   'loginTarget',
   'registrationAccountInput',
@@ -588,8 +583,6 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
   const chrome = parseDrawnWalletStepChrome(record.chrome);
   const authMenuSessionId = hostedAuthMenuSessionIdFromBoundary(record.authMenuSessionId);
   const initialMode = parseAuthMenuMode(record.initialMode);
-  const { onlyView } = record;
-  if (onlyView !== undefined && onlyView !== 'recovery' && onlyView !== 'link_device') return null;
   const initialHeightCssPx = record.initialHeightCssPx;
   if (
     initialHeightCssPx !== undefined &&
@@ -643,7 +636,6 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
     kind: 'hosted_auth_menu_open_v1',
     authMenuSessionId,
     initialMode,
-    ...(onlyView ? { onlyView } : {}),
     initialHeightCssPx,
     loginTarget,
     registrationAccountInput,
@@ -661,7 +653,6 @@ export function parseHostedAuthMenuOpenRequest(value: unknown): HostedAuthMenuOp
 export function buildHostedAuthMenuOpenRequest(args: {
   authMenuSessionId: HostedAuthMenuSessionId;
   initialMode?: HostedAuthMenuMode;
-  onlyView?: HostedAuthMenuOnlyView;
   initialHeightCssPx?: number;
   loginTarget?: HostedAuthMenuLoginTarget;
   registrationAccountInput?: HostedAuthMenuRegistrationAccountInput;
@@ -692,7 +683,6 @@ export function buildHostedAuthMenuOpenRequest(args: {
     kind: 'hosted_auth_menu_open_v1',
     authMenuSessionId: parsedSessionId,
     initialMode: args.initialMode ?? 'login',
-    ...(args.onlyView ? { onlyView: args.onlyView } : {}),
     initialHeightCssPx: args.initialHeightCssPx,
     loginTarget: args.loginTarget ?? { kind: 'discoverable' },
     registrationAccountInput: args.registrationAccountInput ?? 'implicit_wallet',
@@ -935,6 +925,7 @@ export type ParentToChildType =
   | 'PM_REVOKE_AUTH_METHOD'
   | 'PM_UNLOCK'
   | 'PM_UNLOCK_ACCOUNT'
+  | 'PM_RESTORE_WALLET'
   | 'PM_UNLOCK_AUTH_METHOD'
   | 'PM_EXTERNAL_AUTH'
   | 'PM_EXTERNAL_OWNER_AUTH'
@@ -1668,6 +1659,7 @@ export type ParentToChildEnvelope =
   | RpcEnvelope<'PM_REVOKE_AUTH_METHOD', PMRevokeAuthMethodPayload>
   | RpcEnvelope<'PM_UNLOCK', PMUnlockPayload>
   | RpcEnvelope<'PM_UNLOCK_ACCOUNT', Pick<UnlockAccountOptions, 'with'>>
+  | RpcEnvelope<'PM_RESTORE_WALLET', WalletRestoreRequest>
   | RpcEnvelope<'PM_EXTERNAL_AUTH', import('@protocol/external-auth/externalAuth').ExternalAuthCommand>
   | (RpcEnvelope<
       'PM_EXTERNAL_OWNER_AUTH',

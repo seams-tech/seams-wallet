@@ -1,9 +1,6 @@
 import type { AppearanceConfig } from '@/core/types/seams';
-import type {
-  AuthMenuAccountOption,
-  AuthMenuLoginAccountResolution,
-  AuthMenuRecoveryViewModel,
-} from './domain';
+import type { AuthMenuAccountOption, AuthMenuLoginAccountResolution } from './domain';
+import type { RecoveryViewModel } from '../restore/domain';
 import type {
   LocalWalletAuthMethodProjectionV2,
   WalletAuthMethodLocalPresentationV1,
@@ -27,7 +24,7 @@ const recoveryCommon = {
   recoveryCodeError: null,
 };
 
-const preparing: AuthMenuRecoveryViewModel = {
+const preparing: RecoveryViewModel = {
   ...recoveryCommon,
   stage: 'preparing',
   target: { kind: 'google_email_otp', googleProvider: 'google' } satisfies WalletRecoveryTargetV1,
@@ -35,7 +32,7 @@ const preparing: AuthMenuRecoveryViewModel = {
 };
 
 // @ts-expect-error The code-entry state cannot carry a server-resolved wallet.
-const invalidEntryWalletIdentity: AuthMenuRecoveryViewModel = {
+const invalidEntryWalletIdentity: RecoveryViewModel = {
   ...recoveryCommon,
   stage: 'enter_code',
   walletId: 'wallet.test',
@@ -43,13 +40,13 @@ const invalidEntryWalletIdentity: AuthMenuRecoveryViewModel = {
 };
 
 // @ts-expect-error Code entry cannot carry an in-flight status.
-const invalidCodeEntry: AuthMenuRecoveryViewModel = {
+const invalidCodeEntry: RecoveryViewModel = {
   ...recoveryCommon,
   stage: 'enter_code',
   status: { kind: 'busy', headline: 'Checking recovery code…' },
 };
 
-const invalidMethodChoiceTarget: AuthMenuRecoveryViewModel = {
+const invalidMethodChoiceTarget: RecoveryViewModel = {
   ...recoveryCommon,
   stage: 'choose_method',
   // @ts-expect-error The method choice comes before the server binds any target.
@@ -58,13 +55,13 @@ const invalidMethodChoiceTarget: AuthMenuRecoveryViewModel = {
 };
 
 // @ts-expect-error The method choice cannot carry an in-flight status.
-const invalidMethodChoice: AuthMenuRecoveryViewModel = {
+const invalidMethodChoice: RecoveryViewModel = {
   ...recoveryCommon,
   stage: 'choose_method',
   status: { kind: 'busy', headline: 'Checking recovery code…' },
 };
 
-const invalidFinalization: AuthMenuRecoveryViewModel = {
+const invalidFinalization: RecoveryViewModel = {
   ...recoveryCommon,
   stage: 'finalizing',
   // @ts-expect-error Finalization retry must stay recoverable until retried.

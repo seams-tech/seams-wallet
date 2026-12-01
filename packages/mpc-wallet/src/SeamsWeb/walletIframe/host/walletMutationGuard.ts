@@ -93,6 +93,7 @@ export function walletForHostRequest(
     case 'PM_REGISTER_WALLET':
     case 'PM_UNLOCK':
     case 'PM_UNLOCK_ACCOUNT':
+    case 'PM_RESTORE_WALLET':
     case 'PM_UNLOCK_AUTH_METHOD':
     case 'PM_EXTERNAL_AUTH':
     case 'PM_LOCK':

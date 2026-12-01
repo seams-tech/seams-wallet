@@ -4,10 +4,10 @@ import { SeamsWeb } from '@/SeamsWeb';
 import type { WalletCardSurfaces } from '@/SeamsWeb/publicApi/surfaces';
 import type { UnlockAccountOptions } from '@/SeamsWeb/publicApi/types';
 import type { RegistrationCapability } from '@/SeamsWeb/signingSurface/types';
-import {
-  buildHostedAuthMenuOpenRequest,
-  hostedAuthMenuSessionIdFromBoundary,
-} from '@/SeamsWeb/walletIframe/shared/messages';
+import type {
+  WalletRestoreOutcome,
+  WalletRestoreRequest,
+} from '@/SeamsWeb/walletIframe/shared/walletRestore';
 import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
 import type { WalletId } from '@protocol/domainIds';
 
@@ -75,9 +75,7 @@ export type MpcWallet = Pick<
    * Opens the wallet on a browser that has no method of it, with a recovery code or with another
    * device of the user. The wallet makes a new passkey for this browser.
    */
-  restore(request: {
-    readonly with: 'recovery_code' | 'linked_device';
-  }): Promise<{ readonly kind: 'restored'; readonly walletId: WalletId } | Cancelled>;
+  restore(request: WalletRestoreRequest): Promise<WalletRestoreOutcome>;
   lock(): Promise<void>;
   session(walletId?: string): Promise<WalletSession>;
   onSessionChange(listener: (session: WalletSession) => void): () => void;
@@ -190,28 +188,10 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
       return { kind: 'unlocked', walletId };
     },
     async restore(request) {
-      const authMenuSessionId = hostedAuthMenuSessionIdFromBoundary(crypto.randomUUID());
-      if (!authMenuSessionId) throw new Error('The restore session has no ID');
-      const outcome = await client.authMenu.open(
-        buildHostedAuthMenuOpenRequest({
-          authMenuSessionId,
-          onlyView: request.with === 'recovery_code' ? 'recovery' : 'link_device',
-          chrome: 'close',
-        }),
-      );
-      switch (outcome.kind) {
-        case 'authenticated':
-        case 'account_synced':
-          // A restore needs no login. But it opens no wallet beside the login of another account.
-          if (account) await requireSameAccount(outcome.walletId);
-          return { kind: 'restored', walletId: outcome.walletId };
-        case 'cancelled':
-          return { kind: 'cancelled' };
-        case 'failed':
-          throw new Error(outcome.message);
-        default:
-          throw new Error('The wallet was not restored');
-      }
+      const outcome = await client.restoreWallet(request);
+      // A restore needs no login. But it opens no wallet beside the login of another account.
+      if (outcome.kind === 'restored' && account) await requireSameAccount(outcome.walletId);
+      return outcome;
     },
     lock: () => client.auth.lock(),
     session: (walletId) => client.auth.getSession(walletId),

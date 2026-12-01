@@ -65,7 +65,11 @@ function openSession(ports: Partial<SessionArgs> = {}) {
       finalize: unused('finalize'),
       cancel: async () => {},
     },
-    prepareRecoveredLogin: unused('prepareRecoveredLogin'),
+    passkeyLogin: {
+      prepare: unused('prepare'),
+      complete: unused('complete'),
+      cancel: unused('cancel'),
+    },
     sendToParent: (message) => sent.push(message),
     ...ports,
   });
@@ -151,7 +155,7 @@ test("a failed Google step in recovery sends the broker's raw text", async () =>
   expectKnownFault(
     '8.2',
     'a recovery view reports a host event only at the sign_in_ready stage ' +
-      '(presentedAuthMenuError, auth-menu/session.ts:546-548); the raw text stays in the status',
+      '(presentedAuthMenuError, auth-menu/session.ts); the raw text stays in the status',
   );
   const raw = 'Google popup was blocked by the browser';
   const target = { kind: 'google_email_otp', googleProvider: 'google' } as const;

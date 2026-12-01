@@ -12,6 +12,7 @@ body {
    overscroll stays off. */
 html:has(.seams-auth-menu-surface):not(
     :has(
+      .seams-restore-surface,
       .seams-confirmation-surface,
       .seams-export-surface,
       [data-seams-wallet-recovery-backup-dialog]
@@ -19,6 +20,7 @@ html:has(.seams-auth-menu-surface):not(
   ),
 html:has(.seams-auth-menu-surface):not(
     :has(
+      .seams-restore-surface,
       .seams-confirmation-surface,
       .seams-export-surface,
       [data-seams-wallet-recovery-backup-dialog]
@@ -30,14 +32,14 @@ html:has(.seams-auth-menu-surface):not(
   scrollbar-width: none;
 }
 
-/* The parent fits this document to a VoiceID card one frame after the card
-   reports its size, and the card enters a few pixels low. Until the document
+/* The parent fits this document to a VoiceID or restore card one frame after the card
+   reports its size, and the VoiceID card enters a few pixels low. Until the document
    fits, the card overflows it, so the root must not flash a scroll bar. */
-html:has(.seams-auth-method-activation-surface) {
+html:has(.seams-auth-method-activation-surface, .seams-restore-surface) {
   scrollbar-width: none;
 }
 
-html:has(.seams-auth-method-activation-surface)::-webkit-scrollbar {
+html:has(.seams-auth-method-activation-surface, .seams-restore-surface)::-webkit-scrollbar {
   display: none;
 }
 

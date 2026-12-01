@@ -148,7 +148,7 @@ test('no login, an ended login and a wallet without VoiceID open no VoiceID', as
 });
 
 /** One PM_UNLOCK_ACCOUNT of a page. */
-async function post(payload: unknown, cancelledAfter = false) {
+async function post(payload: unknown, cancelledAfter = false, cancelledInRead = false) {
   const calls: unknown[] = [];
   let cancelled = false;
   const runtime = {
@@ -167,7 +167,10 @@ async function post(payload: unknown, cancelledAfter = false) {
     getWalletRuntime: () => runtime,
     isCancelled: () => cancelled,
     respondIfCancelled: () => cancelled,
-    publishCurrentSession: async () => void calls.push(['publish']),
+    publishCurrentSession: async () => {
+      cancelled ||= cancelledInRead;
+      calls.push(['publish']);
+    },
     post: ({ type }: { type: string }) => void calls.push([type]),
     postProgress: () => {},
   } as unknown as HandlerDeps;
@@ -188,6 +191,12 @@ test('the page names VoiceID or nothing', async () => {
 });
 
 test('a wallet that opens after the page cancelled the request is locked', async () => {
+  expect(await post({}, false, true)).toEqual([
+    ['unlock', undefined],
+    ['publish'],
+    ['lock'],
+    ['publish'],
+  ]);
   expect(await post({ with: 'voiceid' }, true)).toEqual([
     ['unlock', 'voiceid'],
     ['lock'],

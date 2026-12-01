@@ -230,6 +230,11 @@ import {
   type WalletStepExit,
 } from '../shared/walletStep';
 import {
+  parseWalletRestoreOutcome,
+  type WalletRestoreOutcome,
+  type WalletRestoreRequest,
+} from '../shared/walletRestore';
+import {
   WalletIframeTransactionSurfaceQueue,
   type WalletIframeTransactionSurfaceDeadline,
   type WalletIframeTransactionSurfaceLease,
@@ -321,6 +326,7 @@ type WalletIframeRequestSurfaceKind =
   | 'key_export_near'
   | 'key_export_threshold'
   | 'unlock'
+  | 'restore'
   | 'recovery_codes'
   | 'device_link'
   | 'device_link_qr';
@@ -423,6 +429,8 @@ function requestSurfaceKindForMessage(
     case 'PM_UNLOCK_ACCOUNT':
     case 'PM_UNLOCK_AUTH_METHOD':
       return 'unlock';
+    case 'PM_RESTORE_WALLET':
+      return 'restore';
     case 'PM_SCAN_AND_LINK_DEVICE':
       return 'device_link';
     case 'PM_START_DEVICE2_LINKING_FLOW':
@@ -527,6 +535,8 @@ function requestSurfacePresentationFor(
       return confirmationUiModeForRequest('PM_UNLOCK', payload, fallbackUiMode) === 'drawer'
         ? drawerWalletIframeSurfacePresentation('Unlock wallet')
         : modalWalletIframeSurfacePresentation('Unlock wallet');
+    case 'restore':
+      return modalWalletIframeSurfacePresentation('Restore your wallet');
     case 'recovery_codes':
       return modalWalletIframeSurfacePresentation('Wallet recovery codes');
     case 'device_link':
@@ -2120,6 +2130,15 @@ export class WalletIframeRouter {
           operation: 'show',
         });
         break;
+      case 'restore':
+        result = this.transitionWalletIframeSurface({
+          kind: 'unlock_modal_request_started',
+          connectionId,
+          identity,
+          presentation: requestSurfacePresentationFor('restore', args.payload),
+          unlockKind: 'restore',
+        });
+        break;
       case 'device_link':
         result = this.transitionWalletIframeSurface({
           kind: 'unlock_modal_request_started',
@@ -3129,6 +3148,19 @@ export class WalletIframeRouter {
       { timeout: 'interactive' },
     );
     return res.result;
+  }
+
+  async restoreWallet(payload: WalletRestoreRequest): Promise<WalletRestoreOutcome> {
+    try {
+      const { result } = await this.post<unknown>(
+        { type: 'PM_RESTORE_WALLET', payload },
+        { timeout: 'interactive' },
+      );
+      return parseWalletRestoreOutcome(result);
+    } catch (error) {
+      if (isObject(error) && error.code === 'cancelled') return { kind: 'cancelled' };
+      throw error;
+    }
   }
 
   async unlock(payload: LoginUnlockRequest): Promise<LoginAndCreateSessionResult> {

@@ -20,6 +20,7 @@ import type {
   ThemeMode,
 } from '@/core/types/seams';
 import { createApplicationPublicApi } from '@/SeamsWeb/publicApi';
+import type { WalletRestoreOutcome, WalletRestoreRequest } from './walletIframe/shared/walletRestore';
 import type { AuthMenuCapability, ConfigCapability, ConnectionCapability, EventsCapability } from '@/SeamsWeb/publicApi/types';
 import {
   createAuthMenuOpen,
@@ -257,6 +258,12 @@ export class SeamsWeb {
       ...(walletId ? { walletId: String(walletId) } : {}),
       onEvent: args.options?.onEvent,
     });
+  }
+
+  /** Opens a wallet on a browser that has no method of it. */
+  async restoreWallet(request: WalletRestoreRequest): Promise<WalletRestoreOutcome> {
+    const router = await this.walletIframe.requireRouter();
+    return await router.restoreWallet(request);
   }
 
   private getWalletIframe(): WalletIframeCoordinator {

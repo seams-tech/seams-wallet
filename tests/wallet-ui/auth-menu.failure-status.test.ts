@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { authMenuFailureStatus } from '@/SeamsWeb/walletIframe/host/auth-menu/domain';
+import { walletCardFailureStatus } from '@/SeamsWeb/walletIframe/host/restore/domain';
 import { PASSKEY_USER_VERIFICATION_REQUIRED_MESSAGE } from '@shared/utils/passkeyUserVerification';
 
 const SENTENCES: readonly (readonly [detail: string, message: string])[] = [
@@ -22,7 +22,7 @@ const SENTENCES: readonly (readonly [detail: string, message: string])[] = [
 
 test('says a thrown failure in plain words and keeps its text as detail', () => {
   for (const [detail, message] of SENTENCES) {
-    expect(authMenuFailureStatus(detail)).toEqual({
+    expect(walletCardFailureStatus(detail)).toEqual({
       kind: 'recoverable',
       reason: 'error',
       message,

@@ -176,6 +176,19 @@ test('a second device links with a passkey, signs NEAR and Tempo, and is revoked
   await harness.signTempoTransaction('post_registration');
 });
 
+/** `wallet.restore` on a new device: the wallet's own card shows the code and asks for the passkey. */
+test('wallet.restore opens the wallet with another device, which signs NEAR and Tempo', async ({
+  harness,
+  browser,
+}) => {
+  await harness.registerPasskeyWallet();
+  await harness.awaitNearReady();
+  const device2 = await harness.openLinkedDevice(browser);
+  await harness.linkDeviceWithPasskey(device2, 'restore_card');
+  await device2.signNearTransaction('post_device_link');
+  await device2.signTempoTransaction('post_device_link');
+});
+
 /**
  * A linked device holds full owner authority, including linking. On a wallet
  * whose signers are ECDSA only, Device 2 approves Device 3 from its own ECDSA

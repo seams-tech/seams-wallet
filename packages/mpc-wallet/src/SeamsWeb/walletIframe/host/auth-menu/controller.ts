@@ -16,7 +16,6 @@ import {
   buildNearWalletRegistrationSignerSetSelection,
   resolvePasskeyRegistrationAccountProvisioning,
 } from '@/SeamsWeb/operations/registration/registrationSignerSet';
-import { type WalletId } from '@protocol/registration/registrationIntent';
 import { walletIdFromString } from '@protocol/registration/registrationIds';
 import { parseWebAuthnRpId } from '@protocol/domainIds';
 import {
@@ -43,113 +42,17 @@ import {
   listLocalLoginAuthMethods,
   type LocalLoginAuthMethod,
 } from '@/SeamsWeb/operations/auth/login';
-import type {
-  HostedRecoveryEmailOtpVerified,
-  HostedRecoveryCredentialCreated,
-  HostedRecoveryFailure,
-  HostedRecoveryFinalizationOperation,
-  HostedRecoveryGoogleVerified,
-  HostedRecoveryPort,
-  HostedRecoveryPrepared,
-  HostedRecoveryTargetKind,
-} from '../recovery-port';
-import type { WalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
-
-type GetWalletRuntime = () => WalletHostRuntime;
-
-async function loadHostedRecoveryPort(
-  getWalletRuntime: GetWalletRuntime,
-): Promise<HostedRecoveryPort> {
-  const recoveryEntrypoint = await import('../recovery-entrypoint');
-  const walletRuntime = getWalletRuntime();
-  return recoveryEntrypoint.createHostedRecoveryPort({
-    context: walletRuntime.getContext(),
-    relayUrl: String(walletRuntime.configs.network.relayer.url),
-  });
-}
-
-class LazyHostedRecoveryPort implements HostedRecoveryPort {
-  private portPromise: Promise<HostedRecoveryPort> | null = null;
-
-  constructor(private readonly getWalletRuntime: GetWalletRuntime) {}
-
-  targetFor(kind: HostedRecoveryTargetKind): WalletRecoveryTargetV1 {
-    if (kind === 'google_email_otp') return { kind, googleProvider: 'google' };
-    const rpId = parseWebAuthnRpId(this.getWalletRuntime().getContext().signingEngine.getRpId());
-    if (!rpId.ok) throw new Error(`wallet recovery RP ID ${rpId.error.message}`);
-    return { kind, rpId: rpId.value };
-  }
-
-  async prepare(input: {
-    readonly recoveryCode: string;
-    readonly target: WalletRecoveryTargetV1;
-    readonly signal: AbortSignal;
-  }): Promise<HostedRecoveryPrepared | HostedRecoveryFailure> {
-    return await (await this.port()).prepare(input);
-  }
-
-  async createPasskey(
-    operation: HostedRecoveryPrepared,
-  ): Promise<HostedRecoveryCredentialCreated | HostedRecoveryFailure> {
-    return await (await this.port()).createPasskey(operation);
-  }
-
-  async verifyGoogle(
-    operation: HostedRecoveryPrepared,
-    idToken: string,
-  ): Promise<HostedRecoveryGoogleVerified | HostedRecoveryFailure> {
-    return await (await this.port()).verifyGoogle(operation, idToken);
-  }
-
-  async verifyEmailOtp(
-    operation: HostedRecoveryGoogleVerified,
-    input: { readonly challengeId: string; readonly otpCode: string },
-  ): Promise<HostedRecoveryEmailOtpVerified | HostedRecoveryFailure> {
-    return await (await this.port()).verifyEmailOtp(operation, input);
-  }
-
-  async finalize(operation: HostedRecoveryFinalizationOperation): Promise<
-    | {
-        readonly kind: 'ready_for_sign_in';
-        readonly walletId: HostedRecoveryCredentialCreated['walletId'];
-      }
-    | HostedRecoveryFailure
-  > {
-    return await (await this.port()).finalize(operation);
-  }
-
-  async cancel(
-    operation:
-      | HostedRecoveryPrepared
-      | HostedRecoveryCredentialCreated
-      | HostedRecoveryGoogleVerified
-      | HostedRecoveryEmailOtpVerified,
-  ): Promise<void> {
-    await (await this.port()).cancel(operation);
-  }
-
-  private port(): Promise<HostedRecoveryPort> {
-    this.portPromise ??= loadHostedRecoveryPort(this.getWalletRuntime);
-    return this.portPromise;
-  }
-}
+import {
+  createPasskeyLogin,
+  LazyHostedRecoveryPort,
+  trustedHostHostname,
+} from '../restore/runtime';
 
 type AuthMenuControllerDeps = {
   readonly getWalletRuntime: () => WalletHostRuntime;
   readonly getAppearance: () => AppearanceConfig;
   readonly send: (message: ChildToParentEnvelope) => void;
 };
-
-function trustedHostHostname(): string {
-  try {
-    const referrer = document.referrer.trim();
-    if (referrer) {
-      const hostname = new URL(referrer).hostname.trim();
-      if (hostname) return hostname;
-    }
-  } catch {}
-  return window.location.hostname || 'Wallet';
-}
 
 function requestedWalletIdForLoginTarget(target: HostedAuthMenuLoginTarget): string | null {
   switch (target.kind) {
@@ -225,11 +128,7 @@ export class AuthMenuController {
       startDeviceLinking: this.startDeviceLinking,
       cancelDeviceLinking: this.cancelDeviceLinking,
       recoveryPort: new LazyHostedRecoveryPort(this.deps.getWalletRuntime),
-      prepareRecoveredLogin: this.prepareRecoveredLogin.bind(
-        this,
-        requestId,
-        args.request.authMenuSessionId,
-      ),
+      passkeyLogin: createPasskeyLogin(this.deps.getWalletRuntime),
       sendToParent: this.deps.send,
     });
     const outcomePromise = session.waitForOutcome();
@@ -244,12 +143,7 @@ export class AuthMenuController {
       // A cancel during the wait settles the session; it never shows.
       if (session.state.kind === 'complete') return await outcomePromise;
       if (loginAccountsBeforePaint) {
-        this.applyLoginAccounts(
-          session,
-          requestId,
-          args.request.loginTarget,
-          loginAccountsBeforePaint,
-        );
+        this.applyLoginAccounts(session, args.request.loginTarget, loginAccountsBeforePaint);
       }
       session.mount();
       await yieldAfterAuthMenuMount();
@@ -265,32 +159,15 @@ export class AuthMenuController {
       );
       // Saved wallets read before the mount are already applied.
       if (!loginAccountsBeforePaint && requestedWalletId) {
-        await this.bootstrapLoginAccounts(
-          session,
-          requestId,
-          args.request.loginTarget,
-          loginAccounts,
-        );
+        await this.bootstrapLoginAccounts(session, args.request.loginTarget, loginAccounts);
       } else if (!loginAccountsBeforePaint) {
         session.setLoginPreparation({
           accountOptions: [],
           selectedAccount: null,
           prepare: (walletId, cancellation) =>
-            this.prepareLogin(
-              requestId,
-              session.identity.authMenuSessionId,
-              cancellation,
-              walletId,
-              null,
-              args.request.loginTarget,
-            ),
+            this.prepareLogin(cancellation, walletId, null, args.request.loginTarget),
         });
-        void this.bootstrapLoginAccounts(
-          session,
-          requestId,
-          args.request.loginTarget,
-          loginAccounts,
-        );
+        void this.bootstrapLoginAccounts(session, args.request.loginTarget, loginAccounts);
       }
       return await outcomePromise;
     } finally {
@@ -336,16 +213,14 @@ export class AuthMenuController {
 
   private async bootstrapLoginAccounts(
     session: AuthMenuSession,
-    requestId: WalletIframeRequestId,
     loginTarget: HostedAuthMenuLoginTarget,
     loginAccounts: Promise<LocalLoginAccounts>,
   ): Promise<void> {
-    this.applyLoginAccounts(session, requestId, loginTarget, await loginAccounts);
+    this.applyLoginAccounts(session, loginTarget, await loginAccounts);
   }
 
   private applyLoginAccounts(
     session: AuthMenuSession,
-    requestId: WalletIframeRequestId,
     loginTarget: HostedAuthMenuLoginTarget,
     { recentUnlocks, localAuthMethods, voiceAccounts }: LocalLoginAccounts,
   ): void {
@@ -374,14 +249,7 @@ export class AuthMenuController {
         ? (resolvedAccountOptions[0] ?? null)
         : defaultLoginAccount(recentUnlocks, resolvedAccountOptions),
       prepare: (walletId, cancellation) =>
-        this.prepareLogin(
-          requestId,
-          session.identity.authMenuSessionId,
-          cancellation,
-          walletId,
-          recentUnlocks,
-          loginTarget,
-        ),
+        this.prepareLogin(cancellation, walletId, recentUnlocks, loginTarget),
     });
     if (localAuthMethods.length > 0) {
       session.defaultToLoginForDetectedLocalWallet();
@@ -389,8 +257,6 @@ export class AuthMenuController {
   }
 
   private async prepareLogin(
-    requestId: WalletIframeRequestId,
-    authMenuSessionId: HostedAuthMenuOpenRequest['authMenuSessionId'],
     cancellation: Extract<WebAuthnPromptCancellation, { kind: 'abort_signal' }>,
     walletId: string | null,
     recentUnlocks: GetRecentUnlocksResult | null,
@@ -413,8 +279,6 @@ export class AuthMenuController {
       return await prepareHostedPasskeyAccountSync({
         context,
         walletId: String(loginTarget.walletId),
-        authMenuSessionId,
-        requestId,
         cancellation,
       });
     }
@@ -422,31 +286,12 @@ export class AuthMenuController {
       return await prepareHostedPasskeyLogin({
         context,
         walletId: selectedWalletId,
-        authMenuSessionId,
-        requestId,
         cancellation,
       });
     }
     return await prepareHostedPasskeyAccountSync({
       context,
       walletId: selectedWalletId,
-      authMenuSessionId,
-      requestId,
-      cancellation,
-    });
-  }
-
-  private async prepareRecoveredLogin(
-    requestId: WalletIframeRequestId,
-    authMenuSessionId: HostedAuthMenuOpenRequest['authMenuSessionId'],
-    walletId: WalletId,
-    cancellation: Extract<WebAuthnPromptCancellation, { kind: 'abort_signal' }>,
-  ): Promise<HostedPasskeyPrepared> {
-    return await prepareHostedPasskeyLogin({
-      context: createHostedPasskeyContext(this.deps.getWalletRuntime().getContext()),
-      walletId: String(walletId),
-      authMenuSessionId,
-      requestId,
       cancellation,
     });
   }

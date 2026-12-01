@@ -45,6 +45,7 @@ import {
   type EmailOtpRegistrationResultSummary,
   type EmailOtpUnlockCoreSummary,
   type EmailOtpUnlockResultSummary,
+  INTENDED_RESTORE_LINK_ID,
   type IntendedActionName,
   type IntendedActionResult,
   type IntendedActionState,
@@ -1389,6 +1390,35 @@ class IntendedPageController {
       this.dispatch({ kind: 'action_failed', action, error: errorMessage(error) });
     }
   }
+
+  /** Device 2: `wallet.restore` in the wallet's card. Its outcome lands in the link's page state. */
+  restoreWithLinkedDeviceForIntendedTest = (): void => {
+    const linkSessionId = INTENDED_RESTORE_LINK_ID;
+    this.dispatch({
+      kind: 'device_link_updated',
+      deviceLink: { status: 'awaiting_owner', linkSessionId },
+    });
+    const activation = async (): Promise<IntendedDeviceLinkActivation> => {
+      const outcome = await this.wallet.restore({ with: 'linked_device' });
+      if (outcome.kind !== 'restored') throw new Error(`The restore ended with ${outcome.kind}`);
+      const walletId = String(outcome.walletId);
+      await this.refreshSession(walletId);
+      const methodId = exactWalletAuthMethodIdFromSession(
+        await this.seams.auth.getSession(walletId),
+      );
+      const { devices } = await this.seams.devices.list({
+        walletId: outcome.walletId,
+        limit: 50,
+        cursor: null,
+      });
+      const device = devices.find(
+        ({ credential }) => String(credential.walletAuthMethodId) === methodId,
+      );
+      if (!device) throw new Error('The restored wallet lists no device with its method');
+      return { walletId, enrollmentId: String(device.enrollmentId) };
+    };
+    void this.settleDeviceLinkAsTarget(linkSessionId, activation());
+  };
 
   /** Device 2: record the link's outcome once it activates or fails. */
   private async settleDeviceLinkAsTarget(
@@ -3033,6 +3063,8 @@ function installIntendedE2EHelpers(controller: IntendedPageController): void {
   window.__seamsIntendedE2EReadAuthenticationMethods =
     controller.readAuthenticationMethodsForIntendedTest;
   window.__seamsIntendedE2EReadLinkedDevices = controller.readLinkedDevicesForIntendedTest;
+  window.__seamsIntendedE2ERestoreWithLinkedDevice =
+    controller.restoreWithLinkedDeviceForIntendedTest;
   window.__seamsIntendedE2EProbeRecoveryAdministration =
     controller.probeRecoveryAdministrationForIntendedTest;
   window.__seamsIntendedE2ERotateEmailOtpRecoveryCodes =

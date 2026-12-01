@@ -1,7 +1,7 @@
 # Refactor 251, step 8: the scope of the deletion
 
 Status: 2026-12-02. The owner accepted the decisions S1 and S3 to S6. **S2 (Google) is open**, and 8B
-does not start before it is closed. 8A does not depend on it. Slice 8A.1 is built on `dev`. Nothing is
+does not start before it is closed. 8A does not depend on it. Slices 8A.1 and 8A.2 are built on `dev`. Nothing is
 deleted. A release, the first publish of `@seams/auth`, each deletion of 8B and each step of
 production still need the owner's yes. It covers row 8 of the table "The order from here" in
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 9. The code was read at
@@ -52,8 +52,8 @@ Also, inside shared files (not measured): the old kinds of `registerWallet` (`pa
 
 **What stays, although its name is old:**
 
-- **The recovery and the link screen.** `wallet.restore` opens the old menu with one view
-  (`onlyView`). They move to a small wallet surface before the menu goes (rows 7.4 and 7.6).
+- **The recovery and the link screen.** `wallet.restore` opened the old menu with one view
+  (`onlyView`). Since 8A.2 they are in a small wallet card of their own (rows 7.4 and 7.6).
 - **The account sync** (2,447 lines, browser and server). `wallet.unlock` calls it on an empty browser
   (`host/accountUnlock.ts`), with the passkey that auth named. The search for an unknown wallet goes; the restore stays (row 5.16).
 - **The trust in an application issuer or in Google for an environment**
@@ -116,7 +116,19 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
    all three methods. `wallet.surfaces` has no `auth_menu`. The release notes must say: deploy the
    Wallet host before the app, because an older host answers `with: 'voiceid'` with the method of the
    login.
-2. The recovery and link screens leave the old menu (rows 7.4 and 7.6).
+2. **Built.** The recovery and link screens leave the old menu (rows 7.4 and 7.6). `wallet.restore`
+   has its own request (`PM_RESTORE_WALLET`) and its own card in the page's modal, and `onlyView` is
+   deleted. The two flows (`host/restore/recoveryFlow.ts`, `linkFlow.ts`) and their screens
+   (`host/ui/wallet-card`) are shared: the old menu shows them too, with the same DOM. Google
+   recovery stays in the old menu (`auth-menu/googleRecoveryFlow.ts`), so 8B can delete it as one
+   file. The email code of a linked device stays until slice 4. The host locks a wallet that
+   the page does not get: one that opens after the card was closed, one whose page cancelled while
+   the host read the session or while the answer was on its way, and one that opened before a new
+   configuration. `wallet.unlock` has the same rule (`host/handlers/openedWallet.ts`). The user cannot
+   close the card while the server takes a new passkey. The CSS stays in `auth-menu.css`, and 8B
+   moves it. Release notes: `wallet.restore` needs an app and a Wallet host of the same side of
+   this change. An older host refuses `PM_RESTORE_WALLET`, and the new host refuses `onlyView` of an
+   older app. Both refuse with an error and open nothing. No app calls it: `@seams/auth` is not on npm.
 3. The account menu and the settings page use the account (G8).
 4. The remaining email codes of the Gateway move to the Auth Worker (G9). Each one is a change of the
    wire, so the Gateway and the Wallet host ship together.

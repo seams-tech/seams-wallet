@@ -3,9 +3,9 @@ import { setupBasicPasskeyTest } from '../setup';
 import { prepareAuthMenuDocument, mountAuthMenu } from './auth-menu.harness';
 import type {
   AuthMenuAccountOption,
-  AuthMenuRecoveryViewModel,
   AuthMenuViewModel,
 } from '@/SeamsWeb/walletIframe/host/auth-menu/domain';
+import type { RecoveryViewModel } from '@/SeamsWeb/walletIframe/host/restore/domain';
 import { parseWalletRecoveryTargetV1 } from '@protocol/wallet-recovery/walletRecoveryTarget';
 
 const AUTH_MENU_TAG = '.seams-auth-menu-surface';
@@ -38,7 +38,7 @@ function loginViewModel(
   };
 }
 
-type RecoveryEntryViewModel = Extract<AuthMenuRecoveryViewModel, { readonly stage: 'enter_code' }>;
+type RecoveryEntryViewModel = Extract<RecoveryViewModel, { readonly stage: 'enter_code' }>;
 
 const RECOVERY_CODE = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -68,7 +68,7 @@ function recoveryEntryViewModel(
 
 function recoveryMethodChoiceViewModel(
   enabledExternalProviders: readonly 'google'[],
-): Extract<AuthMenuRecoveryViewModel, { readonly stage: 'choose_method' }> {
+): Extract<RecoveryViewModel, { readonly stage: 'choose_method' }> {
   return {
     ...recoveryEntryViewModel({ recoveryCode: RECOVERY_CODE }),
     subtitle: 'Choose how you will sign in to this wallet from now on.',
@@ -104,7 +104,7 @@ async function showViewModel(page: Page, viewModel: AuthMenuViewModel): Promise<
 }
 
 function recoveryFinalizingViewModel(): Extract<
-  AuthMenuRecoveryViewModel,
+  RecoveryViewModel,
   { readonly stage: 'finalizing' }
 > {
   return {

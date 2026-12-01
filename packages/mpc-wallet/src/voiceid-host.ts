@@ -61,12 +61,12 @@ export {
   createCspStylesheetManager,
   getDefaultCspNonce,
 } from './core/browser/walletIframe/csp-stylesheet';
-export { authMenuSuccessCopy } from './SeamsWeb/walletIframe/host/auth-menu/domain';
+export { walletCardSuccessCopy as authMenuSuccessCopy } from './SeamsWeb/walletIframe/host/restore/domain';
 export { type UiConfirmSurfaceMeasurementBinding } from './core/signingEngine/uiConfirm/uiConfirm.types';
 export {
   createWalletIframeSurfaceMeasurementReporter,
   type WalletIframeSurfaceMeasurementReporter,
 } from './SeamsWeb/walletIframe/host/surface-measurement-reporter';
 export { SeamsWordmark } from './core/signingEngine/uiConfirm/ui/preact/SeamsWordmark';
-export { backIcon } from './SeamsWeb/walletIframe/host/ui/auth-menu/icons';
+export { backIcon } from './SeamsWeb/walletIframe/host/ui/wallet-card/icons';
 export type { VoiceMicrophonePreference } from './core/authMethods/voiceId/microphonePreference';

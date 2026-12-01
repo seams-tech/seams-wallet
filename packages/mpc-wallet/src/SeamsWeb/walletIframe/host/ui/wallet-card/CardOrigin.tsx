@@ -17,7 +17,7 @@ import { backIcon, closeIcon } from './icons';
  * is a step of an app's dialog, the row also holds the Back, Close or both that the app asked
  * for: Back before the site, Close after it.
  */
-export function AuthMenuOrigin(props: {
+export function CardOrigin(props: {
   readonly hostname: string;
   readonly chrome: DrawnWalletStepChrome | undefined;
   readonly closeLabel: string;
