@@ -13,7 +13,7 @@ import { base58Encode } from '@shared/utils/base58';
 import { requireCanonicalString, requireRecord } from '@shared/utils/validation';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { applicationWalletHandoff } from '../../../examples/seams-auth-menu/src/applicationAuthBackend';
 import type {} from '../../intended-app/src/ApplicationAuthPage';
@@ -872,10 +872,8 @@ async function configureApplicationTrust(
     ),
   );
   const configPath = path.join(gateway, 'wrangler.local-hosted-wallet-gateway.toml');
-  await writeFile(
-    configPath,
-    `${await readFile(configPath, 'utf8')}\n# Application auth contract trust\n`,
-  );
+  // Append it: Wrangler watches this file, and it stops if it reads the file while it is empty.
+  await appendFile(configPath, '\n# Application auth contract trust\n');
   return {
     environmentId: config.deployment.environmentId,
     secretApiKey: requireCanonicalString(config.credential.secretKey, 'backend API key'),
