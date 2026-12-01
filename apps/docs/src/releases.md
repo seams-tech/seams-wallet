@@ -1,7 +1,30 @@
 ---
-title: Release 0.79.0
-description: Each passkey step-up signs its challenge for the audience wallet, and an email step-up can take the code of the Auth Worker. Ship the server and the Wallet host together.
+title: Release 0.80.0
+description: VoiceID steps up one signature with a proof of that operation, in the card of the operation. Ship the Gateway and the Wallet host together.
 ---
+
+# Release 0.80.0
+
+The app installs `@seams/mpc-wallet` and `@seams/wallet-connect` **0.80.0**, and the operator installs `@seams/host` **0.80.0**. Deploy the Gateway, the Wallet host and the VoiceID assets of `@seams/host` together, and then the apps. An upgrade from 0.78.0 or older does the steps of 0.79.0 first.
+
+Since 0.79.0:
+
+- VoiceID (`@seams/host`): the Gateway takes a VoiceID operation proof for the step-up of one signature, NEAR (`near.sign`) and ECDSA (`evm.sign`), as it takes one for a key export. The statement names its kind, so a proof of a signature cannot export.
+- `@seams/mpc-wallet/voiceid`: `confirmOperation` of a host plugin takes an optional `purpose` and `mountCapture`, so the voice check of a signing step-up can run inside the operation's card. A plugin that reads neither treats the check as a key export.
+- `@seams/host/auth-worker`: the report of `copyWalletMethodsToAuth` counts only the records of that copy. Before, it compared the methods of one signer database with every method of the auth scope, so the copy of the second region of a deployment reported `complete: false`.
+- `@seams/host/auth-worker`: a copy that runs again revokes in auth each method that the wallet revoked after the earlier copy, and ends its login sessions. Before, such a method stayed active in auth, and the report was complete.
+
+Breaking changes:
+
+- VoiceID steps up a signature with an operation proof. When a VoiceID session is used up or expired, the next operation shows **Confirm with VoiceID** in its card, the enrolled device key signs that operation's challenge after a voice match, and the Gateway authorizes that one operation. Before, the step-up unlocked again and opened a new session of five signatures. After a page reload the Wallet unlocks VoiceID before the operation, because the browser lost its signing material.
+
+Compatibility:
+
+- A Wallet host at 0.80.0 needs a Gateway at 0.80.0: an older Gateway refuses the VoiceID proof of a signature. Ship the Gateway and the Wallet host together.
+- The VoiceID host API stays 12. Deploy the VoiceID assets of `@seams/host` 0.80.0 with the Wallet host, so that the voice check of a signature runs inside the card of the operation.
+- The Router and the SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
+- `@seams/voice-verdict`, `@seams/voice-capture` and `@seams/voice-sign` stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. `@seams/cli` stays at **0.29.0**. `@seams/auth` is not published yet.
+- The Wallet iframe protocol stays **25.0.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.80.0.
 
 # Release 0.79.0
 

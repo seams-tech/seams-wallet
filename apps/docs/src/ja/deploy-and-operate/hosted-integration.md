@@ -55,19 +55,18 @@ description: 専用HTTPSウォレットオリジンからSeamsのウォレット
 公開アセットの`@seams/host/wallet-origin-html`は、対応するホスト型ウォレットのビルド経路だけで使ってください。
 パッケージのコードとホストするアセットを、互換性のある同じリリースに揃えてください。
 
-## リリース 0.79.0 {#release-0-79-0}
+## リリース 0.80.0 {#release-0-80-0}
 
-`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を**0.79.0**に固定してください。`@seams/cli`は**0.29.0**に固定してください。署名済みネイティブアセットは[復元CLIのガイド](/ja/deploy-and-operate/recovery-cli)を参照してください。
+`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を**0.80.0**に固定してください。`@seams/cli`は**0.29.0**に固定してください。署名済みネイティブアセットは[復元CLIのガイド](/ja/deploy-and-operate/recovery-cli)を参照してください。
 
-0.77.0以前からアップグレードする場合は、先に[リリースノート](/ja/releases)の、それ以降の各リリースの手順を実行してください。0.77.0でパッケージの名前が変わり、0.78.0でRouterとSigningWorkerのWorkerが変わり、2つの署名用D1マイグレーションが加わりました。
+0.78.0以前からアップグレードする場合は、先に[リリースノート](/ja/releases)の、それ以降の各リリースの手順を実行してください。0.77.0でパッケージの名前が変わり、0.78.0でRouterとSigningWorkerのWorkerが変わって2つの署名用D1マイグレーションが加わり、0.79.0でAuth Workerのオーディエンス`wallet`に用途`transaction_sign`が加わりました。
 
-0.79.0は次の順にデプロイしてください。
+0.80.0は次の順にデプロイしてください。
 
-1. デプロイがAuth Workerを使う場合は、`AUTH_AUDIENCES_JSON`のオーディエンス`wallet`に用途`transaction_sign`を加えます。ステップアップのコードはAuth Workerから届くようになり、Auth Workerはオーディエンスにない用途のコードを拒否します。
-2. 0.79.0のサーバーとWalletホストを一緒にデプロイします。パスキーの各ステップアップはオーディエンス`wallet`のチャレンジに署名し、メールのステップアップはAuth Workerのステートメントを運べるため、0.79.0のWalletホストには0.79.0のサーバーが必要です。逆も同じです。RouterとSigningWorkerのWorker、署名用D1マイグレーションは変わりません。
-3. アプリをデプロイします。
+1. 0.80.0のGateway、Walletホスト、`@seams/host`のVoiceIDのアセットを一緒にデプロイします。VoiceIDはその1つの操作の証明で署名をステップアップするため、0.80.0のWalletホストには0.80.0のGatewayが必要です。RouterとSigningWorkerのWorker、署名用D1マイグレーション、authのD1マイグレーションは変わりません。
+2. アプリをデプロイします。
 
-Seams AuthのAuth Worker（`@seams/host/auth-worker`）は、0.79.0では任意です。`AUTH_ISSUER`と`AUTH_JWKS_JSON`のないGatewayは、これまでどおりに動きます。ウォレットのリクエストをホームリージョンに送るルーターは、`/wallet/email-otp/statement`、`/wallet/method-removal`、`/wallet/method-source`もそこに送る必要があります。
+Seams AuthのAuth Worker（`@seams/host/auth-worker`）は、0.80.0では任意です。`AUTH_ISSUER`と`AUTH_JWKS_JSON`のないGatewayは、これまでどおりに動きます。ウォレットのリクエストをホームリージョンに送るルーターは、`/wallet/email-otp/statement`、`/wallet/method-removal`、`/wallet/method-source`もそこに送る必要があります。
 
 Speak-to-Sign(実験的機能、NEARテストネット専用)は`@seams/mpc-wallet`の一部です。[実験的機能: Speak-to-Sign](/ja/concepts/auth-methods/speak-to-sign#prepare-the-wallet-host)を参照してください。アプリとホストの手順は、[VoiceIDの設定](/ja/concepts/auth-methods/voiceid#prepare-the-wallet-host)を参照してください。
 

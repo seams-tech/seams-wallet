@@ -1,7 +1,30 @@
 ---
-title: リリース 0.79.0
-description: パスキーの各ステップアップは、オーディエンスwalletのチャレンジに署名します。メールのステップアップはAuth Workerのコードを使えます。サーバーとWalletホストを一緒にデプロイしてください。
+title: リリース 0.80.0
+description: VoiceIDは、操作の確認カードの中で、その操作の証明により1つの署名をステップアップします。GatewayとWalletホストを一緒にデプロイしてください。
 ---
+
+# リリース 0.80.0
+
+アプリは`@seams/mpc-wallet`と`@seams/wallet-connect`の **0.80.0** を、運用者は`@seams/host`の **0.80.0** をインストールします。Gateway、Walletホスト、`@seams/host`のVoiceIDのアセットを一緒にデプロイし、最後にアプリをデプロイしてください。0.78.0以前からアップグレードする場合は、先に0.79.0の手順を実行してください。
+
+0.79.0からの変更:
+
+- VoiceID（`@seams/host`）: Gatewayは、1つの署名のステップアップにVoiceIDの操作の証明を受け取ります。対象はNEAR（`near.sign`）とECDSA（`evm.sign`）で、鍵のエクスポートと同じ方法です。ステートメントは操作の種類を示すため、署名の証明でエクスポートすることはできません。
+- `@seams/mpc-wallet/voiceid`: ホストプラグインの`confirmOperation`は、任意の`purpose`と`mountCapture`を受け取ります。署名のステップアップの音声確認を、操作の確認カードの中で実行できます。どちらも読まないプラグインは、この確認を鍵のエクスポートとして扱います。
+- `@seams/host/auth-worker`: `copyWalletMethodsToAuth`の報告は、そのコピーのレコードだけを数えます。以前は、1つの署名用データベースの方式をauthのスコープのすべての方式と比べていたため、デプロイの2つ目のリージョンのコピーは`complete: false`を報告しました。
+- `@seams/host/auth-worker`: もう一度実行したコピーは、前のコピーの後にウォレットが取り消した各方式をauthでも取り消し、そのログインセッションを終了します。以前は、その方式がauthで有効なまま残り、報告は完了になっていました。
+
+破壊的変更:
+
+- VoiceIDは、操作の証明で署名をステップアップします。VoiceIDのセッションの回数または有効期限が尽きると、次の操作はその確認カードに**Confirm with VoiceID**を表示します。音声が一致すると、登録したデバイスの鍵がその操作のチャレンジに署名し、Gatewayはその1つの操作だけを承認します。以前は、ステップアップで再びアンロックし、5回の署名ができる新しいセッションを始めていました。ページを再読み込みすると、ブラウザーは署名用の素材を失うため、Walletは操作の前にVoiceIDをアンロックします。
+
+互換性:
+
+- 0.80.0のWalletホストには0.80.0のGatewayが必要です。古いGatewayは、署名のVoiceIDの証明を拒否します。GatewayとWalletホストを一緒にデプロイしてください。
+- VoiceIDのホストAPIは12のままです。署名の音声確認を操作の確認カードの中で実行するために、`@seams/host` 0.80.0のVoiceIDのアセットをWalletホストと一緒にデプロイしてください。
+- RouterとSigningWorkerのWorker、署名用D1マイグレーション、authのD1マイグレーションは変わりません。
+- `@seams/voice-verdict`、`@seams/voice-capture`、`@seams/voice-sign`は **0.72.0** のまま、`@seams/sayso-verdict`は **0.2.0** のままです。`@seams/cli`は **0.29.0** のままです。`@seams/auth`はまだ公開していません。
+- ウォレットのiframeプロトコルは **25.0.0** のままです。`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を0.80.0でインストールしてください。
 
 # リリース 0.79.0
 
