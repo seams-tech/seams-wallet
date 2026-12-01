@@ -82,6 +82,7 @@ type IntendedWarmSessionOriginStage = Extract<
 const GOOGLE_ID_TOKEN_ACTIONS: ReadonlySet<IntendedActionName> = new Set([
   'addEmailOtpAuthMethod',
   'registerEmailOtpWallet',
+  'registerOldEmailOtpWallet',
   'registerEmailOtpEd25519OnlyWallet',
   'registerEmailOtpEcdsaOnlyWallet',
   'unlockWithAddedEmailOtp',

@@ -450,9 +450,20 @@ export class RegistrationFlows extends SessionFlows {
   }
 
   async registerEmailOtpWallet(): Promise<void> {
-    this.recordStage('register_email_otp_wallet');
     await this.signUpAccount('email_otp');
-    const snapshot = await this.runIntendedPageAction('registerEmailOtpWallet', {
+    await this.registerWalletWithEmailCode('registerEmailOtpWallet');
+  }
+
+  /** The old sign-in makes the wallet. It has no account, and the Gateway sends its codes. */
+  async registerOldEmailOtpWallet(): Promise<void> {
+    await this.registerWalletWithEmailCode('registerOldEmailOtpWallet');
+  }
+
+  private async registerWalletWithEmailCode(
+    action: 'registerEmailOtpWallet' | 'registerOldEmailOtpWallet',
+  ): Promise<void> {
+    this.recordStage('register_email_otp_wallet');
+    const snapshot = await this.runIntendedPageAction(action, {
       onRecoveryCodes: this.captureRecoveryCodes,
     });
     if (this.recoveryCodes.length === 0) {

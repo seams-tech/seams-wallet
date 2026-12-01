@@ -1080,7 +1080,7 @@ export async function handleWalletEmailOtpChallenge(
         ...method,
       });
     }
-    // With no Auth Worker in the deployment, this server sends the code.
+    // With no Auth Worker, and for a wallet of the old sign-in, this server sends the code.
     if (issued.code !== 'not_configured') {
       return json(issued, { status: emailOtpStatusCode(issued.code) });
     }

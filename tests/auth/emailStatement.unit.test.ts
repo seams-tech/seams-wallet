@@ -209,6 +209,21 @@ test('an expired challenge, another address and another signer are refused', asy
   ).toMatchObject({ ok: false, code: 'challenge_expired_or_invalid' });
 });
 
+test('a wallet with no account gets no challenge, so the Gateway sends its code', async () => {
+  const wallet = await emailWallet();
+  const scope = { ...wallet.scope(), walletId: walletIdOf('calm-river-3k7m9p') };
+  expect(await wallet.service.createEmailStatementChallenge(scope)).toMatchObject({
+    ok: false,
+    code: 'not_configured',
+  });
+  // The Auth Worker would refuse its code: it knows no account with this ID.
+  const followed = await worker.call('/v1/methods/wallet', {
+    accountId: scope.walletId,
+    methodId: scope.walletAuthMethodId,
+  });
+  expect(followed).toMatchObject({ body: { ok: false, code: 'not_found' } });
+});
+
 test('a deployment with no Auth Worker, and a limited caller, get no challenge', async () => {
   const limited = await emailWallet({ limited: true });
   expect(await limited.service.createEmailStatementChallenge(limited.scope())).toMatchObject({

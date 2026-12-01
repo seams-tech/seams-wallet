@@ -56,6 +56,10 @@ export const INTENDED_ACTIONS = {
     label: 'Register Ed25519-only Email Wallet',
   },
   registerEmailOtpWallet: { button: 'intended-register-email-otp', label: 'Register Email OTP' },
+  registerOldEmailOtpWallet: {
+    button: 'intended-register-old-email-otp',
+    label: 'Register Email OTP With The Old Sign-In',
+  },
   awaitNearReady: { button: 'intended-await-near-ready', label: 'Await NEAR Ready' },
   signNearTransaction: { button: 'intended-sign-near', label: 'Sign NEAR' },
   syncPasskeyWallet: { button: 'intended-sync-passkey', label: 'Sync Passkey' },

@@ -32,7 +32,8 @@ in the `seams-tech/seams-console` repository.
 
 ## Next release (not released yet)
 
-- Email OTP: a wallet with only a NEAR key signs right after its registration. Before, its registration did not open the key for the Wallet Session, so a signature failed with "Email OTP Ed25519 warm seal is unavailable for this Wallet Session". 0.77.0 to 0.80.0 have this fault.
+- Email OTP: a wallet with only a NEAR key signs right after its registration. Before, its registration did not open the key for the Wallet Session, so a signature failed with "Email OTP Ed25519 warm seal is unavailable for this Wallet Session". 0.79.0 and 0.80.0 have this fault, and 0.77.0 and 0.78.0 have the code that causes it.
+- Email OTP (`@seams/host`): a Gateway that trusts an Auth Worker asks it for a code only for the wallet of an account (an ID of the form `acct_` and 22 characters). For each other wallet the Gateway sends the code, as with no Auth Worker. Before, the owner of a wallet of the old sign-in could not unlock it with an email code: the Auth Worker knows no account with its ID, so nobody sent the code.
 
 ## Release 0.80.0
 

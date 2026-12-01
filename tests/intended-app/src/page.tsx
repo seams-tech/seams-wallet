@@ -401,7 +401,16 @@ class IntendedPageController {
     registerPasskeyEcdsaOnlyWallet: () => void this.registerPasskeyEcdsaOnlyWallet(),
     revokeSourceAuthMethod: () => void this.revokeSourceAuthMethod(),
     addPasskeyAuthMethod: () => void this.addPasskeyAuthMethod(),
-    registerEmailOtpWallet: () => void this.registerEmailOtpWallet(),
+    registerEmailOtpWallet: () =>
+      void this.registerEmailOtpWallet(
+        'registerEmailOtpWallet',
+        this.registerEmailOtpWalletWithPublicSdk.bind(this, undefined),
+      ),
+    registerOldEmailOtpWallet: () =>
+      void this.registerEmailOtpWallet(
+        'registerOldEmailOtpWallet',
+        this.registerWalletWithOldEmailSignIn.bind(this),
+      ),
     registerEmailOtpEd25519OnlyWallet: () => void this.registerEmailOtpEd25519OnlyWallet(),
     registerEmailOtpEcdsaOnlyWallet: () => void this.registerEmailOtpEcdsaOnlyWallet(),
     awaitNearReady: () => void this.awaitNearReady(),
@@ -1011,11 +1020,13 @@ class IntendedPageController {
     }
   }
 
-  private async registerEmailOtpWallet(): Promise<void> {
-    const action: IntendedActionName = 'registerEmailOtpWallet';
+  private async registerEmailOtpWallet(
+    action: IntendedActionName,
+    register: () => Promise<EmailOtpRegistrationCoreSummary>,
+  ): Promise<void> {
     this.dispatch({ kind: 'action_started', action });
     try {
-      const registration = await this.registerEmailOtpWalletWithPublicSdk();
+      const registration = await register();
       this.walletId = registration.walletId;
       this.nearAccountId = registration.nearAccountId ?? null;
       const ecdsaTargetKeys = registrationEcdsaTargetKeys(registration);
@@ -1595,6 +1606,33 @@ class IntendedPageController {
       // An account wallet has one ID, so there is no reroll to check.
       initialWalletId: 'none',
       ecdsaTargetProfile,
+      nearProvisioning,
+    });
+  }
+
+  /** The old sign-in, which is in the SDK until it is deleted. The wallet has no account. */
+  private async registerWalletWithOldEmailSignIn(): Promise<EmailOtpRegistrationCoreSummary> {
+    const started = await this.seams.auth.startGoogleSignIn({
+      idToken: requireGoogleIdToken(this.googleIdToken),
+      mode: 'register',
+      // The Google user of the tests can have a wallet of an earlier case.
+      replaceExistingWallet: true,
+      ecdsaTargets: this.emailOtpEcdsaTargetProfile.sdkTargets,
+      recoveryCodeBackup: { kind: 'show_builtin_dialog' },
+      emailOtpAuthPolicy: 'session',
+      onEvent: this.recordLifecycleEvent,
+    });
+    if (!started.ok) throw new Error(started.error.message);
+    if (started.value.mode !== 'register') throw new Error('The Google user was not registered');
+    const completed = await started.value.completeRegistration();
+    if (!completed.ok) throw new Error(completed.error.message);
+    const { walletId } = completed.value;
+    const nearProvisioning = await this.seams.registration.getNearAccountState({ walletId });
+    return assertEmailOtpRegistrationCompleted({
+      completed: { ...completed.value, session: await this.seams.auth.getSession(walletId) },
+      // The flow keeps its first wallet ID.
+      initialWalletId: 'none',
+      ecdsaTargetProfile: this.emailOtpEcdsaTargetProfile,
       nearProvisioning,
     });
   }

@@ -1,5 +1,6 @@
 import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
 import type { WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
+import { isAccountWalletId } from '@protocol/registration/registrationIds';
 import { failure } from '@shared/utils/failure';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
 import type { WalletAuthMethodRecordV2 } from '@protocol/walletAuthMethodRecord';
@@ -77,11 +78,18 @@ export type EmailStatementPorts = {
 };
 
 const NOT_CONFIGURED = failure('not_configured', 'This deployment has no Auth Worker');
+/**
+ * The old sign-in makes a wallet with no account, also while this server trusts an Auth Worker. The
+ * Auth Worker sends no code for it, so this server does. The ID says which one it is: only Seams
+ * Auth makes the ID of an account. A copied account keeps the ID and the code of its old wallet.
+ */
+const NO_ACCOUNT_WALLET = failure('not_configured', 'The wallet is not the wallet of an account');
 
 export function createEmailStatementService(ports: EmailStatementPorts): EmailStatementService {
   return {
     async createEmailStatementChallenge(input) {
       if (!ports.authWorker) return NOT_CONFIGURED;
+      if (!isAccountWalletId(input.walletId)) return NO_ACCOUNT_WALLET;
       const allowed = await ports.consumeRateLimit(input);
       if (!allowed.ok) return allowed;
       const nowMs = ports.now();
