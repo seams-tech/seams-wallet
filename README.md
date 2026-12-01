@@ -30,6 +30,10 @@ changes that npm does not yet publish.
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
 
+## Next release (not released yet)
+
+- Email OTP: a wallet with only a NEAR key signs right after its registration. Before, its registration did not open the key for the Wallet Session, so a signature failed with "Email OTP Ed25519 warm seal is unavailable for this Wallet Session". 0.77.0 to 0.80.0 have this fault.
+
 ## Release 0.80.0
 
 - `@seams/host/auth-worker`: the report of `copyWalletMethodsToAuth` counts only the records of that copy. Before, it compared the methods of one signer database with every method of the auth scope, so the copy of a lane's second region reported `complete: false`. A method that the wallet revoked after an earlier copy is revoked in auth by the next copy. Before, it stayed active there, and the report was complete.

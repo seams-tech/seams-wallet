@@ -48,7 +48,6 @@ async function registerAfterPreparationFailure(
   },
   testInfo: import('@playwright/test').TestInfo,
 ): Promise<void> {
-  test.skip(process.env.SEAMS_INTENDED_PRODUCTION !== '1', 'Requires production app assets');
   const fault = new FailedEmailOtpPreparation();
   const observer = await build({
     entryPoints: [fileURLToPath(new URL('./email-otp-preparation-observer.ts', import.meta.url))],
@@ -92,7 +91,7 @@ async function registerAfterPreparationFailure(
           emailOtpWorkerCreations: assets.getWorkerUrls().filter(isEmailOtpWorker).length,
           verifiedNearSignatures: 2,
           scope:
-            'Real Google registration and emitted Email OTP worker; reject WASM delivery until its preparation response reports failure, then allow operation retry.',
+            'Real email registration and emitted Email OTP worker; reject WASM delivery until its preparation response reports failure, then allow operation retry.',
         },
         null,
         2,
@@ -112,6 +111,6 @@ function isEmailOtpWorker(url: string): boolean {
 }
 
 test(
-  'production Google registration tolerates failed preparation and signing retries',
+  'a NEAR-only email wallet signs after its registration, also when its preparation failed',
   registerAfterPreparationFailure,
 );

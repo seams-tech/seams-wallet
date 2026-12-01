@@ -72,10 +72,7 @@ import type {
   JoinedWalletCustodyNearEd25519KeySetV1,
 } from '@/SeamsWeb/signingSurface/ports';
 import type { WorkerResourceWarmupDiagnostics } from '@/core/signingEngine/assembly/warmup';
-import type {
-  EmailOtpEd25519YaoRecoveryBootstrapV1,
-  EmailOtpYaoPrewarmOutcome,
-} from '@/core/signingEngine/workerManager/workerTypes';
+import type { EmailOtpYaoPrewarmOutcome } from '@/core/signingEngine/workerManager/workerTypes';
 import { type ConfirmationConfig } from '@/core/types/signer-worker';
 import { getUserFriendlyErrorMessage } from '@shared/utils/errors';
 import { alphabetizeStringify, sha256BytesUtf8, sha256HexUtf8 } from '@shared/utils/digests';
@@ -199,8 +196,6 @@ import type { PrepareEmailOtpRegistrationEnrollmentMaterialInternalResult as Ema
 import { requirePasskeyPrfFirstB64u } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
 import {
   buildEmailOtpAuthContext,
-  emailOtpAuthContextEmailHashHex,
-  emailOtpAuthContextProvider,
   emailOtpAuthContextProviderUserId,
   type ThresholdEcdsaEmailOtpAuthContext,
 } from '@/core/signingEngine/session/identity/laneIdentity';
@@ -270,7 +265,6 @@ import {
 } from './registrationStrictEcdsa';
 import {
   admitDeferredNearRegistration,
-  buildRegistrationEmailOtpEd25519SessionState,
   RegistrationPasskeyAuthority,
   passkeyWalletAuthAuthorityFromCredential,
   prewarmPasskeyNearRegistration,
@@ -281,6 +275,7 @@ import {
   requireEmailOtpRegistrationEnrollmentMaterial,
   requirePasskeyRegistrationIntent,
 } from './registrationEd25519Yao';
+import { activateEmailOtpRegistrationEd25519Material } from './registrationEmailOtpMaterial';
 import {
   buildRegistrationPersistenceAuth,
   buildRegistrationPersistenceEcdsa,
@@ -298,7 +293,6 @@ import type { PendingWalletRegistrationCommitV1 } from '@/core/indexedDB';
 import type { PendingWalletRegistrationEd25519MetadataV1 } from '@/core/indexedDB/pendingWalletRegistrationCommit';
 import { walletHasOtherNearKey } from './pendingEcdsaRegistrationRecoveryValidation';
 import {
-  ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1,
   sameRouterAbEd25519YaoRegistrationAdmissionRequestV1,
   sameRouterAbEd25519YaoActivationBindingV1,
 } from '@protocol/router-ab/routerAbEd25519Yao';
@@ -538,73 +532,6 @@ async function rememberPasskeyRegistrationCustodyEnvelope(args: {
     credentialIdB64u: envelope.factor.credentialIdB64u,
     envelope,
   });
-}
-
-function buildRegistrationEmailOtpEd25519RecoveryBootstrap(args: {
-  walletId: WalletId;
-  nearAccountId: string;
-  nearEd25519SigningKeyId: string;
-  sessionState: Awaited<ReturnType<typeof buildRegistrationEmailOtpEd25519SessionState>>;
-  joined: JoinedWalletCustodyNearEd25519KeySetV1;
-  deferredNear: WalletRegistrationRespondEd25519DeferredWork;
-  admissionReceipt: Awaited<ReturnType<typeof admitDeferredNearRegistration>>;
-  authContext: ThresholdEcdsaEmailOtpAuthContext;
-}): EmailOtpEd25519YaoRecoveryBootstrapV1 {
-  const metadata = args.joined.metadata;
-  const thresholdSessionId = parseThresholdEd25519SessionId(metadata.scope.threshold_session_id);
-  if (!thresholdSessionId.ok) {
-    throw new Error('Registration Ed25519 capability has an invalid threshold session');
-  }
-  return {
-    kind: ROUTER_AB_ED25519_YAO_EMAIL_OTP_RECOVERY_BOOTSTRAP_KIND_V1,
-    session: {
-      walletId: args.walletId,
-      nearAccountId: args.nearAccountId,
-      nearEd25519SigningKeyId: args.nearEd25519SigningKeyId,
-      authorityScope: {
-        kind: 'email_otp',
-        provider: emailOtpAuthContextProvider(args.authContext),
-        providerUserId: emailOtpAuthContextProviderUserId(args.authContext),
-      },
-      thresholdSessionId: thresholdSessionId.value,
-      authorizationId: args.sessionState.signingWalletSession.authorizationId,
-      walletSessionId: args.sessionState.walletSessionId,
-      quotaId: args.sessionState.quotaId,
-      expiresAtMs: args.sessionState.signingWalletSession.expiresAtMs,
-      participantIds: metadata.participantIds,
-      remainingUses: args.sessionState.signingWalletSession.remainingUses,
-      signingRootId: args.sessionState.signingRootId,
-      signingRootVersion: args.sessionState.signingRootVersion,
-      runtimePolicyScope: args.sessionState.runtimePolicyScope,
-      routerAbNormalSigning: args.sessionState.routerAbNormalSigning,
-    },
-    capability: {
-      kind: 'router_ab_ed25519_yao_active_capability_v1',
-      materialActivation: metadata.materialActivation,
-      activeCapabilityBinding: metadata.activeCapabilityBinding,
-      registeredPublicKey: [...metadata.registeredPublicKey],
-      signingWorkerVerifyingShare: [...metadata.signingWorkerVerifyingShare],
-      nearAccountId: args.nearAccountId,
-      applicationBinding: metadata.applicationBinding,
-      runtimePolicyScope: args.sessionState.runtimePolicyScope,
-      participantIds: metadata.participantIds,
-      lifecycle: {
-        lifecycleId: metadata.scope.lifecycle_id,
-        rootShareEpoch: metadata.scope.root_share_epoch,
-        accountId: metadata.scope.account_id,
-        thresholdSessionId: thresholdSessionId.value,
-        signerSetId: metadata.scope.signer_set_id,
-        signingWorkerId: metadata.scope.signing_worker_id,
-      },
-      stateEpoch: Number(metadata.stateEpoch),
-      registrationContinuity: {
-        kind: 'registration',
-        admissionRequest: args.deferredNear.admissionRequest,
-        admissionReceipt: args.admissionReceipt,
-        activationTranscript: [...metadata.transcript],
-      },
-    },
-  };
 }
 
 type EmitRegistrationEventInput = Omit<
@@ -2335,17 +2262,6 @@ type DeferredRegistrationFinalizeAuthMaterial =
       emailOtpAuthContext: ThresholdEcdsaEmailOtpAuthContext;
     };
 
-/** The Email OTP enrollment that a registration's NEAR custody envelope is sealed for. */
-function emailOtpCustodyEnvelopeEnrollment(envelope: PasskeyCustodyEnvelopeRecord) {
-  if (envelope.factor.kind !== 'email_otp') {
-    throw new Error('Email OTP registration custody is sealed for another factor');
-  }
-  return {
-    enrollmentId: envelope.factor.enrollmentId,
-    enrollmentSealKeyVersion: envelope.factor.enrollmentSealKeyVersion,
-  };
-}
-
 type DeferredNearCustodyWork = {
   readonly admissionRequest: WalletRegistrationRespondEd25519DeferredWork['admissionRequest'];
   readonly admissionReceipt: Awaited<ReturnType<typeof admitDeferredNearRegistration>>;
@@ -3580,42 +3496,22 @@ async function commitDeferredEd25519Registration(args: {
     const activationStartedAt = performance.now();
     // An exhausted Email OTP session installs its signer during exact-operation step-up.
     if (auth.kind === 'email_otp' && registrationSession.remainingUses > 0) {
-      const walletSessionState = await buildRegistrationEmailOtpEd25519SessionState({
-        registrationEstablishedSession: registrationSession,
-        walletId: args.walletId,
-        nearAccountId: String(nearAccountId),
-        nearEd25519SigningKeyId: finalized.ed25519.nearEd25519SigningKeyId,
-        thresholdSessionId: materialFacts.identity.thresholdSessionId,
-        runtimePolicyScope: materialFacts.stableServerScope.runtimePolicyScope,
-        signerSlot: finalized.ed25519.signerSlot,
+      await activateEmailOtpRegistrationEd25519Material({
+        signingEngine: args.context.signingEngine,
         relayerUrl: args.relayerUrl,
-        emailOtpAuthContext: auth.emailOtpAuthContext,
-      });
-      const bootstrap = buildRegistrationEmailOtpEd25519RecoveryBootstrap({
         walletId: args.walletId,
-        nearAccountId: String(nearAccountId),
+        nearAccountId,
         nearEd25519SigningKeyId: finalized.ed25519.nearEd25519SigningKeyId,
-        sessionState: walletSessionState,
-        joined,
-        deferredNear: { status: 'deferred', admissionRequest: nearCustody.admissionRequest },
+        signerSlot: finalized.ed25519.signerSlot,
+        clientPublicKey,
+        materialFacts,
+        session: registrationSession,
+        metadata,
+        admissionRequest: nearCustody.admissionRequest,
         admissionReceipt: nearCustody.admissionReceipt,
         authContext: auth.emailOtpAuthContext,
-      });
-      await args.context.signingEngine.activateEmailOtpEd25519RegistrationMaterialInternal({
-        walletSession: {
-          walletId: args.walletId,
-          walletSessionUserId: String(args.walletId),
-        },
-        providerSubject: emailOtpAuthContextProviderUserId(auth.emailOtpAuthContext),
-        emailHashHex: emailOtpAuthContextEmailHashHex(auth.emailOtpAuthContext),
-        signerSlot: finalized.ed25519.signerSlot,
-        expectedOperationalPublicKey: clientPublicKey,
-        expectedThresholdSessionId: materialFacts.identity.thresholdSessionId,
-        bootstrap,
         material: custodyMaterial,
-        envelope: walletCustodyCacheEnvelopeFromRecordV1(nearCustody.envelope),
-        enrollment: emailOtpCustodyEnvelopeEnrollment(nearCustody.envelope),
-        operationCredential: registrationSession.operationCredential,
+        envelope: nearCustody.envelope,
         factorSecret32: retainedFactorSecret32,
       });
       retainedFactorSecret32 = null;
@@ -4795,6 +4691,28 @@ async function registerEmailOtpEd25519YaoWalletOnly(
     if (!emailOtpCustodyCapabilityFactorSecret32) {
       throw new Error('Email OTP registration has no custody capability material');
     }
+    await activateEmailOtpRegistrationEd25519Material({
+      signingEngine: context.signingEngine,
+      relayerUrl,
+      walletId: finalized.walletId,
+      nearAccountId,
+      nearEd25519SigningKeyId: finalized.ed25519.nearEd25519SigningKeyId,
+      signerSlot: finalized.ed25519.signerSlot,
+      clientPublicKey,
+      materialFacts,
+      session: registrationSession,
+      metadata,
+      admissionRequest: responded.ed25519.admissionRequest,
+      admissionReceipt: responded.ed25519.admissionReceipt,
+      authContext: persistenceAuth.emailOtpAuthContext,
+      material: custodyMaterial,
+      envelope: custodyEnvelopeFromRegistrationCommit({
+        commit: walletCustodyCommit,
+        walletId: String(finalized.walletId),
+        activatedAtMs: Date.now(),
+      }),
+      factorSecret32: emailOtpCustodyCapabilityFactorSecret32.slice().buffer,
+    });
     await establishEmailOtpRegistrationEd25519ExportRootCapability({
       context,
       commit: walletCustodyCommit,
