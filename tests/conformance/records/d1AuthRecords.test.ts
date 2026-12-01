@@ -358,9 +358,11 @@ test('the fixture rows copy into the auth database with the same IDs, and the co
       });
     const report = await copy();
     // The fixture has an active passkey, an active VoiceID method, a revoked passkey, an email
-    // method whose digest is not that of the enrolled address, and a pending passkey.
+    // method whose digest is not that of the enrolled address, and a pending passkey. It has no
+    // wallet row: the account of the methods comes from the methods.
     expect(report).toMatchObject({
-      accounts: 1,
+      wallets: 0,
+      accounts: 0,
       sourceMethods: 4,
       authMethods: 4,
       pendingMethods: 1,
@@ -368,6 +370,20 @@ test('the fixture rows copy into the auth database with the same IDs, and the co
       complete: true,
     });
     expect(await copy()).toEqual(report);
+    // Another region's signer database writes into the same scope. Its copy counts only its
+    // own records, so the records of the first copy do not make it fail.
+    const otherRegion = await openAuthorityDatabase();
+    try {
+      expect(
+        await copyWalletMethodsToAuth({
+          source: otherRegion.database,
+          target: target.database as unknown as AuthDatabase,
+          namespace: SCOPE.namespace,
+        }),
+      ).toMatchObject({ wallets: 0, accounts: 0, sourceMethods: 0, authMethods: 0, complete: true });
+    } finally {
+      await otherRegion.close();
+    }
 
     const store = new AuthStore(target.database as unknown as AuthDatabase, {
       orgId: SCOPE.orgId,
@@ -387,7 +403,14 @@ test('the fixture rows copy into the auth database with the same IDs, and the co
       rpId: RP_ID,
       publicKeyB64u: authMethod.credentialPublicKeyB64u,
     });
-    expect(await store.recordCounts()).toEqual({ accounts: 1, activeMethods: 2, revokedMethods: 2 });
+    const counts = await target.database
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM auth_accounts) AS accounts,
+           (SELECT COUNT(*) FROM auth_methods WHERE status = 'active') AS active,
+           (SELECT COUNT(*) FROM auth_methods WHERE status = 'revoked') AS revoked`,
+      )
+      .first();
+    expect(counts).toEqual({ accounts: 1, active: 2, revoked: 2 });
   } finally {
     await source.close();
     await target.close();

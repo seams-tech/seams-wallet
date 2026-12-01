@@ -198,24 +198,13 @@ export class AuthStore {
     if (statements.length > 0) await this.database.batch(statements);
   }
 
-  /** How many accounts and methods this scope holds, for the check after a copy. */
-  async recordCounts(): Promise<{
-    accounts: number;
-    activeMethods: number;
-    revokedMethods: number;
-  }> {
-    const scope = 'org_id = ?1 AND project_id = ?2 AND env_id = ?3';
+  /** True when this scope holds the account, for the check after a copy. */
+  async hasAccount(accountId: string): Promise<boolean> {
     const row = await this.scoped(
-      `SELECT
-         (SELECT COUNT(*) FROM auth_accounts WHERE ${scope}) AS accounts,
-         (SELECT COUNT(*) FROM auth_methods WHERE ${scope} AND status = 'active') AS active,
-         (SELECT COUNT(*) FROM auth_methods WHERE ${scope} AND status = 'revoked') AS revoked`,
-    ).first<{ accounts: number; active: number; revoked: number }>();
-    return {
-      accounts: row?.accounts ?? 0,
-      activeMethods: row?.active ?? 0,
-      revokedMethods: row?.revoked ?? 0,
-    };
+      `SELECT 1 AS present FROM auth_accounts WHERE ${SCOPE} AND account_id = ?`,
+      accountId,
+    ).first<{ present: number }>();
+    return row !== null;
   }
 
   async methodById(methodId: string): Promise<AuthMethodRecord | null> {

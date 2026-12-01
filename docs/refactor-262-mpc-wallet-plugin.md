@@ -382,9 +382,10 @@ one is taken as recommended. Q7 was decided on its own before.
   - Not changed: the terminal-failure contract needs a dev-profile Router, and some VoiceID
     contracts fail since before Release A.
 
-- **Slice 8: step-up for the audience `wallet` (Q6). Not built.** Rows 4.6 and 6.17 of
-  Refactor 251. Refactor 233 Slice 5 says that Refactor 251 builds it, and Refactor 251 Slice 8
-  waits for Refactor 233 Slice 5, so no plan built it. This slice is both.
+- **Slice 8: step-up for the audience `wallet` (Q6).** Parts 2 and 3 were released in 0.79.0.
+  Part 1 is built and not released. Rows 4.6 and 6.17 of Refactor 251. Refactor 233 Slice 5
+  says that Refactor 251 builds it, and Refactor 251 Slice 8 waits for Refactor 233 Slice 5, so
+  no plan built it. This slice is both.
 
   **What exists (read on 2026-11-30).** Five places make a passkey step-up challenge. In each one
   the browser makes it from a digest of the operation, and the server makes the same digest again
@@ -469,7 +470,7 @@ one is taken as recommended. Q7 was decided on its own before.
       and JA. Left: the full contract run, then one release with Parts 1a and 1b, the Gateway
       and the Wallet host together.
 
-  **Part 2: the audience in each passkey challenge. Built, not released.** Each step-up passkey
+  **Part 2: the audience in each passkey challenge. Released in 0.79.0.** Each step-up passkey
   signs `walletWebAuthnChallengeB64u(digest)` of `packages/mpc-wallet/src/protocol/walletAudience.ts`,
   which is `webauthnChallengeB64u('wallet', digest)`, with today's digest. The browser calls it at
   each prompt, and the Gateway at each check. The digest itself does not change, so the email code
@@ -499,7 +500,7 @@ one is taken as recommended. Q7 was decided on its own before.
   - This changes the wire: the Gateway and the Wallet host ship together, in the release after
     0.78.0.
 
-  **Part 3: an email step-up through the Auth Worker. Built, not released.** When the Gateway
+  **Part 3: an email step-up through the Auth Worker. Released in 0.79.0.** When the Gateway
   trusts an Auth Worker (`AUTH_ISSUER`) and the Wallet has its `authClient`, the code of a step-up
   comes from it, as the code of an unlock does. With no Auth Worker the Gateway sends the code, as
   today.

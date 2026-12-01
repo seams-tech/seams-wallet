@@ -40,10 +40,14 @@ type SourceWalletRow = {
 };
 
 export type WalletMethodCopyReport = {
-  /** Wallets in the source, and accounts in the auth database after the copy. */
+  /** Wallets in the source, and how many of them have their account after the copy. */
   readonly wallets: number;
   readonly accounts: number;
-  /** Active and revoked wallet methods in the source, and auth methods after the copy. */
+  /**
+   * Active and revoked wallet methods in the source, and how many of them have an auth method
+   * of the same ID and account after the copy. The auth database may hold more: the copy of
+   * another region's signer database writes into the same scope.
+   */
   readonly sourceMethods: number;
   readonly authMethods: number;
   /** Methods that are not yet installed on a device. They are not copied. */
@@ -54,7 +58,7 @@ export type WalletMethodCopyReport = {
    * the Auth Worker cannot send it a code.
    */
   readonly emailMethodsWithoutAddress: readonly string[];
-  /** True when each wallet has one account and each copied method has one auth record. */
+  /** True when each wallet has its account and each copied method has its auth record. */
   readonly complete: boolean;
 };
 
@@ -118,6 +122,7 @@ export async function copyWalletMethodsToAuth(input: {
   }
 
   let wallets = 0;
+  let accounts = 0;
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const page = await input.source
       .prepare(
@@ -127,16 +132,16 @@ export async function copyWalletMethodsToAuth(input: {
       .bind(input.namespace, PAGE_SIZE, offset)
       .all<SourceWalletRow>();
     for (const row of page.results) {
-      await storeOf(row).importRecords(
-        [{ accountId: row.wallet_id, createdAtMs: row.created_at_ms }],
-        [],
-      );
+      const store = storeOf(row);
+      await store.importRecords([{ accountId: row.wallet_id, createdAtMs: row.created_at_ms }], []);
+      if (await store.hasAccount(row.wallet_id)) accounts += 1;
     }
     wallets += page.results.length;
     if (page.results.length < PAGE_SIZE) break;
   }
 
   let sourceMethods = 0;
+  let authMethods = 0;
   let pendingMethods = 0;
   const emailMethodsWithoutAddress: string[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -171,21 +176,19 @@ export async function copyWalletMethodsToAuth(input: {
         emailMethodsWithoutAddress.push(row.wallet_auth_method_id);
       }
       // A method of a wallet with no wallet row still gets its account.
-      await storeOf(row).importRecords(
+      const store = storeOf(row);
+      await store.importRecords(
         [{ accountId: row.wallet_id, createdAtMs: row.created_at_ms }],
         [method],
       );
+      // A record that the auth database had stays, so it counts only for the same account.
+      if ((await store.methodById(method.methodId))?.accountId === method.accountId) {
+        authMethods += 1;
+      }
     }
     if (page.results.length < PAGE_SIZE) break;
   }
 
-  let accounts = 0;
-  let authMethods = 0;
-  for (const store of stores.values()) {
-    const counts = await store.recordCounts();
-    accounts += counts.accounts;
-    authMethods += counts.activeMethods + counts.revokedMethods;
-  }
   return {
     wallets,
     accounts,
@@ -193,6 +196,6 @@ export async function copyWalletMethodsToAuth(input: {
     authMethods,
     pendingMethods,
     emailMethodsWithoutAddress,
-    complete: accounts >= wallets && authMethods === sourceMethods,
+    complete: accounts === wallets && authMethods === sourceMethods,
   };
 }

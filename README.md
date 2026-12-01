@@ -32,6 +32,7 @@ in the `seams-tech/seams-console` repository.
 
 ## Next release (not released yet)
 
+- `@seams/host/auth-worker`: the report of `copyWalletMethodsToAuth` counts only the records of that copy. Before, it compared the methods of one signer database with every method of the auth scope, so the copy of a lane's second region reported `complete: false`.
 - VoiceID (`@seams/host`): the Gateway takes a VoiceID operation proof for the step-up of one signature, NEAR (`near.sign`) and ECDSA (`evm.sign`), as it takes one for a key export. The statement names its kind, so a proof of a signature cannot export.
 - Breaking (wire): VoiceID steps up a signature with an operation proof. When a VoiceID session is used up or expired, the next operation shows **Confirm with VoiceID** in its card, the enrolled device key signs that operation's challenge after a voice match, and the Gateway authorizes that one operation. Before, the step-up unlocked again and opened a new session of five signatures. After a page reload the Wallet unlocks VoiceID before the operation, because the browser lost its signing material. Deploy the Gateway and the Wallet host together.
 - `@seams/mpc-wallet/voiceid`: `confirmOperation` of a host plugin takes an optional `purpose` and `mountCapture`, so the voice check of a signing step-up can run inside the operation's card. A plugin that reads neither treats the check as a key export, so the VoiceID host API stays 12.
