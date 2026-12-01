@@ -1,0 +1,166 @@
+# Refactor 251, step 8: the scope of the deletion
+
+Status: 2026-12-01. A proposal. Nothing is deleted, and the owner did not decide yet. It covers row 8
+of the table "The order from here" in
+[Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 9. The code was read at
+`eb101cd27` (`dev`, 0.81.0 and the documents after it).
+
+"Measured" means that a command or a query gave the number. "Inferred" means that the code was read.
+
+## Result
+
+1. **The deletion cannot come first.** Three things that users have today exist only in the old
+   API: the VoiceID unlock, the embedded menu of the homepage, and the app dialogs that show the
+   wallet's cards (`surfaces`).
+2. **No app can use the new sign-in.** `@seams/auth` is not on npm. So the accounts of staging had
+   no real sign-in, and the deletion would remove the way back before the first one.
+3. **Recommended: split the step in two.** Step 8A adds what is missing and publishes `@seams/auth`,
+   in a release that breaks nothing. The apps move, and staging gets real sign-ins. Step 8B then
+   deletes the old code. This changes the order of steps 8 and 9, so it is the owner's decision (S1).
+4. **About 18,450 lines in 52 files can go as whole files** (measured, see "What goes"). More goes
+   from files that both APIs share.
+
+## What "SeamsWeb" is
+
+- `createMpcWallet` makes a `SeamsWeb` and wraps it (`mpcWallet/createMpcWallet.ts`). The wallet, its
+  iframe, its signing and its workers are the same code in both APIs.
+- So the folder `packages/mpc-wallet/src/SeamsWeb` (97,475 lines, measured) does not go. What goes is
+  the public class with its provider and hook, and the flows that only the old sign-in uses.
+- The folder keeps its name in this step. A rename changes about 550 import lines and no behavior. It can
+  be a commit of its own later.
+
+## What goes
+
+Measured with an import graph of 1,820 files. "Orphans" are the files that nothing reaches after
+the cut. A shared file is not counted.
+
+| Part | Whole files | Lines | Orphans after the cut |
+| --- | ---: | ---: | --- |
+| The old auth menu in the browser (`host/auth-menu`, `host/ui/auth-menu`, `HostedSeamsAuthMenu`) | 22 | 10,092 | Four files. Three, with 1,314 lines, are recovery code and **stay** (below) |
+| Google sign-in, browser | 3 | 1,711 | 97 lines |
+| External auth, browser | 3 | 1,191 | none |
+| Google sign-in and Google recovery, server | 9 | 2,752 | 37 lines |
+| External auth, server | 3 | 1,171 | 110 lines |
+| The old login routes, the identity links and the OIDC code, server | 10 | 1,304 | 188 lines |
+| All of them together (a file that two rows name counts once), and what stays below is kept | 48 | 18,054 | 4 files, 399 lines |
+
+Also, inside shared files (not measured): the old kinds of `registerWallet` (`passkey`, `email_otp`),
+`registerOwnerWallet`, `addPasskey` and `addEmail` with their own ceremony, `getRecentUnlocks`,
+`hasPasskey`, `unlock(walletId)`, the five `PM_GOOGLE_EMAIL_OTP_*` messages and their handlers.
+
+**What stays, although its name is old:**
+- **The recovery and the link screen.** `wallet.restore` opens the old menu with one view
+  (`onlyView`). They move to a small wallet surface before the menu goes (rows 7.4 and 7.6).
+- **The account sync** (2,447 lines, browser and server). `wallet.unlock` calls it on an empty browser
+  (`host/accountUnlock.ts`), with the passkey that auth named. The search for an unknown wallet goes; the restore stays (row 5.16).
+- **The trust in an application issuer or in Google for an environment**
+  (`parseExternalAuthConfiguration`). The Auth Worker reads it, and the Console stores it.
+- **The Gateway routes of unlock, registration, recovery, device linking and signing.**
+- **The server seals, the envelopes and the device factor of Email OTP.** This step does not touch
+  them. No server opens an Email OTP wallet alone, before and after.
+
+## What is missing in the new API
+
+Each row blocks the deletion, or needs a decision.
+
+| # | What users have today | State in the new API | Recommended |
+| --- | --- | --- | --- |
+| G1 | **VoiceID unlock.** `auth.unlockWithAuthMethod`. All 4 staging wallets have a VoiceID method beside their passkey (measured: 8 methods, 4 passkey, 4 VoiceID, 0 email) | None. `unlockAccountWallet` refuses a method that is not a passkey and not an email address. Auth has `voiceId()`, but no package ships its gate `/sdk/voiceid/gate.js`, and auth takes no VoiceID method of the wallet (`methodSource.ts`) | Keep the wallet's own VoiceID: `wallet.unlock({ with: 'voiceid' })`, for the wallet of the signed-in account. VoiceID as a login (Q5 of Refactor 262) comes later, on its own |
+| G2 | **`surfaces` and the modal steps**, for the wallet's cards in the app's own dialog | Not in `MpcWallet` | Add `surfaces`. The code does not change |
+| G3 | **An embedded menu in the page** (`HostedSeamsAuthMenu`), with the app's copy, card radius and host event | `auth.signIn(stage)` opens a dialog. The copy exists, and the other two are contracts of integrators (Fact F16) | Keep the dialog only. The homepage then shows a button (S4) |
+| G4 | **Google sign-in** | The Auth Worker can check a Google token, but `createSeamsAuth` has no call for it, and a Google login opens no wallet by design | Delete it. The same address signs in with an email code (S2) |
+| G5 | **Google recovery and rotation** (5 contracts) | Row 5.15: no replacement. An email account recovers with a recovery code and a new passkey | Delete it with G4 (S2) |
+| G6 | **External auth**: the app's own login gives settings access, and links an app account | The Auth Worker checks a handoff, but `createSeamsAuth` has no call for it. `/wallet/external-auth/*` gives what no account needs | Delete the wallet's routes. Add the handoff to `createSeamsAuth` when an app asks for it (S3) |
+| G7 | **External wallets in the menu** | `@seams/wallet-connect` has its own components | Delete them from the menu |
+| G8 | **The account menu** (`AccountMenuButton`) and the settings page | They work below `MpcWalletProvider`, but they call `auth.unlock`, `getRecentUnlocks` and `hasPasskey`, and they add methods past auth | Move them to the account before the deletion |
+| G9 | **Email codes of the Gateway** for recovery-code rotation (`/wallets/custody/email-otp/challenge`), for adding an address and for a linked device | The Auth Worker sends the codes of unlock, signing, export, creation and adding a method of the account | Move each remaining code, or delete its flow. `NO_ACCOUNT_WALLET` goes after the last one |
+| G10 | **A linked device's approval** through `prove('wallet')` (Refactor 262, Slice 5, not built) | Today's owner proof works | Keep today's proof. It is not a part of this step |
+
+## Who calls the old API
+
+- **This repository:** 10 files of `tests/intended-app`, 7 of `examples`, 39 of `apps/docs`, and 23 of
+  the package name the public class, provider or hook (measured). The main test page already signs up
+  in the real auth menu, and creates and unlocks through `createMpcWallet`. These pages of it still use
+  the old API: `UnlockWallet`, `EmailCodeUnlock`, `LiveVoiceId`, `ApplicationAuth` and `AssetMenu`,
+  and the VoiceID unlock, `addPasskey` and `addEmail` of the main page.
+- **Contracts that go or change** (123 today): Google recovery and rotation (5), the old email
+  sign-in (1) and the application handoff (1) go. The VoiceID contracts change to G1.
+- **Conformance:** `googleEmailOtpCodes`, `loginRoutes`, `identityRoutes`, the menu checks in `ui/`,
+  and the sync half of `syncAndMetadataRoutes` go or change.
+- **`seams-console`, server:** it imports `verifyGoogleOidcToken`, `parseGoogleLoginVerifyRequest` and
+  `D1IdentityStore` from `@seams/host/cloud-host` only in `walletPlacement/authenticationDispatch.ts` and
+  `identityService.ts` (measured). Both serve the old routes, so they go in the Console commit of 8B.
+- **`seams-console`, apps:** `frontendRuntime.tsx` (the provider), `HostedPasskeyLoginMenu.tsx` (366 lines,
+  with the Google broker), `wallet-host/main.tsx` (the settings page), `authenticationDispatch.ts`
+  and its tests, and the settings of external auth of an environment. The Console's own login does
+  not use the wallet's sign-in (inferred).
+- **`speak-to-sign`:** 9 files. Its pages pin 0.72.0, and their Wallet does not work today. Not a part of
+  this step.
+- **Pantry:** none (measured).
+
+## The plan
+
+Each slice is one or more commits on `dev`, with `pnpm report:bloat --check` and its tests. A slice that
+changes a worker updates [Browser workers](browser-workers.md) in the same change.
+
+**Step 8A: add, and move the apps. Nothing breaks, so it can ship at any time (0.82.0).**
+1. `createMpcWallet` gets the VoiceID unlock (G1) and `surfaces` (G2). The VoiceID contracts move.
+2. The recovery and link screens leave the old menu (rows 7.4 and 7.6).
+3. The account menu and the settings page use the account (G8).
+4. The remaining email codes of the Gateway move to the Auth Worker (G9). Each one is a change of the
+   wire, so the Gateway and the Wallet host ship together.
+5. `@seams/auth` becomes public (first publish by the owner, as for `@seams/host`), with the migration
+   guide and the docs.
+6. Release. The Console moves the homepage and the settings page to it, on staging.
+7. **The check that no test replaces:** on staging, a real sign-up, a sign-in, an email code from the
+   real sender, a wallet unlock, a signature and a VoiceID signature. Then the copied wallets:
+   each one signs in and unlocks.
+
+**Step 8B: delete. Release B (a new major iframe protocol, no alias).**
+1. Google (G4, G5), browser and server.
+2. External auth (G6, G7), browser and server.
+3. The old menu and `HostedSeamsAuthMenu`.
+4. The old kinds of registration, the old `addPasskey` and `addEmail`, the old login routes and the
+   identity links.
+5. `NO_ACCOUNT_WALLET`, after a last account copy. Then the Gateway sends no code of an unlock.
+6. The public `SeamsWeb`, `SeamsWebProvider` and `useSeams`.
+7. The Console commit, the docs (EN and JA), the specs, the README and the bloat baseline.
+8. A full contract run on one build, the journeys, the review by a fresh reader, then the release.
+
+**The D1 tables stay in Release B.** A rollback of the Gateway needs them. A later release drops
+them (`identity_links`, the external auth and Google tables). The two dead groups of the inventory can
+go with them.
+
+## Risks
+
+- **`dev` cannot be released during 8B.** A fix for users then comes from `main` (0.82.x). So 8B must be
+  short, and 8A must be done before it.
+- **A page SDK and a Wallet host of two versions do not talk** after the new protocol. All apps of a lane
+  move in one deploy. An app that pins an old version stops.
+- **Production.** It runs 0.76.0, with no Auth Worker and no accounts. Release B on production needs
+  steps 2 to 7 there first, and both production lanes have a former Gateway host that the code
+  refuses. Each Email OTP wallet of production was founded with Google (Refactor 262), so G4 decides how
+  these users sign in. The number of production wallets was not read: the permission check refused the
+  query.
+- **A copied account with no address** cannot sign in by email. The copy counts them
+  (`emailMethodsWithoutAddress`). Staging has none.
+- **Custody code.** Earlier changes of this kind needed three fresh reviews before their faults
+  stopped. Slices 8A.1, 8A.2, 8A.4 and 8B.4 get a fresh reader.
+
+## Decisions for the owner
+
+| # | Question | Recommended |
+| --- | --- | --- |
+| S1 | Split the step: add and publish first (8A), delete after the real check on staging (8B)? Until now the order was: delete, then publish `@seams/auth` | **Split** |
+| S2 | Google: delete sign-in, recovery and rotation? The same user signs in with an email code | **Delete** |
+| S3 | External auth (the app's own login opens the settings): delete it from the wallet? | **Delete**, and add the handoff to `createSeamsAuth` when an app asks |
+| S4 | The homepage: a button that opens the sign-in dialog, in place of the embedded menu? | **A button**, with a mock first |
+| S5 | VoiceID: keep it as the wallet's own unlock, and make it a login later? | **Keep** |
+| S6 | Drop the old D1 tables in Release B, or one release later? | **Later** |
+
+## What was not checked
+
+- The count of production wallets and their methods.
+- Which published apps of other parties use `HostedSeamsAuthMenu`, the host event or external auth. npm
+  and GitHub were not searched.
+- The size of the old code inside shared files.
