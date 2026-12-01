@@ -411,6 +411,21 @@ test('the fixture rows copy into the auth database with the same IDs, and the co
       )
       .first();
     expect(counts).toEqual({ accounts: 1, active: 2, revoked: 2 });
+
+    // The wallet revoked a method after an earlier copy, so auth has it active. The next copy
+    // revokes it there.
+    const activePasskeys = `SELECT method_id FROM auth_methods
+      WHERE kind = 'passkey' AND status = 'active'`;
+    await target.database
+      .prepare(
+        `UPDATE auth_methods SET status = 'active', revoked_at_ms = NULL WHERE kind = 'passkey'`,
+      )
+      .run();
+    expect((await target.database.prepare(activePasskeys).all()).results).toHaveLength(2);
+    expect(await copy()).toEqual(report);
+    expect((await target.database.prepare(activePasskeys).all()).results).toEqual([
+      { method_id: authMethod.walletAuthMethodId },
+    ]);
   } finally {
     await source.close();
     await target.close();

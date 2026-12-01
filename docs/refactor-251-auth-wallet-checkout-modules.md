@@ -922,8 +922,8 @@ Rules for the cleanup:
     to an auth method with the same ID, then reads back each record that it wrote. It reads the
     Gateway's database and writes only the auth database, and it can run again. The four
     regional signer databases of a lane write into one auth scope, so a report counts only its
-    own records. Two facts change the
-    steps of Section 6:
+    own records. A copy that runs again changes no record, but it revokes a method that the wallet
+    revoked since the earlier copy. Two facts change the steps of Section 6:
     - Steps 3 and 4 need no new column. The account ID is the wallet ID, and the wallet's
       method table already holds the public key of each passkey and each device key and the
       digest of each email address. Slice 7 makes that table the wallet's pinned keys.
@@ -1120,7 +1120,7 @@ Rules for the cleanup:
   3. A deployed Auth Worker on staging with the copied accounts. Until then no user has an account,
      and a wallet without the old flows would have no owner who can open it.
   4. Step-up through `auth.prove` (rows 4.6, 6.17): Slice 8 of Refactor 262, which also builds
-     Refactor 233 Slice 5. Not built.
+     Refactor 233 Slice 5. Built: Parts 2 and 3 are in 0.79.0, and Part 1 waits for 0.80.0.
 
   **The owner decided on 2026-11-29: the old code goes after the Auth Worker runs on staging**
   (item 3). Until then `dev` holds both, and no release before Release B removes the old one.

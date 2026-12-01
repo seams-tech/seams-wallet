@@ -9,8 +9,8 @@ import {
 // The copy of the wallet's sign-in records into the database of the Auth Worker: one account
 // for each wallet, with the wallet ID as the account ID, and one auth method for each wallet
 // method, with the same method ID. It changes nothing in the wallet's database, and it can run
-// again: a record that the auth database has stays as it is. Delete this file after each
-// deployment has run it.
+// again: a record that the auth database has stays as it is, but a method that the wallet revoked
+// since then is revoked. Delete this file after each deployment has run it.
 
 type SourceMethodRow = {
   org_id: string;
@@ -104,8 +104,8 @@ async function methodRecord(
 }
 
 /**
- * Copies each wallet and each wallet method of one storage namespace, then compares the
- * counts. `source` is the Gateway's database; `target` is the database of the Auth Worker.
+ * Copies each wallet and each wallet method of one storage namespace, and reads back each record.
+ * `source` is the Gateway's database; `target` is the database of the Auth Worker.
  */
 export async function copyWalletMethodsToAuth(input: {
   readonly source: SourceDatabase;
@@ -182,8 +182,12 @@ export async function copyWalletMethodsToAuth(input: {
         [method],
       );
       // A record that the auth database had stays, so it counts only for the same account.
-      if ((await store.methodById(method.methodId))?.accountId === method.accountId) {
-        authMethods += 1;
+      const record = await store.methodById(method.methodId);
+      if (record?.accountId !== method.accountId) continue;
+      authMethods += 1;
+      // The wallet revoked the method after an earlier copy, so it signs in no more.
+      if (row.status === 'revoked' && record.status === 'active') {
+        await store.revokeMethod(method.methodId, row.revoked_at_ms ?? row.created_at_ms);
       }
     }
     if (page.results.length < PAGE_SIZE) break;

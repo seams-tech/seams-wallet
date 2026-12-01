@@ -1,11 +1,12 @@
 # Refactor 262: the MPC wallet as a plugin of Seams Auth
 
-Status: 2026-11-29. Slices 1 to 7 are built and committed on `dev`. Slice 1 has no commit of its
+Status: 2026-12-01. Slices 1 to 7 are built and committed on `dev`. Slice 1 has no commit of its
 own: its proofs for the audience `wallet` came with Slice 2. The commits are Slice 2 `d830b87da`,
 `14f8f89e1`, `f5ebd314b`; Slice 3 `ed64d571c`, `dcb37faf1`; Slice 4 `391890c34`, `c3cb4b26d`;
 Slices 5 and 6 `bef44e0ab`; the security review `efa74a78a`, `28daa7146`, `3c6f28df2`; one driver
-`762a805ba`; Slice 7 `a99f03e68`, `257d6f254`. Not built: Slice 8, step-up through `prove('wallet')` (Q6),
-and with it the owner's approval of a linked device. The other open
+`762a805ba`; Slice 7 `a99f03e68`, `257d6f254`. Slice 8, step-up for the audience `wallet` (Q6): 0.79.0
+released Parts 2 and 3, and Part 1 is built and waits for 0.80.0. Not built: the owner's approval of a
+linked device through `prove('wallet')` (Slice 5). The other open
 points are under "Not yet" and "Open" in the slices. No audit row closes before Refactor 251
 Slice 8 deletes the old code. This is the browser half of
 [Refactor 251](refactor-251-auth-wallet-checkout-modules.md), Slice 7. Slices 8 and 9 of Refactor
@@ -383,7 +384,7 @@ one is taken as recommended. Q7 was decided on its own before.
     contracts fail since before Release A.
 
 - **Slice 8: step-up for the audience `wallet` (Q6).** Parts 2 and 3 were released in 0.79.0.
-  Part 1 is built and not released. Rows 4.6 and 6.17 of Refactor 251. Refactor 233 Slice 5
+  Part 1 is built and waits for 0.80.0. Rows 4.6 and 6.17 of Refactor 251. Refactor 233 Slice 5
   says that Refactor 251 builds it, and Refactor 251 Slice 8 waits for Refactor 233 Slice 5, so
   no plan built it. This slice is both.
 
@@ -412,7 +413,7 @@ one is taken as recommended. Q7 was decided on its own before.
   `signNear.ts` and `signEvmFamily.ts` and the deferred runners (`authenticator_otp`,
   `magic_link`, `password`) go. One rule in `requireStepUpAuth.ts` gives
   `require_fresh_same_method` for each factor. No wire format changes.
-  - **Built, not released (Part 1a):** `StepUpMethodRunners` is keyed by factor (`webauthn`,
+  - **Built, waits for 0.80.0 (Part 1a):** `StepUpMethodRunners` is keyed by factor (`webauthn`,
     `email_code`) through `STEP_UP_FACTORS` in `methodRunners.ts`. A missing runner gives
     `unsupported_step_up_method`. The deferred runners and the `force_method` policy, which
     nothing made, are gone.
