@@ -1,7 +1,25 @@
 ---
-title: リリース 0.80.0
-description: VoiceIDは、操作の確認カードの中で、その操作の証明により1つの署名をステップアップします。GatewayとWalletホストを一緒にデプロイしてください。
+title: リリース 0.81.0
+description: NEARの鍵だけを持つウォレットは、Email OTPの登録の直後に署名できます。アカウントのないウォレットのメールコードは、Gatewayが送信します。
 ---
+
+# リリース 0.81.0
+
+アプリは`@seams/mpc-wallet`と`@seams/wallet-connect`の **0.81.0** を、運用者は`@seams/host`の **0.81.0** をインストールします。`@seams/host`のGatewayとWalletホストを一緒にデプロイし、最後にアプリをデプロイしてください。0.79.0以前からアップグレードする場合は、先に0.80.0の手順を実行してください。
+
+0.80.0からの変更:
+
+- Email OTP: NEARの鍵だけを持つウォレットは、登録の直後に署名できます。以前は、登録がWallet Sessionのために鍵を開かなかったため、署名は"Email OTP Ed25519 warm seal is unavailable for this Wallet Session"で失敗していました。この不具合は0.79.0と0.80.0にあり、原因のコードは0.77.0と0.78.0にもあります。
+- Email OTP（`@seams/host`）: Auth Workerを信頼するGatewayは、アカウントのウォレット（`acct_`と22文字のID）の場合だけ、Auth Workerにコードを求めます。それ以外のウォレットのコードは、Auth Workerがない場合と同じように、Gatewayが送信します。以前は、Auth WorkerがそのIDのアカウントを知らず、誰もコードを送らなかったため、古いサインインのウォレットの所有者は、メールコードでアンロックできませんでした。`AUTH_ISSUER`と`AUTH_JWKS_JSON`のないGatewayには影響しません。
+
+破壊的変更: ありません。
+
+互換性:
+
+- 古いメールのサインインのウォレットを提供している間は、0.81.0より古いGatewayに`AUTH_ISSUER`と`AUTH_JWKS_JSON`を設定しないでください。
+- RouterとSigningWorkerのWorker、署名用D1マイグレーション、authのD1マイグレーションは変わりません。
+- `@seams/voice-verdict`、`@seams/voice-capture`、`@seams/voice-sign`は **0.72.0** のまま、`@seams/sayso-verdict`は **0.2.0** のままです。`@seams/cli`は **0.29.0** のままです。`@seams/auth`はまだ公開していません。
+- VoiceIDのホストAPIは12のまま、ウォレットのiframeプロトコルは **25.0.0** のままです。`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を0.81.0でインストールしてください。
 
 # リリース 0.80.0
 

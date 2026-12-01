@@ -1,7 +1,25 @@
 ---
-title: Release 0.80.0
-description: VoiceID steps up one signature with a proof of that operation, in the card of the operation. Ship the Gateway and the Wallet host together.
+title: Release 0.81.0
+description: A wallet with only a NEAR key signs right after its Email OTP registration, and the Gateway sends the email code of a wallet that has no account.
 ---
+
+# Release 0.81.0
+
+The app installs `@seams/mpc-wallet` and `@seams/wallet-connect` **0.81.0**, and the operator installs `@seams/host` **0.81.0**. Deploy the Gateway and the Wallet host of `@seams/host` together, and then the apps. An upgrade from 0.79.0 or older does the steps of 0.80.0 first.
+
+Since 0.80.0:
+
+- Email OTP: a wallet with only a NEAR key signs right after its registration. Before, its registration did not open the key for the Wallet Session, so a signature failed with "Email OTP Ed25519 warm seal is unavailable for this Wallet Session". 0.79.0 and 0.80.0 have this fault, and 0.77.0 and 0.78.0 have the code that causes it.
+- Email OTP (`@seams/host`): a Gateway that trusts an Auth Worker asks it for a code only for the wallet of an account (an ID of the form `acct_` and 22 characters). For each other wallet the Gateway sends the code, as with no Auth Worker. Before, the owner of a wallet of the old sign-in could not unlock it with an email code: the Auth Worker knows no account with its ID, so nobody sent the code. A Gateway with no `AUTH_ISSUER` and no `AUTH_JWKS_JSON` is not affected.
+
+Breaking changes: none.
+
+Compatibility:
+
+- Do not set `AUTH_ISSUER` and `AUTH_JWKS_JSON` on a Gateway older than 0.81.0 while it serves wallets of the old email sign-in.
+- The Router and the SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
+- `@seams/voice-verdict`, `@seams/voice-capture` and `@seams/voice-sign` stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. `@seams/cli` stays at **0.29.0**. `@seams/auth` is not published yet.
+- The VoiceID host API stays 12, and the Wallet iframe protocol stays **25.0.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.81.0.
 
 # Release 0.80.0
 

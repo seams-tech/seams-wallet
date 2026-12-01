@@ -3,7 +3,7 @@
 Open-source browser and server Wallet SDKs, signer runtimes, Rust/Wasm
 implementation crates, documentation, examples, and recovery CLI.
 
-SDK version: **0.80.0**. [Read the documentation](https://docs.wallet.seams.sh/) or start with the [release notes](./apps/docs/src/releases.md).
+SDK version: **0.81.0**. [Read the documentation](https://docs.wallet.seams.sh/) or start with the [release notes](./apps/docs/src/releases.md).
 
 The packages are:
 
@@ -20,7 +20,7 @@ Seams Wallet is licensed under Apache-2.0. See `LICENSE.md`.
 
 The browser and server SDKs use wallet iframe protocol `25.0.0`. Upgrade the browser
 SDK, wallet-origin assets and server SDK together.
-The browser SDK and the server SDK use version **0.80.0**.
+The browser SDK and the server SDK use version **0.81.0**.
 The signed recovery CLI remains at **0.29.0**.
 See [release notes](./apps/docs/src/releases.md) and the
 [hosted integration guide](./apps/docs/src/deploy-and-operate/hosted-integration.md)
@@ -30,10 +30,12 @@ changes that npm does not yet publish.
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
 
-## Next release (not released yet)
+## Release 0.81.0
 
 - Email OTP: a wallet with only a NEAR key signs right after its registration. Before, its registration did not open the key for the Wallet Session, so a signature failed with "Email OTP Ed25519 warm seal is unavailable for this Wallet Session". 0.79.0 and 0.80.0 have this fault, and 0.77.0 and 0.78.0 have the code that causes it.
 - Email OTP (`@seams/host`): a Gateway that trusts an Auth Worker asks it for a code only for the wallet of an account (an ID of the form `acct_` and 22 characters). For each other wallet the Gateway sends the code, as with no Auth Worker. Before, the owner of a wallet of the old sign-in could not unlock it with an email code: the Auth Worker knows no account with its ID, so nobody sent the code.
+- Deploy: the Router and SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change. Deploy the server and the Wallet host of `@seams/host` together, then the apps. The VoiceID assets keep their behavior, but deploy them from the same release. An upgrade from 0.79.0 or older does the steps of 0.80.0 first.
+- Compatibility: the Wallet iframe protocol stays **25.0.0**, and the VoiceID host API stays 12. The voice libraries stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. Install `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.81.0, and `@seams/cli` at 0.29.0. `@seams/auth` is not published yet.
 
 ## Release 0.80.0
 
