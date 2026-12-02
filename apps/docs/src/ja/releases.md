@@ -1,7 +1,37 @@
 ---
-title: リリース 0.81.0
-description: NEARの鍵だけを持つウォレットは、Email OTPの登録の直後に署名できます。アカウントのないウォレットのメールコードは、Gatewayが送信します。
+title: リリース 0.82.0
+description: '@seams/authをnpmで公開しました。アカウントのMPCウォレットは、VoiceIDでアンロックし、自分のカードで復元し、各メールコードをAuth Workerから受け取ります。'
 ---
+
+# リリース 0.82.0
+
+アプリは`@seams/auth`、`@seams/mpc-wallet`、`@seams/wallet-connect`の **0.82.0** を、運用者は`@seams/host`の **0.82.0** をインストールします。先にAuth Workerを2つの新しい用途とともにデプロイし、次に`@seams/host`のGatewayとWalletホストを一緒にデプロイし、最後にアプリをデプロイしてください。0.80.0以前からアップグレードする場合は、先に0.81.0の手順を実行してください。
+
+0.81.0からの変更:
+
+- `@seams/auth`をnpmで公開しました。アプリのページでユーザーをサインインさせ（`@seams/auth/client`、`@seams/auth/react`）、アプリのバックエンドは`verifyLoginToken`（`@seams/auth/server`）でログイントークンを確認します。[Seams Auth](/ja/guides/seams-auth)と[Seams Authへの移行](/ja/guides/move-to-seams-auth)を参照してください。
+- `wallet.unlock({ with: 'voiceid' })`は、ウォレットにVoiceIDがある端末で、アカウントのウォレットをVoiceIDでアンロックします。`wallet.surfaces`は、確認カードまたはSpeak-to-Signカードを、アプリのダイアログに表示します。
+- ページが取り消した後で終わったアンロックは、ウォレットを再びロックします。
+- `wallet.restore`は、古いサインインのメニューの代わりに、復元コードまたはリンク済みデバイスのための小さなウォレットのカードを開きます。
+- `wallet.methods.create({ method })`は、認証ダイアログで新しい方式を作り、ウォレットに与えます。`MpcWalletProvider`の下では、アカウントのメニューと設定ページが、サインインしているアカウントを使います。ロックされたウォレットの設定ページには、ウォレットのアンロックと2つの復元を表示します。
+- Email OTP（`@seams/host`）: アカウントのウォレットでは、ウォレットのすべてのメールコードをAuth Workerが送ります。対象は、方式またはリンク済みデバイスの削除、復元コードの操作、コードのローテーションのアンロック、パスキーを加える前のメールの証明、ウォレットのメール方式でリンクする新しいデバイス、ウォレットの別のリージョンへの移動です。削除、復元コードの操作、移動は、操作と同じ書き込みでコードを使います。書き込みが失敗したときは、コードが残ります。アカウントのないウォレットは、Gatewayのコードを使い続けます。
+- Email OTP: ブラウザーがAuth Workerのコードを保持していないとき（たとえば再読み込みの後）、プロンプトは誤ったコードのエラーの代わりに、新しいコードを求めます。
+
+破壊的変更:
+
+- `createMpcWallet`には`auth.methods.list`と`auth.methods.add`が必要です。`createSeamsAuth`のオブジェクトにはこの2つがあります。独自の`auth`オブジェクトを渡すアプリは、2つを加えてください。
+- `SeamsWebProvider`は`client`の代わりに`wallet`を受け取ります。これを渡していたのは`MpcWalletProvider`だけです。
+- `MpcWalletProvider`の下では、プロバイダーの`unlock(walletId)`は拒否されます。`wallet.unlock()`を使ってください。
+- メールコードのないアカウントのウォレットでは、新しいデバイスが新しいメールアドレスでリンクできなくなりました。Gatewayは`new_email_address_not_allowed`を返します。デバイスをパスキーでリンクしてから、`wallet.methods.create`でアドレスを加えてください。
+
+互換性:
+
+- Walletホストより前に、Auth Workerのオーディエンス`wallet`に用途`device_link`と`wallet_relocation`を加えてデプロイしてください。この2つがないAuth Workerは、リンクするデバイスと移動のコードを拒否します。
+- GatewayはWalletホストと一緒に、またはその前にデプロイしてください。古いGatewayはフィールド`codeSender`を拒否するため、Gatewayが新しくなるまで、所有者の証明、リンクするデバイス、移動のメールコードは失敗します。古いWalletホストは、`wallet.unlock`の`with`を無視します。
+- 0.81.0と0.82.0のアプリとWalletホストは、互いの`wallet.restore`をエラーで拒否します。
+- RouterとSigningWorkerのWorker、署名用D1マイグレーション、authのD1マイグレーションは変わりません。
+- `@seams/voice-verdict`、`@seams/voice-capture`、`@seams/voice-sign`は **0.72.0** のまま、`@seams/sayso-verdict`は **0.2.0** のままです。`@seams/cli`は **0.29.0** のままです。
+- VoiceIDのホストAPIは12のまま、ウォレットのiframeプロトコルは **25.0.0** のままです。`@seams/auth`、`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`を0.82.0でインストールしてください。
 
 # リリース 0.81.0
 

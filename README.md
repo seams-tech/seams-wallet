@@ -8,6 +8,7 @@ SDK version: **0.81.0**. [Read the documentation](https://docs.wallet.seams.sh/)
 The packages are:
 
 - `@seams/mpc-wallet` — the embedded MPC wallet: browser SDK, React components and the VoiceID page code. It includes Speak-to-Sign: experimental, testnet-only NEAR signing by voice, which needs VoiceID.
+- `@seams/auth` — Seams Auth: the sign-in of the app page with a passkey, an email code or VoiceID, and the check of the login token for the app's backend.
 - `@seams/wallet-connect` — connectors for existing EVM and NEAR wallets, with no Seams account or custody.
 - `@seams/host` — the services that an operator deploys: the Wallet Gateway, packaged Worker runtimes, migrations, the wallet origin document, the VoiceID host plugin, and the Auth Worker and account origin of Seams Auth.
 - `@seams/cli@0.29.0` — the recovery CLI launcher, with its signed native release;
@@ -20,7 +21,7 @@ Seams Wallet is licensed under Apache-2.0. See `LICENSE.md`.
 
 The browser and server SDKs use wallet iframe protocol `25.0.0`. Upgrade the browser
 SDK, wallet-origin assets and server SDK together.
-The browser SDK and the server SDK use version **0.81.0**.
+The browser SDK and the server SDK use version **0.82.0**.
 The signed recovery CLI remains at **0.29.0**.
 See [release notes](./apps/docs/src/releases.md) and the
 [hosted integration guide](./apps/docs/src/deploy-and-operate/hosted-integration.md)
@@ -29,6 +30,15 @@ changes that npm does not yet publish.
 
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
+
+## Release 0.82.0
+
+- `@seams/auth` is on npm: the sign-in of the app page and the check of the login token for its backend.
+- `wallet.unlock({ with: 'voiceid' })`, `wallet.surfaces`, a card of its own for `wallet.restore`, and `wallet.methods.create`. Below `MpcWalletProvider` the account menu and the settings page use the signed-in account.
+- Email OTP (`@seams/host`): for the wallet of an account, the Auth Worker sends every email code of the wallet, also for a linked device and a wallet move. A wallet with no account keeps the Gateway's code. A new device of an account wallet that has no email code cannot link with a new email address.
+- Breaking: `createMpcWallet` needs `auth.methods.list` and `auth.methods.add`; `SeamsWebProvider` takes `wallet` in place of `client`; below `MpcWalletProvider` the provider's `unlock(walletId)` rejects.
+- Deploy: the Auth Worker with the purposes `device_link` and `wallet_relocation`, then the Gateway and the Wallet host of `@seams/host` together, then the apps. The Router and SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
+- Compatibility: the Wallet iframe protocol stays **25.0.0**, and the VoiceID host API stays 12. The voice libraries stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. Install `@seams/auth`, `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.82.0, and `@seams/cli` at 0.29.0.
 
 ## Release 0.81.0
 

@@ -1,7 +1,37 @@
 ---
-title: Release 0.81.0
-description: A wallet with only a NEAR key signs right after its Email OTP registration, and the Gateway sends the email code of a wallet that has no account.
+title: Release 0.82.0
+description: '@seams/auth is on npm, and the MPC wallet of an account unlocks with VoiceID, restores in its own card and takes each email code from the Auth Worker.'
 ---
+
+# Release 0.82.0
+
+The app installs `@seams/auth`, `@seams/mpc-wallet` and `@seams/wallet-connect` **0.82.0**, and the operator installs `@seams/host` **0.82.0**. Deploy the Auth Worker with its two new purposes first, then the Gateway and the Wallet host of `@seams/host` together, and then the apps. An upgrade from 0.80.0 or older does the steps of 0.81.0 first.
+
+Since 0.81.0:
+
+- `@seams/auth` is on npm. It signs a user in on the app page (`@seams/auth/client`, `@seams/auth/react`), and the app's backend checks the login token with `verifyLoginToken` (`@seams/auth/server`). See [Seams Auth](/guides/seams-auth) and [Move to Seams Auth](/guides/move-to-seams-auth).
+- `wallet.unlock({ with: 'voiceid' })` unlocks the wallet of the account with VoiceID, on a device where the wallet has VoiceID. `wallet.surfaces` shows a confirm card or a Speak-to-Sign card in the app's own dialog.
+- An unlock that ends after the page cancelled it locks the wallet again.
+- `wallet.restore` opens a small wallet card for a recovery code or a linked device, in place of the old sign-in menu.
+- `wallet.methods.create({ method })` makes a new method in the auth dialog and gives it to the wallet. Below `MpcWalletProvider`, the account menu and the settings page use the signed-in account. The settings page of a locked wallet shows Unlock wallet and the two restores.
+- Email OTP (`@seams/host`): for the wallet of an account, the Auth Worker now sends every email code of the wallet. This covers the removal of a method or a linked device, the recovery-code operations, the unlock of a code rotation, the email proof before a passkey addition, a new device that links with the wallet's email method, and the move of a wallet to another region. A removal, a recovery-code operation and a move spend the code in the same write as the operation, so a failed write keeps the code. A wallet with no account keeps the Gateway's code.
+- Email OTP: when the browser no longer holds a code of the Auth Worker, for example after a reload, the prompt asks for a new code in place of a wrong-code error.
+
+Breaking changes:
+
+- `createMpcWallet` needs `auth.methods.list` and `auth.methods.add`. The object of `createSeamsAuth` has them. An app that passes its own `auth` object must add them.
+- `SeamsWebProvider` takes `wallet` in place of `client`. Only `MpcWalletProvider` passed it.
+- Below `MpcWalletProvider`, the provider's `unlock(walletId)` rejects. Use `wallet.unlock()`.
+- A new device of an account wallet that has no email code can no longer link with a new email address: the Gateway answers `new_email_address_not_allowed`. Link the device with a passkey, then add the address with `wallet.methods.create`.
+
+Compatibility:
+
+- Deploy the Auth Worker with the purposes `device_link` and `wallet_relocation` in its audience `wallet` before the Wallet host. An Auth Worker without them refuses the code of a linked device and of a move.
+- Deploy the Gateway with the Wallet host, or before it. An older Gateway refuses the field `codeSender`, so the email codes of the owner proofs, of a linked device and of a move fail until the Gateway moves. An older Wallet host ignores `with` of `wallet.unlock`.
+- An app and a Wallet host of 0.81.0 and 0.82.0 refuse each other's `wallet.restore` with an error.
+- The Router and the SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
+- `@seams/voice-verdict`, `@seams/voice-capture` and `@seams/voice-sign` stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. `@seams/cli` stays at **0.29.0**.
+- The VoiceID host API stays 12, and the Wallet iframe protocol stays **25.0.0**. Install `@seams/auth`, `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.82.0.
 
 # Release 0.81.0
 

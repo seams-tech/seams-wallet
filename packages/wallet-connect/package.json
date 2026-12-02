@@ -1,6 +1,6 @@
 {
   "name": "@seams/wallet-connect",
-  "version": "0.81.0",
+  "version": "0.82.0",
   "type": "module",
   "description": "Connect existing EVM and NEAR browser wallets to a web app, with no Seams account or MPC wallet",
   "exports": {
