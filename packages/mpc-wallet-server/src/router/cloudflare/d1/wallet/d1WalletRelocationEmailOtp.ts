@@ -3,11 +3,13 @@ import { sha256Utf8DigestB64u, type DigestB64u } from '@shared/utils/canonicalPr
 import { sha256HexUtf8 } from '@shared/utils/digests';
 import {
   EMAIL_OTP_CHANNEL,
+  type StepUpEmailCode,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_RELOCATION_OPERATION,
 } from '@protocol/emailOtpDomain';
+import type { EmailStatementService } from '../../../../accountLayer/emailStatementProofs';
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
-import type { D1DatabaseLike } from '../../../../storage/tenantRoute';
+import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../../storage/tenantRoute';
 import type { D1TenantScope } from '../../../../core/d1TenantStore';
 import type { CloudflareD1EmailOtpChallengeVerifier } from '../emailOtp/d1EmailOtpChallengeVerifier';
 import type { CloudflareD1EmailOtpChallengeStore } from '../emailOtp/d1EmailOtpChallengeStore';
@@ -24,6 +26,11 @@ export type WalletRelocationEmailOtpServices = {
   readonly issuer: CloudflareD1EmailOtpChallengeIssuer;
   readonly verifier: CloudflareD1EmailOtpChallengeVerifier;
   readonly emailOtpChallenges: CloudflareD1EmailOtpChallengeStore;
+  /** The Auth Worker sends the code of an account wallet when the browser asks for it. */
+  readonly statements: Pick<
+    EmailStatementService,
+    'createEmailStatementChallenge' | 'prepareEmailStatement'
+  >;
 };
 
 export async function walletRelocationEmailOtpBinding(
@@ -44,16 +51,19 @@ export async function walletRelocationEmailOtpBinding(
   );
 }
 
-export async function verifyWalletRelocationEmailOtp(input: {
-  readonly database: D1DatabaseLike;
-  readonly scope: D1TenantScope;
-  readonly binding: WalletRelocationChallengeBinding;
-  readonly challengeId: string;
-  readonly otpCode: string;
-  readonly nowMs: number;
-  readonly verifier: CloudflareD1EmailOtpChallengeVerifier;
-  readonly emailOtpChallenges: CloudflareD1EmailOtpChallengeStore;
-}): Promise<WalletRelocationFactorVerification> {
+/**
+ * Checks the code of a move: the code that this server sent, or the Auth Worker's statement for
+ * the code that it sent to the owner's email method. The code is spent in the approval's batch.
+ */
+export async function verifyWalletRelocationEmailOtp(
+  input: {
+    readonly database: D1DatabaseLike;
+    readonly scope: D1TenantScope;
+    readonly binding: WalletRelocationChallengeBinding;
+    readonly code: StepUpEmailCode;
+    readonly nowMs: number;
+  } & Pick<WalletRelocationEmailOtpServices, 'verifier' | 'emailOtpChallenges' | 'statements'>,
+): Promise<WalletRelocationFactorVerification> {
   const challenges = new D1WalletRelocationChallenges(input.database, input.scope);
   const challenge = await challenges.read(input.binding);
   if (
@@ -74,31 +84,50 @@ export async function verifyWalletRelocationEmailOtp(input: {
     (await sha256HexUtf8(enrollment.verifiedEmail)) !== owner.method.emailHashHex
   )
     return { kind: 'denied' };
-  const otp = await input.emailOtpChallenges.read(input.challengeId);
-  if (
-    !otp ||
-    otp.createdAtMs < challenge.createdAtMs ||
-    otp.createdAtMs > input.nowMs ||
-    otp.expiresAtMs < challenge.expiresAtMs
-  )
-    return { kind: 'denied' };
   const ownerProofBindingDigest = await walletRelocationEmailOtpBinding(
     input.scope,
     input.binding,
     challenge.challengeB64u,
   );
-  const verified = await input.verifier.verifyExistingForBatch({
-    userId: enrollment.providerUserId,
-    walletId: input.binding.walletId,
-    orgId: input.scope.orgId,
-    challengeId: input.challengeId,
-    otpCode: input.otpCode,
-    otpChannel: EMAIL_OTP_CHANNEL,
-    ownerProofBindingDigest,
-    action: WALLET_EMAIL_OTP_ACTIONS.relocation,
-    operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
-  });
-  if (!verified.ok || verified.consumeInBatch.length === 0) return { kind: 'denied' };
+  const { code } = input;
+  let consumeInBatch: readonly D1PreparedStatementLike[];
+  if (code.statement !== undefined) {
+    // The binding names this relocation challenge, so the statement proves this move only.
+    const prepared = await input.statements.prepareEmailStatement({
+      walletId: input.binding.walletId,
+      walletAuthMethodId: owner.method.walletAuthMethodId,
+      operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
+      ownerProofBindingDigest,
+      userId: enrollment.providerUserId,
+      orgId: input.scope.orgId,
+      challenge: code.challengeId,
+      statement: code.statement,
+    });
+    if (!prepared.ok) return { kind: 'denied' };
+    consumeInBatch = prepared.consumeInBatch;
+  } else {
+    const otp = await input.emailOtpChallenges.read(code.challengeId);
+    if (
+      !otp ||
+      otp.createdAtMs < challenge.createdAtMs ||
+      otp.createdAtMs > input.nowMs ||
+      otp.expiresAtMs < challenge.expiresAtMs
+    )
+      return { kind: 'denied' };
+    const verified = await input.verifier.verifyExistingForBatch({
+      userId: enrollment.providerUserId,
+      walletId: input.binding.walletId,
+      orgId: input.scope.orgId,
+      challengeId: code.challengeId,
+      otpCode: code.otpCode,
+      otpChannel: EMAIL_OTP_CHANNEL,
+      ownerProofBindingDigest,
+      action: WALLET_EMAIL_OTP_ACTIONS.relocation,
+      operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
+    });
+    if (!verified.ok || verified.consumeInBatch.length === 0) return { kind: 'denied' };
+    consumeInBatch = verified.consumeInBatch;
+  }
   return {
     kind: 'verified',
     authorityDigestB64u: owner.authority.authorityDigestB64u,
@@ -122,7 +151,7 @@ export async function verifyWalletRelocationEmailOtp(input: {
           enrollment.verifiedEmail,
         ),
       input.database.prepare(D1_BATCH_CAS_GUARD_SQL),
-      ...verified.consumeInBatch,
+      ...consumeInBatch,
       ...challenges.prepareConsume(challenge, input.nowMs),
     ],
   };

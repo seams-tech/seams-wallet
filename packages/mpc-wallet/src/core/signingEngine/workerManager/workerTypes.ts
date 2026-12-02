@@ -43,7 +43,7 @@ import type { ThresholdRuntimePolicyScope } from '../threshold/sessionPolicy';
 import type {
   StepUpEmailCode,
   WalletEmailOtpChannel,
-  WalletEmailOtpLoginOperation,
+  WalletEmailOtpStatementOperation,
 } from '@protocol/emailOtpDomain';
 import type {
   EmailOtpChallengeDelivery,
@@ -686,7 +686,7 @@ export interface EmailOtpWorkerOperationMap {
       proofChallenge: unknown;
       walletId: string;
       walletAuthMethodId: string;
-      operation: WalletEmailOtpLoginOperation;
+      operation: WalletEmailOtpStatementOperation;
     };
     result: {
       challengeId: string;

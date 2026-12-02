@@ -49,6 +49,7 @@ import {
   type LinkedDeviceEmailOtpChallengeResendRequestV1,
   type LinkedDeviceEmailOtpChallengeVerifyRequestV1,
   type LinkedDeviceEmailOtpChallengeResultV1,
+  type LinkedDeviceAuthWorkerCodeV1,
   type LinkedDeviceEmailOtpVerificationResultV1,
   type LinkedDeviceTargetPreparationV1,
   type LinkedDevicePasskeyCreationOptionsV1,
@@ -1170,7 +1171,26 @@ function emailOtpChallengeStartRequestV1() {
 export function parseLinkedDeviceEmailOtpChallengeStartRequestV1(
   raw: unknown,
 ): LinkedDeviceEmailOtpChallengeStartRequestV1 {
-  return emailOtpChallengeStartRequestV1()(raw, 'LinkedDeviceEmailOtpChallengeStartRequestV1');
+  return withCodeSenderV1(
+    raw,
+    emailOtpChallengeStartRequestV1(),
+    'LinkedDeviceEmailOtpChallengeStartRequestV1',
+  );
+}
+
+/** A request that asks for a code of the Auth Worker carries `codeSender`; an older one does not. */
+function withCodeSenderV1<T>(
+  raw: unknown,
+  parse: WireParser<T>,
+  label: string,
+): T & { readonly codeSender?: 'auth_worker' } {
+  const record = requireRecord(raw, label);
+  // With no `codeSender`, the optional field is absent, which the type allows.
+  if (!Object.hasOwn(record, 'codeSender'))
+    return parse(record, label) as T & { readonly codeSender?: never };
+  const { codeSender, ...rest } = record;
+  if (codeSender !== 'auth_worker') throw new Error(`${label}.codeSender is invalid`);
+  return { ...parse(rest, label), codeSender };
 }
 
 function emailOtpChallengeResendRequestV1() {
@@ -1184,7 +1204,11 @@ function emailOtpChallengeResendRequestV1() {
 export function parseLinkedDeviceEmailOtpChallengeResendRequestV1(
   raw: unknown,
 ): LinkedDeviceEmailOtpChallengeResendRequestV1 {
-  return emailOtpChallengeResendRequestV1()(raw, 'LinkedDeviceEmailOtpChallengeResendRequestV1');
+  return withCodeSenderV1(
+    raw,
+    emailOtpChallengeResendRequestV1(),
+    'LinkedDeviceEmailOtpChallengeResendRequestV1',
+  );
 }
 
 function emailOtpChallengeVerifyRequestV1() {
@@ -1201,10 +1225,23 @@ function emailOtpChallengeVerifyRequestV1() {
   });
 }
 
+function emailOtpChallengeStatementRequestV1() {
+  return wireObject({
+    kind: wireLiteral('linked_device_email_otp_challenge_verify_request_v1'),
+    linkSessionId: sessionId,
+    challengeId: parseNonEmptyToken,
+    statement: parseNonEmptyToken,
+  });
+}
+
 export function parseLinkedDeviceEmailOtpChallengeVerifyRequestV1(
   raw: unknown,
 ): LinkedDeviceEmailOtpChallengeVerifyRequestV1 {
-  return emailOtpChallengeVerifyRequestV1()(raw, 'LinkedDeviceEmailOtpChallengeVerifyRequestV1');
+  const label = 'LinkedDeviceEmailOtpChallengeVerifyRequestV1';
+  const record = requireRecord(raw, label);
+  return Object.hasOwn(record, 'statement')
+    ? emailOtpChallengeStatementRequestV1()(record, label)
+    : emailOtpChallengeVerifyRequestV1()(record, label);
 }
 
 function emailOtpChallengeResultV1() {
@@ -1217,10 +1254,24 @@ function emailOtpChallengeResultV1() {
   });
 }
 
+function authWorkerCodeV1() {
+  return wireObject({
+    proofChallenge: (raw, label): Readonly<Record<string, unknown>> => requireRecord(raw, label),
+    walletAuthMethodId,
+  });
+}
+
 export function parseLinkedDeviceEmailOtpChallengeResultV1(
   raw: unknown,
 ): LinkedDeviceEmailOtpChallengeResultV1 {
-  return emailOtpChallengeResultV1()(raw, 'LinkedDeviceEmailOtpChallengeResultV1');
+  const label = 'LinkedDeviceEmailOtpChallengeResultV1';
+  const record = requireRecord(raw, label);
+  if (!Object.hasOwn(record, 'authWorker')) return emailOtpChallengeResultV1()(record, label);
+  const { authWorker, ...rest } = record;
+  return {
+    ...emailOtpChallengeResultV1()(rest, label),
+    authWorker: authWorkerCodeV1()(authWorker, `${label}.authWorker`),
+  };
 }
 
 function emailOtpVerificationResultV1() {
@@ -1535,17 +1586,21 @@ declare const schemasParseTheirDeclaredTypes: AllTrue<
     ParsesExactly<typeof emailOtpVerificationResultV1, LinkedDeviceEmailOtpVerificationResultV1>,
     ParsesExactly<
       typeof emailOtpChallengeStartRequestV1,
-      LinkedDeviceEmailOtpChallengeStartRequestV1
+      Omit<LinkedDeviceEmailOtpChallengeStartRequestV1, 'codeSender'>
     >,
     ParsesExactly<
       typeof emailOtpChallengeResendRequestV1,
-      LinkedDeviceEmailOtpChallengeResendRequestV1
+      Omit<LinkedDeviceEmailOtpChallengeResendRequestV1, 'codeSender'>
     >,
     ParsesExactly<
-      typeof emailOtpChallengeVerifyRequestV1,
+      typeof emailOtpChallengeVerifyRequestV1 | typeof emailOtpChallengeStatementRequestV1,
       LinkedDeviceEmailOtpChallengeVerifyRequestV1
     >,
-    ParsesExactly<typeof emailOtpChallengeResultV1, LinkedDeviceEmailOtpChallengeResultV1>,
+    ParsesExactly<
+      typeof emailOtpChallengeResultV1,
+      Omit<LinkedDeviceEmailOtpChallengeResultV1, 'authWorker'>
+    >,
+    ParsesExactly<typeof authWorkerCodeV1, LinkedDeviceAuthWorkerCodeV1>,
     ParsesExactly<
       typeof cancelUnclaimedRequestV1,
       TransportRequest<'linked_device_session_cancel_unclaimed_request_v1'>

@@ -1,5 +1,8 @@
 import type { WalletAuthMethodId, WalletId } from '@protocol/domainIds';
-import type { WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
+import type {
+  WalletEmailOtpLoginOperation,
+  WalletEmailOtpStatementOperation,
+} from '@protocol/emailOtpDomain';
 import { isAccountWalletId } from '@protocol/registration/registrationIds';
 import { failure } from '@shared/utils/failure';
 import { secureRandomBase64Url } from '@shared/utils/secureRandomId';
@@ -19,7 +22,7 @@ const CHALLENGE_TTL_MS = 10 * 60_000;
 type EmailStatementScope = {
   readonly walletId: WalletId;
   readonly walletAuthMethodId: WalletAuthMethodId;
-  readonly operation: WalletEmailOtpLoginOperation;
+  readonly operation: WalletEmailOtpStatementOperation;
   /** Binds the wallet, the provider identity, the operation and the request origin. */
   readonly ownerProofBindingDigest: string;
 };
@@ -46,7 +49,7 @@ export interface EmailStatementService {
     },
   ): Promise<({ readonly ok: true } & EmailStatementChallenge) | Refusal>;
   verifyEmailStatement(
-    input: StatementInput,
+    input: StatementInput & { readonly operation: WalletEmailOtpLoginOperation },
   ): Promise<({ readonly ok: true; readonly challengeId: string } & EmailLoginGrant) | Refusal>;
   /**
    * Checks the statement and uses its challenge, with no login grant: the proof of an operation

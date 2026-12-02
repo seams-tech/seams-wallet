@@ -21,21 +21,35 @@ import {
   type WalletHostManagementRequestV1,
 } from '@/SeamsWeb/operations/devices/walletHostOwnerAuthority';
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
+import { WALLET_EMAIL_OTP_RELOCATION_OPERATION } from '@protocol/emailOtpDomain';
+import {
+  codeSenderField,
+  confirmOwnerEmailCode,
+  ownerEmailChallenge,
+} from '@/SeamsWeb/operations/authMethods/emailOtp/ownerEmailCode';
 
 const PATH = '/wallet/placement/v1/relocations';
 type Context = WalletPlacementSession & {
   readonly managementRequest: WalletHostManagementRequestV1;
   readonly signingEngine: Pick<
     BrowserSigningSurface,
-    'getAuthenticationCredentialsSerialized' | 'requestEmailOtpOwnerConfirmation'
+    | 'getAuthenticationCredentialsSerialized'
+    | 'requestEmailOtpOwnerConfirmation'
+    | 'getEmailOtpAuthClient'
+    | 'getSignerWorkerContext'
   >;
 };
+type EmailChallenge = Awaited<ReturnType<typeof ownerEmailChallenge>>;
 type Challenge = {
   readonly challengeB64u: string;
   readonly expiresAtMs: number;
-  readonly factor:
-    | { readonly kind: 'passkey' }
-    | { readonly kind: 'email_otp'; readonly challengeId: string; readonly emailHint: string };
+  readonly factor: { readonly kind: 'passkey' } | ({ readonly kind: 'email_otp' } & EmailChallenge);
+};
+/** The email factor as the Gateway answers it: its own code, or a code of the Auth Worker. */
+type EmailFactorAnswer = {
+  readonly kind: 'email_otp';
+  readonly answer: Parameters<typeof ownerEmailChallenge>[1];
+  readonly walletAuthMethodId: string;
 };
 type MoveContext = {
   readonly host: Context;
@@ -48,7 +62,12 @@ function assertAuthentication(context: MoveContext): void {
     throw new Error('Wallet authentication changed during relocation approval');
 }
 
-function parseChallenge(raw: unknown, request: WalletMoveRequest): Challenge {
+function parseChallenge(
+  raw: unknown,
+  request: WalletMoveRequest,
+): Omit<Challenge, 'factor'> & {
+  readonly factor: { readonly kind: 'passkey' } | EmailFactorAnswer;
+} {
   const value = requireRecord(raw, 'Wallet relocation challenge');
   if (
     value.kind !== 'challenge' ||
@@ -68,14 +87,27 @@ function parseChallenge(raw: unknown, request: WalletMoveRequest): Challenge {
   if (factor.kind === 'passkey')
     return { challengeB64u, expiresAtMs: value.expiresAtMs, factor: { kind: 'passkey' } };
   if (factor.kind !== 'email_otp') throw new Error('Wallet relocation factor is unsupported');
+  if (Object.hasOwn(factor, 'proofChallenge'))
+    return {
+      challengeB64u,
+      expiresAtMs: value.expiresAtMs,
+      factor: {
+        kind: 'email_otp',
+        answer: { proofChallenge: requireRecord(factor.proofChallenge, 'Proof challenge') },
+        walletAuthMethodId: requireCanonicalString(factor.walletAuthMethodId, 'Email method'),
+      },
+    };
   const delivery = requireRecord(factor.delivery, 'Wallet relocation email delivery');
   return {
     challengeB64u,
     expiresAtMs: value.expiresAtMs,
     factor: {
       kind: 'email_otp',
-      challengeId: requireCanonicalString(factor.challengeId, 'OTP challenge'),
-      emailHint: requireCanonicalString(delivery.emailHint, 'Email hint'),
+      answer: {
+        challengeId: requireCanonicalString(factor.challengeId, 'OTP challenge'),
+        emailHint: requireCanonicalString(delivery.emailHint, 'Email hint'),
+      },
+      walletAuthMethodId: '',
     },
   };
 }
@@ -86,18 +118,28 @@ async function requestChallenge(context: MoveContext): Promise<Challenge> {
     walletId: context.request.walletId,
     method: 'POST',
     canonicalPath: `${PATH}/challenge`,
-    body: context.request,
+    body: { ...context.request, ...codeSenderField(context.host.signingEngine) },
   });
   assertAuthentication(context);
   if (response.status !== 200)
     throw new Error(`Wallet relocation challenge failed (${response.status})`);
-  return parseChallenge(response.body, context.request);
+  const { factor, ...challenge } = parseChallenge(response.body, context.request);
+  if (factor.kind === 'passkey') return { ...challenge, factor };
+  // For a code of the Auth Worker, the email worker asks the Auth Worker to send it.
+  const email = await ownerEmailChallenge(context.host.signingEngine, factor.answer, {
+    walletId: context.request.walletId,
+    walletAuthMethodId: factor.walletAuthMethodId,
+    operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
+  });
+  assertAuthentication(context);
+  return { ...challenge, factor: { kind: 'email_otp', ...email } };
 }
 
-async function resend(context: MoveContext): Promise<{ challengeId: string; emailHint: string }> {
-  const challenge = await requestChallenge(context);
-  if (challenge.factor.kind !== 'email_otp') throw new Error('Wallet relocation factor changed');
-  return { challengeId: challenge.factor.challengeId, emailHint: challenge.factor.emailHint };
+async function resend(context: MoveContext): Promise<EmailChallenge> {
+  const { factor } = await requestChallenge(context);
+  if (factor.kind !== 'email_otp') throw new Error('Wallet relocation factor changed');
+  const { kind: _kind, ...email } = factor;
+  return email;
 }
 
 async function collectProof(context: MoveContext, challenge: Challenge) {
@@ -120,23 +162,18 @@ async function collectProof(context: MoveContext, challenge: Challenge) {
       return { kind: 'passkey' as const, credential: redactCredentialExtensionOutputs(credential) };
     }
     case 'email_otp': {
-      const confirmed = await context.host.signingEngine.requestEmailOtpOwnerConfirmation({
+      const { kind: _kind, ...email } = challenge.factor;
+      const code = await confirmOwnerEmailCode(context.host.signingEngine, {
         purpose: 'move_wallet',
         walletId: context.request.walletId,
-        emailAddress: challenge.factor.emailHint,
-        emailHint: challenge.factor.emailHint,
-        challengeId: challenge.factor.challengeId,
+        challenge: email,
+        resend: resend.bind(null, context),
         confirmerText: {
           title: 'Move wallet region',
           body: `Enter the code to move this wallet to ${context.request.destinationRegion}.`,
         },
-        onResend: resend.bind(null, context),
       });
-      return {
-        kind: 'email_otp' as const,
-        challengeId: confirmed.challengeId,
-        otpCode: confirmed.otpCode,
-      };
+      return { kind: 'email_otp' as const, ...code };
     }
     default:
       return assertNever(challenge.factor);

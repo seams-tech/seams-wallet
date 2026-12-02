@@ -268,8 +268,9 @@ One separation has no recorded reason:
   reason is rule 1, but no document states it.
 
 When the deployment has an Auth Worker, the `emailOtp` worker also asks it for the unlock code,
-the step-up codes and the codes of the owner proofs (a removal, the recovery-code operations and
-the source of a passkey addition), and sends it the code that the owner types
+the step-up codes and the codes of the owner proofs (a removal, the recovery-code operations,
+the source of a passkey addition, a linked device and the move of a wallet), and sends it the code
+that the owner types
 ([Email OTP](otp/email-otp.md)). For an owner proof whose challenge comes from another Gateway
 route, the main thread gives the worker the route's challenge with `sendAuthWorkerCode`.
 The worker already sent the code to the Gateway, so no new kind of secret enters it. For a

@@ -11,6 +11,12 @@
  * only the code it received. Challenges reuse the Email OTP issuer, verifier,
  * rate limits and lockouts, bound by a digest over the whole device-link
  * context.
+ *
+ * For the wallet of an account, the Auth Worker sends the code to the wallet's
+ * email method when the device asks for it, and device 2 supplies the Auth
+ * Worker's statement. The Auth Worker adds an address only for a signed-in
+ * account, so a new address on the wallet of an account is refused: the device
+ * links with a passkey, and the owner adds the address afterwards.
  */
 import type {
   LinkedDeviceApprovalV1,
@@ -25,10 +31,17 @@ import { sha256HexUtf8 } from '@shared/utils/digests';
 import type { WalletAuthMethodId, VerifiedEmailAddress } from '@protocol/domainIds';
 import {
   EMAIL_OTP_CHANNEL,
+  type StepUpEmailCode,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
   WALLET_EMAIL_OTP_REGISTRATION_OPERATION,
 } from '@protocol/emailOtpDomain';
+import { isAccountWalletId } from '@protocol/registration/registrationIds';
+import {
+  issueAuthWorkerChallenge,
+  type EmailStatementService,
+} from '../../../../accountLayer/emailStatementProofs';
+import type { D1WalletAuthMethodStore } from '../../../../core/d1WalletAuthMethodStore';
 import {
   computeLinkedDeviceEmailOtpAuthorityDigestV1,
   computeLinkedDeviceEmailOtpChallengeBindingDigestV1,
@@ -99,6 +112,12 @@ type D1LinkedDeviceEmailOtpTargetFactorOptionsV1 = {
   >;
   /** The wallet's enrollment decides between a new enrollment and an added factor. */
   readonly enrollments: Pick<CloudflareD1EmailOtpEnrollmentStore, 'readEnrollment'>;
+  /** The Auth Worker sends the code of an account wallet to the wallet's email method. */
+  readonly emailStatements: Pick<
+    EmailStatementService,
+    'createEmailStatementChallenge' | 'consumeEmailStatement'
+  >;
+  readonly methods: Pick<D1WalletAuthMethodStore, 'listForWalletV2'>;
   readonly orgId: string;
   readonly grants: Pick<
     D1LinkedDeviceEmailOtpGrantStoreV1,
@@ -123,33 +142,19 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
   }
 
   async startChallengeV1(
-    input:
-      | {
-          readonly session: LinkedDeviceSessionRecordV1;
-          readonly approval: LinkedDeviceApprovalV1;
-          readonly preparation: LinkedDeviceTargetPreparationV1;
-          readonly resend: false;
-          readonly requestedAtMs: number;
-        }
-      | {
-          readonly session: LinkedDeviceSessionRecordV1;
-          readonly approval: LinkedDeviceApprovalV1;
-          readonly preparation: LinkedDeviceTargetPreparationV1;
-          readonly resend: true;
-          readonly requestedAtMs: number;
-        },
-  ): Promise<
-    | {
-        readonly kind: 'sent';
-        readonly challengeId: string;
-        readonly maskedEmailHint: string;
-        readonly expiresAtMs: number;
-        readonly resendAvailableAtMs: number;
-      }
-    | RefusedV1
-  > {
+    input: Parameters<DeviceLinkingEmailOtpTargetFactorProviderV1['startChallengeV1']>[0],
+  ): ReturnType<DeviceLinkingEmailOtpTargetFactorProviderV1['startChallengeV1']> {
     const context = await this.resolveChallengeContextV1(input.approval, input.preparation);
     if (context.kind === 'refused') return context;
+    // Only the wallet of an account gets a code of the Auth Worker; others keep this server's code.
+    if (
+      input.takesAuthWorkerCode &&
+      context.enrollment.kind === 'existing_enrollment' &&
+      isAccountWalletId(input.approval.walletId)
+    ) {
+      const sent = await this.sendAuthWorkerCodeV1(input, context);
+      if (sent) return sent;
+    }
     const common = {
       userId: context.providerUserId,
       walletId: String(input.approval.walletId),
@@ -187,12 +192,76 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
     };
   }
 
+  /**
+   * Issues the challenge of a code that the Auth Worker sends to the wallet's email method. Null:
+   * this server sends the code, because it trusts no Auth Worker or the wallet has no account.
+   */
+  private async sendAuthWorkerCodeV1(
+    input: { readonly approval: LinkedDeviceApprovalV1; readonly requestedAtMs: number },
+    context: ResolvedChallengeContextV1,
+  ): Promise<
+    | Extract<
+        Awaited<ReturnType<DeviceLinkingEmailOtpTargetFactorProviderV1['startChallengeV1']>>,
+        { readonly kind: 'sent' }
+      >
+    | RefusedV1
+    | null
+  > {
+    const method = await this.readEmailMethodV1(input.approval.walletId, context.targetEmail);
+    if (method.kind === 'refused') return method;
+    const issued = await issueAuthWorkerChallenge(this.options.emailStatements, {
+      walletId: input.approval.walletId,
+      walletAuthMethodId: method.walletAuthMethodId,
+      operation: WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
+      ownerProofBindingDigest: context.bindingDigestB64u,
+      userId: context.providerUserId,
+      orgId: context.orgId,
+      email: context.targetEmail,
+    });
+    if (!issued) return null;
+    if (!issued.ok) return { kind: 'refused', code: issued.code, message: issued.message };
+    const { proofChallenge } = issued;
+    return {
+      kind: 'sent',
+      challengeId: proofChallenge.challenge,
+      maskedEmailHint: proofChallenge.emailHint,
+      expiresAtMs: proofChallenge.expiresAtMs,
+      resendAvailableAtMs: input.requestedAtMs + this.resendCooldownMs,
+      authWorker: { proofChallenge, walletAuthMethodId: method.walletAuthMethodId },
+    };
+  }
+
+  /**
+   * The wallet's oldest active email method with the enrollment's address. The Auth Worker sends
+   * the code to the address of this method, and its statement names the method.
+   */
+  private async readEmailMethodV1(
+    walletId: LinkedDeviceApprovalV1['walletId'],
+    email: VerifiedEmailAddress,
+  ): Promise<
+    { readonly kind: 'found'; readonly walletAuthMethodId: WalletAuthMethodId } | RefusedV1
+  > {
+    const emailHashHex = await sha256HexUtf8(email);
+    const method = (await this.options.methods.listForWalletV2({ walletId })).find(
+      (candidate) =>
+        candidate.kind === 'email_otp' &&
+        candidate.status === 'active' &&
+        candidate.emailHashHex === emailHashHex,
+    );
+    return method
+      ? { kind: 'found', walletAuthMethodId: method.walletAuthMethodId }
+      : {
+          kind: 'refused',
+          code: 'email_method_missing',
+          message: "The wallet's Email OTP enrollment has no active email method",
+        };
+  }
+
   async verifyChallengeV1(input: {
     readonly session: LinkedDeviceSessionRecordV1;
     readonly approval: LinkedDeviceApprovalV1;
     readonly preparation: LinkedDeviceTargetPreparationV1;
-    readonly challengeId: string;
-    readonly otpCode: string;
+    readonly code: StepUpEmailCode;
     readonly requestedAtMs: number;
   }): Promise<
     | { readonly kind: 'verified'; readonly grant: LinkedDeviceEmailOtpVerificationGrantV1 }
@@ -200,7 +269,7 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
   > {
     const context = await this.resolveChallengeContextV1(input.approval, input.preparation);
     if (context.kind === 'refused') return context;
-    if (!resolveSentEmailOtpChallengeV1(input.session, input.challengeId)) {
+    if (!resolveSentEmailOtpChallengeV1(input.session, input.code.challengeId)) {
       return {
         kind: 'refused',
         code: 'challenge_missing',
@@ -274,22 +343,46 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
     };
   }
 
-  /** Checks the code under the purpose the challenge was issued for. */
+  /**
+   * Checks the code under the purpose the challenge was issued for, or the Auth Worker's
+   * statement for a code that the Auth Worker sent to the wallet's email method.
+   */
   private async verifyCodeV1(
-    input: {
-      readonly approval: LinkedDeviceApprovalV1;
-      readonly challengeId: string;
-      readonly otpCode: string;
-    },
+    input: { readonly approval: LinkedDeviceApprovalV1; readonly code: StepUpEmailCode },
     context: ResolvedChallengeContextV1,
   ): Promise<{ readonly kind: 'verified'; readonly challengeId: string } | RefusedV1> {
+    const { code } = input;
+    const { challengeId } = code;
+    if (code.statement !== undefined) {
+      if (context.enrollment.kind !== 'existing_enrollment') {
+        return {
+          kind: 'refused',
+          code: 'statement_not_allowed',
+          message: 'A new Email OTP enrollment takes the code that this server sent',
+        };
+      }
+      const method = await this.readEmailMethodV1(input.approval.walletId, context.targetEmail);
+      if (method.kind === 'refused') return method;
+      const consumed = await this.options.emailStatements.consumeEmailStatement({
+        walletId: input.approval.walletId,
+        walletAuthMethodId: method.walletAuthMethodId,
+        operation: WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
+        ownerProofBindingDigest: context.bindingDigestB64u,
+        userId: context.providerUserId,
+        orgId: context.orgId,
+        challenge: challengeId,
+        statement: code.statement,
+      });
+      if (!consumed.ok) return { kind: 'refused', code: consumed.code, message: consumed.message };
+      return { kind: 'verified', challengeId: consumed.challengeId };
+    }
     if (context.enrollment.kind === 'existing_enrollment') {
       const verified = await this.options.verifier.verifyExisting({
         userId: context.providerUserId,
         walletId: String(input.approval.walletId),
         orgId: context.orgId,
-        challengeId: input.challengeId,
-        otpCode: input.otpCode,
+        challengeId,
+        otpCode: code.otpCode,
         otpChannel: EMAIL_OTP_CHANNEL,
         ownerProofBindingDigest: context.bindingDigestB64u,
         action: WALLET_EMAIL_OTP_ACTIONS.deviceLink,
@@ -297,7 +390,7 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
       });
       if (!verified.ok) return { kind: 'refused', code: verified.code, message: verified.message };
       if (
-        verified.challengeId !== input.challengeId ||
+        verified.challengeId !== challengeId ||
         verified.enrollment.verifiedEmail !== context.targetEmail
       ) {
         return {
@@ -312,8 +405,8 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
       providerSubject: context.providerUserId,
       walletId: String(input.approval.walletId),
       orgId: context.orgId,
-      challengeId: input.challengeId,
-      otpCode: input.otpCode,
+      challengeId,
+      otpCode: code.otpCode,
       otpChannel: EMAIL_OTP_CHANNEL,
       ownerProofBindingDigest: context.bindingDigestB64u,
       proofEmail: context.targetEmail,
@@ -322,7 +415,7 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
     if (
       verified.email !== context.targetEmail ||
       verified.challengeSubjectId !== context.providerUserId ||
-      verified.challengeId !== input.challengeId
+      verified.challengeId !== challengeId
     ) {
       return {
         kind: 'refused',
@@ -444,6 +537,14 @@ export class D1LinkedDeviceEmailOtpTargetFactorV1 implements DeviceLinkingEmailO
     );
     const walletAuthMethodId = preparation.walletAuthMethodId;
     const existing = await this.options.enrollments.readEnrollment(String(approval.walletId));
+    if (!existing && isAccountWalletId(approval.walletId)) {
+      return {
+        kind: 'refused',
+        code: 'new_email_address_not_allowed',
+        message:
+          'This wallet has no email code. Link this device with a passkey, then add the email address in the wallet.',
+      };
+    }
     if (existing && existing.verifiedEmail !== targetEmail) {
       return {
         kind: 'refused',

@@ -224,6 +224,16 @@ custody operation spend the challenge in the batch of the operation
 source of an addition uses it at once (`consumeEmailStatement`). A wallet that is not
 the wallet of an account still gets the Gateway's code.
 
+A new device that links with the wallet's email method (`device_link`) and the move
+of a wallet to another region (`wallet_relocation`) follow the same steps. The
+device-link challenge routes take `codeSender`, and answer `authWorker`: the
+challenge and the wallet's oldest active email method, whose address gets the code.
+The verify request carries the statement, which the Gateway uses at once before it
+issues the device's grant. The move takes the statement in its approval batch. The
+wallet of an account refuses a new address on a linked device, because the Auth
+Worker adds an address only for a signed-in account: the device links with a
+passkey, and the owner adds the address afterwards.
+
 The server cannot compute the POPRF output without x, so it cannot open `S`.
 `tests/unit/emailOtpFactorOprf.unit.test.ts` loads the seal root, the
 enrollment record and every value of the enrollment route, and no tried key

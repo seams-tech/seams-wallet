@@ -19,7 +19,7 @@ import type {
   EmailOtpWorkerOperationMap,
   EmailOtpWorkerOperationRequestEnvelope,
 } from '@/core/signingEngine/workerManager/workerTypes';
-import { isWalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
+import { isWalletEmailOtpStatementOperation } from '@protocol/emailOtpDomain';
 import { parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseEmailOtpWarmMaterialTarget,
@@ -210,8 +210,8 @@ export function parseEmailOtpWorkerRequest(raw: unknown): EmailOtpWorkerRequest 
       );
       const authClient = asRecord(payload.authClient);
       const operation = readString(payload.operation, 'operation');
-      if (!authClient || !isWalletEmailOtpLoginOperation(operation)) {
-        throw new Error(`${type} needs the Auth Worker client and a login operation`);
+      if (!authClient || !isWalletEmailOtpStatementOperation(operation)) {
+        throw new Error(`${type} needs the Auth Worker client and an operation of a code`);
       }
       return {
         id,

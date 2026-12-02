@@ -3,10 +3,13 @@ import {
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_RELOCATION_OPERATION,
   EMAIL_OTP_CHANNEL,
+  type StepUpEmailCode,
 } from '@protocol/emailOtpDomain';
 import { readWalletRelocationOwner } from '../d1/wallet/d1WalletRelocationOwner';
 import { walletRelocationEmailOtpBinding } from '../d1/wallet/d1WalletRelocationEmailOtp';
 import type { WalletRelocationEmailOtpServices } from '../d1/wallet/d1WalletRelocationEmailOtp';
+import { issueAuthWorkerChallenge } from '../../../accountLayer/emailStatementProofs';
+import { emailOtpStatusCode } from '../../domains/emailOtp/emailOtpSessionRouteHelpers';
 import { isPlainObject, requireCanonicalString } from '@shared/utils/validation';
 import type { TenantId } from '@protocol/authorization/capabilityKinds';
 import { parseWalletId, type WalletId } from '@protocol/domainIds';
@@ -218,6 +221,11 @@ export class WalletPlacementRoutes implements RouterApiRouteExtension {
           readonly kind: 'email_otp';
           readonly challengeId: string;
           readonly delivery: import('../../framework/authServicePort').EmailOtpChallengeDelivery;
+        }
+      | {
+          readonly kind: 'email_otp';
+          readonly walletAuthMethodId: string;
+          readonly proofChallenge: Readonly<Record<string, unknown>>;
         };
     if (activeOwner.method.kind === 'email_otp') {
       const enrollment = await this.options.emailOtp.verifier.readEnrollmentForWallet(
@@ -229,28 +237,54 @@ export class WalletPlacementRoutes implements RouterApiRouteExtension {
         (await sha256HexUtf8(enrollment.verifiedEmail)) !== activeOwner.method.emailHashHex
       )
         return failure('unauthorized', 401);
-      const issued = await this.options.emailOtp.issuer.create({
-        action: WALLET_EMAIL_OTP_ACTIONS.relocation,
-        operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
-        userId: enrollment.providerUserId,
-        walletId: binding.walletId,
-        orgId: this.options.scope.orgId,
-        otpChannel: EMAIL_OTP_CHANNEL,
-        requestOrigin: binding.origin,
-        ownerProofBindingDigest: await walletRelocationEmailOtpBinding(
-          this.options.scope,
-          binding,
-          challenge.challengeB64u,
-        ),
-        expiresAtMs: challenge.expiresAtMs,
-      });
-      if (!issued.ok)
-        return Response.json(issued, { status: 503, headers: { 'Cache-Control': 'no-store' } });
-      factor = {
-        kind: 'email_otp',
-        challengeId: issued.challenge.challengeId,
-        delivery: issued.delivery,
-      };
+      const ownerProofBindingDigest = await walletRelocationEmailOtpBinding(
+        this.options.scope,
+        binding,
+        challenge.challengeB64u,
+      );
+      // The Auth Worker sends the code of an account wallet, when the browser asks for it.
+      const fromAuthWorker = intent.takesAuthWorkerCode
+        ? await issueAuthWorkerChallenge(this.options.emailOtp.statements, {
+            walletId: binding.walletId,
+            walletAuthMethodId: activeOwner.method.walletAuthMethodId,
+            operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
+            ownerProofBindingDigest,
+            userId: enrollment.providerUserId,
+            orgId: this.options.scope.orgId,
+            email: enrollment.verifiedEmail,
+          })
+        : null;
+      if (fromAuthWorker?.ok) {
+        factor = {
+          kind: 'email_otp',
+          walletAuthMethodId: activeOwner.method.walletAuthMethodId,
+          proofChallenge: fromAuthWorker.proofChallenge,
+        };
+      } else {
+        if (fromAuthWorker)
+          return Response.json(fromAuthWorker, {
+            status: emailOtpStatusCode(fromAuthWorker.code),
+            headers: { 'Cache-Control': 'no-store' },
+          });
+        const issued = await this.options.emailOtp.issuer.create({
+          action: WALLET_EMAIL_OTP_ACTIONS.relocation,
+          operation: WALLET_EMAIL_OTP_RELOCATION_OPERATION,
+          userId: enrollment.providerUserId,
+          walletId: binding.walletId,
+          orgId: this.options.scope.orgId,
+          otpChannel: EMAIL_OTP_CHANNEL,
+          requestOrigin: binding.origin,
+          ownerProofBindingDigest,
+          expiresAtMs: challenge.expiresAtMs,
+        });
+        if (!issued.ok)
+          return Response.json(issued, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+        factor = {
+          kind: 'email_otp',
+          challengeId: issued.challenge.challengeId,
+          delivery: issued.delivery,
+        };
+      }
     } else factor = { kind: 'passkey' };
     return Response.json(
       {
@@ -327,11 +361,9 @@ export class WalletPlacementRoutes implements RouterApiRouteExtension {
           result = await approvals.approveEmailOtp({
             owner,
             binding: challenge.binding,
-            challengeId: proof.challengeId,
-            otpCode: proof.otpCode,
+            code: proof.code,
             nowMs,
-            verifier: this.options.emailOtp.verifier,
-            emailOtpChallenges: this.options.emailOtp.emailOtpChallenges,
+            ...this.options.emailOtp,
           });
           break;
         default:
@@ -396,7 +428,12 @@ type RelocationIntent = {
   readonly destinationRegion: 'US' | 'WEUR' | 'APAC' | 'OC';
   readonly expectedGeneration: number;
 } & (
-  | { readonly kind: 'challenge'; readonly sourceProof?: never }
+  | {
+      readonly kind: 'challenge';
+      readonly sourceProof?: never;
+      /** The browser asks the Auth Worker for the code of an account wallet. */
+      readonly takesAuthWorkerCode: boolean;
+    }
   | { readonly kind: 'admission'; readonly sourceProof: unknown }
 );
 
@@ -404,7 +441,10 @@ function parseRelocationIntent(
   raw: unknown,
   purpose: 'challenge' | 'admission',
 ): RelocationIntent | null {
-  if (!isPlainObject(raw) || Object.keys(raw).length !== (purpose === 'challenge' ? 4 : 5))
+  if (!isPlainObject(raw)) return null;
+  const takesAuthWorkerCode = purpose === 'challenge' && Object.hasOwn(raw, 'codeSender');
+  if (takesAuthWorkerCode && raw.codeSender !== 'auth_worker') return null;
+  if (Object.keys(raw).length !== (purpose === 'challenge' && !takesAuthWorkerCode ? 4 : 5))
     return null;
   if (purpose === 'admission' && !Object.hasOwn(raw, 'sourceProof')) return null;
   const wallet = parseWalletId(raw.walletId);
@@ -431,7 +471,7 @@ function parseRelocationIntent(
     expectedGeneration: raw.expectedGeneration,
   };
   return purpose === 'challenge'
-    ? { ...intent, kind: 'challenge' }
+    ? { ...intent, kind: 'challenge', takesAuthWorkerCode }
     : { ...intent, kind: 'admission', sourceProof: raw.sourceProof };
 }
 
@@ -442,8 +482,8 @@ type SourceProof = ReadonlyExclusiveUnion<
     }
   | {
       readonly kind: 'email_otp';
-      readonly challengeId: string;
-      readonly otpCode: string;
+      /** The typed code, or the Auth Worker's statement for the code that it sent. */
+      readonly code: StepUpEmailCode;
     }
 >;
 
@@ -453,10 +493,12 @@ function parseSourceProof(raw: unknown): SourceProof | null {
     return { kind: 'passkey', credential: raw.credential };
   if (raw.kind !== 'email_otp' || Object.keys(raw).length !== 3) return null;
   try {
+    const challengeId = requireCanonicalString(raw.challengeId, 'OTP challenge');
     return {
       kind: 'email_otp',
-      challengeId: requireCanonicalString(raw.challengeId, 'OTP challenge'),
-      otpCode: requireCanonicalString(raw.otpCode, 'OTP code'),
+      code: Object.hasOwn(raw, 'statement')
+        ? { challengeId, statement: requireCanonicalString(raw.statement, 'statement') }
+        : { challengeId, otpCode: requireCanonicalString(raw.otpCode, 'OTP code') },
     };
   } catch {
     return null;

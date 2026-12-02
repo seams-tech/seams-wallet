@@ -362,6 +362,13 @@ class MoveApprovalPrompt {
     this.challenges = emailOtp.emailOtpChallenges;
     this.codeSeal = emailOtp.codeSeal;
   }
+  // This app has no Auth Worker client, so the Gateway sends the code and no email worker runs.
+  getEmailOtpAuthClient() {
+    return null;
+  }
+  getSignerWorkerContext() {
+    return null;
+  }
   async requestEmailOtpOwnerConfirmation(input) {
     this.calls += 1;
     assert.equal(input.confirmerText.title, 'Move wallet region');

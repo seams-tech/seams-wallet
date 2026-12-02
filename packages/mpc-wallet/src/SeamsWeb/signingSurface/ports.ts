@@ -1011,7 +1011,9 @@ export type DeviceLinkingSigningSurface = LocalLoginStateSurface &
     UserProfileStoreSurface & RegistrationAccountSurface,
     'storeUserData' | 'storeAuthenticator'
   > &
-  Pick<EcdsaRegistrationSurface, 'storeWalletEcdsaSignerRecords'>;
+  Pick<EcdsaRegistrationSurface, 'storeWalletEcdsaSignerRecords'> &
+  Pick<EmailOtpOwnerConfirmationSurface, 'getEmailOtpAuthClient'> &
+  SignerWorkerContextSurface;
 
 export type DeviceLinkingWebContext = SeamsWebBaseContext<DeviceLinkingSigningSurface>;
 

@@ -141,6 +141,14 @@ export async function prepareIntendedAuthWorker(authUrl) {
               wallet_unlock: text('unlock your wallet', 'ウォレットのロック解除'),
               transaction_sign: text('approve a transaction', 'トランザクションの承認'),
               export_key: text('export a wallet key', 'ウォレットの鍵のエクスポート'),
+              device_link: text(
+                'link a new device to your wallet',
+                'ウォレットへの新しい端末のリンク',
+              ),
+              wallet_relocation: text(
+                'move your wallet to another region',
+                'ウォレットの地域の移動',
+              ),
             },
           },
         },

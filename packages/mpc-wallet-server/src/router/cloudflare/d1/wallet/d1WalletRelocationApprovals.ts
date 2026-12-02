@@ -5,10 +5,12 @@ import type { D1DatabaseLike, D1ResultLike } from '../../../../storage/tenantRou
 import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import type { D1TenantScope } from '../../../../core/d1TenantStore';
 import { WalletRelocationChallengeBinding } from './d1WalletRelocationChallenges';
-import { verifyWalletRelocationEmailOtp } from './d1WalletRelocationEmailOtp';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
+import {
+  verifyWalletRelocationEmailOtp,
+  type WalletRelocationEmailOtpServices,
+} from './d1WalletRelocationEmailOtp';
 import { readWalletRelocationOwner, type WalletRelocationFactorVerification } from './d1WalletRelocationOwner';
-import type { CloudflareD1EmailOtpChallengeVerifier } from '../emailOtp/d1EmailOtpChallengeVerifier';
-import type { CloudflareD1EmailOtpChallengeStore } from '../emailOtp/d1EmailOtpChallengeStore';
 import { verifyWalletRelocationPasskey } from './d1WalletRelocationPasskey';
 import type { WalletRelocationOwnerRequest } from './d1WalletRelocationOwnerRequest';
 
@@ -48,26 +50,25 @@ export class D1WalletRelocationApprovals {
     return this.commit(input, verified);
   }
 
-  async approveEmailOtp(input: {
-    readonly owner: WalletRelocationOwnerRequest;
-    readonly binding: WalletRelocationChallengeBinding;
-    readonly challengeId: string;
-    readonly otpCode: string;
-    readonly nowMs: number;
-    readonly verifier: CloudflareD1EmailOtpChallengeVerifier;
-    readonly emailOtpChallenges: CloudflareD1EmailOtpChallengeStore;
-  }): Promise<ApprovalResult> {
+  async approveEmailOtp(
+    input: {
+      readonly owner: WalletRelocationOwnerRequest;
+      readonly binding: WalletRelocationChallengeBinding;
+      readonly code: StepUpEmailCode;
+      readonly nowMs: number;
+    } & Pick<WalletRelocationEmailOtpServices, 'verifier' | 'emailOtpChallenges' | 'statements'>,
+  ): Promise<ApprovalResult> {
     const previous = await this.read(input.binding);
     if (previous) return { kind: 'approved', approval: previous };
     const verified = await verifyWalletRelocationEmailOtp({
       database: this.database,
       scope: this.scope,
       binding: input.binding,
-      challengeId: input.challengeId,
-      otpCode: input.otpCode,
+      code: input.code,
       nowMs: input.nowMs,
       verifier: input.verifier,
       emailOtpChallenges: input.emailOtpChallenges,
+      statements: input.statements,
     });
     return this.commit(input, verified);
   }

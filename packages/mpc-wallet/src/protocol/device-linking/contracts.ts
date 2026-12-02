@@ -1,4 +1,5 @@
 import type { DelegatedWalletAuthorityV1 } from '../authorization/delegatedAuthority';
+import type { StepUpEmailCode } from '../emailOtpDomain';
 import type {
   DeviceId,
   MpcWalletSigningQuotaId,
@@ -341,22 +342,33 @@ export type LinkedDeviceEmailOtpVerificationGrantV1 =
     readonly enrollment: LinkedDeviceEmailOtpEnrollmentSelectionV1;
   };
 
+/** Asks the Gateway for a code of the Auth Worker: the app of the device has an Auth Worker client. */
+type LinkedDeviceEmailOtpCodeSenderV1 = { readonly codeSender?: 'auth_worker' };
+
 export type LinkedDeviceEmailOtpChallengeStartRequestV1 = {
   readonly kind: 'linked_device_email_otp_challenge_start_request_v1';
   readonly linkSessionId: LinkDeviceSessionId;
-};
+} & LinkedDeviceEmailOtpCodeSenderV1;
 
 export type LinkedDeviceEmailOtpChallengeResendRequestV1 = {
   readonly kind: 'linked_device_email_otp_challenge_resend_request_v1';
   readonly linkSessionId: LinkDeviceSessionId;
   readonly challengeId: string;
-};
+} & LinkedDeviceEmailOtpCodeSenderV1;
 
+/** The typed code, or the Auth Worker's statement for a code that the Auth Worker sent. */
 export type LinkedDeviceEmailOtpChallengeVerifyRequestV1 = {
   readonly kind: 'linked_device_email_otp_challenge_verify_request_v1';
   readonly linkSessionId: LinkDeviceSessionId;
-  readonly challengeId: string;
-  readonly otpCode: string;
+} & StepUpEmailCode;
+
+/**
+ * The challenge of a code that the Auth Worker sends to the address of the wallet's email method.
+ * The device asks the Auth Worker for the code with it.
+ */
+export type LinkedDeviceAuthWorkerCodeV1 = {
+  readonly proofChallenge: Readonly<Record<string, unknown>>;
+  readonly walletAuthMethodId: WalletAuthMethodId;
 };
 
 export type LinkedDeviceEmailOtpChallengeResultV1 = {
@@ -365,6 +377,7 @@ export type LinkedDeviceEmailOtpChallengeResultV1 = {
   readonly maskedEmailHint: string;
   readonly expiresAtMs: number;
   readonly resendAvailableAtMs: number;
+  readonly authWorker?: LinkedDeviceAuthWorkerCodeV1;
 };
 
 export type LinkedDeviceEmailOtpVerificationResultV1 = {

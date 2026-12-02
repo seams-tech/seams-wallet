@@ -1764,22 +1764,59 @@ async function verifyRelocationEmailOtp(database) {
     }),
   );
   const approvals = new api.D1WalletRelocationApprovals(database, scope);
-  const input = {
-    owner,
-    binding,
-    challengeId: otpInput.challengeId,
-    otpCode,
-    nowMs: nowMs + 1,
-    verifier,
-    emailOtpChallenges,
-  };
+  const code = { challengeId: otpInput.challengeId, otpCode };
+  const input = { owner, binding, code, nowMs: nowMs + 1, verifier, emailOtpChallenges };
   assert.equal(
-    (await approvals.approveEmailOtp({ ...input, challengeId: 'otp:signing' })).kind,
+    (await approvals.approveEmailOtp({ ...input, code: { ...code, challengeId: 'otp:signing' } }))
+      .kind,
     'denied',
   );
   assert.ok(await emailOtpChallenges.read('otp:signing'));
-  assert.equal((await approvals.approveEmailOtp({ ...input, otpCode: '000000' })).kind, 'denied');
+  assert.equal(
+    (await approvals.approveEmailOtp({ ...input, code: { ...code, otpCode: '000000' } })).kind,
+    'denied',
+  );
   assert.equal((await emailOtpChallenges.read(otpInput.challengeId)).attemptCount, 1);
+  // For the code of an account wallet, the Auth Worker's statement is the proof. The Gateway
+  // checks it against the owner's email method and this move's binding, in the approval's batch.
+  const statementInputs = [];
+  const statements = {
+    async prepareEmailStatement(statementInput) {
+      statementInputs.push(statementInput);
+      return statementInput.statement === 'signed.statement'
+        ? { ok: true, challengeId: statementInput.challenge, consumeInBatch: [] }
+        : { ok: false, code: 'challenge_expired_or_invalid', message: 'refused' };
+    },
+  };
+  const statementCode = { challengeId: 'statement-challenge', statement: 'signed.statement' };
+  const fromStatement = await api.verifyWalletRelocationEmailOtp({
+    database,
+    scope,
+    ...input,
+    code: statementCode,
+    statements,
+  });
+  assert.equal(fromStatement.kind, 'verified');
+  assert.deepEqual(statementInputs, [
+    {
+      walletId: binding.walletId,
+      walletAuthMethodId: binding.walletAuthMethodId,
+      operation: 'wallet_relocation',
+      ownerProofBindingDigest,
+      userId: enrollment.providerUserId,
+      orgId: scope.orgId,
+      challenge: statementCode.challengeId,
+      statement: statementCode.statement,
+    },
+  ]);
+  const refusedStatement = await api.verifyWalletRelocationEmailOtp({
+    database,
+    scope,
+    ...input,
+    code: { ...statementCode, statement: 'other.statement' },
+    statements,
+  });
+  assert.equal(refusedStatement.kind, 'denied');
   const beforeEnrollmentRemoval = await api.verifyWalletRelocationEmailOtp({
     database,
     scope,
@@ -1844,7 +1881,11 @@ async function verifyRelocationEmailOtp(database) {
   assert.equal((await challengeRoutes.handle(challengeRequest.clone())).status, 409);
   assert.equal(deliveryProvider.attempts.length, 3);
   assert.deepEqual(
-    await approvals.approveEmailOtp({ ...input, otpCode: '000000', nowMs: nowMs + 90_000 }),
+    await approvals.approveEmailOtp({
+      ...input,
+      code: { ...code, otpCode: '000000' },
+      nowMs: nowMs + 90_000,
+    }),
     approved,
   );
   assert.ok(await emailOtpChallenges.read('otp:signing'));

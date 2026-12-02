@@ -16,6 +16,7 @@ import type {
   ActivateInstalledAuthorityResultV1 as WireActivateInstalledAuthorityResultV1,
   LinkedDeviceApprovalV1,
   LinkedDeviceEmailOtpChallengeResendRequestV1,
+  LinkedDeviceEmailOtpChallengeResultV1,
   LinkedDeviceEmailOtpChallengeStartRequestV1,
   LinkedDeviceEmailOtpVerificationGrantV1,
   LinkedDeviceEmailOtpVerificationResultV1,
@@ -29,6 +30,7 @@ import type {
   VerifiedLinkInputV1,
 } from '@protocol/device-linking/contracts';
 import { isLinkSessionTerminalFailureV1 } from '@protocol/device-linking/contracts';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
 import type { LinkedDeviceActivationCleanupReceiptV1 } from '@protocol/device-linking/walletSessionCredentialDelivery';
 import type { CommittedAuthorityPackagesV1 } from '@protocol/device-linking/committedSignerPackages';
 import {
@@ -185,38 +187,23 @@ export type LinkedDeviceTargetPreparationResultV1 =
   | { readonly kind: 'conflict'; readonly message: string };
 
 export type DeviceLinkingEmailOtpTargetFactorProviderV1 = {
-  startChallengeV1(
-    input:
-      | {
-          readonly session: LinkedDeviceSessionRecordV1;
-          readonly approval: LinkedDeviceApprovalV1;
-          readonly preparation: LinkedDeviceTargetPreparationV1;
-          readonly resend: false;
-          readonly requestedAtMs: number;
-        }
-      | {
-          readonly session: LinkedDeviceSessionRecordV1;
-          readonly approval: LinkedDeviceApprovalV1;
-          readonly preparation: LinkedDeviceTargetPreparationV1;
-          readonly resend: true;
-          readonly requestedAtMs: number;
-        },
-  ): Promise<
-    | {
-        readonly kind: 'sent';
-        readonly challengeId: string;
-        readonly maskedEmailHint: string;
-        readonly expiresAtMs: number;
-        readonly resendAvailableAtMs: number;
-      }
+  startChallengeV1(input: {
+    readonly session: LinkedDeviceSessionRecordV1;
+    readonly approval: LinkedDeviceApprovalV1;
+    readonly preparation: LinkedDeviceTargetPreparationV1;
+    readonly resend: boolean;
+    /** The device asks the Auth Worker for the code, when the wallet is the wallet of an account. */
+    readonly takesAuthWorkerCode: boolean;
+    readonly requestedAtMs: number;
+  }): Promise<
+    | ({ readonly kind: 'sent' } & Omit<LinkedDeviceEmailOtpChallengeResultV1, 'kind'>)
     | { readonly kind: 'refused'; readonly code: string; readonly message: string }
   >;
   verifyChallengeV1(input: {
     readonly session: LinkedDeviceSessionRecordV1;
     readonly approval: LinkedDeviceApprovalV1;
     readonly preparation: LinkedDeviceTargetPreparationV1;
-    readonly challengeId: string;
-    readonly otpCode: string;
+    readonly code: StepUpEmailCode;
     readonly requestedAtMs: number;
   }): Promise<
     | {
@@ -801,6 +788,7 @@ async function handleEmailOtpChallenge(
     approval,
     preparation,
     resend,
+    takesAuthWorkerCode: request.codeSender === 'auth_worker',
     requestedAtMs: nowMs,
   });
   if (started.kind === 'refused')
@@ -818,13 +806,11 @@ async function handleEmailOtpChallenge(
   });
   if (recorded.outcome !== 'applied' && recorded.outcome !== 'replayed')
     return sessionResultResponse(recorded);
+  const { kind: _sent, ...result } = started;
   return json(
     parseLinkedDeviceEmailOtpChallengeResultV1({
       kind: 'linked_device_email_otp_challenge_result_v1',
-      challengeId: started.challengeId,
-      maskedEmailHint: started.maskedEmailHint,
-      expiresAtMs: started.expiresAtMs,
-      resendAvailableAtMs: started.resendAvailableAtMs,
+      ...result,
     }),
     { status: 200 },
   );
@@ -884,12 +870,12 @@ async function handleEmailOtpVerify(
   const challenge = requireSentEmailOtpChallenge(session);
   if (challenge.challengeId !== request.challengeId)
     return invalidInputResponse('email OTP challenge does not match this session');
+  const { kind: _verifyRequest, linkSessionId: _linkSessionId, ...code } = request;
   const verified = await provider.verifyChallengeV1({
     session,
     approval,
     preparation,
-    challengeId: request.challengeId,
-    otpCode: request.otpCode,
+    code,
     requestedAtMs: nowMs,
   });
   if (verified.kind === 'refused')

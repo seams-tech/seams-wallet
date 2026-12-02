@@ -1,5 +1,5 @@
 /** The email code of the Auth Worker: this worker asks for it, and proves it to the Gateway. */
-import type { StepUpEmailCode, WalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
+import type { StepUpEmailCode, WalletEmailOtpStatementOperation } from '@protocol/emailOtpDomain';
 import { requireRecord, requireTrimmedString } from '@shared/utils/validation';
 import { WALLET_AUDIENCE } from '@protocol/walletAudience';
 import { createAuthApi, type AuthApi } from '../../../../../../../auth/src/origin/api';
@@ -9,7 +9,7 @@ import { postEmailOtpJson } from './fetch';
 type ProofScope = {
   readonly walletId: string;
   readonly walletAuthMethodId: string;
-  readonly operation: WalletEmailOtpLoginOperation;
+  readonly operation: WalletEmailOtpStatementOperation;
   readonly operationFingerprintDigest: string | null;
 };
 

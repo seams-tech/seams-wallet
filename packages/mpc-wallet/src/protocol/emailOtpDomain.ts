@@ -149,6 +149,25 @@ export type WalletEmailOtpOperation =
   | typeof WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION
   | typeof WALLET_EMAIL_OTP_RELOCATION_OPERATION;
 
+/**
+ * The operations whose code the Auth Worker can send for an account wallet. Each one is a purpose
+ * of the Auth Worker's `wallet` audience, which its email names.
+ */
+const WALLET_EMAIL_OTP_STATEMENT_OPERATIONS = [
+  ...WALLET_EMAIL_OTP_LOGIN_OPERATIONS,
+  WALLET_EMAIL_OTP_DEVICE_LINK_OPERATION,
+  WALLET_EMAIL_OTP_RELOCATION_OPERATION,
+] as const;
+
+export type WalletEmailOtpStatementOperation =
+  (typeof WALLET_EMAIL_OTP_STATEMENT_OPERATIONS)[number];
+
+export function isWalletEmailOtpStatementOperation(
+  value: string,
+): value is WalletEmailOtpStatementOperation {
+  return (WALLET_EMAIL_OTP_STATEMENT_OPERATIONS as readonly string[]).includes(value);
+}
+
 export const WALLET_EMAIL_OTP_ACTIONS = {
   login: 'wallet_email_otp_login',
   registration: 'wallet_email_otp_registration',

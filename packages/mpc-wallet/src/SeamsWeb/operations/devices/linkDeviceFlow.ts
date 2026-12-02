@@ -104,6 +104,11 @@ import {
   type TargetCredentialActivationState,
   zeroizeLiveBytes,
 } from './linkDeviceTargetActivation';
+import {
+  linkedDeviceCodeSender,
+  linkedDeviceEmailCode,
+  sendLinkedDeviceEmailCode,
+} from './linkDeviceEmailCode';
 
 type PendingLinkedActivationCompletion = {
   readonly walletSession: ActiveWalletSessionV1;
@@ -661,8 +666,15 @@ export class LinkDeviceFlow {
         request: {
           kind: 'linked_device_email_otp_challenge_start_request_v1',
           linkSessionId: context.event.linkSessionId,
+          ...linkedDeviceCodeSender(this.getAuthenticationContext),
         },
       });
+      this.assertCurrentRun(context.runEpoch);
+      await sendLinkedDeviceEmailCode(
+        this.getAuthenticationContext,
+        context.preparation.walletId,
+        challenge,
+      );
       this.assertCurrentRun(context.runEpoch);
       this.awaitTargetEmailOtpCodeV1(context, challenge);
     } catch (error: unknown) {
@@ -726,8 +738,15 @@ export class LinkDeviceFlow {
           kind: 'linked_device_email_otp_challenge_resend_request_v1',
           linkSessionId: context.event.linkSessionId,
           challengeId: context.challenge.challengeId,
+          ...linkedDeviceCodeSender(this.getAuthenticationContext),
         },
       });
+      this.assertCurrentRun(context.runEpoch);
+      await sendLinkedDeviceEmailCode(
+        this.getAuthenticationContext,
+        context.preparation.walletId,
+        challenge,
+      );
       this.assertCurrentRun(context.runEpoch);
       this.awaitTargetEmailOtpCodeV1(context, challenge);
     } catch (error: unknown) {
@@ -772,12 +791,17 @@ export class LinkDeviceFlow {
       ReturnType<DeviceLinkingAuthenticatedTransportPortV1['verifyTargetEmailOtpChallengeV1']>
     >;
     try {
+      // A wrong code fails here or at the Gateway; either way the owner can type it again.
+      const code = await linkedDeviceEmailCode(
+        this.getAuthenticationContext,
+        context.challenge,
+        otpCode,
+      );
       verification = await this.requireAuthenticatedTransport().verifyTargetEmailOtpChallengeV1({
         request: {
           kind: 'linked_device_email_otp_challenge_verify_request_v1',
           linkSessionId: context.event.linkSessionId,
-          challengeId: context.challenge.challengeId,
-          otpCode,
+          ...code,
         },
       });
     } catch (error: unknown) {

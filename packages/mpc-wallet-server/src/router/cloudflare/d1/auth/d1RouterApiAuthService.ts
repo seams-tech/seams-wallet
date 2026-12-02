@@ -358,7 +358,10 @@ function createD1LinkedDeviceComposition(input: {
   readonly walletStore: D1WalletStore;
   readonly webAuthnStore: CloudflareD1WebAuthnStore;
   readonly webAuthnAuthService: CloudflareD1WebAuthnAuthService;
-  readonly emailStatements: Pick<EmailStatementService, 'prepareEmailStatement'>;
+  readonly emailStatements: Pick<
+    EmailStatementService,
+    'prepareEmailStatement' | 'createEmailStatementChallenge' | 'consumeEmailStatement'
+  >;
   /**
    * The Email OTP pieces the linked-device Email OTP target factor composes.
    * Left absent, `email_otp` linking fails closed at approval and the challenge
@@ -513,6 +516,8 @@ function createD1LinkedDeviceComposition(input: {
         issuer: input.emailOtpLinkedDevice.issuer,
         verifier: input.emailOtpLinkedDevice.verifier,
         enrollments: input.emailOtpLinkedDevice.enrollments,
+        emailStatements: input.emailStatements,
+        methods: input.walletAuthMethodStore,
         orgId: input.options.orgId,
         grants: linkedEmailOtpGrants,
       });
@@ -1498,6 +1503,7 @@ function createCloudflareD1RouterApiAuthAssembly(
       verifier: emailOtpChallengeVerifier,
       emailOtpChallenges,
       issuer: emailOtpChallengeIssuer,
+      statements: emailStatements,
     },
     options,
     emailStatements,

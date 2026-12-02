@@ -159,14 +159,26 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
      code of the Gateway, so a commit that fails leaves the code for a retry. The source of an
      addition uses it at once (`consumeEmailStatement`), as before. A wallet with no account still gets the Gateway's
      code until 8B.5. The email says the same purpose as the Gateway's email did.
-   - **8A.4b.** The linked device (`device_link`) and the move of a wallet to another region
-     (`wallet_relocation`). Both need a new purpose in the Auth Worker's configuration, so the
-     Console changes with them.
+   - **8A.4b, built.** The linked device (`device_link`) and the move of a wallet to another
+     region (`wallet_relocation`), with two new purposes in the Auth Worker's configuration (the
+     Console's `AUTH_WALLET_PURPOSES`). A new device that links with the wallet's email method
+     asks the Auth Worker for the code of the wallet's oldest active email method, and its verify
+     request takes the statement (`consumeEmailStatement`). The move takes the statement in its
+     approval batch (`prepareEmailStatement`). The owner decided that the wallet of an account
+     refuses a new address on a linked device (`new_email_address_not_allowed`): the Auth Worker
+     adds an address only for a signed-in account, so the device links with a passkey, and the
+     owner adds the address with `wallet.methods.create`.
    The address of a new Email OTP method no longer needs the Gateway below `MpcWalletProvider`:
    since 8A.3 the account adds it. The old `addEmail` keeps the Gateway's code until 8B.4.
-   Release notes: deploy the Gateway with the Wallet host or before it. An older Gateway refuses
-   the field `codeSender` of the custody route, so the recovery-code operations of an Email OTP
-   wallet fail until it moves.
+   Release notes:
+   - Deploy the Gateway with the Wallet host or before it. An older Gateway refuses the field
+     `codeSender` of the custody, device-link and move routes, so these Email OTP flows fail until
+     it moves.
+   - Deploy the Console's Auth Worker with the purposes `device_link` and `wallet_relocation`
+     before the Wallet host. An Auth Worker without them refuses the code of a linked device and
+     of a move.
+   - A linked device of an account wallet that has no email code can no longer add an address.
+     The device links with a passkey.
 5. `@seams/auth` becomes public (first publish by the owner, as for `@seams/host`), with the migration
    guide and the docs.
 6. Release. The Console moves the homepage and the settings page to it, on staging.
