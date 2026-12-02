@@ -12,6 +12,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const walletPackage = packageDefinition('packages/mpc-wallet', '@seams/mpc-wallet');
 const walletConnectPackage = packageDefinition('packages/wallet-connect', '@seams/wallet-connect');
 const hostPackage = packageDefinition('packages/mpc-wallet-server', '@seams/host');
+const authPackage = packageDefinition('packages/auth', '@seams/auth');
 const packageTarget = process.argv[2] ?? 'all';
 assert.ok(
   ['all', 'wallet-connect', 'mpc-wallet'].includes(packageTarget),
@@ -21,15 +22,23 @@ assert.ok(process.argv.length <= 3, 'Expected one package target: all, wallet-co
 // The MPC wallet has the connectors as a peer, so every target installs both.
 const packages =
   packageTarget === 'all'
-    ? [walletPackage, walletConnectPackage, hostPackage]
+    ? [walletPackage, walletConnectPackage, hostPackage, authPackage]
     : [walletPackage, walletConnectPackage];
 // Dependencies that each package must not name: the VoiceID engine stays in the host's plugin
-// assets, the connectors need neither the MPC wallet nor auth, and the server needs no browser
-// capture.
+// assets, the connectors need neither the MPC wallet nor auth, the server needs no browser
+// capture, and auth depends on no other Seams package.
 const forbiddenDependencies = {
   '@seams/mpc-wallet': ['@seams/voice-capture', 'onnxruntime-web'],
   '@seams/wallet-connect': ['@seams/mpc-wallet', '@seams/host', '@seams/voice-capture', '@seams/voice-sign'],
   '@seams/host': ['@seams/voice-capture', 'onnxruntime-web', 'voice-glow'],
+  '@seams/auth': [
+    '@seams/mpc-wallet',
+    '@seams/host',
+    '@seams/wallet-connect',
+    '@seams/voice-capture',
+    '@seams/voice-sign',
+    'onnxruntime-web',
+  ],
 };
 // Old package names. A packed file that names one points a user at a package that is gone.
 const oldPackageNames = ['@seams/wallet/', "@seams/wallet'", '@seams/wallet"', '@seams/wallet-server', '@seams/voiceid', '@seams/wallet-cli'];
@@ -246,6 +255,17 @@ async function smokePackedEntries() {
   assert.equal(typeof connectors.ExternalEvmController, 'function');
 
   if (!packages.includes(hostPackage)) return;
+
+  const authClient = await import(
+    path.join(nodeModulesDirectory, '@seams/auth/dist/esm/auth/src/client/index.js')
+  );
+  assert.equal(typeof authClient.createSeamsAuth, 'function');
+  assert.deepEqual(authClient.passkey(), { method: 'passkey' });
+  const authServer = await import(
+    path.join(nodeModulesDirectory, '@seams/auth/dist/esm/auth/src/server/index.js')
+  );
+  assert.equal(typeof authServer.verifyLoginToken, 'function');
+  assert.equal(typeof authServer.createLoginHandoff, 'function');
 
   const host = await import(path.join(nodeModulesDirectory, '@seams/host/dist/esm/index.js'));
   assert.equal(typeof host.SessionService, 'function');

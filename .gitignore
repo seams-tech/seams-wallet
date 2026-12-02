@@ -30,9 +30,11 @@ test-results
 .artifacts/
 .playwright-cli/
 .playwright-mcp/
+packages/auth/THIRD_PARTY_NOTICES.md
 packages/mpc-wallet/THIRD_PARTY_NOTICES.md
 packages/mpc-wallet-server/THIRD_PARTY_NOTICES.md
 packages/wallet-connect/THIRD_PARTY_NOTICES.md
+packages/auth/LICENSE.md
 packages/mpc-wallet/LICENSE.md
 packages/mpc-wallet-server/LICENSE.md
 packages/wallet-connect/LICENSE.md

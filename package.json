@@ -11,7 +11,7 @@
   "scripts": {
     "build:wasm": "pnpm -C packages/mpc-wallet build:wasm",
     "build:workers": "pnpm -C crates/router-ab-cloudflare build:signing-worker && pnpm -C crates/router-ab-cloudflare build:deriver-a && pnpm -C crates/router-ab-cloudflare build:deriver-b && pnpm -C crates/router-ab-cloudflare build:router && pnpm -C crates/router-ab-cloudflare build:tenant-root-control-plane",
-    "build:packages": "pnpm -C packages/wallet-connect build && pnpm -C packages/mpc-wallet build:sdk && pnpm -C packages/voiceid build && pnpm -C packages/mpc-wallet-server build && pnpm -C packages/mpc-wallet-server package:cloudflare-runtime && pnpm -C packages/mpc-wallet-server package:voiceid",
+    "build:packages": "pnpm -C packages/wallet-connect build && pnpm -C packages/auth build && pnpm -C packages/mpc-wallet build:sdk && pnpm -C packages/voiceid build && pnpm -C packages/mpc-wallet-server build && pnpm -C packages/mpc-wallet-server package:cloudflare-runtime && pnpm -C packages/mpc-wallet-server package:voiceid",
     "build": "pnpm run build:wasm && pnpm run build:workers && pnpm run build:local-tools && pnpm run build:packages",
     "build:docs": "pnpm -C apps/docs build",
     "build:example": "pnpm -C examples/seams-auth-menu build && pnpm -C examples/wallet-console-lite build",

@@ -1,7 +1,6 @@
 {
   "name": "@seams/auth",
   "version": "0.81.0",
-  "private": true,
   "type": "module",
   "description": "Seams Auth: sign-in with a passkey, an email code or VoiceID, for an app page, its backend and the operator's Auth Worker",
   "exports": {
@@ -37,17 +36,34 @@
   },
   "files": [
     "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
     "dist/esm/",
     "dist/types/",
     "!dist/**/*.map",
     "README.md"
   ],
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "rm -rf dist && pnpm run build:types && rolldown -c rolldown.config.ts",
     "build:types": "rm -rf dist/types && tsrs -p tsconfig.build.json && node ../../scripts/rewrite-declaration-imports.mjs",
-    "type-check": "tsrs --noEmit"
+    "type-check": "tsrs --noEmit",
+    "prepack": "node ../../scripts/package-license.mjs stage",
+    "postpack": "node ../../scripts/package-license.mjs clean"
   },
+  "keywords": [
+    "seams",
+    "auth",
+    "passkey",
+    "email code",
+    "VoiceID",
+    "sign-in",
+    "react",
+    "typescript"
+  ],
+  "author": "web3authn.org",
   "peerDependencies": {
     "react": ">=19.0.0"
   },
@@ -65,5 +81,13 @@
     "react": "19.2.9",
     "rolldown": "1.0.0-rc.9"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seams-tech/seams-wallet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/seams-tech/seams-wallet/issues"
+  },
+  "homepage": "https://github.com/seams-tech/seams-wallet#readme"
 }

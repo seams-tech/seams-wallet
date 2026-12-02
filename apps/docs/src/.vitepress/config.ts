@@ -62,6 +62,8 @@ const guidesSection: DefaultTheme.SidebarItem = {
   text: 'Guides',
   items: [
     { text: 'Overview', link: '/guides/' },
+    { text: 'Seams Auth', link: '/guides/seams-auth' },
+    { text: 'Move to Seams Auth', link: '/guides/move-to-seams-auth' },
     { text: 'Authentication', link: '/guides/authentication' },
     { text: 'Google SSO (BYO auth)', link: '/guides/google-sso' },
     { text: 'Application sessions', link: '/guides/application-auth' },

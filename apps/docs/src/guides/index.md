@@ -21,6 +21,10 @@ before release. Each guide explains the application's responsibilities.
 
 ## Keep building
 
+- [Seams Auth](/guides/seams-auth) — sign users in with `@seams/auth`, check the
+  login token on your backend, and open the wallet of the account.
+- [Move to Seams Auth](/guides/move-to-seams-auth) — replace each `SeamsWeb`
+  sign-in call with `@seams/auth` and `@seams/mpc-wallet`.
 - [Authentication](/guides/authentication) — choose factors and handle
   cancellation, expiry, and retry states.
 - [Embedded wallets](/guides/embedded-wallets) — keep wallet credentials and

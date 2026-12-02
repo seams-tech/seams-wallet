@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact version of @seams/host, @seams/wallet-connect and @seams/mpc-wallet
+        description: Exact version of @seams/host, @seams/auth, @seams/wallet-connect and @seams/mpc-wallet
         required: true
         type: string
       package:
         description: >-
-          Packages to publish, in the order host, wallet-connect, mpc-wallet; wallet-connect
+          Packages to publish, in the order host, auth, wallet-connect, mpc-wallet; wallet-connect
           and mpc-wallet retry a partial release from that package onward
         required: true
         default: all
@@ -148,6 +148,7 @@ jobs:
           test "$(node -p "require('./packages/mpc-wallet/package.json').version")" = "$RELEASE_VERSION"
           test "$(node -p "require('./packages/mpc-wallet-server/package.json').version")" = "$RELEASE_VERSION"
           test "$(node -p "require('./packages/wallet-connect/package.json').version")" = "$RELEASE_VERSION"
+          test "$(node -p "require('./packages/auth/package.json').version")" = "$RELEASE_VERSION"
       # wasm-pack and wasm-bindgen: upstream prebuilt binaries with pinned
       # SHA-256 digests. GH_TOKEN makes their downloads authenticated API
       # calls, because GitHub can answer anonymous release downloads with 504
@@ -251,6 +252,7 @@ jobs:
           mkdir -p .artifacts/npm
           if [ "$SEAMS_RELEASE_PACKAGE" = all ]; then
             npm pack ./packages/mpc-wallet-server --pack-destination .artifacts/npm
+            npm pack ./packages/auth --pack-destination .artifacts/npm
           fi
           if [ "$SEAMS_RELEASE_PACKAGE" = all ] || [ "$SEAMS_RELEASE_PACKAGE" = wallet-connect ]; then
             npm pack ./packages/wallet-connect --pack-destination .artifacts/npm
@@ -266,6 +268,19 @@ jobs:
         if: inputs.package == 'all'
         working-directory: packages/mpc-wallet-server
         run: npm publish --access public --provenance --tag "$NPM_DIST_TAG"
+      # The owner publishes the first version of a new name by hand, then trusts this workflow
+      # for it, so the step skips a version that npm already has.
+      - name: Publish @seams/auth
+        if: inputs.package == 'all'
+        working-directory: packages/auth
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if [ "$(npm view "@seams/auth@$version" version 2>/dev/null || true)" = "$version" ]; then
+            echo "@seams/auth@$version is already on npm."
+          else
+            npm publish --access public --provenance --tag "$NPM_DIST_TAG"
+          fi
       - name: Publish @seams/wallet-connect
         if: inputs.package == 'all' || inputs.package == 'wallet-connect'
         working-directory: packages/wallet-connect

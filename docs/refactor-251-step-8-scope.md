@@ -180,7 +180,16 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
    - A linked device of an account wallet that has no email code can no longer add an address.
      The device links with a passkey.
 5. `@seams/auth` becomes public (first publish by the owner, as for `@seams/host`), with the migration
-   guide and the docs.
+   guide and the docs. **Built:** the package is not private, has its license and notices, and
+   `build:packages` and `check:packed-wallet` include it (dependencies, entry boundaries, a smoke
+   import). The release workflow checks its version, packs it and publishes it after `@seams/host`;
+   the step skips a version that npm already has. The docs site has
+   [Seams Auth](../apps/docs/src/guides/seams-auth.md) and
+   [Move to Seams Auth](../apps/docs/src/guides/move-to-seams-auth.md), in English and Japanese;
+   the migration guide moved there from `docs/`. The first publish at the release: the owner
+   publishes the `@seams/auth` tarball of the release commit with `npm publish <tarball> --access
+   public`, then runs `npm trust github @seams/auth --file release-wallet-packages.yml --repository
+   seams-tech/seams-wallet --allow-publish --yes`, before the release workflow runs.
 6. Release. The Console moves the homepage and the settings page to it, on staging.
 7. **The check that no test replaces:** on staging, a real sign-up, a sign-in, an email code from the
    real sender, a wallet unlock, a signature and a VoiceID signature. Then the copied wallets:

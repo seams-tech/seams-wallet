@@ -17,6 +17,8 @@ description: Seamsウォレットの導入に必要な設定、処理の流れ�
 
 ## 機能を追加する {#keep-building}
 
+- [Seams Auth](/ja/guides/seams-auth)：`@seams/auth`でのサインイン、バックエンドでのログイントークンの確認、アカウントのウォレットを開く方法。
+- [Seams Authへの移行](/ja/guides/move-to-seams-auth)：`SeamsWeb`のサインインの各呼び出しを、`@seams/auth`と`@seams/mpc-wallet`に置き換える方法。
 - [認証](/ja/guides/authentication)：認証要素の選択と、キャンセル、期限切れ、再試行の状態の扱い。
 - [組み込みウォレット](/ja/guides/embedded-wallets)：ウォレットの認証情報と署名ランタイムをウォレットオリジン内に維持。
 - [外部NEARウォレット](/ja/guides/external-near-wallets)：Meteor、HOT、Intear向けの開発プレビュー。Seamsへのログインは不要で、承認は外部ウォレットが行います。

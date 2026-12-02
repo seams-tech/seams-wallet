@@ -84,6 +84,8 @@ const japaneseSidebarLabels: Record<string, string> = {
   Guides: 'ガイド',
   Overview: '概要',
   Authentication: '認証',
+  'Seams Auth': 'Seams Auth',
+  'Move to Seams Auth': 'Seams Authへの移行',
   'Application sessions': 'アプリのセッション',
   'Google SSO (BYO auth)': 'Google SSO（BYO認証）',
   'Embedded wallets': '組み込みウォレット',

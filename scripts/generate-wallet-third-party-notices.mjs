@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The VoiceID plugin is not published alone: `@seams/host` ships its built assets.
 const npmPackageManifests = [
+  'packages/auth/package.json',
   'packages/mpc-wallet/package.json',
   'packages/mpc-wallet-server/package.json',
   'packages/voiceid/package.json',
@@ -29,6 +30,7 @@ const cargoManifests = [
 ];
 const outputPaths = [
   'THIRD_PARTY_NOTICES.md',
+  'packages/auth/THIRD_PARTY_NOTICES.md',
   'packages/mpc-wallet/THIRD_PARTY_NOTICES.md',
   'packages/mpc-wallet-server/THIRD_PARTY_NOTICES.md',
   'packages/wallet-connect/THIRD_PARTY_NOTICES.md',
