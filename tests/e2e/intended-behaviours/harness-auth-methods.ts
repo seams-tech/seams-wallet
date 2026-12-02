@@ -580,20 +580,23 @@ export class AuthMethodFlows extends RegistrationFlows {
 
 /**
  * The committed revoke request with one thing changed: its operation (the
- * time it names) or its proof (the code or the challenge digest it carries).
+ * time it names) or its proof (the code, the Auth Worker's statement or the
+ * challenge digest it carries).
  */
 function changedRevokeRequestBody(body: string, change: 'operation' | 'proof'): string {
   const request = JSON.parse(body) as {
     requestedAtMs: number;
     sourceProof:
-      | { kind: 'email_otp'; otpCode: string }
+      | { kind: 'email_otp'; otpCode?: string; statement?: string }
       | { kind: 'webauthn_assertion'; expectedChallengeDigestB64u: string };
   };
   if (change === 'operation') {
     request.requestedAtMs += 1;
   } else if (request.sourceProof.kind === 'email_otp') {
-    const last = request.sourceProof.otpCode.slice(-1);
-    request.sourceProof.otpCode = `${request.sourceProof.otpCode.slice(0, -1)}${last === '0' ? '1' : '0'}`;
+    const field = request.sourceProof.statement === undefined ? 'otpCode' : 'statement';
+    const value = String(request.sourceProof[field]);
+    const last = value.slice(-1);
+    request.sourceProof[field] = `${value.slice(0, -1)}${last === '0' ? '1' : '0'}`;
   } else {
     const digest = request.sourceProof.expectedChallengeDigestB64u;
     request.sourceProof.expectedChallengeDigestB64u = `${digest.slice(0, -1)}${digest.endsWith('A') ? 'B' : 'A'}`;

@@ -32,8 +32,10 @@ type LocalIntendedRevokeFaultStateV1 =
   | { readonly kind: 'violated'; readonly violation: LocalIntendedRevokeFaultViolationV1 };
 
 const RECORD_ANSWER_PATTERN = /^\s*INSERT OR IGNORE INTO wallet_auth_method_revocation_replays\b/;
-/* A spend names its challenge. The sweep of expired challenges does not. */
-const SPEND_CODE_PATTERN = /^\s*DELETE FROM email_otp_challenges\b[\s\S]*\bchallenge_id = \?/;
+/* A spend names its challenge: a code that the Gateway sent, or the challenge of a statement of
+   the Auth Worker. The sweep of expired challenges does not. */
+const SPEND_CODE_PATTERN =
+  /^\s*DELETE FROM (?:email_otp_challenges\b[\s\S]*\bchallenge_id = \?|wallet_proof_challenges\b[\s\S]*\bchallenge = \?)/;
 
 export function parseLocalIntendedRevokeFaultModeV1(
   value: string | null,

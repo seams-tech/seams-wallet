@@ -40,7 +40,11 @@ import type {
   EcdsaClientPresignReservationResult,
 } from './ecdsaPresignLifecycle';
 import type { ThresholdRuntimePolicyScope } from '../threshold/sessionPolicy';
-import type { StepUpEmailCode, WalletEmailOtpChannel } from '@protocol/emailOtpDomain';
+import type {
+  StepUpEmailCode,
+  WalletEmailOtpChannel,
+  WalletEmailOtpLoginOperation,
+} from '@protocol/emailOtpDomain';
 import type {
   EmailOtpChallengeDelivery,
   EmailOtpUnlockSignerSelection,
@@ -671,6 +675,25 @@ export interface EmailOtpWorkerOperationMap {
   proveStepUpEmailCode: {
     payload: { challengeId: string; otpCode: string };
     result: StepUpEmailCode;
+  };
+  /**
+   * Asks the Auth Worker for the code of a challenge that a Gateway route answered. The worker
+   * keeps the code's ID, so `proveStepUpEmailCode` later proves the typed code.
+   */
+  sendAuthWorkerCode: {
+    payload: {
+      authClient: EmailOtpAuthClient;
+      proofChallenge: unknown;
+      walletId: string;
+      walletAuthMethodId: string;
+      operation: WalletEmailOtpLoginOperation;
+    };
+    result: {
+      challengeId: string;
+      emailHint: string;
+      ownerProofBindingDigest: string;
+      expiresAtMs: number;
+    };
   };
   requestEmailOtpEnrollmentChallenge: {
     payload: {

@@ -14,6 +14,7 @@ import { parseAuthWorkerTrust } from '../../packages/mpc-wallet-server/src/accou
 import { createEmailStatementService } from '../../packages/mpc-wallet-server/src/accountLayer/emailStatementProofs';
 import { CloudflareD1EmailOtpGrantStore } from '../../packages/mpc-wallet-server/src/router/cloudflare/d1/emailOtp/d1EmailOtpGrantStore';
 import type { ScopedD1Prepare } from '../../packages/mpc-wallet-server/src/core/emailOtpD1Statements';
+import { D1_BATCH_CAS_GUARD_SQL } from '../../packages/mpc-wallet-server/src/storage/d1Sql';
 import { openSignerD1 } from '../fixtures/signer-d1.mjs';
 import { ENVIRONMENT_ID, ISSUER, openAuthWorker, type AuthWorkerHarness } from './harness';
 
@@ -68,6 +69,7 @@ async function emailWallet(options: { pinnedEmail?: string; limited?: boolean } 
       options.limited
         ? ({ ok: false, code: 'rate_limited', message: 'limited' } as const)
         : ({ ok: true } as const),
+    batchGuard: () => signer.database.prepare(D1_BATCH_CAS_GUARD_SQL) as never,
     issueLoginGrant: (proof: Parameters<typeof grants.issueLoginGrant>[1]) =>
       grants.issueLoginGrant(120_000, proof),
     maskEmail: (address: string) => `masked ${address}`,
@@ -206,6 +208,48 @@ test('an expired challenge, another address and another signer are refused', asy
   });
   expect(
     await untrusted.verifyEmailStatement({ ...wallet.scope(), challenge, statement }),
+  ).toMatchObject({ ok: false, code: 'challenge_expired_or_invalid' });
+});
+
+test('an owner proof spends its challenge in the batch of its operation, with no grant', async () => {
+  const wallet = await emailWallet();
+  const challenge = await wallet.issue();
+  const statement = await wallet.prove(challenge);
+  const proof = { ...wallet.scope(), challenge, statement };
+  const first = await wallet.service.prepareEmailStatement(proof);
+  expect(first).toMatchObject({ ok: true, challengeId: challenge });
+  expect(first).not.toHaveProperty('loginGrant');
+  // Until a batch commits, the challenge stays: a commit that failed can be sent again.
+  const second = await wallet.service.prepareEmailStatement(proof);
+  if (!first.ok || !second.ok) throw new Error('the statement was refused');
+  await signer.database.batch(first.consumeInBatch as never);
+  // The guard aborts a second batch that would spend the same challenge.
+  await expect(signer.database.batch(second.consumeInBatch as never)).rejects.toThrow();
+  expect(await wallet.service.prepareEmailStatement(proof)).toMatchObject({
+    ok: false,
+    code: 'challenge_expired_or_invalid',
+  });
+});
+
+test('the source proof of an addition uses its challenge once, with no grant', async () => {
+  const wallet = await emailWallet();
+  const challenge = await wallet.issue();
+  const statement = await wallet.prove(challenge);
+  const proof = { ...wallet.scope(), challenge, statement };
+  const consumed = await wallet.service.consumeEmailStatement(proof);
+  expect(consumed).toEqual({ ok: true, challengeId: challenge });
+  expect(await wallet.service.consumeEmailStatement(proof)).toMatchObject({
+    ok: false,
+    code: 'challenge_expired_or_invalid',
+  });
+  // A statement for another purpose does not prove this challenge.
+  const exported = await wallet.issue('export_key');
+  expect(
+    await wallet.service.consumeEmailStatement({
+      ...wallet.scope('export_key'),
+      challenge: exported,
+      statement: await wallet.prove(exported),
+    }),
   ).toMatchObject({ ok: false, code: 'challenge_expired_or_invalid' });
 });
 

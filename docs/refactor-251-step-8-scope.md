@@ -147,7 +147,26 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
    `methods.add`. The `client` prop of `SeamsWebProvider` is now `wallet` (only
    `MpcWalletProvider` passed it).
 4. The remaining email codes of the Gateway move to the Auth Worker (G9). Each one is a change of the
-   wire, so the Gateway and the Wallet host ship together.
+   wire, so the Gateway and the Wallet host ship together. A survey found six flows that
+   `createMpcWallet` reaches, not three, so the slice has two parts:
+   - **8A.4a, built.** The owner proofs of an Email OTP method that the Auth Worker already has a
+     purpose for: the removal of a method or a device (`transaction_sign`), the recovery-code
+     operations of `/wallets/custody/email-otp/challenge` and the unlock of a rotation
+     (`wallet_unlock`), and the source code of a passkey addition (`wallet_unlock`). Each route
+     takes `codeSender: 'auth_worker'` and answers a `proofChallenge`. Each proof takes the Auth
+     Worker's statement in place of the code, and gives no login grant. A removal and a custody
+     operation spend the challenge in their own batch (`prepareEmailStatement`), as they spend a
+     code of the Gateway, so a commit that fails leaves the code for a retry. The source of an
+     addition uses it at once (`consumeEmailStatement`), as before. A wallet with no account still gets the Gateway's
+     code until 8B.5. The email says the same purpose as the Gateway's email did.
+   - **8A.4b.** The linked device (`device_link`) and the move of a wallet to another region
+     (`wallet_relocation`). Both need a new purpose in the Auth Worker's configuration, so the
+     Console changes with them.
+   The address of a new Email OTP method no longer needs the Gateway below `MpcWalletProvider`:
+   since 8A.3 the account adds it. The old `addEmail` keeps the Gateway's code until 8B.4.
+   Release notes: deploy the Gateway with the Wallet host or before it. An older Gateway refuses
+   the field `codeSender` of the custody route, so the recovery-code operations of an Email OTP
+   wallet fail until it moves.
 5. `@seams/auth` becomes public (first publish by the owner, as for `@seams/host`), with the migration
    guide and the docs.
 6. Release. The Console moves the homepage and the settings page to it, on staging.

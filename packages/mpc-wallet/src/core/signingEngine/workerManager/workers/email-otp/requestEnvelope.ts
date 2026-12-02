@@ -15,9 +15,11 @@ import { parseDigestB64u } from '@shared/utils/canonicalPrimitives';
 import { parseWalletSessionOperationCredentialV1 } from '@protocol/device-linking';
 import { parseOptionalWalletSessionBudget } from '@protocol/threshold/walletSessionBudget';
 import type {
+  EmailOtpAuthClient,
   EmailOtpWorkerOperationMap,
   EmailOtpWorkerOperationRequestEnvelope,
 } from '@/core/signingEngine/workerManager/workerTypes';
+import { isWalletEmailOtpLoginOperation } from '@protocol/emailOtpDomain';
 import { parseRouterAbEcdsaPostRegistrationSessionActivationPolicyV1 } from '@protocol/router-ab/routerAbEcdsaDerivation';
 import {
   parseEmailOtpWarmMaterialTarget,
@@ -196,15 +198,30 @@ export function parseEmailOtpWorkerRequest(raw: unknown): EmailOtpWorkerRequest 
                 ),
               }
             : {}),
-          ...(authClient
-            ? {
-                authClient: {
-                  publishableKey: readString(authClient.publishableKey, 'publishableKey'),
-                  environmentId: readString(authClient.environmentId, 'environmentId'),
-                  appOrigin: readString(authClient.appOrigin, 'appOrigin'),
-                },
-              }
-            : {}),
+          ...(authClient ? { authClient: readAuthClient(authClient) } : {}),
+        },
+      };
+    }
+    case 'sendAuthWorkerCode': {
+      rejectUnknownEmailOtpYaoFields(
+        payload,
+        ['authClient', 'proofChallenge', 'walletId', 'walletAuthMethodId', 'operation'],
+        type,
+      );
+      const authClient = asRecord(payload.authClient);
+      const operation = readString(payload.operation, 'operation');
+      if (!authClient || !isWalletEmailOtpLoginOperation(operation)) {
+        throw new Error(`${type} needs the Auth Worker client and a login operation`);
+      }
+      return {
+        id,
+        type,
+        payload: {
+          authClient: readAuthClient(authClient),
+          proofChallenge: payload.proofChallenge,
+          walletId: readString(payload.walletId, 'walletId'),
+          walletAuthMethodId: readString(payload.walletAuthMethodId, 'walletAuthMethodId'),
+          operation,
         },
       };
     }
@@ -762,4 +779,12 @@ function parseNearRestoreEcdsa(
     default:
       throw new Error('Active Email OTP restore has an invalid ECDSA selection');
   }
+}
+
+function readAuthClient(value: Record<string, unknown>): EmailOtpAuthClient {
+  return {
+    publishableKey: readString(value.publishableKey, 'publishableKey'),
+    environmentId: readString(value.environmentId, 'environmentId'),
+    appOrigin: readString(value.appOrigin, 'appOrigin'),
+  };
 }

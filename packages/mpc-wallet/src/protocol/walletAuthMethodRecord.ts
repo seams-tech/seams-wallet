@@ -10,6 +10,7 @@ import {
   type DigestB64u,
 } from '../../../shared-ts/src/utils/canonicalPrimitives';
 import { alphabetizeStringify } from '../../../shared-ts/src/utils/digests';
+import { hasExactKeys } from '../../../shared-ts/src/utils/exactKeys';
 import {
   parseWalletAuthMethodId,
   parseWalletAuthorityId,
@@ -22,6 +23,7 @@ import {
   type WebAuthnCredentialIdB64u,
   type WebAuthnRpId,
 } from './domainIds';
+import type { StepUpEmailCode } from './emailOtpDomain';
 import { inspectRawObject, trimString } from './registration/registrationAuthMethodInput';
 import type { Variant, ReadonlyExclusiveUnion } from '../../../shared-ts/src/utils/variant';
 
@@ -32,12 +34,41 @@ export type WalletAuthMethodRevocationProof =
       credential: unknown;
       expectedChallengeDigestB64u: string;
     }
-  | {
+  | ({
       readonly kind: 'email_otp';
-      readonly challengeId: string;
-      readonly otpCode: string;
       readonly ownerProofBindingDigest: string;
-    };
+    } & StepUpEmailCode);
+
+/**
+ * Reads the Email OTP proof of a revocation: the code that the Gateway sent, or the Auth Worker's
+ * statement for the code that it sent, never both. Null: the proof is not one of them.
+ */
+export function parseEmailOtpRevocationProof(
+  raw: Record<string, unknown>,
+): Variant<WalletAuthMethodRevocationProof, 'kind', 'email_otp'> | null {
+  const answer = Object.hasOwn(raw, 'statement') ? 'statement' : 'otpCode';
+  const typed = raw[answer];
+  if (
+    !hasExactKeys(raw, ['challengeId', 'kind', answer, 'ownerProofBindingDigest']) ||
+    raw.kind !== 'email_otp' ||
+    typeof raw.challengeId !== 'string' ||
+    typeof typed !== 'string' ||
+    typeof raw.ownerProofBindingDigest !== 'string' ||
+    !raw.challengeId.trim() ||
+    !typed.trim() ||
+    !raw.ownerProofBindingDigest.trim()
+  ) {
+    return null;
+  }
+  const challengeId = raw.challengeId.trim();
+  return {
+    kind: 'email_otp',
+    ownerProofBindingDigest: raw.ownerProofBindingDigest.trim(),
+    ...(answer === 'statement'
+      ? { challengeId, statement: typed.trim() }
+      : { challengeId, otpCode: typed.trim() }),
+  };
+}
 
 export async function computeWalletAuthMethodRevokeOperationFingerprintV1(input: {
   readonly walletId: WalletId;

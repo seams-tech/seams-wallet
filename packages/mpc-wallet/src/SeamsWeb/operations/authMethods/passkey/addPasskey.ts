@@ -39,7 +39,13 @@ import {
   collectPasskeyRegistrationAuthorityFromCredential,
 } from './registrationAuthority';
 import { resolveAddAuthMethodSourceClaimV1 } from '../addAuthMethodSourceClaim';
-import { requestAddAuthMethodEmailOtpChallenge } from '@/core/rpcClients/relayer/walletRegistration';
+import { requestAddAuthMethodSourceCode } from '@/core/rpcClients/relayer/walletRegistration';
+import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
+import {
+  codeSenderField,
+  confirmOwnerEmailCode,
+  ownerEmailChallenge,
+} from '../emailOtp/ownerEmailCode';
 import { readUnlockedWalletEd25519ExportRootCapabilityV1 } from '@/core/signingEngine/walletCustody/unlockedEd25519ExportRootCapability';
 import type { WalletCustodyCeremonyTransportPort } from '@/core/signingEngine/walletCustody/ceremonyStepRunner';
 import { requestWalletCustodyCeremonyOperation } from '@/core/signingEngine/walletCustody/ceremonyStepRunner';
@@ -286,20 +292,28 @@ async function addPasskeyFromEmailOtpSource(args: {
   /* The code goes to the address the wallet already trusts, and the server
      binds it to this intent's digest. Requested only after the intent exists,
      so a refused addition sends no mail. */
-  const sendSourceCode = async (): Promise<{ challengeId: string; emailHint: string }> =>
-    await requestAddAuthMethodEmailOtpChallenge({
-      relayerUrl: args.relayerUrl,
-      walletId: args.walletId,
-      addAuthMethodIntentGrant: args.intentResponse.addAuthMethodIntentGrant,
-      addAuthMethodIntentDigestB64u: args.intentResponse.addAuthMethodIntentDigestB64u,
+  const surface = args.context.signingEngine;
+  const sendSourceCode = async () => {
+    const issued = await requestAddAuthMethodSourceCode(
+      {
+        relayerUrl: args.relayerUrl,
+        walletId: args.walletId,
+        addAuthMethodIntentGrant: args.intentResponse.addAuthMethodIntentGrant,
+        addAuthMethodIntentDigestB64u: args.intentResponse.addAuthMethodIntentDigestB64u,
+      },
+      codeSenderField(surface),
+    );
+    return await ownerEmailChallenge(surface, issued, {
+      walletId: String(args.walletId),
+      walletAuthMethodId: String(args.sourceWalletAuthMethodId),
+      operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
     });
-  const sent = await sendSourceCode();
-  const confirmed = await args.context.signingEngine.requestEmailOtpOwnerConfirmation({
+  };
+  const code = await confirmOwnerEmailCode(surface, {
     purpose: 'add_passkey',
     walletId: String(args.walletId),
-    emailAddress: sent.emailHint || 'your email',
-    challengeId: sent.challengeId,
-    ...(sent.emailHint ? { emailHint: sent.emailHint } : {}),
+    challenge: await sendSourceCode(),
+    resend: sendSourceCode,
     confirmerText: {
       title: 'Enter email code to add a passkey',
       body: 'This one-time code confirms you can add a new passkey to this wallet.',
@@ -307,7 +321,6 @@ async function addPasskeyFromEmailOtpSource(args: {
     ...(args.options?.confirmationConfig
       ? { confirmationConfigOverride: args.options.confirmationConfig }
       : {}),
-    onResend: sendSourceCode,
   });
   const linked = await linkWalletPasskeyCustody({
     relayerUrl: args.relayerUrl,
@@ -320,8 +333,7 @@ async function addPasskeyFromEmailOtpSource(args: {
        this ceremony. */
     auth: {
       kind: 'email_otp',
-      challengeId: confirmed.challengeId,
-      otpCode: confirmed.otpCode,
+      ...code,
       expectedChallengeDigestB64u: args.intentResponse.addAuthMethodIntentDigestB64u,
     },
     sealSource: { kind: 'unlocked_capability', capability },

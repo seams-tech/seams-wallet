@@ -14,6 +14,13 @@ import { collectAuthenticationCredentialForWalletChallengeB64u } from '@/core/si
 import { redactCredentialExtensionOutputs } from '@/core/signingEngine/webauthnAuth/credentials/credentialExtensions';
 import { passkeyCredentialIdB64uFromAuthentication } from '@/SeamsWeb/operations/authMethods/passkey/ecdsaBootstrap';
 import { secureRandomId } from '@shared/utils/secureRandomId';
+import { WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
+import { stepUpEmailCodeWire } from '@/core/signingEngine/session/emailOtp/stepUpEmailCode';
+import {
+  codeSenderField,
+  confirmOwnerEmailCode,
+  ownerEmailChallenge,
+} from '@/SeamsWeb/operations/authMethods/emailOtp/ownerEmailCode';
 import type { RegistrationWebContext } from '@/SeamsWeb/signingSurface/types';
 import type { WalletRecoveryFactorProofRequest } from '@/core/signingEngine/walletCustody/walletRecoveryRotation';
 
@@ -166,33 +173,39 @@ export async function createWalletRecoveryAdminEmailOtpProof(args: {
     payload: args.request.payload,
     requestOrigin,
   });
-  const challenge = await requestWalletCustodyEmailOtpChallenge({
+  const surface = args.context.signingEngine;
+  const issued = await requestWalletCustodyEmailOtpChallenge({
     relayUrl: args.relayUrl,
     walletId,
     providerSubjectId,
     operation: args.request.operation,
     payload: args.request.payload,
     requestOrigin,
+    ...codeSenderField(surface),
   });
-  if (challenge.kind !== 'ready') throw new Error(challenge.message);
-  if (challenge.challenge_digest !== challengeDigest) {
+  if (issued.kind !== 'ready' && issued.kind !== 'auth_worker') throw new Error(issued.message);
+  if (issued.challenge_digest !== challengeDigest) {
     throw new Error('Recovery Email OTP challenge does not match this operation');
   }
-  const confirmed = await args.context.signingEngine.requestEmailOtpOwnerConfirmation({
+  const challenge =
+    issued.kind === 'ready'
+      ? { challengeId: issued.challengeId }
+      : await ownerEmailChallenge(surface, issued, {
+          walletId,
+          walletAuthMethodId: issued.walletAuthMethodId,
+          operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+        });
+  const code = await confirmOwnerEmailCode(surface, {
     purpose: args.request.operation,
     walletId,
     emailAddress: 'your email',
-    challengeId: challenge.challengeId,
+    challenge,
   });
-  if (confirmed.challengeId !== challenge.challengeId) {
-    throw new Error('Recovery Email OTP confirmation changed its challenge');
-  }
   return {
     kind: 'email_otp',
     provider_subject_id: providerSubjectId,
-    challenge_id: confirmed.challengeId,
-    otp_code: confirmed.otpCode,
     challenge_digest: challengeDigest,
+    ...stepUpEmailCodeWire(code),
   };
 }
 

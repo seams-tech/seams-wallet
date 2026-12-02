@@ -164,7 +164,10 @@ import type {
   WorkerResourceWarmupAccountContext,
   WorkerResourceWarmupDiagnostics,
 } from '@/core/signingEngine/assembly/warmup';
-import type { EmailOtpYaoPrewarmOutcome } from '@/core/signingEngine/workerManager/workerTypes';
+import type {
+  EmailOtpAuthClient,
+  EmailOtpYaoPrewarmOutcome,
+} from '@/core/signingEngine/workerManager/workerTypes';
 
 export interface RpIdSurface {
   getRpId(): string;
@@ -796,6 +799,8 @@ export type EmailOtpOwnerConfirmationPurpose =
   | 'recovery_backup_acknowledge';
 
 export interface EmailOtpOwnerConfirmationSurface {
+  /** The Auth Worker client of this app. Null: the Gateway sends each email code. */
+  getEmailOtpAuthClient(): EmailOtpAuthClient | null;
   requestEmailOtpOwnerConfirmation(params: {
     purpose: EmailOtpOwnerConfirmationPurpose;
     walletId: string;

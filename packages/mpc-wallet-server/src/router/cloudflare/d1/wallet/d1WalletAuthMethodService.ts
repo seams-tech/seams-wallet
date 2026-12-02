@@ -1,4 +1,8 @@
 import {
+  issueAuthWorkerChallenge,
+  type EmailStatementService,
+} from '../../../../accountLayer/emailStatementProofs';
+import {
   verifyAccountEmail,
   verifyAccountPasskey,
   verifyAccountRegistration,
@@ -97,7 +101,9 @@ import {
   EMAIL_OTP_CHANNEL,
   WALLET_EMAIL_OTP_ACTIONS,
   WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+  type StepUpEmailCode,
 } from '@protocol/emailOtpDomain';
+import type { EmailOtpWalletEnrollmentRecord } from '../../../../core/EmailOtpStores';
 import { CloudflareD1EmailOtpChallengeVerifier } from '../emailOtp/d1EmailOtpChallengeVerifier';
 import type { CloudflareD1EmailOtpRegistrationEnrollmentFinalizer } from '../emailOtp/d1EmailOtpRegistrationEnrollmentFinalizer';
 import { CloudflareD1RegistrationCeremonyIntentStore } from '../registration/d1RegistrationCeremonyStore';
@@ -138,6 +144,7 @@ import {
 } from '../../../../core/signingLanes/WalletExecutionLaneProjection';
 import type {
   ActiveWalletSessionAuthorityResolution,
+  AddAuthMethodEmailOtpChallenge,
   FinalizeWalletAddAuthMethodCommand,
   RevokeWalletAuthMethodWithFreshProofCommand,
   RevokeWalletAuthMethodWithFreshProofResult,
@@ -515,8 +522,15 @@ async function buildAddedPasskeyCredentialBinding(input: {
   return binding;
 }
 
+/** The proofs of an Email OTP method by a statement of the Auth Worker for a code that it sent. */
+type WalletEmailStatements = Pick<
+  EmailStatementService,
+  'createEmailStatementChallenge' | 'consumeEmailStatement' | 'prepareEmailStatement'
+>;
+
 export class CloudflareD1WalletAuthMethodService {
   private readonly emailOtpChallengeVerifier: CloudflareD1EmailOtpChallengeVerifier;
+  private readonly emailStatements: WalletEmailStatements;
   private readonly emailOtpEnrollmentChallengeIssuer: EmailOtpEnrollmentChallengeIssuerV1;
   private readonly emailOtpSourceChallengeIssuer: EmailOtpSourceChallengeIssuerV1;
   private readonly emailOtpEnrollmentFinalizer: CloudflareD1EmailOtpRegistrationEnrollmentFinalizer;
@@ -537,6 +551,7 @@ export class CloudflareD1WalletAuthMethodService {
 
   constructor(input: {
     readonly emailOtpChallengeVerifier: CloudflareD1EmailOtpChallengeVerifier;
+    readonly emailStatements: WalletEmailStatements;
     readonly emailOtpEnrollmentChallengeIssuer: EmailOtpEnrollmentChallengeIssuerV1;
     readonly emailOtpSourceChallengeIssuer: EmailOtpSourceChallengeIssuerV1;
     readonly emailOtpEnrollmentFinalizer: CloudflareD1EmailOtpRegistrationEnrollmentFinalizer;
@@ -555,6 +570,7 @@ export class CloudflareD1WalletAuthMethodService {
     readonly revocationReplays: D1WalletAuthMethodRevocationReplayStoreV1;
   }) {
     this.emailOtpChallengeVerifier = input.emailOtpChallengeVerifier;
+    this.emailStatements = input.emailStatements;
     this.emailOtpEnrollmentChallengeIssuer = input.emailOtpEnrollmentChallengeIssuer;
     this.emailOtpSourceChallengeIssuer = input.emailOtpSourceChallengeIssuer;
     this.emailOtpEnrollmentFinalizer = input.emailOtpEnrollmentFinalizer;
@@ -610,15 +626,8 @@ export class CloudflareD1WalletAuthMethodService {
     readonly addAuthMethodIntentGrant: AddAuthMethodIntentGrant;
     readonly addAuthMethodIntentDigestB64u: string;
     readonly requestOrigin: SessionOrigin;
-  }): Promise<
-    | {
-        readonly ok: true;
-        readonly challengeId: string;
-        readonly expiresAtMs: number;
-        readonly emailHint: string;
-      }
-    | WalletAuthMethodError
-  > {
+    readonly takesAuthWorkerCode: boolean;
+  }): Promise<AddAuthMethodEmailOtpChallenge | WalletAuthMethodError> {
     try {
       const store = this.getRegistrationCeremonyIntentStore();
       /* Read, not consumed: the ceremony still has to take this grant, and a
@@ -673,6 +682,11 @@ export class CloudflareD1WalletAuthMethodService {
           orgId: stored.orgId || this.orgId,
           ownerProofBindingDigest: stored.digestB64u,
           requestOrigin: input.requestOrigin,
+          // The Auth Worker sends the code of the source method that the intent names.
+          authWorkerMethodId:
+            input.takesAuthWorkerCode && stored.intent.caller === 'same_device_addition'
+              ? stored.intent.source.walletAuthMethodId
+              : null,
         });
       }
       /* Admission, here rather than only at start: this is the last hop
@@ -735,15 +749,8 @@ export class CloudflareD1WalletAuthMethodService {
     readonly orgId: string;
     readonly ownerProofBindingDigest: string;
     readonly requestOrigin: SessionOrigin;
-  }): Promise<
-    | {
-        readonly ok: true;
-        readonly challengeId: string;
-        readonly expiresAtMs: number;
-        readonly emailHint: string;
-      }
-    | WalletAuthMethodError
-  > {
+    readonly authWorkerMethodId: WalletAuthMethodId | null;
+  }): Promise<AddAuthMethodEmailOtpChallenge | WalletAuthMethodError> {
     const enrollment = await this.emailOtpChallengeVerifier.readEnrollmentForWallet(
       String(input.walletId),
     );
@@ -753,6 +760,18 @@ export class CloudflareD1WalletAuthMethodService {
         code: 'invalid_state',
         message: 'this wallet has no Email OTP method to prove',
       };
+    }
+    if (input.authWorkerMethodId) {
+      const issued = await issueAuthWorkerChallenge(this.emailStatements, {
+        walletId: input.walletId,
+        walletAuthMethodId: input.authWorkerMethodId,
+        operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+        ownerProofBindingDigest: input.ownerProofBindingDigest,
+        userId: enrollment.providerUserId,
+        orgId: input.orgId,
+        email: enrollment.verifiedEmail,
+      });
+      if (issued) return issued;
     }
     const challenge = await this.emailOtpSourceChallengeIssuer({
       userId: enrollment.providerUserId,
@@ -784,8 +803,7 @@ export class CloudflareD1WalletAuthMethodService {
   async verifyAddAuthMethodEmailOtpSourceProof(input: {
     readonly walletId: WalletId;
     readonly walletAuthMethodId: WalletAuthMethodId;
-    readonly challengeId: string;
-    readonly otpCode: string;
+    readonly code: StepUpEmailCode;
     readonly expectedDigestB64u: string;
   }): Promise<
     | {
@@ -807,17 +825,28 @@ export class CloudflareD1WalletAuthMethodService {
         message: 'this wallet has no Email OTP method to prove',
       };
     }
-    const verified = await this.emailOtpChallengeVerifier.verifyExisting({
-      userId: enrollment.providerUserId,
-      walletId: String(input.walletId),
-      orgId: this.orgId,
-      challengeId: input.challengeId,
-      otpCode: input.otpCode,
-      otpChannel: EMAIL_OTP_CHANNEL,
-      ownerProofBindingDigest: input.expectedDigestB64u,
-      action: WALLET_EMAIL_OTP_ACTIONS.login,
-      operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-    });
+    const verified =
+      input.code.statement !== undefined
+        ? await this.consumeSourceStatement({
+            walletId: input.walletId,
+            walletAuthMethodId: input.walletAuthMethodId,
+            providerUserId: enrollment.providerUserId,
+            expectedDigestB64u: input.expectedDigestB64u,
+            challengeId: input.code.challengeId,
+            statement: input.code.statement,
+            enrollment,
+          })
+        : await this.emailOtpChallengeVerifier.verifyExisting({
+            userId: enrollment.providerUserId,
+            walletId: String(input.walletId),
+            orgId: this.orgId,
+            challengeId: input.code.challengeId,
+            otpCode: input.code.otpCode,
+            otpChannel: EMAIL_OTP_CHANNEL,
+            ownerProofBindingDigest: input.expectedDigestB64u,
+            action: WALLET_EMAIL_OTP_ACTIONS.login,
+            operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+          });
     if (!verified.ok) {
       return { ok: false, code: verified.code, message: verified.message };
     }
@@ -837,6 +866,35 @@ export class CloudflareD1WalletAuthMethodService {
         authorityRef: await walletAuthAuthorityRef({ authority: authority.authority }),
       },
     };
+  }
+
+  /**
+   * Checks the Auth Worker's statement for the code of the source method, and uses its challenge.
+   * The enrollment is the wallet's own, because the statement names the pinned method.
+   */
+  private async consumeSourceStatement(input: {
+    readonly walletId: WalletId;
+    readonly walletAuthMethodId: WalletAuthMethodId;
+    readonly providerUserId: string;
+    readonly expectedDigestB64u: string;
+    readonly challengeId: string;
+    readonly statement: string;
+    readonly enrollment: EmailOtpWalletEnrollmentRecord;
+  }): Promise<
+    | { readonly ok: true; readonly enrollment: EmailOtpWalletEnrollmentRecord }
+    | WalletAuthMethodError
+  > {
+    const consumed = await this.emailStatements.consumeEmailStatement({
+      walletId: input.walletId,
+      walletAuthMethodId: input.walletAuthMethodId,
+      operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+      ownerProofBindingDigest: input.expectedDigestB64u,
+      userId: input.providerUserId,
+      orgId: this.orgId,
+      challenge: input.challengeId,
+      statement: input.statement,
+    });
+    return consumed.ok ? { ok: true, enrollment: input.enrollment } : consumed;
   }
 
   async startWalletAddAuthMethod(
@@ -2439,6 +2497,7 @@ export class CloudflareD1WalletAuthMethodService {
         readEmailOtpEnrollment: this.emailOtpChallengeVerifier.readEnrollmentForWallet.bind(
           this.emailOtpChallengeVerifier,
         ),
+        prepareEmailStatement: this.emailStatements.prepareEmailStatement,
       });
       if (verified.kind === 'denied') return verified;
       const consumeInBatch = verified.emailOtpConsumeInBatch ?? [];

@@ -35,6 +35,7 @@ import {
   parseOrgId,
   parseWalletId,
   parseWebAuthnCredentialIdB64u,
+  type WalletAuthMethodId,
   type WalletId,
 } from '@protocol/domainIds';
 import { EMAIL_OTP_CHANNEL, WALLET_EMAIL_OTP_UNLOCK_OPERATION } from '@protocol/emailOtpDomain';
@@ -357,16 +358,28 @@ export async function prepareWalletOwnerOperation(
     let challengeId = proof.challenge_id;
     let expiresAtMs = recorded?.expiresAtMs ?? nowMs + CUSTODY_PROOF_TTL_MS;
     if (!recorded) {
-      const verified = await input.ctx.service.emailOtp.prepareEmailOtpOwnerProof({
-        userId: proof.provider_subject_id,
-        walletId: input.walletId,
-        orgId,
-        challengeId: proof.challenge_id,
-        otpCode: proof.otp_code,
-        otpChannel: EMAIL_OTP_CHANNEL,
-        ownerProofBindingDigest,
-        operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
-      });
+      const verified =
+        proof.statement !== undefined
+          ? await prepareCustodyStatement(input.ctx, {
+              walletId,
+              walletAuthMethodId: active.authority.bindingId,
+              userId: proof.provider_subject_id,
+              orgId,
+              ownerProofBindingDigest,
+              challenge: proof.challenge_id,
+              statement: proof.statement,
+              nowMs,
+            })
+          : await input.ctx.service.emailOtp.prepareEmailOtpOwnerProof({
+              userId: proof.provider_subject_id,
+              walletId: input.walletId,
+              orgId,
+              challengeId: proof.challenge_id,
+              otpCode: proof.otp_code,
+              otpChannel: EMAIL_OTP_CHANNEL,
+              ownerProofBindingDigest,
+              operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+            });
       if (!verified.ok) {
         const retry = await retryRecordedWalletOwnerOperation(input, evidenceLookup);
         if (retry) return retry;
@@ -570,4 +583,43 @@ export async function completeWalletOwnerOperation(
     completedAtMs: Date.now(),
   });
   return toFetchRouteResponse({ status, body });
+}
+
+/**
+ * Checks the Auth Worker's statement for the code of a custody operation. As for a code that the
+ * Gateway sent, the operation's batch spends the challenge, and the statement gives no grant.
+ */
+async function prepareCustodyStatement(
+  ctx: FetchRouterApiContext,
+  input: {
+    readonly walletId: WalletId;
+    readonly walletAuthMethodId: WalletAuthMethodId;
+    readonly userId: string;
+    readonly orgId: string;
+    readonly ownerProofBindingDigest: string;
+    readonly challenge: string;
+    readonly statement: string;
+    readonly nowMs: number;
+  },
+): Promise<
+  | {
+      readonly ok: true;
+      readonly challengeId: string;
+      readonly expiresAtMs: number;
+      readonly consumeInBatch: readonly D1PreparedStatementLike[];
+    }
+  | { readonly ok: false; readonly code: string; readonly message: string }
+> {
+  const prepared = await ctx.service.emailOtp.prepareEmailStatement({
+    walletId: input.walletId,
+    walletAuthMethodId: input.walletAuthMethodId,
+    operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+    ownerProofBindingDigest: input.ownerProofBindingDigest,
+    userId: input.userId,
+    orgId: input.orgId,
+    challenge: input.challenge,
+    statement: input.statement,
+  });
+  if (!prepared.ok) return prepared;
+  return { ...prepared, expiresAtMs: input.nowMs + CUSTODY_PROOF_TTL_MS };
 }

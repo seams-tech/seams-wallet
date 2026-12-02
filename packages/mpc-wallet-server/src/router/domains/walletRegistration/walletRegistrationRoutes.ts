@@ -1,3 +1,4 @@
+import { parseEmailOtpRevocationProof } from '@protocol/walletAuthMethodRecord';
 import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { parseAccountProof } from '../../../accountLayer/accountRegistrationProof';
 import {
@@ -30,9 +31,11 @@ import {
 } from '../../../../../host/src/credentials/keyChecks';
 import type { RouterApiPublishableKeyAuthAdapter } from '../../framework/routerApi';
 import type {
+  AddAuthMethodEmailOtpChallenge,
   RouterApiAuthorizationSessionService,
   RouterApiWalletRegistrationRouteService,
 } from '../../framework/authServicePort';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
 import type {
   WebAuthnAuthenticationCredential,
   FundImplicitNearAccountRequest,
@@ -210,12 +213,10 @@ type ParsedWalletAddAuthMethodStartRequest = Omit<WalletAddAuthMethodStartReques
     /* Parsed, not yet resolved: the route verifies the code and turns this
        into the service's `email_otp` auth, whose identity fields come from the
        verified challenge rather than the body. */
-    | {
+    | ({
         readonly kind: 'email_otp_source_proof';
-        readonly challengeId: string;
-        readonly otpCode: string;
         readonly expectedChallengeDigestB64u: string;
-      };
+      } & StepUpEmailCode);
 };
 
 type RegistrationTraceContextParseResult =
@@ -1107,15 +1108,17 @@ async function parseWalletAddAuthMethodStartBody(
        caller cannot name whose method authorized the addition. */
     const emailChallengeId = typeof auth.challengeId === 'string' ? auth.challengeId.trim() : '';
     const emailOtpCode = typeof auth.otpCode === 'string' ? auth.otpCode.trim() : '';
+    // The statement of the Auth Worker, for a code that it sent in place of the Gateway.
+    const emailStatement = typeof auth.statement === 'string' ? auth.statement.trim() : '';
     const emailExpectedDigest =
       typeof auth.expectedChallengeDigestB64u === 'string'
         ? auth.expectedChallengeDigestB64u.trim()
         : '';
-    if (!emailChallengeId || !emailOtpCode) {
+    if (!emailChallengeId || !emailOtpCode === !emailStatement) {
       return {
         ok: false,
         code: 'invalid_body',
-        message: 'email_otp auth requires a challenge and a one-time code',
+        message: 'email_otp auth requires a challenge and either a one-time code or a statement',
       };
     }
     if (emailExpectedDigest !== expectedDigest) {
@@ -1127,9 +1130,10 @@ async function parseWalletAddAuthMethodStartBody(
     }
     existingAuth = {
       kind: 'email_otp_source_proof',
-      challengeId: emailChallengeId,
-      otpCode: emailOtpCode,
       expectedChallengeDigestB64u: emailExpectedDigest,
+      ...(emailStatement
+        ? { challengeId: emailChallengeId, statement: emailStatement }
+        : { challengeId: emailChallengeId, otpCode: emailOtpCode }),
     };
   } else if (auth.kind === 'wallet_session') {
     /* The body names only the auth kind. Every identity fact is resolved from
@@ -1889,26 +1893,10 @@ function parseWalletRevokeAuthMethodSourceProof(
     };
   }
   if (raw.kind === 'email_otp') {
-    if (
-      !hasExactObjectKeys(raw, ['challengeId', 'kind', 'otpCode', 'ownerProofBindingDigest']) ||
-      typeof raw.challengeId !== 'string' ||
-      typeof raw.otpCode !== 'string' ||
-      typeof raw.ownerProofBindingDigest !== 'string' ||
-      !raw.challengeId.trim() ||
-      !raw.otpCode.trim() ||
-      !raw.ownerProofBindingDigest.trim()
-    ) {
-      return { ok: false, code: 'invalid_body', message: 'sourceProof fields are invalid' };
-    }
-    return {
-      ok: true,
-      value: {
-        kind: 'email_otp',
-        challengeId: raw.challengeId.trim(),
-        otpCode: raw.otpCode.trim(),
-        ownerProofBindingDigest: raw.ownerProofBindingDigest.trim(),
-      },
-    };
+    const proof = parseEmailOtpRevocationProof(raw);
+    return proof
+      ? { ok: true, value: proof }
+      : { ok: false, code: 'invalid_body', message: 'sourceProof fields are invalid' };
   }
   return { ok: false, code: 'invalid_body', message: 'sourceProof.kind is unsupported' };
 }
@@ -2695,12 +2683,7 @@ export async function handleRouterApiWalletAddAuthMethodEmailOtpChallenge(
   input: RouterApiWalletRegistrationInput,
 ): Promise<
   RouteResponse<
-    | {
-        readonly ok: true;
-        readonly challengeId: string;
-        readonly expiresAtMs: number;
-        readonly emailHint: string;
-      }
+    | AddAuthMethodEmailOtpChallenge
     /* Looser than `RouteErrorBody` on purpose: the OTP issuer's codes —
        rate_limited, locked_out — are its vocabulary, and collapsing them into
        the route's would tell a caller "bad request" when the answer is "wait". */
@@ -2737,6 +2720,7 @@ export async function handleRouterApiWalletAddAuthMethodEmailOtpChallenge(
     addAuthMethodIntentGrant: grant,
     addAuthMethodIntentDigestB64u: digestB64u,
     requestOrigin: parseSessionOrigin(origin),
+    takesAuthWorkerCode: input.body.codeSender === 'auth_worker',
   });
   /* Intent identity and exact-origin mismatches are authorization failures.
      Other issuer refusals — an expired grant, a rate limit — are bad requests.
@@ -2825,8 +2809,10 @@ export async function handleRouterApiWalletAddAuthMethodStart(
       {
         walletId: walletIdFromString(walletId),
         walletAuthMethodId: parsedRequest.intent.source.walletAuthMethodId,
-        challengeId: sourceProof.challengeId,
-        otpCode: sourceProof.otpCode,
+        code:
+          sourceProof.statement !== undefined
+            ? { challengeId: sourceProof.challengeId, statement: sourceProof.statement }
+            : { challengeId: sourceProof.challengeId, otpCode: sourceProof.otpCode },
         expectedDigestB64u: sourceProof.expectedChallengeDigestB64u,
       },
     );

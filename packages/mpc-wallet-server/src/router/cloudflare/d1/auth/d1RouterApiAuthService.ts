@@ -1,6 +1,10 @@
 import { isBillingCreditFailure } from '../../../../authorization/sessionRouting';
 import { D1WalletOperationStore } from '../registration/d1WalletOperationStore';
-import { createD1EmailOtpRouteService } from './d1EmailOtpRouteService';
+import {
+  createD1EmailOtpRouteService,
+  createD1EmailStatementService,
+} from './d1EmailOtpRouteService';
+import type { EmailStatementService } from '../../../../accountLayer/emailStatementProofs';
 import type { WalletRelocationEmailOtpServices } from '../wallet/d1WalletRelocationEmailOtp';
 import { createSponsoredNamedNearAccountForOptions } from '../near/d1SponsoredNearAccount';
 import { ExternalAuthStore } from '../../../../auth/externalAuthStore';
@@ -237,6 +241,7 @@ function linkedDeviceEd25519AuthorityReaderFromSlot(
 type CloudflareD1RouterApiAuthAssembly = {
   readonly relocationEmailOtp: WalletRelocationEmailOtpServices;
   readonly options: NormalizedCloudflareD1RouterApiAuthServiceOptions;
+  readonly emailStatements: EmailStatementService;
   readonly emailOtpServerSeal: CloudflareD1EmailOtpServerSealRuntime;
   readonly emailOtpChallengeService: CloudflareD1EmailOtpChallengeService;
   readonly emailOtpRecoveryService: CloudflareD1EmailOtpRecoveryService;
@@ -353,6 +358,7 @@ function createD1LinkedDeviceComposition(input: {
   readonly walletStore: D1WalletStore;
   readonly webAuthnStore: CloudflareD1WebAuthnStore;
   readonly webAuthnAuthService: CloudflareD1WebAuthnAuthService;
+  readonly emailStatements: Pick<EmailStatementService, 'prepareEmailStatement'>;
   /**
    * The Email OTP pieces the linked-device Email OTP target factor composes.
    * Left absent, `email_otp` linking fails closed at approval and the challenge
@@ -458,6 +464,7 @@ function createD1LinkedDeviceComposition(input: {
             webauthn_authentication: credential,
           });
         },
+        prepareEmailStatement: input.emailStatements.prepareEmailStatement,
         ...(input.emailOtpLinkedDevice === undefined
           ? {}
           : {
@@ -1201,6 +1208,7 @@ function createCloudflareD1RouterApiAuthAssembly(
   const getWalletAuthMethodStore = getWalletAuthMethodStoreForState.bind(undefined, lazyStores);
   const getWalletStore = getWalletStoreForState.bind(undefined, lazyStores);
   const walletAuthMethodStore = getWalletAuthMethodStore();
+  const emailStatements = createD1EmailStatementService({ options, walletAuthMethodStore });
   const walletStore = getWalletStore();
   const createSponsoredNamedNearAccount = createSponsoredNamedNearAccountForOptions.bind(
     undefined,
@@ -1293,6 +1301,7 @@ function createCloudflareD1RouterApiAuthAssembly(
   });
   const walletAuthMethods = new CloudflareD1WalletAuthMethodService({
     emailOtpChallengeVerifier,
+    emailStatements,
     emailOtpEnrollmentChallengeIssuer: (challengeInput) =>
       emailOtpChallengeService.createEmailOtpEnrollmentChallenge(challengeInput),
     emailOtpSourceChallengeIssuer: (challengeInput) =>
@@ -1452,6 +1461,7 @@ function createCloudflareD1RouterApiAuthAssembly(
   // target factor reuses this deployment's exact issuer, verifier and enrollment
   // store — never a second OTP implementation.
   const linkedDeviceComposition = createD1LinkedDeviceComposition({
+    emailStatements,
     emailOtpLinkedDevice: {
       issuer: emailOtpChallengeIssuer,
       verifier: emailOtpChallengeVerifier,
@@ -1490,6 +1500,7 @@ function createCloudflareD1RouterApiAuthAssembly(
       issuer: emailOtpChallengeIssuer,
     },
     options,
+    emailStatements,
     emailOtpServerSeal,
     emailOtpChallengeService,
     emailOtpRecoveryService,

@@ -1,4 +1,5 @@
 import { WALLET_EMAIL_OTP_ACTIONS } from '@protocol/emailOtpDomain';
+import { D1_BATCH_CAS_GUARD_SQL } from '../../../../storage/d1Sql';
 import {
   createEmailStatementService,
   type EmailStatementService,
@@ -18,6 +19,7 @@ import type { CloudflareD1OidcVerificationService } from '../oidc/d1OidcVerifica
 
 type D1EmailOtpRouteServiceAssembly = {
   readonly options: NormalizedCloudflareD1RouterApiAuthServiceOptions;
+  readonly emailStatements: EmailStatementService;
   readonly walletAuthMethodStore: Pick<D1WalletAuthMethodStore, 'readByIdV2'>;
   readonly emailOtpServerSeal: CloudflareD1EmailOtpServerSealRuntime;
   readonly emailOtpChallengeService: CloudflareD1EmailOtpChallengeService;
@@ -26,7 +28,8 @@ type D1EmailOtpRouteServiceAssembly = {
   readonly oidcVerification: CloudflareD1OidcVerificationService;
 };
 
-function createD1EmailStatementService(
+/** The proofs of Email OTP methods by statements of the Auth Worker, over this deployment's D1. */
+export function createD1EmailStatementService(
   assembly: Pick<D1EmailOtpRouteServiceAssembly, 'options' | 'walletAuthMethodStore'>,
 ): EmailStatementService {
   const { options } = assembly;
@@ -39,6 +42,7 @@ function createD1EmailStatementService(
   return createEmailStatementService({
     authWorker: options.authWorker ?? null,
     prepare,
+    batchGuard: () => options.database.prepare(D1_BATCH_CAS_GUARD_SQL),
     readMethod: (walletAuthMethodId) =>
       assembly.walletAuthMethodStore.readByIdV2({ walletAuthMethodId }),
     consumeRateLimit: ({ walletId, userId, orgId, clientIp }) =>
@@ -61,7 +65,7 @@ export function createD1EmailOtpRouteService(
   assembly: D1EmailOtpRouteServiceAssembly,
 ): RouterApiServiceBag['emailOtp'] {
   return {
-    ...createD1EmailStatementService(assembly),
+    ...assembly.emailStatements,
     prepareEmailOtpOwnerProof: assembly.emailOtpChallengeService.prepareEmailOtpOwnerProof.bind(
       assembly.emailOtpChallengeService,
     ),

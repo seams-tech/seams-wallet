@@ -1,3 +1,4 @@
+import { parseEmailOtpRevocationProof } from '@protocol/walletAuthMethodRecord';
 import type {
   LinkedDeviceListRequestV1,
   LinkedDeviceRevokeRequestV1,
@@ -304,27 +305,9 @@ function parseWebAuthnFreshRevokeProof(
 function parseEmailOtpFreshRevokeProof(
   input: PlainRouteObject,
 ): Extract<D1LinkedDeviceFreshRevokeProofV1, { readonly kind: 'email_otp' }> {
-  const proof = requireExactPlainObject(
-    input,
-    ['challengeId', 'kind', 'otpCode', 'ownerProofBindingDigest'],
-    'fresh Email OTP revocation proof is invalid',
-  );
-  if (
-    typeof proof.challengeId !== 'string' ||
-    typeof proof.otpCode !== 'string' ||
-    typeof proof.ownerProofBindingDigest !== 'string' ||
-    !proof.challengeId.trim() ||
-    !proof.otpCode.trim() ||
-    !proof.ownerProofBindingDigest.trim()
-  ) {
-    throw new Error('fresh Email OTP revocation proof is invalid');
-  }
-  return {
-    kind: 'email_otp',
-    challengeId: proof.challengeId.trim(),
-    otpCode: proof.otpCode.trim(),
-    ownerProofBindingDigest: proof.ownerProofBindingDigest.trim(),
-  };
+  const proof = parseEmailOtpRevocationProof(input);
+  if (!proof) throw new Error('fresh Email OTP revocation proof is invalid');
+  return proof;
 }
 
 type PlainRouteObject = { readonly [key: string]: unknown };

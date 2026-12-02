@@ -222,11 +222,17 @@ async function rotateEmailOtpRecoverySetInWorker(
   request: { readonly recoveryCodesJson: string },
 ) {
   const selected = await selectedEmailOtpOwnerMethod(args.walletId);
+  const worker = args.context.signingEngine.getSignerWorkerContext();
+  const authClient = args.context.signingEngine.getEmailOtpAuthClient();
+  // The email worker that releases the factor also asks the Auth Worker for the code, so it
+  // proves a code of the Auth Worker for the login grant.
   const challenge = await requestEmailOtpChallenge({
     relayUrl: args.relayUrl,
     walletId: args.walletId,
     walletAuthMethodId: selected.walletAuthMethodId,
     operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+    workerCtx: worker,
+    ...(authClient ? { authClient } : {}),
   });
   if (challenge.walletAuthMethodId !== selected.walletAuthMethodId) {
     throw new Error('Recovery rotation Email OTP challenge selected another owner method');
@@ -244,7 +250,6 @@ async function rotateEmailOtpRecoverySetInWorker(
     routeFamily: 'login',
     operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
   });
-  const worker = args.context.signingEngine.getSignerWorkerContext();
   return await worker.requestWorkerOperation({
     kind: 'emailOtp',
     request: {

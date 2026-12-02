@@ -58,6 +58,7 @@ import {
   emailOtpStatusCode,
   hashEmailOtpOperationBinding,
 } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
+import { issueAuthWorkerChallenge } from '../../../../accountLayer/emailStatementProofs';
 import { authorizeEmailOtpExportPolicy } from '../../../domains/emailOtp/emailOtpExportPolicy';
 import { hasExactKeys } from '@shared/utils/exactKeys';
 import { isPlainObject } from '@shared/utils/validation';
@@ -1062,7 +1063,7 @@ export async function handleWalletEmailOtpChallenge(
     signerSelection: signerSelection.selection,
   };
   if (request.takesAuthWorkerCode) {
-    const issued = await ctx.service.emailOtp.createEmailStatementChallenge({
+    const issued = await issueAuthWorkerChallenge(ctx.service.emailOtp, {
       walletId,
       walletAuthMethodId: request.walletAuthMethodId,
       operation: request.operation,
@@ -1072,18 +1073,8 @@ export async function handleWalletEmailOtpChallenge(
       email: enrollment.enrollment.verifiedEmail,
       clientIp,
     });
-    if (issued.ok) {
-      const { ok: _ok, ...challenge } = issued;
-      return json({
-        ok: true,
-        proofChallenge: { ...challenge, ownerProofBindingDigest },
-        ...method,
-      });
-    }
-    // With no Auth Worker, and for a wallet of the old sign-in, this server sends the code.
-    if (issued.code !== 'not_configured') {
-      return json(issued, { status: emailOtpStatusCode(issued.code) });
-    }
+    if (issued?.ok) return json({ ok: true, proofChallenge: issued.proofChallenge, ...method });
+    if (issued) return json(issued, { status: emailOtpStatusCode(issued.code) });
   }
   const result = await ctx.service.emailOtp.createEmailOtpChallenge({
     userId: providerUserId,

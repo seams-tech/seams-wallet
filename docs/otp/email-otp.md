@@ -212,6 +212,18 @@ route then takes the statement in place of `otp_code`, and checks it as step 4
 does, against the binding of the operation. The audience `wallet` of the Auth
 Worker needs the purpose of each of these operations.
 
+An owner proof that releases nothing follows steps 1 to 3 too: the removal of a
+method or a device (`transaction_sign`), the recovery-code operations of
+`/wallets/custody/email-otp/challenge` (`wallet_unlock`), and the source code of a
+passkey addition (`wallet_unlock`). Its route takes `codeSender: 'auth_worker'` and
+answers a `proofChallenge`, and the main thread gives that challenge to the worker
+(`sendAuthWorkerCode`). The proof then carries the statement in place of the code.
+The Gateway checks it as step 4 does and gives no login grant. A removal and a
+custody operation spend the challenge in the batch of the operation
+(`prepareEmailStatement`), so a commit that fails leaves the code for a retry. The
+source of an addition uses it at once (`consumeEmailStatement`). A wallet that is not
+the wallet of an account still gets the Gateway's code.
+
 The server cannot compute the POPRF output without x, so it cannot open `S`.
 `tests/unit/emailOtpFactorOprf.unit.test.ts` loads the seal root, the
 enrollment record and every value of the enrollment route, and no tried key

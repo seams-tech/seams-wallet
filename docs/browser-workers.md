@@ -267,8 +267,11 @@ One separation has no recorded reason:
   The presign and online workers hold only handles and public bytes. The likely
   reason is rule 1, but no document states it.
 
-When the deployment has an Auth Worker, the `emailOtp` worker also asks it for the unlock code
-and the step-up codes, and sends it the code that the owner types ([Email OTP](otp/email-otp.md)).
+When the deployment has an Auth Worker, the `emailOtp` worker also asks it for the unlock code,
+the step-up codes and the codes of the owner proofs (a removal, the recovery-code operations and
+the source of a passkey addition), and sends it the code that the owner types
+([Email OTP](otp/email-otp.md)). For an owner proof whose challenge comes from another Gateway
+route, the main thread gives the worker the route's challenge with `sendAuthWorkerCode`.
 The worker already sent the code to the Gateway, so no new kind of secret enters it. For a
 step-up, the operation `proveStepUpEmailCode` gives the main thread the statement of the Auth
 Worker in place of the code. The statement is bound to one challenge, and the Gateway checks it

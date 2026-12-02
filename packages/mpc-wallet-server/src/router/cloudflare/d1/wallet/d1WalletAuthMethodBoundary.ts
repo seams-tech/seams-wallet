@@ -1,3 +1,4 @@
+import type { EmailStatementService } from '../../../../accountLayer/emailStatementProofs';
 import { walletWebAuthnChallengeB64u } from '@protocol/walletAudience';
 import { type WalletAuthMethodId } from '@protocol/domainIds';
 import {
@@ -161,6 +162,11 @@ export async function verifyD1LinkedDeviceFreshRevokeProofV1(input: {
   readonly readEmailOtpEnrollment?: (
     walletId: string,
   ) => Promise<EmailOtpWalletEnrollmentRecord | null>;
+  /**
+   * Checks the Auth Worker's statement for a code that it sent. As for a code that the Gateway
+   * sent, the challenge is spent in the caller's batch.
+   */
+  readonly prepareEmailStatement?: EmailStatementService['prepareEmailStatement'];
 }): Promise<
   | {
       readonly kind: 'authorized';
@@ -262,6 +268,32 @@ export async function verifyD1LinkedDeviceFreshRevokeProofV1(input: {
         kind: 'denied',
         code: 'unauthorized',
         message: 'Fresh Email OTP proof is bound to another revoke operation',
+      };
+    }
+    if (input.proof.statement !== undefined) {
+      if (!input.prepareEmailStatement) {
+        return {
+          kind: 'denied',
+          code: 'invalid',
+          message: 'Email OTP revocation proof is not configured',
+        };
+      }
+      const prepared = await input.prepareEmailStatement({
+        walletId: input.walletId,
+        walletAuthMethodId: sourceMethod.walletAuthMethodId,
+        operation: WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
+        ownerProofBindingDigest: input.proof.ownerProofBindingDigest,
+        userId: enrollment.providerUserId,
+        orgId: input.orgId,
+        challenge: input.proof.challengeId,
+        statement: input.proof.statement,
+      });
+      if (!prepared.ok) return { kind: 'denied', code: 'unauthorized', message: prepared.message };
+      return {
+        kind: 'authorized',
+        walletAuthMethodId: sourceMethod.walletAuthMethodId,
+        verifiedAtMs: input.verifiedAtMs,
+        emailOtpConsumeInBatch: prepared.consumeInBatch,
       };
     }
     const challenge: EmailOtpExistingChallengeVerifyInput = {

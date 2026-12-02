@@ -1,6 +1,7 @@
 import type { verifyAccountWalletOwner } from '../../accountLayer/accountRegistrationProof';
 import type { MethodRemovalReply } from '../../accountLayer/methodRevocation';
 import type { EmailStatementService } from '../../accountLayer/emailStatementProofs';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
 import type { RouteResponse } from './routeExecutionContext';
 import type {
   D1EcdsaAdmissionPolicyRead,
@@ -140,6 +141,27 @@ type WalletUnlockIssuanceRejectionCode =
   | 'provider_identity_mismatch'
   | 'internal';
 
+/**
+ * The challenge of an Email OTP code for an addition: a code that this server sent, or the
+ * challenge of a code that the Auth Worker sends for the source method of the wallet.
+ */
+export type AddAuthMethodEmailOtpChallenge =
+  | {
+      readonly ok: true;
+      readonly challengeId: string;
+      readonly expiresAtMs: number;
+      readonly emailHint: string;
+    }
+  | {
+      readonly ok: true;
+      readonly proofChallenge: {
+        readonly challenge: string;
+        readonly expiresAtMs: number;
+        readonly authUrl: string;
+        readonly emailHint: string;
+        readonly ownerProofBindingDigest: string;
+      };
+    };
 export function parseWalletUnlockIssuanceRejectionCode(
   value: unknown,
 ): WalletUnlockIssuanceRejectionCode {
@@ -1346,21 +1368,17 @@ export interface RouterApiWalletAuthMethodService {
     readonly addAuthMethodIntentGrant: AddAuthMethodIntentGrant;
     readonly addAuthMethodIntentDigestB64u: string;
     readonly requestOrigin: SessionOrigin;
+    /** True when the client takes the code of the Auth Worker for the source method. */
+    readonly takesAuthWorkerCode: boolean;
   }): Promise<
-    | {
-        readonly ok: true;
-        readonly challengeId: string;
-        readonly expiresAtMs: number;
-        readonly emailHint: string;
-      }
+    | AddAuthMethodEmailOtpChallenge
     | { readonly ok: false; readonly code: string; readonly message: string }
   >;
   /** Verifies the fresh Email OTP source proof and resolves the identity it proved. */
   verifyAddAuthMethodEmailOtpSourceProof(input: {
     readonly walletId: WalletId;
     readonly walletAuthMethodId: WalletAuthMethodId;
-    readonly challengeId: string;
-    readonly otpCode: string;
+    readonly code: StepUpEmailCode;
     readonly expectedDigestB64u: string;
   }): Promise<
     | {

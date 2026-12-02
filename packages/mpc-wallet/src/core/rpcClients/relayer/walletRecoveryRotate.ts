@@ -2,6 +2,7 @@ import { buildRelayerJsonPostRequestInit, normalizeRelayerBaseUrl } from './rela
 import { type WalletRecoverySetRotationWireV1 } from '@protocol/wallet-recovery/walletRecoveryEnvelopeSet';
 import type { WalletOwnerAdminOperation } from '@protocol/authorization/walletOwnerOperation';
 import type { WebAuthnAuthenticationCredential } from '@/core/types/webauthn';
+import type { stepUpEmailCodeWire } from '@/core/signingEngine/session/emailOtp/stepUpEmailCode';
 
 const WALLET_RECOVERY_ROTATE_PATH = '/wallets/recovery/rotate';
 const WALLET_RECOVERY_ACK_PATH = '/wallets/recovery/acknowledge-backup';
@@ -16,13 +17,11 @@ export type WalletCustodyFactorProof =
       readonly challenge_digest: string;
       readonly webauthn_authentication: WebAuthnAuthenticationCredential;
     }
-  | {
+  | ({
       readonly kind: 'email_otp';
       readonly provider_subject_id: string;
-      readonly challenge_id: string;
-      readonly otp_code: string;
       readonly challenge_digest: string;
-    };
+    } & ReturnType<typeof stepUpEmailCodeWire>);
 
 export type WalletCustodyEmailOtpChallengeResult =
   | {
@@ -31,6 +30,13 @@ export type WalletCustodyEmailOtpChallengeResult =
       readonly challenge_digest: string;
       readonly expiresAtMs: number;
       readonly otpChannel: string;
+    }
+  | {
+      /** The Auth Worker sends the code of this method, for the challenge in `proofChallenge`. */
+      readonly kind: 'auth_worker';
+      readonly challenge_digest: string;
+      readonly walletAuthMethodId: string;
+      readonly proofChallenge: unknown;
     }
   | { readonly kind: 'rejected'; readonly message: string }
   | { readonly kind: 'transport_failed'; readonly message: string };
@@ -42,6 +48,12 @@ type WalletCustodyEmailOtpChallengeResponseDto =
       readonly challengeDigest: unknown;
       readonly expiresAtMs: unknown;
       readonly otpChannel: unknown;
+    }
+  | {
+      readonly kind: 'auth_worker';
+      readonly challengeDigest: unknown;
+      readonly walletAuthMethodId: unknown;
+      readonly proofChallenge: unknown;
     }
   | { readonly kind: 'failure'; readonly message: string | null }
   | { readonly kind: 'invalid' };
@@ -74,6 +86,20 @@ function decodeWalletCustodyEmailOtpChallengeResponse(
       otpChannel: fields.get('otpChannel'),
     };
   }
+  if (
+    fields.size === 4 &&
+    names.every((name) =>
+      ['ok', 'challenge_digest', 'walletAuthMethodId', 'proofChallenge'].includes(name),
+    ) &&
+    fields.get('ok') === true
+  ) {
+    return {
+      kind: 'auth_worker',
+      challengeDigest: fields.get('challenge_digest'),
+      walletAuthMethodId: fields.get('walletAuthMethodId'),
+      proofChallenge: fields.get('proofChallenge'),
+    };
+  }
   const failureFields = ['ok', 'code', 'message', 'retryAfterMs'];
   if (
     (fields.size === 3 || fields.size === 4) &&
@@ -99,6 +125,8 @@ export async function requestWalletCustodyEmailOtpChallenge(args: {
   readonly operation: WalletOwnerAdminOperation;
   readonly payload: Record<string, unknown>;
   readonly requestOrigin?: string;
+  /** Asks for a code of the Auth Worker, which the Gateway gives for a wallet of an account. */
+  readonly codeSender?: 'auth_worker';
   readonly fetchImpl?: typeof fetch;
 }): Promise<WalletCustodyEmailOtpChallengeResult> {
   let response: Response;
@@ -111,6 +139,7 @@ export async function requestWalletCustodyEmailOtpChallenge(args: {
         providerSubjectId: args.providerSubjectId,
         operation: args.operation,
         payload: args.payload,
+        ...(args.codeSender ? { codeSender: args.codeSender } : {}),
         ...(args.requestOrigin ? { requestOrigin: args.requestOrigin } : {}),
       },
       fetchImpl: args.fetchImpl,
@@ -125,6 +154,24 @@ export async function requestWalletCustodyEmailOtpChallenge(args: {
     await response.json().catch(() => null),
   );
   const message = body.kind === 'failure' && body.message ? body.message : '';
+  if (response.status === 200 && body.kind === 'auth_worker') {
+    const challengeDigest =
+      typeof body.challengeDigest === 'string' ? body.challengeDigest.trim() : '';
+    const walletAuthMethodId =
+      typeof body.walletAuthMethodId === 'string' ? body.walletAuthMethodId.trim() : '';
+    if (!challengeDigest || !walletAuthMethodId || body.proofChallenge === undefined) {
+      return {
+        kind: 'transport_failed',
+        message: 'Email OTP challenge returned an unusable payload',
+      };
+    }
+    return {
+      kind: 'auth_worker',
+      challenge_digest: challengeDigest,
+      walletAuthMethodId,
+      proofChallenge: body.proofChallenge,
+    };
+  }
   if (response.status !== 200 || body.kind !== 'success') {
     return {
       kind: response.status >= 400 && response.status < 500 ? 'rejected' : 'transport_failed',

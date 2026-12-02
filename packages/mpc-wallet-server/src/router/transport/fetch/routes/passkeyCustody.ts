@@ -30,6 +30,7 @@ import {
 import {
   walletAuthAuthorityRef
 } from '@protocol/walletAuthAuthority';
+import { hasExactKeys } from '@shared/utils/exactKeys';
 import { parseRecoveryCodeLocatorV1 } from '@protocol/wallet-recovery/recoveryCodeLocator';
 import {
   parseRecoveryCodeReservationId,
@@ -68,6 +69,7 @@ import {
   emailOtpStatusCode,
   hashEmailOtpOperationBinding,
 } from '../../../domains/emailOtp/emailOtpSessionRouteHelpers';
+import { issueAuthWorkerChallenge } from '../../../../accountLayer/emailStatementProofs';
 import { readJson } from '../../../framework/http';
 import {
   findRouteDefinitionById,
@@ -154,16 +156,14 @@ function parseWalletCustodyEmailOtpChallengeRequest(
   readonly operation: WalletOwnerAdminOperation;
   readonly payload: Record<string, unknown>;
   readonly requestOrigin: string;
+  /** True when the client takes the code of the Auth Worker, if this deployment has one. */
+  readonly takesAuthWorkerCode: boolean;
 } {
   if (!isPlainObject(value)) throw new Error('Email OTP custody challenge body must be an object');
-  const keys = Object.keys(value).sort();
-  const expected = ['operation', 'payload', 'providerSubjectId', 'requestOrigin', 'walletId'];
-  const required = ['operation', 'payload', 'providerSubjectId', 'walletId'];
-  const withoutOptional = keys.filter((key) => key !== 'requestOrigin');
+  const { requestOrigin: _origin, codeSender, ...required } = value;
   if (
-    withoutOptional.length !== required.length ||
-    withoutOptional.some((key, index) => key !== required.slice().sort()[index]) ||
-    (keys.includes('requestOrigin') && keys.length !== expected.length)
+    !hasExactKeys(required, ['operation', 'payload', 'providerSubjectId', 'walletId']) ||
+    (codeSender !== undefined && codeSender !== 'auth_worker')
   ) {
     throw new Error('Email OTP custody challenge body contains unsupported fields');
   }
@@ -192,10 +192,16 @@ function parseWalletCustodyEmailOtpChallengeRequest(
     operation,
     payload: value.payload,
     requestOrigin: actualOrigin,
+    takesAuthWorkerCode: codeSender === 'auth_worker',
   };
 }
 
-/** Issues one operation-bound Email OTP challenge without exposing authority metadata. */
+/**
+ * Issues one operation-bound Email OTP challenge. The Gateway's code answers only the challenge.
+ * A code of the Auth Worker also answers the method that it proves and the masked address, as
+ * `/wallet/email-otp/challenge` does: the browser asks the Auth Worker for the code of that
+ * method.
+ */
 export async function handleWalletCustodyEmailOtpChallenge(
   ctx: FetchRouterApiContext,
 ): Promise<Response | null> {
@@ -236,6 +242,43 @@ export async function handleWalletCustodyEmailOtpChallenge(
     authorityRef: await walletAuthAuthorityRef({ authority: active.authority }),
     operationFingerprintDigest: challengeDigest,
   });
+  if (request.takesAuthWorkerCode) {
+    const enrollment = await ctx.service.emailOtp.readActiveEmailOtpEnrollment({
+      walletId: request.walletId,
+      orgId: authoritativeOrgId,
+    });
+    if (!enrollment.ok) {
+      return routeErrorResponse(
+        emailOtpStatusCode(enrollment.code),
+        enrollment.code,
+        enrollment.message,
+      );
+    }
+    const issued = await issueAuthWorkerChallenge(ctx.service.emailOtp, {
+      walletId: requireParsed(parseWalletId(request.walletId), 'authorization'),
+      walletAuthMethodId: active.authority.bindingId,
+      operation: WALLET_EMAIL_OTP_UNLOCK_OPERATION,
+      ownerProofBindingDigest,
+      userId: request.providerSubjectId,
+      orgId: authoritativeOrgId,
+      email: enrollment.enrollment.verifiedEmail,
+      clientIp: resolveSourceIpFromFetchHeaders(ctx.request.headers) || undefined,
+    });
+    if (issued?.ok) {
+      return toFetchRouteResponse({
+        status: 200,
+        body: {
+          ok: true,
+          challenge_digest: challengeDigest,
+          walletAuthMethodId: active.authority.bindingId,
+          proofChallenge: issued.proofChallenge,
+        },
+      });
+    }
+    if (issued) {
+      return routeErrorResponse(emailOtpStatusCode(issued.code), issued.code, issued.message);
+    }
+  }
   const result = await ctx.service.emailOtp.createEmailOtpChallenge({
     userId: request.providerSubjectId,
     walletId: request.walletId,

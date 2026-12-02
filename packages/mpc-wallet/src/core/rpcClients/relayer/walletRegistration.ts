@@ -2,6 +2,8 @@ import type { RegistrationPasskeyProof } from '@/SeamsWeb/operations/authMethods
 import type { RegistrationEmailProof } from '@/SeamsWeb/operations/authMethods/emailOtp/registrationAuthority';
 import type { WalletEmailOtpEnrollmentMaterialV1 } from '@protocol/registration/registrationAuthMethodInput';
 import { WALLET_REGISTRATION_SETUP_PATH } from './walletRegistrationSetupPrewarm';
+import type { StepUpEmailCode } from '@protocol/emailOtpDomain';
+import { isPlainObject } from '@shared/utils/validation';
 import { parseWalletSessionHome } from '@protocol/device-linking/activeWalletSession';
 import type { WalletSessionHome } from '@protocol/device-linking/contracts';
 import {
@@ -1560,16 +1562,15 @@ export type AddAuthMethodAuth =
       kind: 'wallet_session';
       walletSessionToken: string;
     }
-  | {
+  | ({
       /* `email_otp_to_passkey`: the source is the wallet's Email OTP
          method, proved freshly by a one-time code the server verifies against
-         this addition's intent digest. The digest travels so the server can
-         refuse a code taken for any other operation. */
+         this addition's intent digest, or by the Auth Worker's statement for
+         a code that it sent. The digest travels so the server can refuse a
+         code taken for any other operation. */
       kind: 'email_otp';
-      challengeId: string;
-      otpCode: string;
       expectedChallengeDigestB64u: string;
-    };
+    } & StepUpEmailCode);
 
 export type WalletAddAuthMethodAuthority =
   { kind: 'passkey' } | { kind: 'email_otp'; proof: RegistrationEmailProof };
@@ -4320,7 +4321,9 @@ function addAuthMethodAuthBody(auth: AddAuthMethodAuth): unknown {
       return {
         kind: 'email_otp',
         challengeId: auth.challengeId,
-        otpCode: auth.otpCode,
+        ...(auth.statement !== undefined
+          ? { statement: auth.statement }
+          : { otpCode: auth.otpCode }),
         expectedChallengeDigestB64u: auth.expectedChallengeDigestB64u,
       };
   }
@@ -4409,23 +4412,58 @@ function parseAddAuthMethodEmailOtpChallengeResponse(value: unknown): {
  * a client cannot redirect a wallet's enrollment code. Callable more than once
  * for the same intent, which is what a resend is.
  */
-export async function requestAddAuthMethodEmailOtpChallenge(args: {
+export async function requestAddAuthMethodEmailOtpChallenge(
+  args: AddAuthMethodEmailOtpChallengeRequest,
+): Promise<{ challengeId: string; expiresAtMs: number; emailHint: string }> {
+  return parseAddAuthMethodEmailOtpChallengeResponse(
+    await postAddAuthMethodEmailOtpChallenge(args, {}),
+  );
+}
+
+/**
+ * Asks for the code of the wallet's Email OTP method, the source of a passkey addition. With
+ * `proofChallenge` in the answer, the Auth Worker sends the code; otherwise the Gateway sent it.
+ */
+export async function requestAddAuthMethodSourceCode(
+  args: AddAuthMethodEmailOtpChallengeRequest,
+  codeSender: { readonly codeSender?: 'auth_worker' },
+): Promise<
+  | { challengeId: string; expiresAtMs: number; emailHint: string }
+  | { proofChallenge: Record<string, unknown> }
+> {
+  const response = await postAddAuthMethodEmailOtpChallenge(args, codeSender);
+  if (!isPlainObject(response) || !Object.hasOwn(response, 'proofChallenge')) {
+    return parseAddAuthMethodEmailOtpChallengeResponse(response);
+  }
+  assertWalletRegistrationResponseKeys(response, ['ok', 'proofChallenge'], 'Email OTP source code');
+  if (response.ok !== true || !isPlainObject(response.proofChallenge)) {
+    throw new Error('Email OTP source code response is not successful');
+  }
+  return { proofChallenge: response.proofChallenge };
+}
+
+type AddAuthMethodEmailOtpChallengeRequest = {
   relayerUrl: string;
   walletId: WalletId;
   addAuthMethodIntentGrant: AddAuthMethodIntentGrant;
   addAuthMethodIntentDigestB64u: string;
-}): Promise<{ challengeId: string; expiresAtMs: number; emailHint: string }> {
+};
+
+async function postAddAuthMethodEmailOtpChallenge(
+  args: AddAuthMethodEmailOtpChallengeRequest,
+  codeSender: { readonly codeSender?: 'auth_worker' },
+): Promise<unknown> {
   const walletId = String(args.walletId || '').trim();
   if (!walletId) throw new Error('walletId is required for the Email OTP enrollment code');
-  const response = await postJson({
+  return await postJson({
     relayerUrl: args.relayerUrl,
     path: `/wallets/${encodeURIComponent(walletId)}/auth-methods/email-otp/challenge`,
     body: {
       addAuthMethodIntentGrant: args.addAuthMethodIntentGrant,
       addAuthMethodIntentDigestB64u: args.addAuthMethodIntentDigestB64u,
+      ...codeSender,
     },
   });
-  return parseAddAuthMethodEmailOtpChallengeResponse(response);
 }
 
 export async function startWalletAddAuthMethod(args: {

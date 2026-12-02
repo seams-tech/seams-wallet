@@ -1,3 +1,4 @@
+import type { EmailOtpAuthClient } from '@/core/signingEngine/workerManager/workerTypes';
 import { reviewAdmissionForBinding } from '@/core/signingEngine/uiConfirm/transactionReviewAdmission';
 import { createNearOwnerOperationDeps } from './nearOwnerOperation';
 import type { OwnerNearCommand } from '@/SeamsWeb/walletIframe/shared/ownerNearOperation';
@@ -2282,6 +2283,7 @@ export class BrowserSigningSurface {
   private readonly emailOtpPublicDeps: EmailOtpPublicDeps;
   private readonly recoveryPublicDeps: RecoveryPublicDeps;
   private readonly sealedRefreshStartupParityPromise: Promise<void>;
+  private readonly emailOtpAuthClient: EmailOtpAuthClient | null;
   private hostWarmCriticalResourcesTask: Promise<WorkerResourceWarmupDiagnostics> | null = null;
   private sealedRefreshStartupParityError: Error | null = null;
   private readonly runtimePorts: RuntimePorts;
@@ -2473,6 +2475,7 @@ export class BrowserSigningSurface {
     });
 
     this.touchIdPrompt = assembly.touchIdPrompt;
+    this.emailOtpAuthClient = deps.emailOtpAuthClient ?? null;
     this.userPreferencesManager = assembly.userPreferencesManager;
     this.nonceCoordinator = assembly.nonceCoordinator;
     this.signerWorkerManager = assembly.signerWorkerManager;
@@ -3461,6 +3464,11 @@ export class BrowserSigningSurface {
 
   getSignerWorkerContext(): WorkerOperationContext {
     return this.enginePorts.walletSessionActivationDeps.getSignerWorkerContext();
+  }
+
+  /** The Auth Worker client of this app. Null: the Gateway sends each email code. */
+  getEmailOtpAuthClient(): EmailOtpAuthClient | null {
+    return this.emailOtpAuthClient;
   }
 
   getNonceCoordinator(): NonceCoordinator {

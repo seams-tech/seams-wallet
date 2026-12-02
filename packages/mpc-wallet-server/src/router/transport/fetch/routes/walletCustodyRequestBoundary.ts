@@ -15,13 +15,16 @@ export type WalletCustodyOwnerProofWire =
       readonly challenge_digest: string;
       readonly webauthn_authentication: WebAuthnAuthenticationCredential;
     }
-  | {
+  | ({
       readonly kind: 'email_otp';
       readonly provider_subject_id: string;
-      readonly challenge_id: string;
-      readonly otp_code: string;
       readonly challenge_digest: string;
-    };
+    } & StepUpEmailCodeWire);
+
+/** The code that the Gateway sent, or the statement of the Auth Worker for the code that it sent. */
+type StepUpEmailCodeWire =
+  | { readonly challenge_id: string; readonly otp_code: string; readonly statement?: never }
+  | { readonly challenge_id: string; readonly statement: string; readonly otp_code?: never };
 
 export function requireExactObjectFields(
   value: Record<string, unknown>,
@@ -75,23 +78,38 @@ export function parseCustodyOwnerProof(value: unknown): WalletCustodyOwnerProofW
     };
   }
   if (kind === 'email_otp') {
+    const byStatement = Object.hasOwn(value, 'statement');
     requireExactObjectFields(
       value,
-      ['kind', 'provider_subject_id', 'challenge_id', 'otp_code', 'challenge_digest'],
+      [
+        'kind',
+        'provider_subject_id',
+        'challenge_id',
+        byStatement ? 'statement' : 'otp_code',
+        'challenge_digest',
+      ],
       'factorProof',
     );
+    const challenge_id = requireTrimmedString(value.challenge_id, 'factorProof.challenge_id');
     return {
       kind,
       provider_subject_id: requireTrimmedString(
         value.provider_subject_id,
         'factorProof.provider_subject_id',
       ),
-      challenge_id: requireTrimmedString(value.challenge_id, 'factorProof.challenge_id'),
-      otp_code: requireTrimmedString(value.otp_code, 'factorProof.otp_code'),
       challenge_digest: requireTrimmedString(
         value.challenge_digest,
         'factorProof.challenge_digest',
       ),
+      ...(byStatement
+        ? {
+            challenge_id,
+            statement: requireTrimmedString(value.statement, 'factorProof.statement'),
+          }
+        : {
+            challenge_id,
+            otp_code: requireTrimmedString(value.otp_code, 'factorProof.otp_code'),
+          }),
     };
   }
   throw new Error('factorProof.kind must be passkey or email_otp');

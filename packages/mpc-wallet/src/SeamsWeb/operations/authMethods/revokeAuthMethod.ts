@@ -34,6 +34,7 @@ import type { WebAuthnAllowCredential } from '@/core/signingEngine/webauthnAuth/
 
 import { revokeWalletAuthMethod as revokeWalletAuthMethodRoute } from '@/core/rpcClients/relayer/walletRegistration';
 import { requestEmailOtpChallenge } from './emailOtp/challenge';
+import { confirmOwnerEmailCode } from './emailOtp/ownerEmailCode';
 import { WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION } from '@protocol/emailOtpDomain';
 import type { WalletAuthMethodRevocationProof } from '@protocol/walletAuthMethodRecord';
 import { WALLET_AUTH_METHODS, type WalletAuthMethod } from '@protocol/signerDomain';
@@ -165,34 +166,32 @@ async function emailOtpSourceProof(args: {
     );
   }
   const walletAuthMethodId = String(source.authority.bindingId);
-  const requestChallenge = async () =>
-    await requestEmailOtpChallenge({
+  const surface = args.context.signingEngine;
+  const authClient = surface.getEmailOtpAuthClient();
+  let ownerProofBindingDigest = '';
+  const requestChallenge = async () => {
+    const issued = await requestEmailOtpChallenge({
       relayUrl: args.relayerUrl,
       walletId: String(args.walletId),
       walletAuthMethodId,
       operation: WALLET_EMAIL_OTP_TRANSACTION_SIGN_OPERATION,
       operationFingerprintDigest: parseDigestB64u(args.operationFingerprintDigest),
+      // The email worker asks the Auth Worker for the code, when this app has one.
+      workerCtx: surface.getSignerWorkerContext(),
+      ...(authClient ? { authClient } : {}),
     });
-  const challenge = await requestChallenge();
-  const confirmed = await args.context.signingEngine.requestEmailOtpOwnerConfirmation({
+    ownerProofBindingDigest = issued.ownerProofBindingDigest;
+    return issued.emailHint
+      ? { challengeId: issued.challengeId, emailHint: issued.emailHint }
+      : { challengeId: issued.challengeId };
+  };
+  const code = await confirmOwnerEmailCode(surface, {
     purpose: 'remove_auth_method',
     walletId: String(args.walletId),
-    emailAddress: String(challenge.emailHint || ''),
-    challengeId: challenge.challengeId,
-    ...(challenge.emailHint ? { emailHint: challenge.emailHint } : {}),
-    onResend: async () => {
-      const resent = await requestChallenge();
-      return resent.emailHint
-        ? { challengeId: resent.challengeId, emailHint: resent.emailHint }
-        : { challengeId: resent.challengeId };
-    },
+    challenge: await requestChallenge(),
+    resend: requestChallenge,
   });
-  return {
-    kind: 'email_otp',
-    challengeId: confirmed.challengeId,
-    otpCode: confirmed.otpCode,
-    ownerProofBindingDigest: challenge.ownerProofBindingDigest,
-  };
+  return { kind: 'email_otp', ownerProofBindingDigest, ...code };
 }
 
 export async function authorizeWalletAuthMethodRemoval(
