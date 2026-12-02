@@ -787,6 +787,10 @@ The SDK owns transient read retry and RPC handling. The browser contract is
 - `WalletSettingsPage`, inside `SeamsWebProvider`, presents the account menu as a
   full-page sidebar and a selected settings panel. Signed-out users authenticate
   through the hosted authentication menu before accessing wallet settings.
+  Inside `MpcWalletProvider` the page of a locked wallet shows no sign-in menu.
+  **Unlock wallet** calls `wallet.unlock()`, which asks the user to sign in when
+  nobody is. **Recovery code** and **Link this device** call `wallet.restore`.
+  A closed sign-in reads no session; an error shows above the buttons.
 - Page presentation retains the account menu's capability restrictions and uses
   the same export, recovery, authentication-method, device-linking, and preference
   operations. Authentication methods and linked devices render inline without
@@ -796,6 +800,14 @@ The SDK owns transient read retry and RPC handling. The browser contract is
   passkey confirmation and an emailed code follow, and sends with **Send code**.
   It requires a passkey session; otherwise **Add** is disabled and the card says to
   unlock with a passkey. Address errors appear under the field.
+- Inside `MpcWalletProvider` the account makes each new method. **Add** calls
+  `wallet.methods.create`: the auth dialog makes the passkey, or asks for the
+  address and its code, and the wallet then takes the method with the account's
+  ID. The screen shows no address field. A closed auth dialog changes nothing
+  and shows no error. The menu and the page call no `auth.unlock`,
+  `getRecentUnlocks` or `hasPasskey` of the old API, and the provider's old
+  `unlock(walletId)` rejects. Removal stays the wallet's own, with a proof of
+  another method: the account keeps the method as sign-in only.
 - Narrow viewports expose the sidebar through an explicit settings disclosure.
   Selecting a section moves focus to its heading. Locking returns to authentication.
 

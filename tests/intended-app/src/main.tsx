@@ -145,7 +145,7 @@ createRoot(root).render(
  * so the account frame goes after each call.
  */
 function accountAuth(): MpcWalletAuth {
-  const call = async (run: (auth: MpcWalletAuth) => Promise<string | null>) => {
+  const call = async <T,>(run: (auth: MpcWalletAuth) => Promise<T>): Promise<T> => {
     const client = `${walletOrigin}/account/auth-client.js`;
     const { createSeamsAuth, passkey, emailCode } = await import(/* @vite-ignore */ client);
     const auth = createSeamsAuth({
@@ -164,6 +164,10 @@ function accountAuth(): MpcWalletAuth {
     token: () => call((auth) => auth.token()),
     signIn: () => call((auth) => auth.signIn()),
     onSessionChange: () => () => {},
+    methods: {
+      list: () => call((auth) => auth.methods.list()),
+      add: (request) => call((auth) => auth.methods.add(request)),
+    },
   };
 }
 

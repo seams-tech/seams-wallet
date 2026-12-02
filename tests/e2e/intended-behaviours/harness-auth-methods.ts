@@ -1,8 +1,9 @@
-import type { Route } from '@playwright/test';
+import { expect, type Route } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { isRequestTraceEntry, routePathAtRouter } from './harness-core';
 import { type LostFinalizeResponse, RegistrationFlows } from './harness-registration';
 import { type IntendedPageSnapshot, requireEndedResult } from './intended-page-snapshot';
+import { autoConfirmWalletIframeUntil } from './wallet-iframe-confirm';
 
 /* The Gateway steps of an Email OTP unlock after Google verification. */
 const EMAIL_OTP_UNLOCK_GATEWAY_PATHS_V1: ReadonlySet<string> = new Set([
@@ -456,6 +457,38 @@ export class AuthMethodFlows extends RegistrationFlows {
     this.passkeyPromptCount += 1;
     this.operatingAuthFamily = 'passkey';
     this.recordService(`added passkey unlocked wallet=${String(registration.walletId)}`);
+  }
+
+  /**
+   * An Email OTP wallet gains a passkey in the account menu. The account makes the passkey in
+   * its dialog, and the wallet then takes an email code and a proof of the new passkey.
+   */
+  async addPasskeyInAccountMenu(): Promise<void> {
+    this.recordStage('add_passkey_in_account_menu');
+    const registration = this.requireRegisteredWalletForSigning();
+    await this.ensureIntendedPageOpen();
+    const menu = this.page.getByTestId('intended-account-menu');
+    await menu.getByRole('button', { name: 'Show account menu', exact: true }).click();
+    await menu.locator('[aria-haspopup="menu"]').click({ timeout: 10_000 });
+    await this.page.getByRole('button', { name: /Authentication methods/ }).click();
+    const screen = this.page.getByRole('region', { name: 'Authentication methods', exact: true });
+    await screen.getByRole('button', { name: 'Add passkey', exact: true }).click();
+    const methodId = await this.account.answerAddition('passkey');
+    // The account frame is gone, so the wallet's prompts are in the last frame of the page.
+    const active = screen.getByRole('region', { name: 'Active authentication methods' });
+    await autoConfirmWalletIframeUntil(
+      this.page,
+      expect(active.getByText('Passkey', { exact: true })).toHaveCount(1, { timeout: 90_000 }),
+    );
+    await expect(screen.locator('.seams-linked-devices-modal-live')).toHaveText('Passkey added.');
+    await screen.getByRole('button', { name: 'Back', exact: true }).click();
+    this.emailOtpVerificationCount += 1;
+    this.passkeyPromptCount += 1;
+    this.crossFamilyAuthMethodAdditionRan = true;
+    this.addedWalletAuthMethodId = methodId;
+    this.recordService(
+      `passkey added in the account menu wallet=${String(registration.walletId)} method=${methodId}`,
+    );
   }
 
   /** An Email OTP wallet gains a Passkey method. */

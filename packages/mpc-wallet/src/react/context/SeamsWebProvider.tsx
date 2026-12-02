@@ -34,8 +34,8 @@ export interface SeamsWebProviderProps {
    */
   walletOverlayZIndex?: number;
   children: React.ReactNode;
-  /** The client of `createMpcWallet`. Without it the provider makes its own. */
-  client?: SeamsContextProviderProps['client'];
+  /** The wallet of `createMpcWallet`. Without it the provider makes its own client. */
+  wallet?: SeamsContextProviderProps['wallet'];
 }
 
 function resolveConfigTokenOverrides(
@@ -95,7 +95,7 @@ export const SeamsWebProvider: React.FC<SeamsWebProviderProps> = ({
   config,
   theme,
   walletOverlayZIndex,
-  client,
+  wallet,
   children,
 }) => {
   // Internal: opportunistically add preconnect/prefetch hints for wallet + relayer
@@ -177,7 +177,7 @@ export const SeamsWebProvider: React.FC<SeamsWebProviderProps> = ({
   return (
     <SeamsContextProvider
       config={providerConfig}
-      client={client}
+      wallet={wallet}
       theme={
         rootTheme === 'light' || rootTheme === 'dark'
           ? { theme: rootTheme, setTheme, appearance: providerAppearance }

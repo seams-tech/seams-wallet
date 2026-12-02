@@ -207,6 +207,20 @@
   margin: 64px auto;
   padding: 24px;
 }
+[data-seams-root].seams-theme-provider .seams-settings-unlock,
+[data-seams-root].seams-theme-provider .seams-settings-restore {
+  display: grid;
+  gap: 12px;
+}
+[data-seams-root].seams-theme-provider .seams-settings-restore {
+  margin-top: 16px;
+}
+[data-seams-root].seams-theme-provider .seams-settings-restore h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--seams-colors-textSecondary);
+}
 [data-seams-root].seams-theme-provider .seams-settings-content .seams-dropdown-accounts-root,
 [data-seams-root].seams-theme-provider .seams-settings-content .seams-dropdown-export-keys-root {
   margin: 0;

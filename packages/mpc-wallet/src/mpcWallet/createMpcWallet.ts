@@ -10,10 +10,22 @@ import type {
 } from '@/SeamsWeb/walletIframe/shared/walletRestore';
 import type { RegistrationSignerSetSelection } from '@protocol/registration/registrationSignerPlan';
 import type { WalletId } from '@protocol/domainIds';
+import type { WALLET_AUTH_METHODS } from '@protocol/signerDomain';
 
 // The MPC wallet of an app, for the account that is signed in to Seams Auth. The account names the
 // wallet and the methods that open it, so a call names neither. The page gets only results: the
 // wallet runs on the account origin.
+
+/** A method of the account, as `createSeamsAuth` lists it. */
+type AccountMethod = { readonly id: string; readonly method: string };
+
+type AccountMethodChange =
+  | { readonly kind: 'done'; readonly methods: readonly AccountMethod[] }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'unavailable'; readonly reason: string };
+
+/** A new method that the account makes in its own dialog. */
+export type NewAccountMethod = typeof WALLET_AUTH_METHODS.passkey | 'email_code';
 
 /** What the wallet needs of `createSeamsAuth`. */
 export type MpcWalletAuth = {
@@ -22,6 +34,13 @@ export type MpcWalletAuth = {
   /** Opens the auth menu. Null: the user closed it. */
   signIn(): Promise<string | null>;
   onSessionChange(listener: (accountId: string | null) => void): () => void;
+  readonly methods: {
+    list(): Promise<
+      | { readonly kind: 'methods'; readonly methods: readonly AccountMethod[] }
+      | { readonly kind: 'unavailable'; readonly reason: string }
+    >;
+    add(request: { readonly method: NewAccountMethod }): Promise<AccountMethodChange>;
+  };
 };
 
 export type MpcWalletConfig = SeamsConfigsInput & { readonly auth: MpcWalletAuth };
@@ -83,6 +102,14 @@ export type MpcWallet = Pick<
   readonly methods: Methods & {
     /** Gives the wallet to a method of the account. `id` is the ID that `auth.methods` gives. */
     add(request: { readonly id: string }): Promise<{ readonly walletAuthMethodId: string }>;
+    /**
+     * Makes a new method of the account in the auth dialog, and gives the wallet to it. The
+     * owner then proves a method of the wallet, and the new one. `cancelled`: the user closed
+     * the auth dialog, and nothing changed.
+     */
+    create(request: {
+      readonly method: NewAccountMethod;
+    }): Promise<{ readonly kind: 'added'; readonly walletAuthMethodId: string } | Cancelled>;
     /** Takes the wallet from a method. Another method of the wallet proves the removal. */
     remove(request: { readonly id: string }): Promise<void>;
   };
@@ -117,6 +144,18 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
   /** False: the user closed the auth menu. */
   async function signedIn(): Promise<boolean> {
     return Boolean((await auth.token()) ?? (await auth.signIn()));
+  }
+
+  async function accountMethodIds(): Promise<ReadonlySet<string>> {
+    const listed = await auth.methods.list();
+    if (listed.kind !== 'methods') throw new Error(`The account methods: ${listed.reason}`);
+    return new Set(listed.methods.map(({ id }) => id));
+  }
+
+  async function addToWallet(id: string): Promise<{ readonly walletAuthMethodId: string }> {
+    const walletId = await currentWalletId();
+    const added = await registration.addAccountMethod({ walletId, methodId: id });
+    return { walletAuthMethodId: String(added.walletAuthMethodId) };
   }
 
   async function currentWalletId(): Promise<string> {
@@ -200,10 +239,20 @@ export function createMpcWallet(config: MpcWalletConfig): MpcWallet {
       getAuthMethodAvailability: registration.getAuthMethodAvailability,
       setAuthMethodEnabled: registration.setAuthMethodEnabled,
       activateAuthMethod: registration.activateAuthMethod,
-      async add({ id }) {
-        const walletId = await currentWalletId();
-        const added = await registration.addAccountMethod({ walletId, methodId: id });
-        return { walletAuthMethodId: String(added.walletAuthMethodId) };
+      add: ({ id }) => addToWallet(id),
+      async create({ method }) {
+        // The wallet must be open before the account changes, so that a locked wallet leaves
+        // no new method that only signs in.
+        await currentWalletId();
+        const before = await accountMethodIds();
+        const changed = await auth.methods.add({ method });
+        if (changed.kind === 'cancelled') return { kind: 'cancelled' };
+        if (changed.kind === 'unavailable') throw new Error(`The account: ${changed.reason}`);
+        const made = changed.methods.filter(
+          (added) => !before.has(added.id) && added.method === method,
+        );
+        if (made.length !== 1) throw new Error('The account did not add one new method.');
+        return { kind: 'added', ...(await addToWallet(made[0].id)) };
       },
       async remove({ id }) {
         const walletId = await currentWalletId();

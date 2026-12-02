@@ -129,7 +129,23 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
    moves it. Release notes: `wallet.restore` needs an app and a Wallet host of the same side of
    this change. An older host refuses `PM_RESTORE_WALLET`, and the new host refuses `onlyView` of an
    older app. Both refuse with an error and open nothing. No app calls it: `@seams/auth` is not on npm.
-3. The account menu and the settings page use the account (G8).
+3. **Built.** The account menu and the settings page use the account (G8), below
+   `MpcWalletProvider`. The provider then runs no reads of the old account input
+   (`getRecentUnlocks`, `hasPasskey`), and its `unlock(walletId)` rejects. A new method comes
+   from `wallet.methods.create({ method })`: the auth dialog makes it, and the wallet takes it with
+   the account's ID. The settings page of a locked wallet shows Unlock and the two restores in
+   place of the old menu. Below `SeamsWebProvider` nothing changed; 8B deletes that path.
+   `createMpcWallet` now needs `auth.methods.list` and `add`. Decisions in this slice:
+   - The menu removes a method from the wallet only, with a proof of another method of the
+     wallet, as before. The account keeps it as a sign-in method. A removal through auth would
+     leave the browser's record of the method until the next unlock (Slice 4 of Refactor 262).
+   - The menu's button shows no email address below the account: only the old account input
+     had it.
+   - When the user closes the wallet's proof after the auth dialog, the account keeps the new
+     method. A second **Add** makes another one.
+   Release notes: an app that passes its own object as `auth` must add `methods.list` and
+   `methods.add`. The `client` prop of `SeamsWebProvider` is now `wallet` (only
+   `MpcWalletProvider` passed it).
 4. The remaining email codes of the Gateway move to the Auth Worker (G9). Each one is a change of the
    wire, so the Gateway and the Wallet host ship together.
 5. `@seams/auth` becomes public (first publish by the owner, as for `@seams/host`), with the migration

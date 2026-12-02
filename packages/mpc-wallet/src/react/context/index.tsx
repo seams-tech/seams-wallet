@@ -13,6 +13,7 @@ import { useNearProvisioningStateRefresh } from './useNearProvisioningStateRefre
 import { useSeamsContextValue } from './useSeamsContextValue';
 import { useWalletIframeLifecycle } from './useWalletIframeLifecycle';
 import { getOrCreateSeamsManager } from './seamsManagerSingleton';
+import { walletInternals, type MpcWallet } from '@/mpcWallet/createMpcWallet';
 import { createBoundWallet } from '../boundWallet';
 import { useTransactionReviewOwner } from '../transactionReview/TransactionReviewHost';
 import { buildNoCurrentWalletAuthMethod } from '@protocol/walletCapabilityBindings';
@@ -23,14 +24,36 @@ import type {
   SeamsContextProviderProps,
   LoginState,
   AccountInputState,
+  UseAccountInputReturn,
 } from '../types';
 
 const SeamsContext = createContext<SeamsContextValue | undefined>(undefined);
 
+const NO_ACCOUNT_INPUT: UseAccountInputReturn = {
+  inputUsername: '',
+  lastLoggedInUsername: '',
+  lastLoggedInDomain: '',
+  targetAccountId: '',
+  targetWalletId: '',
+  displayPostfix: '',
+  isUsingExistingAccount: false,
+  accountExists: false,
+  passkeyCredentialExists: false,
+  indexDBAccounts: [],
+  indexDBAccountOptions: [],
+  setAccountName: () => {},
+  refreshAccountData: async () => {},
+};
+
+/** The signed-in account names the wallet, so the page reads no wallet names of this browser. */
+function useNoAccountInput(): UseAccountInputReturn {
+  return NO_ACCOUNT_INPUT;
+}
+
 export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
   children,
   config,
-  client,
+  wallet,
   theme,
 }) => {
   const [loginState, setLoginState] = useState<LoginState>({
@@ -47,9 +70,12 @@ export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
 
   const nearClient = useNearClient();
   const seams = useMemo(
-    () => client ?? getOrCreateSeamsManager(config, nearClient),
-    [client, config, nearClient],
+    () => (wallet ? walletInternals(wallet).client : getOrCreateSeamsManager(config, nearClient)),
+    [wallet, config, nearClient],
   );
+  // A mount keeps its kind: `MpcWalletProvider` always gives a wallet, and `SeamsWebProvider`
+  // never does.
+  const useInput: typeof useAccountInput = wallet ? useNoAccountInput : useAccountInput;
 
   useWalletIframeLifecycle({
     seams,
@@ -61,7 +87,7 @@ export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
     typeof config?.relayerAccount === 'string' && String(config.relayerAccount).trim(),
   );
 
-  const accountInputHook = useAccountInput({
+  const accountInputHook = useInput({
     seams,
     // If the host app didn't explicitly provide a relayer account id/domain, allow the hook to
     // best-effort discover it from the Router API `/healthz` endpoint (prevents postfix mismatches).
@@ -166,6 +192,7 @@ export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
 
   const value = useSeamsContextValue({
     seams,
+    account: wallet ?? null,
     loginState,
     setLoginState,
     walletIframeConnected,
@@ -182,6 +209,13 @@ export const SeamsContextProvider: React.FC<SeamsContextProviderProps> = ({
     </WalletLocaleContext.Provider>
   );
 };
+
+/** The wallet of the nearest `MpcWalletProvider`. */
+export function useMpcWallet(): MpcWallet {
+  const account = useContext(SeamsContext)?.account;
+  if (!account) throw new Error('useMpcWallet needs an MpcWalletProvider above it');
+  return account;
+}
 
 /** Authentication, lifecycle state, and the current wallet's bound signers. */
 export function useSeams(): SeamsContextType {

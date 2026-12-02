@@ -9,6 +9,7 @@ import { buildReactLoggedOutLoginState } from './reactLoginStateBuilders';
 
 export function useSeamsContextValue(args: {
   seams: SeamsContextType['seams'];
+  account: SeamsContextType['account'];
   loginState: LoginState;
   setLoginState: Dispatch<SetStateAction<LoginState>>;
   walletIframeConnected: boolean;
@@ -20,6 +21,7 @@ export function useSeamsContextValue(args: {
 }): SeamsContextValue {
   const {
     seams,
+    account,
     loginState,
     setLoginState,
     walletIframeConnected,
@@ -59,6 +61,8 @@ export function useSeamsContextValue(args: {
 
   const unlock: SeamsContextType['unlock'] = useCallback(
     async (walletId, options) => {
+      // The account names the wallet and its method, so a call cannot name them.
+      if (account) throw new Error('Unlock with the unlock() of createMpcWallet.');
       return seamsWithSdkFlow.auth.unlock(walletId, {
         ...options,
         onEvent: async (event) => {
@@ -74,7 +78,7 @@ export function useSeamsContextValue(args: {
         },
       });
     },
-    [lock, refreshAccountData, refreshSession, seamsWithSdkFlow],
+    [account, lock, refreshAccountData, refreshSession, seamsWithSdkFlow],
   );
 
   const registerWallet: SeamsContextType['registerWallet'] = useCallback(
@@ -120,6 +124,7 @@ export function useSeamsContextValue(args: {
   return useMemo(
     () => ({
       seams: seamsWithSdkFlow,
+      account,
       sdkFlow,
       walletLockState,
       addSigner,
@@ -147,6 +152,7 @@ export function useSeamsContextValue(args: {
     }),
     [
       seamsWithSdkFlow,
+      account,
       sdkFlow,
       walletLockState,
       addSigner,

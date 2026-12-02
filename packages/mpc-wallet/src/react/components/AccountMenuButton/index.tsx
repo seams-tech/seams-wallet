@@ -45,6 +45,7 @@ import { ExportKeysScreen } from './ExportKeysScreen';
 import { ExportKeysSection } from './ExportKeysSection';
 import { TransactionSettingsSection } from './TransactionSettingsSection';
 import { HostedSeamsAuthMenu } from '../HostedSeamsAuthMenu/public';
+import { AccountUnlock } from './AccountUnlock';
 import { WalletIcon } from './icons/WalletIcon';
 import { AssetActions, AssetRows, BalancesCard, hasSendableBalance } from './assets/AssetViews';
 import { ReceivePanel } from './assets/ReceivePanel';
@@ -952,7 +953,7 @@ export function WalletSettingsPage(props: Pick<HostedSeamsAuthMenuProps, 'extern
 }
 
 function WalletSettingsContent(props: Pick<HostedSeamsAuthMenuProps, 'externalAuthBroker'>) {
-  const { loginState, refreshSession } = useSeams();
+  const { account, loginState, refreshSession } = useSeams();
   const [error, setError] = useState('');
   if (loginState.isLoggedIn) {
     return <AccountMenuButtonInner layout="page" nearAccountId={loginState.nearAccountId} />;
@@ -972,10 +973,14 @@ function WalletSettingsContent(props: Pick<HostedSeamsAuthMenuProps, 'externalAu
             <WalletText copy={error} />
           </p>
         ) : null}
-        <HostedSeamsAuthMenu
-          externalAuthBroker={props.externalAuthBroker}
-          onOutcome={finishSettingsAuthentication.bind(null, refreshSession, setError)}
-        />
+        {account ? (
+          <AccountUnlock wallet={account} refreshSession={refreshSession} onError={setError} />
+        ) : (
+          <HostedSeamsAuthMenu
+            externalAuthBroker={props.externalAuthBroker}
+            onOutcome={finishSettingsAuthentication.bind(null, refreshSession, setError)}
+          />
+        )}
       </main>
     </div>
   );

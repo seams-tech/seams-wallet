@@ -39,7 +39,7 @@ if (token) await wallet.unlock();
 | `seams.auth.unlockWithAuthMethod({ method: 'voiceid', ... })` | `wallet.unlock({ with: 'voiceid' })`, on a device where the wallet has VoiceID |
 | `seams.auth.lock()`, `getSession()` | `wallet.lock()`, `wallet.session()` |
 | The session exchange of an app backend | `auth.token()`, and `verifyLoginToken(token, { projectId, issuer })` of `@seams/auth/server` |
-| `registration.addPasskey`, `addEmail` | `auth.methods.add({ method })`, then `wallet.methods.add({ id })` with the ID that auth gives |
+| `registration.addPasskey`, `addEmail` | `wallet.methods.create({ method })`: the auth dialog makes the method, and the wallet takes it. Or `auth.methods.add({ method })`, then `wallet.methods.add({ id })` with the ID that auth gives |
 | `registration.removeAuthMethod` | `auth.methods.remove({ id })` removes it from the account and from the wallet. `wallet.methods.remove({ id })` takes only the wallet from it |
 | `registration.addSigner` | `wallet.signers.add` |
 | `registration.getNearAccountState`, `onNearAccountChange`, `waitForNearAccount` | `wallet.nearAccount.state`, `.onChange`, `.wait` |
@@ -53,7 +53,11 @@ if (token) await wallet.unlock();
 - `wallet.create` shows the recovery codes after the wallet exists, unless the app asks for the dialog
   before it. Keep the default until the open point of Slice 9 is closed.
 - `auth.methods.add` gives the account a sign-in method. It does not give the method the wallet. Call
-  `wallet.methods.add` too, or the method signs in and cannot open the wallet.
+  `wallet.methods.add` too, or the method signs in and cannot open the wallet. `wallet.methods.create`
+  does both. When the user closes the wallet's proof after the auth dialog, the account keeps the
+  new method and the call rejects: call `wallet.methods.add({ id })` with its ID to finish.
+- `createMpcWallet` needs `auth.methods.list` and `auth.methods.add`. The object of
+  `createSeamsAuth` has them.
 - The wallet refuses to lose its last method, and auth then refuses the removal.
 - An address that the user removed from an account makes a new account at its next sign-in.
 - The login token names the project (`aud`) and the environment (`env`, `env_id`). A backend that

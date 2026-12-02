@@ -26,6 +26,11 @@ export type AuthMethodsScenario = {
   readonly voiceIdConfigured: boolean;
   readonly voiceIdAvailability: 'enabled' | 'disabled' | 'not_enrolled';
   readonly removalFailure: string | null;
+  /**
+   * The wallet of `MpcWalletProvider`: the account makes each new method. `cancels`: the user
+   * closes the auth dialog. Null: the screen is below `SeamsWebProvider`.
+   */
+  readonly account: { readonly cancels: boolean } | null;
 };
 
 export type AuthMethodsCall = { readonly name: string; readonly input: unknown };
@@ -121,9 +126,22 @@ const seams = {
   },
 };
 
+const account = scenario.account && {
+  methods: {
+    create: async (input: { method: 'passkey' | 'email_code' }) => {
+      record('account.methods.create', input);
+      if (scenario.account?.cancels) return { kind: 'cancelled' };
+      const added = addedMethod(input.method === 'passkey' ? 'passkey' : 'email_otp');
+      methods = [...methods, added];
+      return { kind: 'added', walletAuthMethodId: added.id };
+    },
+  },
+};
+
 const selected = scenario.selected;
 provideSeams({
   seams,
+  account,
   loginState: selected
     ? {
         isLoggedIn: true,

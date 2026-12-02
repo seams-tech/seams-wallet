@@ -93,13 +93,33 @@ export class HarnessAccount {
   }
 
   async hasMethod(method: AccountMethodKind): Promise<boolean> {
+    return (await this.methodIds(method)).length > 0;
+  }
+
+  /**
+   * The user adds a method in the auth dialog that the app page opened. The answer is the ID of
+   * the method, after the page closed the dialog.
+   */
+  async answerAddition(method: AccountMethodKind): Promise<string> {
+    await this.enterMethod(method, false);
+    await expect(this.page.locator('iframe[src*="/account/"]')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    const [id, ...others] = await this.methodIds(method);
+    expect(others).toEqual([]);
+    return id;
+  }
+
+  private async methodIds(method: AccountMethodKind): Promise<string[]> {
     return await this.page.evaluate(
       async ({ app, kind }) => {
         const { createSeamsAuth, passkey, emailCode } = await import(app.client);
         const auth = createSeamsAuth({ ...app.config, methods: [passkey(), emailCode()] });
         const { methods } = await auth.methods.list();
         document.querySelector('iframe[src*="/account/"]')?.remove();
-        return methods.some((known: { method: string }) => known.method === kind);
+        return methods
+          .filter((known: { method: string }) => known.method === kind)
+          .map((known: { id: string }) => String(known.id));
       },
       { app: APP_AUTH, kind: method === 'passkey' ? 'passkey' : 'email_code' },
     );

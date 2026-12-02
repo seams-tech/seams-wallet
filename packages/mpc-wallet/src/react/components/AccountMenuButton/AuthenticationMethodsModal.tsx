@@ -228,7 +228,7 @@ const OwnerAuthenticationMethodsModal: React.FC<AuthenticationMethodsModalProps>
   presentation,
 }) => {
   const locale = useWalletLocale();
-  const { seams, loginState, refreshSession } = useSeams();
+  const { seams, account, loginState, refreshSession } = useSeams();
   const [loadState, setLoadState] = React.useState<LoadState>({ kind: 'idle' });
   const [actionState, setActionState] = React.useState<ActionState>({ kind: 'idle' });
   const [emailAddress, setEmailAddress] = React.useState('');
@@ -236,6 +236,7 @@ const OwnerAuthenticationMethodsModal: React.FC<AuthenticationMethodsModalProps>
   const [announcement, setAnnouncement] = React.useState('');
   const loadSequence = React.useRef(0);
   const seamsRef = React.useRef(seams);
+  const accountRef = React.useRef(account);
   const loginStateRef = React.useRef(loginState);
   const refreshSessionRef = React.useRef(refreshSession);
   const dialogRef = React.useRef<HTMLDivElement>(null);
@@ -244,6 +245,7 @@ const OwnerAuthenticationMethodsModal: React.FC<AuthenticationMethodsModalProps>
   const emailFormWasOpen = React.useRef(false);
   const emailInputId = React.useId();
   seamsRef.current = seams;
+  accountRef.current = account;
   loginStateRef.current = loginState;
   refreshSessionRef.current = refreshSession;
 
@@ -319,7 +321,9 @@ const OwnerAuthenticationMethodsModal: React.FC<AuthenticationMethodsModalProps>
     async (method: LinkedOwnerCredentialMetadataV1['kind']) => {
       if (!walletId || actionState.kind === 'adding') return;
       const normalizedEmail = emailAddress.trim();
-      if (method === 'email_otp' && !normalizedEmail) {
+      // Below MpcWalletProvider the account dialog asks for the address.
+      const askAddress = !accountRef.current;
+      if (askAddress && method === 'email_otp' && !normalizedEmail) {
         setActionState({
           kind: 'error',
           message: 'Enter the email address to verify.',
@@ -327,14 +331,24 @@ const OwnerAuthenticationMethodsModal: React.FC<AuthenticationMethodsModalProps>
         });
         return;
       }
-      if (method === 'email_otp' && !normalizedEmail.includes('@')) {
+      if (askAddress && method === 'email_otp' && !normalizedEmail.includes('@')) {
         setActionState({ kind: 'error', message: 'Enter a valid email address.', field: 'email' });
         return;
       }
       setActionState({ kind: 'adding', method });
       setAnnouncement(method === 'passkey' ? 'Adding a passkey…' : 'Adding Email OTP…');
       try {
-        if (method === 'passkey') {
+        const account = accountRef.current;
+        if (account) {
+          const added = await account.methods.create({
+            method: method === 'passkey' ? 'passkey' : 'email_code',
+          });
+          if (added.kind === 'cancelled') {
+            setActionState({ kind: 'idle' });
+            setAnnouncement('');
+            return;
+          }
+        } else if (method === 'passkey') {
           await seamsRef.current.registration.addPasskey({
             walletId,
             rpId: configuredWalletRpId(seamsRef.current),
@@ -579,9 +593,15 @@ const OwnerAuthenticationMethodsModal: React.FC<AuthenticationMethodsModalProps>
                           className="seams-auth-method-text-action"
                           aria-label={walletText(locale, 'Add Email OTP')}
                           disabled={actionInProgress || !canManageMethods}
-                          onClick={() => setEmailFormOpen(true)}
+                          onClick={() =>
+                            account ? void addMethod('email_otp') : setEmailFormOpen(true)
+                          }
                         >
-                          <WalletText message="Add" />
+                          {addingEmail ? (
+                            <WalletText message="Adding…" />
+                          ) : (
+                            <WalletText message="Add" />
+                          )}
                         </button>
                       )
                     }

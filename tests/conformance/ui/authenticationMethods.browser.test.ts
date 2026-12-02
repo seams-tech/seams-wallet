@@ -1,8 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { build, type Plugin } from 'esbuild';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { injectImportMap } from '../../setup/bootstrap';
+import { renderFixture } from './accountMenuFixture';
 import type {
   AuthMethodsCall,
   AuthMethodsScenario,
@@ -16,51 +13,17 @@ import type {
  * SeamsWeb, so each check reads which wallet calls the screen makes.
  */
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..');
-const contextStub = fileURLToPath(new URL('./seamsContextStub.ts', import.meta.url));
 const WALLET_ID = 'conformance-wallet.testnet';
 const AUTHORITY = 'conformance-authority';
 const PASSKEY: ScenarioMethod = { kind: 'passkey', id: 'method-passkey', authorityId: AUTHORITY };
 const EMAIL: ScenarioMethod = { kind: 'email_otp', id: 'method-email', authorityId: AUTHORITY };
 const VOICE: ScenarioMethod = { kind: 'voiceid', id: 'method-voice', authorityId: AUTHORITY };
 
-/** The account menu reads `useSeams()` from `../../context`; the bundle reads the stub. */
-const seamsContextStub: Plugin = {
-  name: 'seams-context-stub',
-  setup(builder) {
-    builder.onResolve({ filter: /^\.\.\/\.\.\/context$/ }, (args) =>
-      args.importer.includes(`${path.sep}AccountMenuButton${path.sep}`)
-        ? { path: contextStub }
-        : undefined,
-    );
-  },
-};
-
-let fixtureBundle: Promise<string> | null = null;
-
-function bundleFixture(): Promise<string> {
-  fixtureBundle ??= build({
-    entryPoints: [fileURLToPath(new URL('./authenticationMethods.fixture.ts', import.meta.url))],
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'browser',
-    target: 'es2022',
-    jsx: 'automatic',
-    loader: { '.css': 'empty' },
-    external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
-    tsconfig: path.join(repoRoot, 'packages/mpc-wallet/tsconfig.json'),
-    plugins: [seamsContextStub],
-  }).then((result) => result.outputFiles[0]!.text);
-  return fixtureBundle;
-}
-
 async function renderScreen(
   page: Page,
   baseURL: string | undefined,
   scenario: Partial<AuthMethodsScenario>,
 ): Promise<void> {
-  if (!baseURL) throw new Error('The browser check needs the test web server');
   const full: AuthMethodsScenario = {
     walletId: WALLET_ID,
     methods: [PASSKEY],
@@ -68,14 +31,11 @@ async function renderScreen(
     voiceIdConfigured: false,
     voiceIdAvailability: 'not_enrolled',
     removalFailure: null,
+    account: null,
     ...scenario,
   };
-  await injectImportMap(page, { frontendUrl: baseURL });
-  await page.goto(baseURL);
-  await page.evaluate((value) => {
-    Object.assign(window, { __authMethods: { scenario: value, calls: [] } });
-  }, full);
-  await page.addScriptTag({ type: 'module', content: await bundleFixture() });
+  const fixture = new URL('./authenticationMethods.fixture.ts', import.meta.url);
+  await renderFixture(page, baseURL, fixture, '__authMethods', { scenario: full, calls: [] });
 }
 
 function walletCalls(page: Page): Promise<AuthMethodsCall[]> {
@@ -164,6 +124,53 @@ test('adding Email OTP asks for a valid address and sends it trimmed', async ({
   expect(await callsNamed(page, 'registration.addEmail')).toEqual([
     { walletId: WALLET_ID, emailAddress: 'owner@example.test' },
   ]);
+});
+
+test('below the account, a passkey is made by the account and then given to the wallet', async ({
+  page,
+  baseURL,
+}) => {
+  await renderScreen(page, baseURL, {
+    methods: [EMAIL],
+    selected: EMAIL,
+    account: { cancels: false },
+  });
+  await page.getByRole('button', { name: 'Add passkey' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Passkey added.' })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Remove Passkey' })).toBeVisible();
+  expect(await walletCalls(page)).toEqual([
+    { name: 'devices.list', input: { walletId: WALLET_ID, limit: 50, cursor: null } },
+    { name: 'account.methods.create', input: { method: 'passkey' } },
+    { name: 'refreshSession', input: WALLET_ID },
+    { name: 'devices.list', input: { walletId: WALLET_ID, limit: 50, cursor: null } },
+  ]);
+});
+
+test('below the account, Email OTP opens the auth dialog, which asks for the address', async ({
+  page,
+  baseURL,
+}) => {
+  await renderScreen(page, baseURL, { account: { cancels: false } });
+  await page.getByRole('button', { name: 'Add Email OTP' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Email OTP' })).toBeVisible();
+  await expect(page.getByLabel('Email address')).toHaveCount(0);
+  expect(await callsNamed(page, 'account.methods.create')).toEqual([{ method: 'email_code' }]);
+  expect(await callsNamed(page, 'registration.addEmail')).toEqual([]);
+});
+
+test('below the account, a closed auth dialog changes nothing and shows no error', async ({
+  page,
+  baseURL,
+}) => {
+  await renderScreen(page, baseURL, { account: { cancels: true } });
+  const add = page.getByRole('button', { name: 'Add Email OTP' });
+  await add.click();
+  await expect(add).toBeEnabled();
+  await expect(add).toHaveText('Add');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(await callsNamed(page, 'account.methods.create')).toEqual([{ method: 'email_code' }]);
+  expect(await callsNamed(page, 'refreshSession')).toEqual([]);
+  expect(await callsNamed(page, 'devices.list')).toHaveLength(1);
 });
 
 test('removing a method asks first, then removes it and refreshes', async ({ page, baseURL }) => {

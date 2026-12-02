@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { MpcWallet } from '../mpcWallet/createMpcWallet';
 import type { BoundWallet } from './boundWallet';
 import type { Variant } from '@shared/utils/variant';
 import type {
@@ -183,6 +184,11 @@ export type SeamsContextType = Omit<SeamsContextValue, 'loginState'> & SeamsWall
 export interface SeamsContextValue {
   // Core SeamsWeb instance - provides all user-facing functionality
   seams: SeamsWeb;
+  /**
+   * The wallet of `MpcWalletProvider`, or null below `SeamsWebProvider`. With it the signed-in
+   * account names the wallet: the account menu unlocks, restores and adds methods through it.
+   */
+  account: MpcWallet | null;
 
   /**
    * SDK progress state for the most recent flow (login/registration).
@@ -290,8 +296,8 @@ export interface SeamsContextProviderProps {
   // Config overrides; provider resolves defaults and validates required fields.
   // Includes optional `appearance` defaults (`theme`, `palette`).
   config: SeamsConfigsInput;
-  /** The client of `createMpcWallet`. Without it the provider makes its own. */
-  client?: SeamsWeb;
+  /** The wallet of `createMpcWallet`. Without it the provider makes its own client. */
+  wallet?: MpcWallet;
   // Controlled theme from host app (optional).
   theme?: {
     theme: ThemeMode;

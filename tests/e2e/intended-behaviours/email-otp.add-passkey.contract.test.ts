@@ -50,6 +50,21 @@ test('an Email OTP wallet can add a passkey as a second way in', async ({ harnes
   await harness.assertRevokedEmailOtpCannotUnlock('registered');
 });
 
+/**
+ * The account menu adds a method through the account: the auth dialog makes the passkey, and the
+ * wallet takes it with the account's ID. The page names no wallet, and no passkey of the wallet.
+ */
+test('the account menu adds a passkey through the account, and that passkey opens the wallet', async ({
+  harness,
+}) => {
+  await harness.registerEmailOtpWallet();
+  await harness.awaitNearReady();
+  await harness.addPasskeyInAccountMenu();
+  await harness.assertLockedPageReloadStaysLocked();
+  await harness.unlockWithAddedPasskey();
+  await harness.signNearTransaction('post_unlock');
+});
+
 class AuthMethodRemovalEvidence {
   challenges = 0;
 
