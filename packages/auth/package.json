@@ -1,6 +1,6 @@
 {
   "name": "@seams/auth",
-  "version": "0.82.0",
+  "version": "0.83.0",
   "type": "module",
   "description": "Seams Auth: sign-in with a passkey, an email code or VoiceID, for an app page, its backend and the operator's Auth Worker",
   "exports": {

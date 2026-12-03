@@ -1,7 +1,30 @@
 ---
-title: リリース 0.82.0
-description: '@seams/authをnpmで公開しました。アカウントのMPCウォレットは、VoiceIDでアンロックし、自分のカードで復元し、各メールコードをAuth Workerから受け取ります。'
+title: リリース 0.83.0
+description: '@seams/authの認証メニューはSeamsのカードになりました。ダイアログまたはページの中に表示し、アプリの色、形、文言を使います。'
 ---
+
+# リリース 0.83.0
+
+アプリは`@seams/auth`、`@seams/mpc-wallet`、`@seams/wallet-connect`の **0.83.0** を、運用者は`@seams/host`の **0.83.0** をインストールします。先に`@seams/host`のアカウントオリジンをデプロイし、次にアプリをデプロイしてください。0.81.0以前からアップグレードする場合は、先に0.82.0の手順を実行してください。
+
+0.82.0からの変更:
+
+- `@seams/auth`の認証メニューはSeamsのカードになりました。ウォレットのカードと同じ見た目です。アプリのサイト、方式のボタン、コードの枠、待機と成功の画面があり、エラーはフッターに表示します。
+- `auth.openMenu({ stage, intent, options })`は、新しいアカウントの画面（`create`）またはサインインの画面（`sign_in`）でメニューを開き、方式の下にアプリの行を表示します。トークンとintentを持つ`signed_in`、ユーザーが選んだ行の`option`、または`cancelled`を返します。`auth.signIn`はそのまま使えます。
+- `createInlineStage(element)`は、カードをダイアログではなくページの要素の中に置きます。`@seams/auth/react`の`SeamsAuthMenu`は、Reactでのこのカードです。
+- `createSeamsAuth`の`appearance`と`auth.setAppearance`は、カードにアプリの色と形を与えます。形式はウォレットの`appearance`と同じです。
+- 新しい`copy`のキー: `signInLabel`、`signInPrompt`、`createLabel`、`createTitle`、`createSubtitle`、`createPrompt`、`signedIn`、`accountCreated`。空の`subtitle`または`createSubtitle`は、その行を消します。
+- サインインの画面は「メールで続ける」をボタンで表示します。アドレスは次の画面で入力します。「パスキーでアカウントを作成」は新しいアカウントの画面にあり、下の切り替えで開きます。
+- ウォレットのサインインメニューのVoiceIDボタンは、アイコンを線の太さどおりに描きます。
+
+破壊的変更: APIにはありません。認証メニューを文言でテストするアプリでは、アドレスの欄が1つ後の画面に、新しいアカウントのボタンが切り替えの後ろに移ります。
+
+互換性:
+
+- `@seams/host`のアカウントオリジンを、アプリより先にデプロイしてください。新しいアカウントフレームは0.82.0のアプリにも対応します。0.82.0のアカウントフレームは0.83.0のアプリのメニューを拒否するので、サインインが失敗します。
+- Walletホストの変更はVoiceIDのアイコンだけです。Auth Worker、Gateway、RouterとSigningWorkerのWorker、署名用D1マイグレーション、authのD1マイグレーションは変わりません。
+- `@seams/voice-verdict`、`@seams/voice-capture`、`@seams/voice-sign`は **0.72.0**、`@seams/sayso-verdict`は **0.2.0** のままです。`@seams/cli`は **0.29.0** のままです。
+- VoiceIDホストAPIは12、Walletのiframeプロトコルは **25.0.0** のままです。`@seams/auth`、`@seams/mpc-wallet`、`@seams/wallet-connect`、`@seams/host`は0.83.0をインストールしてください。
 
 # リリース 0.82.0
 

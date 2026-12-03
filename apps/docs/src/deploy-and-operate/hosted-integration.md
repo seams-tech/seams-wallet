@@ -82,19 +82,20 @@ Use the published `@seams/host/wallet-origin-html` asset only for the
 supported hosted-wallet build path. Keep package code and hosted assets on the
 same compatible release.
 
-## Release 0.82.0
+## Release 0.83.0
 
-Pin `@seams/auth`, `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` to **0.82.0**. Pin `@seams/cli` to **0.29.0**. See the [recovery CLI guide](/deploy-and-operate/recovery-cli) for its signed native assets.
+Pin `@seams/auth`, `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` to **0.83.0**. Pin `@seams/cli` to **0.29.0**. See the [recovery CLI guide](/deploy-and-operate/recovery-cli) for its signed native assets.
 
-If you upgrade from 0.80.0 or older, do the steps of each release since then in the [release notes](/releases) first. In 0.77.0 the packages got new names, in 0.78.0 the Router and SigningWorker Workers changed and two signer D1 migrations came, in 0.79.0 the audience `wallet` of an Auth Worker got the purpose `transaction_sign`, in 0.80.0 VoiceID stepped up a signature with a proof of that one operation, and in 0.81.0 a Gateway that trusts an Auth Worker sent the code of a wallet with no account itself.
+If you upgrade from 0.81.0 or older, do the steps of each release since then in the [release notes](/releases) first. In 0.77.0 the packages got new names, in 0.78.0 the Router and SigningWorker Workers changed and two signer D1 migrations came, in 0.79.0 the audience `wallet` of an Auth Worker got the purpose `transaction_sign`, in 0.80.0 VoiceID stepped up a signature with a proof of that one operation, in 0.81.0 a Gateway that trusts an Auth Worker sent the code of a wallet with no account itself, and in 0.82.0 the Auth Worker got the purposes `device_link` and `wallet_relocation`, before the Gateway and the Wallet host.
 
-Deploy 0.82.0 in this order:
+Deploy 0.83.0 in this order:
 
-1. Add the purposes `device_link` and `wallet_relocation` to the audience `wallet` of the Auth Worker, and deploy it. An Auth Worker without them refuses the email code of a linked device and of a wallet move. A Gateway with no Auth Worker skips this step.
-2. Deploy the 0.82.0 Gateway and the Wallet host of `@seams/host` together. An older Gateway refuses the field `codeSender` of the new Wallet host. The Router and SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
-3. Deploy the apps.
+1. Deploy the account origin of `@seams/host` 0.83.0: the account frame document and `account-frame.js` of `@seams/host/account-origin`. A new account frame also serves apps of 0.82.0. An account frame of 0.82.0 refuses the menu of an app of 0.83.0. Deploy the Gateway and the Wallet host of the same release with it. The Gateway does not change, and the Wallet host changes only the VoiceID icon, so their order does not matter.
+2. Deploy the apps.
 
-The Auth Worker of Seams Auth (`@seams/host/auth-worker`) is optional in 0.82.0. A Gateway with no `AUTH_ISSUER` and no `AUTH_JWKS_JSON` works as before. A router that sends wallet requests to a home region must also send `/wallet/email-otp/statement`, `/wallet/method-removal` and `/wallet/method-source` there.
+The Auth Worker, the Router and SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
+
+The Auth Worker of Seams Auth (`@seams/host/auth-worker`) is optional in 0.83.0. A Gateway with no `AUTH_ISSUER` and no `AUTH_JWKS_JSON` works as before. A router that sends wallet requests to a home region must also send `/wallet/email-otp/statement`, `/wallet/method-removal` and `/wallet/method-source` there.
 
 Speak-to-Sign (experimental, NEAR testnet only) is a part of `@seams/mpc-wallet`. See [Experimental: Speak-to-Sign](/concepts/auth-methods/speak-to-sign#prepare-the-wallet-host), and [VoiceID setup](/concepts/auth-methods/voiceid#prepare-the-wallet-host) for the app and host steps.
 

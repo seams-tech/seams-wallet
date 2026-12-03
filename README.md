@@ -21,7 +21,7 @@ Seams Wallet is licensed under Apache-2.0. See `LICENSE.md`.
 
 The browser and server SDKs use wallet iframe protocol `25.0.0`. Upgrade the browser
 SDK, wallet-origin assets and server SDK together.
-The browser SDK and the server SDK use version **0.82.0**.
+The browser SDK and the server SDK use version **0.83.0**.
 The signed recovery CLI remains at **0.29.0**.
 See [release notes](./apps/docs/src/releases.md) and the
 [hosted integration guide](./apps/docs/src/deploy-and-operate/hosted-integration.md)
@@ -30,6 +30,12 @@ changes that npm does not yet publish.
 
 The hosted Seams Console, the Wallet site, and deployment configuration live
 in the `seams-tech/seams-console` repository.
+
+## Release 0.83.0
+
+- `@seams/auth`: the auth menu is a Seams card, with the look of the wallet's card. It opens in a dialog, or as a card in the page with `auth.openMenu({ stage: createInlineStage(element) })` or `<SeamsAuthMenu />`. `openMenu` opens on the view of a new account or of a sign-in, shows the app's rows, and gives the intent of the login or the row that the user chose. `appearance` and `auth.setAppearance` give the card the app's colors and shapes, and new `copy` keys give it the app's words.
+- Deploy: the account origin of `@seams/host` (the account frame) first, then the apps. A new account frame also serves apps of 0.82.0. An account frame of 0.82.0 refuses the menu of an app of 0.83.0. The Auth Worker, the Gateway, the Router and SigningWorker Workers and the D1 migrations do not change.
+- Compatibility: the Wallet iframe protocol stays **25.0.0**, and the VoiceID host API stays 12. The voice libraries stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. Install `@seams/auth`, `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.83.0, and `@seams/cli` at 0.29.0.
 
 ## Release 0.82.0
 

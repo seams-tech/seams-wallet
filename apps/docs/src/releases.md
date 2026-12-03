@@ -1,7 +1,30 @@
 ---
-title: Release 0.82.0
-description: '@seams/auth is on npm, and the MPC wallet of an account unlocks with VoiceID, restores in its own card and takes each email code from the Auth Worker.'
+title: Release 0.83.0
+description: "The auth menu of @seams/auth is a Seams card, in a dialog or in the page, with the app's colors, shapes and words."
 ---
+
+# Release 0.83.0
+
+The app installs `@seams/auth`, `@seams/mpc-wallet` and `@seams/wallet-connect` **0.83.0**, and the operator installs `@seams/host` **0.83.0**. Deploy the account origin of `@seams/host` first, and then the apps. An upgrade from 0.81.0 or older does the steps of 0.82.0 first.
+
+Since 0.82.0:
+
+- The auth menu of `@seams/auth` is a Seams card. It has the look of the wallet's card: the site of the app, the method buttons, the code slots, the waiting and success views, and errors in the footer.
+- `auth.openMenu({ stage, intent, options })` opens the menu on the view of a new account (`create`) or of a sign-in (`sign_in`), with the app's rows below the methods. It gives `signed_in` with the token and the intent, `option` with the row that the user chose, or `cancelled`. `auth.signIn` stays.
+- `createInlineStage(element)` puts the card in an element of the page, not in a dialog. `SeamsAuthMenu` of `@seams/auth/react` is that card in React.
+- `appearance` in `createSeamsAuth` and `auth.setAppearance` give the card the app's colors and shapes, in the form of the wallet's `appearance`.
+- New `copy` keys: `signInLabel`, `signInPrompt`, `createLabel`, `createTitle`, `createSubtitle`, `createPrompt`, `signedIn` and `accountCreated`. An empty `subtitle` or `createSubtitle` removes the line.
+- The sign-in view shows "Continue with email" as a button. The address goes in the next view. "Create an account with a passkey" is on the view of a new account, which the switch at the bottom opens.
+- The VoiceID button of the wallet's sign-in menu draws its icon with its stroke width.
+
+Breaking changes: none in the API. An app that tests the auth menu by its text finds the address field one step later, and the button for a new account behind the switch.
+
+Compatibility:
+
+- Deploy the account origin of `@seams/host` before the apps. A new account frame also serves apps of 0.82.0. An account frame of 0.82.0 refuses the menu of an app of 0.83.0, so its sign-in fails.
+- The Wallet host changes only the VoiceID icon. The Auth Worker, the Gateway, the Router and SigningWorker Workers, the signer D1 migrations and the auth D1 migrations do not change.
+- `@seams/voice-verdict`, `@seams/voice-capture` and `@seams/voice-sign` stay at **0.72.0**, and `@seams/sayso-verdict` at **0.2.0**. `@seams/cli` stays at **0.29.0**.
+- The VoiceID host API stays 12, and the Wallet iframe protocol stays **25.0.0**. Install `@seams/auth`, `@seams/mpc-wallet`, `@seams/wallet-connect` and `@seams/host` at 0.83.0.
 
 # Release 0.82.0
 
