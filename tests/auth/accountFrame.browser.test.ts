@@ -291,7 +291,7 @@ test('methods are listed, added and removed, and a plugin can refuse a removal',
     });
   });
   await frame.getByRole('textbox', { name: 'Email address' }).fill('second@example.test');
-  await frame.getByRole('button', { name: 'Continue with email' }).click();
+  await frame.getByRole('button', { name: 'Send a code' }).click();
   await expect(frame.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
   await frame.getByLabel('6-digit code').fill(app.worker.emailCode('second@example.test'));
   await frame.getByRole('button', { name: 'Continue', exact: true }).click();

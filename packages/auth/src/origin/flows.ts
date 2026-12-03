@@ -743,7 +743,7 @@ export async function addMethodFlow(
           content: [
             menu.form({
               label: text.emailLabel,
-              cta: text.emailCta,
+              cta: text.emailSendCta,
               field: { type: 'email', autocomplete: 'email', name: 'email', autofocus: true },
               onSubmit: choose,
             }),

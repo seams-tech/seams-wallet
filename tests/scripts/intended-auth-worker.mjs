@@ -57,6 +57,8 @@ async function writeAccountOrigin(directory, html) {
     platform: 'browser',
     target: 'es2022',
     tsconfig: path.join(repoRoot, 'packages/auth/tsconfig.json'),
+    // The card kit's stylesheets are text that the account frame adopts.
+    loader: { '.css': 'text' },
   });
 }
 

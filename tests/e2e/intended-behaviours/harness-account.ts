@@ -137,13 +137,24 @@ export class HarnessAccount {
     const menu = this.menu();
     const step = { timeout: 20_000 };
     if (method === 'passkey') {
-      const name = existing
-        ? 'Continue with a passkey'
-        : /Create an account with a passkey|Add a passkey/;
-      return await menu.getByRole('button', { name }).click(step);
+      if (existing) {
+        return await menu.getByRole('button', { name: 'Continue with a passkey' }).click(step);
+      }
+      // The sign-in menu opens on its sign-in view: its switch opens the view of a new account.
+      const first = menu.getByRole('button', { name: /^(Create an account|Add a passkey)$/ });
+      if ((await first.textContent(step)) === 'Add a passkey') return await first.click(step);
+      await first.click(step);
+      return await menu
+        .getByRole('button', { name: 'Create an account with a passkey' })
+        .click(step);
     }
-    await menu.getByLabel('Email address').fill(this.email(), step);
-    await menu.getByRole('button', { name: 'Continue with email' }).click(step);
+    // The sign-in menu asks for the address in its next view. The menu of a new method asks at once.
+    const field = menu.getByRole('textbox', { name: 'Email address' });
+    const emailButton = menu.getByRole('button', { name: 'Continue with email' });
+    await field.or(emailButton).first().waitFor(step);
+    if (!(await field.isVisible())) await emailButton.click(step);
+    await field.fill(this.email(), step);
+    await menu.getByRole('button', { name: 'Send a code' }).click(step);
     const codeField = menu.getByLabel('6-digit code');
     await codeField.waitFor(step);
     const { code } = await callAuth<{ code: string | null }>('/test/code', { email: this.email() });
