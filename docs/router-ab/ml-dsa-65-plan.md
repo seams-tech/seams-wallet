@@ -1,7 +1,6 @@
 # ML-DSA-65 threshold signing plan
 
-Status: design selected on 2026-12-03. No production code exists.
-The garbled-circuit ML-DSA code is still in the repository. Step 1 deletes it.
+Status: design selected on 2026-12-03. Step 1 is done. No production code exists.
 
 ## Outcome
 
@@ -48,6 +47,7 @@ Confirm them against the full version before implementation.
 
 1. A and B create the public seed `rho` through commit and reveal.
 2. Each role samples its secret `s_i` uniformly from `[−η, η]` for all ℓ + k polynomials.
+   The recovery proposal below replaces this sampling with a derivation from a role-private root.
 3. Each role commits to `t_i = [A | I]·s_i`, then reveals it.
 4. Both roles compute `t = t_A + t_B` and `(t1, t0) = Power2Round(t, d)`.
 5. The public key is `(rho, t1)` in the FIPS 204 encoding. `tr` is the FIPS 204 hash of that encoding.
@@ -110,34 +110,49 @@ Do not claim more than that.
 ## Open decisions for the owner
 
 1. **Recovery after permanent participant loss.** Without export, a lost share loses the key.
-   Options: a protected backup of each share, restored only to the same role;
-   a second post-quantum access key held by independent participants;
-   or an on-chain recovery contract.
-   Choose before production.
+   Choose before production. See [Recovery and device linking](#recovery-and-device-linking).
 2. **The Ed25519 key after enrollment.** The account has post-quantum protection only after every Ed25519 full-access key is deleted.
    The [key-selection UI plan](ml-dsa--ui-near-key-selection-plan.md) treats ML-DSA as a backup key.
    Decide when the ML-DSA key becomes primary and when the Ed25519 keys go.
 3. **Classical authorization.** Passkeys (P-256), Email OTP and device keys admit signing requests.
    A forged authorization can make A and B sign. Track post-quantum authorization as separate work.
 
+## Recovery and device linking
+
+**A wiped client loses no ML-DSA material.** The client holds no share, so the key stays with A and B.
+The user restores access through the existing paths in [Spec 2](../spec-2-auth-custody-and-credentials.md):
+another linked device, a synced passkey, or a recovery code that adds a new sign-in method.
+After that, the user can authorize ML-DSA signing again.
+A wiped device still loses its own Email OTP device factor, as it does today.
+
+**Device linking needs no ML-DSA material.** A linked device gets its own access record and permissions.
+Nothing secret moves to the device. The authority manifest must name the ML-DSA key, as the key-selection UI plan requires.
+
+**The server side has a gap.** Ed25519 and ECDSA keys come from the wallet custody seed.
+A custody envelope for each sign-in method holds that seed, and recovery reproduces the same keys.
+The backups in [Spec 6](../spec-6-tenant-roots-recovery-and-portability.md) protect the server-side roots.
+The ML-DSA shares are random values at each role. No envelope or backup contains them yet.
+
+Proposal for open decision 1: each role derives its share from a role-private ML-DSA root.
+
+- `s_i` comes from a domain-separated SHAKE256 expansion of `root_i`, the wallet identifier and the key version.
+- Each role has one `root_i` for each tenant. The role's availability backup and the tenant recovery package carry it.
+- A restored role then reproduces every share. No per-wallet backup is needed, and no party sees the complete key.
+- A tenant-root share refresh does not change `root_i`.
+- A repeated key generation for the same wallet and version gives the same key, so retries are safe.
+
+Two risks stay:
+
+- If a role loses its live state and every backup, its shares are gone. The account then needs another key.
+- Without export, the user has no exit path if the operator stops. Only a second key on the account gives one.
+
 ## Steps
 
 ### 1 Delete the garbled-circuit ML-DSA work
 
-Delete in one change:
-
-- `crates/ed25519-yao/src/passive/ml_dsa_runtime.rs`, the ML-DSA OT families in `passive/ot.rs`, and `passive/phase5_benchmark/ml_dsa_private.rs`.
-- The ML-DSA parts of `crates/ed25519-yao/src/lib.rs`, `passive.rs`, `passive/phase5_benchmark.rs` and `Cargo.toml`.
-- `crates/ed25519-yao-cloudflare-bench/src/ml_dsa.rs` and `scripts/run_ml_dsa_kernels.mjs`.
-  Also delete the ML-DSA parts of that crate's `src/lib.rs`, `Cargo.toml`, `src/transport_probe.mjs` and `scripts/run_transport_probe.mjs`.
-- `tools/ed25519-yao-generator/src/circuit/ml_dsa_*.rs` and `keccak.rs`, which only the ML-DSA circuits use.
-  Also delete their entries in `circuit/mod.rs`, `circuit/ir.rs` and `lib.rs`.
-- `tools/ml-dsa-investigation/`.
-- The evidence files `docs/evidence/ml-dsa-65-*-20261013.json` and `docs/evidence/ml-dsa-transport-*-20261013.json`.
-  Keep `ml-dsa-near-network-20261013.json`, which records NEAR protocol versions.
-
-Check that the Ed25519 Yao build, its tests and its generated schedule digests stay unchanged.
-Run `pnpm report:bloat --check`.
+Done on 2026-12-03. The Yao runtime, OT families, circuits, Cloudflare kernels, transport probe,
+investigation tool and evidence for the garbled-circuit design are deleted.
+`ml-dsa-near-network-20261013.json` stays, because it records NEAR protocol versions.
 
 ### 2 Pin the protocol
 

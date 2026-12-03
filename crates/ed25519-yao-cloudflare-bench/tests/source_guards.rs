@@ -300,14 +300,13 @@ fn copy_accounting_is_pinned_to_the_workers_rs_boundary() {
     assert!(manifest.contains("worker = { version = \"=0.8.5\""));
     assert!(manifest.contains("worker-sys = \"=0.8.5\""));
     assert!(manifest.contains("wasm-streams = \"=0.6.0\""));
-    assert!(manifest.contains("zeroize = \"1.8\""));
+    assert!(manifest.contains("zeroize = \"=1.9.0\""));
     assert!(source.contains("WORKERS_RS_VERSION: &str = \"0.8.5\""));
     assert!(source.contains("ADAPTER_SECRET_INGRESS_RUST_COPY_PASSES: u64 = 1"));
     assert!(source.contains("WORKERS_RS_OUTGOING_STREAM_BODY_COPY_PASSES: u64 = 1"));
     assert!(source.contains("MAX_QUEUED_OUTGOING_ENVELOPES: usize = 1"));
     assert!(!source.contains("Bytes::from(envelope)"));
 }
-
 
 #[test]
 fn placement_evidence_is_validated_at_fixed_worker_boundaries() {
@@ -350,7 +349,6 @@ fn placement_evidence_is_validated_at_fixed_worker_boundaries() {
     assert!(b_response_header < b_stream);
     assert!(b_stream < b_body);
 }
-
 
 #[test]
 fn fault_artifacts_are_compile_time_only_and_topology_fixed() {
