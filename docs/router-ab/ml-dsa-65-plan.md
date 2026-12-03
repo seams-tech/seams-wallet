@@ -1,6 +1,7 @@
 # ML-DSA-65 threshold signing plan
 
-Status: design selected on 2026-12-03. Step 1 is done. No production code exists.
+Status: design selected on 2026-12-03. Step 1 is done. Step 2 is drafted in the
+[protocol specification](ml-dsa-65-protocol.md), with three items open. No production code exists.
 
 ## Outcome
 
@@ -30,92 +31,38 @@ The last text of that investigation is in [Implementation history](../README.md#
 
 ## Roles
 
-| Role                         | ML-DSA responsibility                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| Client cryptographic runtime | Derives and holds the client share `s_C`. Runs the client side of key generation and signing.  |
-| SigningWorker                | Derives and holds the server share `s_S`. Runs the server side of key generation and signing.  |
-| Router                       | Forwards admitted messages, checks public consistency and runs Combine. Holds no secret share. |
-| Gateway                      | Admits each operation through the existing wallet permissions and usage limits.                |
-| Derivers A and B             | Take no part. ML-DSA needs no tenant-root computation.                                         |
+| Role                         | ML-DSA responsibility                                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Client cryptographic runtime | Derives and holds the client share `s_C`. Runs the client side of key generation and signing, Combine and verification. |
+| SigningWorker                | Derives and holds the server share `s_S`. Runs the server side of key generation and signing.                           |
+| Router                       | Admits and forwards the operation, and checks frame limits. Holds no secret.                                            |
+| Gateway                      | Admits each operation through the existing wallet permissions and usage limits.                                         |
+| Derivers A and B             | Take no part. ML-DSA needs no tenant-root computation.                                                                  |
 
 The SigningWorker never receives `s_C`. The client never receives `s_S`.
 
+Unlike the other lanes, the Derivers do not provision ML-DSA material.
+The Ed25519 and ECDSA lane shares come from the tenant root through the Derivers.
+The ML-DSA shares come from the wallet custody seed and from a SigningWorker root.
+An operator who controls the Derivers and the SigningWorker therefore still cannot sign with the ML-DSA key.
+
 ## Protocol
 
-The source is Celi, del Pino, Espitau, Niot and Prest,
-[Efficient Threshold ML-DSA](https://www.usenix.org/system/files/conference/usenixsecurity26/sec26_prepub_celi.pdf),
-USENIX Security 2026. This plan calls it Mithril.
-Its [full version](https://eprint.iacr.org/2026/013) holds the distributed key generation and the parameters for each security level.
-The [authors' Go implementation](https://github.com/Threshold-ML-DSA/Threshold-ML-DSA) builds on CIRCL.
-It describes itself as an academic prototype that is not ready for production.
+The [protocol specification](ml-dsa-65-protocol.md) pins the protocol. In summary:
 
-ML-DSA-65 uses (k, ℓ) = (6, 5), η = 4, τ = 49, β = 196, γ1 = 2^19, γ2 = (q − 1)/32, ω = 55 and d = 13.
+- **Source.** Celi, del Pino, Espitau, Niot and Prest, Efficient Threshold ML-DSA, USENIX Security 2026. This plan calls it Mithril.
+  The parameters come from the authors' Go code at commit `66e269e7`: K = 3, ν = 6, r = 501,495, r′ = 501,613.
+- **Shares.** Each party runs FIPS 204 `ExpandS` on its own 64-byte seed.
+  The client seed comes from the wallet custody seed through HKDF, as the other client roots do.
+  The SigningWorker seed comes from its ML-DSA root. Each seed also takes a fresh public nonce for each key-generation attempt.
+- **Key generation.** Two round trips. The SigningWorker commits to `t_S`, the client reveals `t_C`, and then the SigningWorker reveals `t_S`.
+  The fresh nonces stop a party from cancelling the other share in a retry.
+- **Signing.** The client prepares round 1 when the review screen opens. After approval, one round trip runs an execution of three parallel instances.
+  Each execution succeeds with a probability of at least about 1/2, so a signature needs at most two executions on average.
+- **Combine.** The client combines the responses and verifies the signature with standard ML-DSA verification.
+  The ECDSA lane combines in the SigningWorker, but here that would add a second round trip after approval.
 
-### Share derivation
-
-Each party derives its share, so that recovery can reproduce it.
-Both derivations use the FIPS 204 `ExpandS` procedure on a 64-byte seed.
-`ExpandS` gives polynomials with coefficients uniform in `[−η, η]`, the distribution that Mithril requires.
-
-- The client seed is a domain-separated SHAKE256 expansion of the wallet custody seed, the wallet identifier and the key version.
-- The server seed is a domain-separated SHAKE256 expansion of a SigningWorker ML-DSA root, the tenant, the wallet identifier and the key version.
-
-The domain labels keep both seeds separate from all Ed25519 and ECDSA material.
-The client opens the custody seed only inside the operation that derives `s_C`, as [Spec 2](../spec-2-auth-custody-and-credentials.md) requires.
-
-### Key generation
-
-Mithril uses short replicated secret sharing.
-For (T, N) = (2, 2), each secret belongs to exactly one party, so no dealer is needed.
-The distributed key generation should reduce to these steps.
-Confirm them against the full version before implementation.
-
-1. The client and the SigningWorker create the public seed `rho` through commit and reveal.
-2. Each party derives its share `s_C` or `s_S` as described above.
-3. Each party commits to `t_i = [A | I]·s_i`, then reveals it.
-4. Both parties compute `t = t_C + t_S` and `(t1, t0) = Power2Round(t, d)`.
-5. The public key is `(rho, t1)` in the FIPS 204 encoding. `tr` is the FIPS 204 hash of that encoding.
-
-The wallet records `rho`, `t_C` and `t_S` as public key-binding data.
-A later derivation of either share must reproduce its recorded `t_i`.
-A repeated key generation for the same wallet and version gives the same key, so retries are safe.
-
-The combined secret `s_C + s_S` has coefficients in `[−2η, 2η]`.
-That range is outside the FIPS 204 private-key encoding. This is a second reason why no standard export exists.
-
-Theorem 3.2 reduces unforgeability to ML-DSA unforgeability and MLWE hardness in the random-oracle model.
-The bound covers up to 2^50 signing queries.
-The 7–12-bit security loss in section 3.4 applies only to a posteriori sharing of an existing key.
-This design does not use that procedure.
-
-### Signing
-
-One protocol execution runs K instances in parallel (figures 6 and 7):
-
-1. Round 1: each party samples `r_i` from the hyperball distribution, computes `w_i = [A | I]·r_i`, and sends a hash commitment to `w_i`.
-   This round does not depend on the message. The client can run it when the review screen opens.
-2. Round 2: each party reveals `w_i`.
-3. Round 3: each party checks the other commitment and computes `w = w_C + w_S`, `w1 = HighBits(w, 2γ2)`, `c_tilde = H(mu || w1)` and `c = SampleInBall(c_tilde)`.
-   It then computes `z_i` from `c·s_i + r_i` with per-party hyperball rejection. A rejected instance returns nothing.
-4. Combine: the Router sums the accepted responses into `z` and computes the error `δ` and the hint `h`.
-   It checks `‖z‖∞ < γ1 − β`, `‖δ‖∞ ≤ γ2` and `‖h‖1 ≤ ω`, and outputs `(c_tilde, z, h)`.
-   If no instance passes, a new execution starts.
-
-The parameters give each execution a success probability of at least 1/2.
-Table 9 reports 1.4 ms of computation and 45.8 kB per party for ML-DSA-65, averaged over successful signatures.
-Those figures come from single-threaded Go on a MacBook M3.
-With round 1 prepared, each execution needs about two client–server round trips.
-
-These values become public: `w_i` for every instance, including rejected ones, and the accepted `z_i`.
-The proof covers the rejected commitments (Game 9). Rejected responses never leave their party.
-
-Each `r_i` may meet only one challenge.
-Two challenges on the same `r_i` reveal the share, because `z − z' = (c − c')·s_i`.
-
-- The client keeps round-1 state in memory only. A page reload discards it.
-- The SigningWorker stores round-1 state and consumes it atomically before it computes `z_S`.
-- A retry starts a new execution with fresh state.
-
+Theorem 3.2 reduces unforgeability to ML-DSA unforgeability and MLWE hardness in the random-oracle model, for up to 2^50 signing queries.
 The response follows a hyperball distribution, not the uniform FIPS 204 distribution.
 Standard verifiers accept the signature (remark 3). This does not give FIPS module validation.
 
@@ -123,15 +70,15 @@ Standard verifiers accept the signature (remark 3). This does not give FIPS modu
 
 - Both parties are required to sign. If one is missing, the operation fails without reconstruction.
 - The Gateway admits each operation. The SigningWorker checks the authorization before it consumes round-1 state.
-- The client authorizes the exact wallet, key, message and operation, and checks them before it sends `z_C`.
+- The client authorizes the exact wallet, key, message and operation, and computes the message digest from what the user approved.
 - Every released signature passes standard verification before the signing boundary returns it.
 - Use the exact FIPS 204 encodings: a 1,952-byte public key and a 3,309-byte signature.
 - Format the message with the pure ML-DSA context that the pinned NEAR verifier uses.
 - Targets: p95 of one second for warm signing and of five seconds for key generation.
 
 Signing needs no confidential channel, because no secret crosses between the parties.
-Device linking moves `s_C` and must use ML-KEM encryption.
-No elliptic curve protects the key material.
+Device linking moves `s_C`. It uses a hybrid of X25519 and ML-KEM-768, as do the backups of the SigningWorker root.
+No elliptic curve alone protects ML-DSA key material.
 Client authorization and message authentication still use classical cryptography.
 Do not claim more than that.
 
@@ -139,22 +86,24 @@ Do not claim more than that.
 
 **A wiped client recovers its share.** The user restores access through the existing paths in Spec 2:
 another linked device, a synced passkey, or a recovery code that adds a new sign-in method.
-Recovery opens the custody seed, and the client derives the same `s_C`.
-The derived share must reproduce the recorded `t_C`, as the custody ceremony requires for other keys.
+Recovery opens the custody seed. The client reads the public key record, derives the same `s_C`, and checks it against the record and the key-set manifest.
 
 **A linked device receives the client share.** Under Spec 2, a linked device never receives the custody seed.
-The source device therefore sends `s_C` to the new device, encrypted to the new device's ML-KEM key through the Router.
-The new device checks `s_C` against the recorded `t_C` before it stores it.
+The source device therefore sends `s_C` and the key record digest to the new device, encrypted to the new device's hybrid recipient key through the Router.
+The new device checks `s_C` against the key record before it stores it.
 The authority manifest must name the ML-DSA key, as the key-selection UI plan requires.
 
-**Device removal stays server-side.** The server refuses requests from a removed device, as it does for Ed25519.
+The ECDSA lane gives a linked device a new client share and adjusts the server share.
+ML-DSA cannot do that: a changed share must stay short, and the SigningWorker share comes from its root.
+So every linked device holds the same `s_C`.
+
+**Device removal stays server-side.** The SigningWorker refuses requests from a revoked authority, as it does for Ed25519.
 A removed device still knows `s_C`. It cannot sign without the SigningWorker.
 
 **The SigningWorker recovers its share from its root.**
-Each tenant has one SigningWorker ML-DSA root. The SigningWorker's availability backup and the tenant recovery package in
-[Spec 6](../spec-6-tenant-roots-recovery-and-portability.md) must carry it.
-A restored SigningWorker then reproduces every server share. No per-wallet backup is needed.
-A tenant-root share refresh does not change this root.
+Each tenant has one SigningWorker ML-DSA root. The key record holds the public nonce, so a restored root reproduces every server share.
+The SigningWorker has no availability backup and no entry in the tenant recovery package today.
+Step 4 adds both before any ML-DSA key exists.
 
 Two risks stay:
 
@@ -174,6 +123,9 @@ Two risks stay:
 
 ## Steps
 
+There is no root Cargo workspace. Each new crate builds with `--manifest-path`, gets a `justfile` recipe, pins
+every dependency with `=`, and uses the Apache-2.0 license, as the ECDSA crates do.
+
 ### 1 Delete the garbled-circuit ML-DSA work
 
 Done on 2026-12-03. The Yao runtime, OT families, circuits, Cloudflare kernels, transport probe,
@@ -182,60 +134,127 @@ investigation tool and evidence for the garbled-circuit design are deleted.
 
 ### 2 Pin the protocol
 
-- [ ] Pin the full-version revision, its distributed key generation, and the ML-DSA-65 parameters (K, r, r', ν, M) for (2, 2).
-- [ ] Pin the Go implementation commit and the CIRCL version. Record the license before any port.
-- [ ] Pin the FIPS 204 edition and its errata. Use RustCrypto ML-DSA and OpenSSL 3.6 as independent verifiers.
-- [ ] Specify the hyperball sampler: fixed-point precision, deterministic WASM behavior and constant-time handling.
-- [ ] Specify both share derivations, their domain labels and the key version.
-- [ ] Write a short protocol specification: messages, encodings, party state, aborts and retries.
+Drafted on 2026-12-03 in the [protocol specification](ml-dsa-65-protocol.md).
+
+- [x] Pin the ML-DSA-65 parameters for (2, 2) from the Go code: K = 3, ν = 6, r = 501,495, r′ = 501,613.
+- [x] Pin Go commit `66e269e75dd8f5d722675a3d276a1aedc58bc4ef`, which makes round state single use.
+      Record the license: `implementation/` carries the CIRCL BSD-3-Clause license, and the repository root has none.
+      Write the Rust code from the specification and use Go only as a test oracle.
+- [x] Pin FIPS 204 (August 2024) and the nearcore commit.
+- [x] Specify the hyperball sampler: binary64 arithmetic with the `libm` crate for identical native and `wasm32` output.
+- [x] Specify both share derivations, the domain labels and the key-generation nonces.
+- [x] Specify messages, encodings, party state, aborts and retries.
+- [ ] Read the distributed key generation in the [full version](https://eprint.iacr.org/2026/013) and compare it with the specification.
+      The ePrint PDF refuses automated download, so a person must download it.
+- [ ] Ask the authors to confirm the license of the threshold code before any code is copied.
+- [ ] Pin the RustCrypto `ml-dsa` and OpenSSL versions when step 3 adds them as verifiers.
 
 ### 3 Build the Rust core
 
-- [ ] Add one transport-independent crate for share derivation, key generation, the three rounds and Combine.
-      Follow the pattern of the existing `router-ab-ecdsa-*` crates. Build it for the client WASM runtime and for Workers.
-- [ ] Model round-1 state as a single-use type that the response step consumes by value. Zeroize secret types.
-- [ ] Reuse FIPS 204 primitives, such as `ExpandA` and `ExpandS`, from a pinned implementation where its public API allows.
-- [ ] Check the core against the Go prototype with fixed randomness.
-- [ ] Verify every combined signature with RustCrypto ML-DSA, OpenSSL and the pinned NEAR verifier.
-- [ ] Run the client and the SigningWorker in separate host processes. Measure CPU per party, bytes per message and executions per signature.
+Add `crates/router-ab-ml-dsa-65`, an rlib with no transport code. Build it natively and for `wasm32`.
 
-### 4 Run in the browser and on Cloudflare
+- [ ] Modules: parameters, the FIPS 204 functions that Mithril needs, the sampler, the SigningWorker seed derivation,
+      key generation, the three signing steps, Combine and verification.
+- [ ] Reuse `ExpandA`, `ExpandS`, `Power2Round`, `HighBits`, `MakeHint`, `SampleInBall` and the encodings from a pinned crate where its public API allows.
+      Otherwise implement them here and test them against the ACVP files of the pinned Go repository.
+- [ ] Put the client seed derivation in `crates/signer-core/src/wallet_seed_derivation.rs`, beside the Ed25519 and ECDSA roots.
+- [ ] Model round-1 state as consuming types, as `router-ab-ecdsa-online` does. A failed step also consumes its input. Zeroize every secret type.
+- [ ] Put the request and response types in `crates/router-ab-core/src/protocol/` with TypeScript bindings, beside `router_ab_ecdsa_derivation.rs`.
+- [ ] Add fixtures from the Go oracle and a script that regenerates them from the pinned commit.
+      Compare `w`, acceptance bits, `z` and signatures after rounding.
+- [ ] Check native and `wasm32` builds bit for bit on the same fixtures.
+- [ ] Verify every combined signature with RustCrypto `ml-dsa`, OpenSSL and the pinned nearcore verifier.
+- [ ] Run the two parties in separate host processes. Measure CPU per party, bytes per message and executions per signature.
+      Save the result as evidence in `docs/evidence/`.
+- [ ] Move the protocol specification into the crate's `specs/` folder, as the ECDSA crates keep theirs.
 
-- [ ] Run the client side in the client cryptographic runtime. Keep its round-1 state in memory only.
-- [ ] Add ML-DSA per-key state to the SigningWorker. Consume round-1 state atomically in its Durable Object.
-- [ ] Add the SigningWorker ML-DSA root to its availability backup and to the tenant recovery package.
-- [ ] Run Combine and standard verification in the Router.
-- [ ] Measure client round 1 at review time against round 1 at signing time.
+### 4 Create and back up the SigningWorker ML-DSA root
+
+The SigningWorker root is the only source of the server shares. It needs backups before the first key exists.
+
+- [ ] Create one 32-byte root for each tenant through a signed tenant-root control-plane command, so creation is a recorded lifecycle event.
+- [ ] Store it in SigningWorker private D1 under `SigningWorkerPrivateD1CipherV1`.
+- [ ] Add a SigningWorker managed backup in its own R2 bucket, after the pattern of `tenant_root_managed_backup_r2.rs`.
+      Add a SigningWorker role to `TenantRootManagedRestoreRoleV1`, which has only Deriver A and Deriver B today.
+- [ ] Add a SigningWorker entry to the tenant recovery package in `tenant_root_recovery_artifacts.rs`.
+      Restore it through `seams-recovery-core` and the `seams-cli` backup kit.
+- [ ] Encrypt the backup and the package entry with X-Wing (X25519 and ML-KEM-768) inside HPKE.
+      The package uses X25519 HPKE today, and the repository has no ML-KEM code yet. Step 6 reuses the same construction.
+- [ ] Refuse ML-DSA key generation until the root is active and both backups are confirmed.
+- [ ] Test a restore from the managed backup and from the recovery package. Both must reproduce the server shares of fixed key records.
+- [ ] Update Spec 6 and the [Router A/B protocol overview](protocol.md).
+
+### 5 Run in the browser and on Cloudflare
+
+Read [Browser workers](../browser-workers.md) before the client work, and update it in the same change.
+
+- [ ] Add the WASM module `wasm/router_ab_ml_dsa_client` and a browser worker `mlDsaClient`. It holds `s_C` and round-1 state, and nothing else.
+      The `walletCustodyCeremony` worker derives `s_C`, because it holds the seed.
+      Hand `s_C` to `mlDsaClient` in the way the ECDSA client root share reaches `ecdsaDerivationClient`.
+- [ ] Add Gateway routes for key generation and for signing prepare and finalize.
+      Admit them as `routerAbEcdsaDerivationNormalSigningRoute.ts` does, and forward them through `normalSigningRouterProxy.ts`.
+- [ ] Add the Router dispatch in `strict_worker/router.rs` and the admission beside `ecdsa_signing.rs`. Add the route constants to `paths.rs`.
+- [ ] Add the SigningWorker handlers. Authenticate the Router as the ECDSA routes do in `auth.rs`.
+- [ ] Store round-1 state in the wallet Durable Object, sealed as the ECDSA pool rows are. Claim and consume it in one `storage.transaction`,
+      with an effect row for each operation as `wallet_ecdsa_effects` has, so a retry gets a replay, in-progress or burned answer.
+- [ ] Store key-generation attempts and key records in SigningWorker private D1. Refuse a second complete record for one key context.
+- [ ] Refuse every ML-DSA route for a revoked authority, with the revocation fence that Ed25519 signing checks.
+- [ ] Measure client round 1 at review time against round 1 at signing time, and one prepared execution against two.
 - [ ] Measure warm signing and key generation at concurrency 1, 4 and 16. Report p50, p95, CPU, memory and bytes.
 
-### 5 Integrate custody, NEAR and the SDK
+### 6 Integrate custody, device linking, NEAR and the SDK
 
-- [ ] Derive `s_C` from the custody seed in registration, unlock and recovery. Check it against the recorded `t_C`.
-- [ ] Add the ML-KEM transfer of `s_C` to device linking.
-- [ ] Add explicit ML-DSA-65 variants to the SDK and to the `wasm/near_signer` types.
-      Cover key parsing, Borsh encoding, access-key lookup by hashed handle and transaction size.
+Before a public type changes, check `seams-console` for its use, as the coordinated-edit rule requires.
+
+Custody:
+
+- [ ] Add `NearMlDsa65` to `WalletKeySetKindV1` and `WalletKeySetManifestV1`. The manifest names the wallet, the signing key id, the public key digest and the key record digest.
+- [ ] Derive `s_C` in the custody ceremony for registration, unlock and recovery. Verify the manifest before the share reaches `mlDsaClient`.
+- [ ] Add `ml_dsa_65` to `wallet_signers.signer_family` with a D1 migration, and a signer record in `WalletStore.ts`.
+      Store the public key record with it, so that recovery and linking can read it. Extend the recovery projections in `walletRecoveryKeyManifest.ts`.
+- [ ] Extend `ExactAdministeredSignerManifestV1` and `WalletSignerActivationSetV1` with an ML-DSA signer, on the client and the server.
+      The key-selection UI plan needs this inventory too.
+
+Device linking:
+
+- [ ] Give the target device a hybrid recipient key in the `device-linking-key` worker.
+- [ ] Add a source-contribution route for the ML-DSA share to `deviceLinking.ts`. Store the ciphertext until the target takes it,
+      as `linked_device_ed25519_export_root_transfers` does.
+- [ ] The target checks `s_C` against the key record and stores it sealed, as ECDSA linked-holder material is stored.
+
+NEAR and the SDK:
+
+- [ ] Change `PublicKey` and `Signature` in `wasm/near_signer/src/types/near.rs` into explicit Ed25519 and ML-DSA-65 variants.
+      Update the parsers in `actions.rs`, `transaction.rs`, `threshold_digests.rs` and `deserializers.rs`.
+- [ ] Add the ML-DSA forms to the TypeScript NEAR helpers in `shared-ts` and to the signer-worker types.
+      Look up access keys by the `ml-dsa-65-hash:` handle in `nearClient.ts`, `NonceCoordinator.ts` and `nearNonceLane.ts`.
+- [ ] Check the transaction size. `get_hash_and_size` computes it today, but no caller uses it.
+- [ ] Make the Speak-to-Sign Borsh parser in `voiceVerdictTransaction.ts` read ML-DSA signatures or refuse them explicitly.
 - [ ] Enrollment: generate the key, then add it to the account with an AddKey action that the current key signs.
 - [ ] Rotation: add a new ML-DSA key, then delete the old key.
 - [ ] Verify feature activation on the target network before enablement.
 
-### 6 Prove the lifecycle through E2E scenarios
+### 7 Prove the lifecycle through E2E scenarios
 
-Use the top-level `tests/` workspace. Use generated cryptographic vectors only for their normative purposes.
+Use `tests/e2e/intended-behaviours` with the existing signing, recovery and device-linking harnesses.
+Use generated cryptographic vectors only for their normative purposes.
 
 - [ ] Generate a key, add it to a testnet account and submit a threshold-signed transaction.
 - [ ] Wipe the client, recover with the recovery code and sign with the same key.
 - [ ] Link a second device and sign from it. Remove it and verify that the server refuses its requests.
-- [ ] Restore the SigningWorker from its backup and sign with the same key.
+- [ ] Restore the SigningWorker from its managed backup and sign with the same key.
+- [ ] Restore the tenant into a new deployment from the recovery package and sign with the same key.
 - [ ] Make the SigningWorker unavailable. Verify terminal failure and a successful next operation.
 - [ ] Interrupt signing after round 1. Verify that the next attempt uses fresh state and that reused state is refused.
+- [ ] Abort key generation after the client reveals `t_C`. Verify that the next attempt uses new nonces and gives a new key.
 - [ ] Refuse replayed, wrong-party, expired and cross-wallet requests at their existing boundaries.
-- [ ] Run concurrent signing with pool exhaustion.
+- [ ] Run concurrent signing.
 - [ ] Rotate to a new ML-DSA key and delete the old one.
 
-### 7 Review and release
+### 8 Review and release
 
-- [ ] Obtain a focused cryptographic review of the composition, the share derivations and the sampler.
-- [ ] Update Specs 2, 5 and 6, the Wallet behavior specification and Intended Behaviours with the implementation.
+- [ ] Obtain a focused cryptographic review of the composition, the share derivations, the key-generation nonces, the client-side Combine and the sampler's timing.
+- [ ] Update Specs 2, 5 and 6, the Router A/B protocol overview, Browser workers, the Wallet behavior specification and Intended Behaviours.
 - [ ] Package exact SDK and Worker releases. Consume them in `seams-monorepo` and run staging acceptance.
 
 ## Measurement rules

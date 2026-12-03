@@ -8,14 +8,15 @@ The [ML-DSA-65 plan](../router-ab/ml-dsa-65-plan.md) defines this work.
 ## Custody and recovery
 
 The client and the SigningWorker each hold one short secret share, as in the
-Ed25519 and ECDSA lanes. They create the key through the distributed key
-generation in the plan. No party ever holds the complete key.
+Ed25519 and ECDSA lanes. They create the key through the two-party key
+generation in the [protocol specification](../router-ab/ml-dsa-65-protocol.md).
+No party ever holds the complete key.
 Normal signing requires both parties and emits a standard signature.
 
 The client derives its share from the wallet custody seed, so recovery reproduces it.
 The SigningWorker derives its share from a role-private root that its backups carry.
-The Router combines public values and holds no secret share.
-Derivers A and B take no part in ML-DSA.
+The client combines the public responses and verifies the signature.
+The Router forwards messages and holds no secret. Derivers A and B take no part in ML-DSA.
 
 The key cannot be exported. No seed exists, and the combined secret is outside
 the FIPS 204 private-key range. A user leaves the key through NEAR access-key rotation.
@@ -53,7 +54,7 @@ Query active protocol configuration from the target network before enrollment.
 A node's software version does not establish network activation.
 
 Existing NEAR representations in this repository assume Ed25519.
-Add precise ML-DSA variants as step 5 of the plan.
+Add precise ML-DSA variants as step 6 of the plan.
 Include key parsing, exact Borsh encoding, access-key lookup, and transaction-size accounting.
 Do not assume an ML-DSA key has an Ed25519 implicit-account identifier.
 
