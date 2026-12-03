@@ -492,6 +492,7 @@ test('the card in the page opens on the intent, gives an app row back, takes the
   const card = page.frameLocator(`#${first} iframe`);
   // The card opens on the view of a new account, in the page: no dialog and no close button.
   await expect(card.getByRole('heading', { name: 'Create an account' })).toBeVisible();
+  await expect(page.locator(`#${first} iframe`)).toHaveAttribute('aria-label', 'Create an account');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(card.getByRole('button', { name: 'Close' })).toBeHidden();
   await expect(card.getByText('localhost:4610')).toBeVisible();

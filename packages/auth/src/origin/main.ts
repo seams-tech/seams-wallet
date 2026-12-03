@@ -251,9 +251,10 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
       case 'methods_list':
         return reply(await listMethods({ api, sessions }));
       case 'sign_in': {
+        // The stage takes the name of the view that opens first.
         const result = await inDialog(
           requestId,
-          text.title,
+          request.intent === 'create' ? text.createTitle : text.title,
           (context) => signInFlow(context, request),
           request.inPage,
         );
