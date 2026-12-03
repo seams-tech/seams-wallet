@@ -12,7 +12,8 @@ Multiple devices can have permission to use either or both keys.
 This plan covers presentation, selection, and their host integration. Production
 ML-DSA custody, enrollment, signing, and recovery follow the
 [NEAR support design](../chain-support/near-ml-dsa-65.md). The
-[signing investigation](ml-dsa-65-investigation-plan.md) owns protocol readiness.
+[ML-DSA-65 plan](ml-dsa-65-plan.md) owns protocol readiness and decides when
+the ML-DSA key stops being a backup.
 
 ## Product decisions
 

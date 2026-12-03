@@ -155,7 +155,7 @@ Host timing does not establish Worker CPU time, bandwidth, latency, or cost.
 Cross-implementation agreement does not establish FIPS module validation.
 Classical OT does not establish post-quantum transcript confidentiality.
 
-The [signing options](../../docs/router-ab/ml-dsa-65-signing-options.md) distinguish commitment `w1` from challenge hash `c_tilde`.
+The [signing options](https://github.com/seams-tech/seams-wallet/blob/f2f04a133/docs/router-ab/ml-dsa-65-signing-options.md) distinguish commitment `w1` from challenge hash `c_tilde`.
 Their possible disclosures require separate arguments for this share composition.
 The key-generation results approve no additional signing disclosure.
 

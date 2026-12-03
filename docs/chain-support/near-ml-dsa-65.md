@@ -1,45 +1,43 @@
 # NEAR ML-DSA-65 threshold signer support
 
-Status: investigation in progress. Production ML-DSA custody, signing routes,
+Status: design selected on 2026-12-03. Production ML-DSA custody, signing routes,
 NEAR encoders, and Wallet SDK APIs remain unimplemented.
 
-The [investigation plan](../router-ab/ml-dsa-65-investigation-plan.md) defines
-this work. The [experiment contract](../router-ab/ml-dsa-65-experiment-contract.md)
-defines the first reference harness and provisional share format.
+The [ML-DSA-65 plan](../router-ab/ml-dsa-65-plan.md) defines this work.
 
 ## Custody and recovery
 
-Use two server participants, A and B, under passive, honest execution.
-Jointly create a hidden 32-byte FIPS seed `xi`.
-Neither participant receives the complete seed or expanded private key.
-Secret key-generation operations use secure computation or operate on secret shares.
-It must reproduce `ML-DSA-65.KeyGen_internal(xi)` exactly.
+Two server participants, A and B, each hold one short secret share.
+They create the key through the distributed key generation in the plan.
+No party ever holds the complete key, the client included.
 Normal signing requires both participants and emits a standard signature.
 
 The client authorizes the operation. The Router holds no secret share.
-A and B keep their own seed shares, signing shares, and one-use material.
-Keep this seed separate from the wallet custody seed and tenant derivation roots.
+A and B keep their own shares and one-use signing state.
+Keep this key separate from the wallet custody seed and tenant derivation roots.
 The existing client/SigningWorker Ed25519 arrangement does not define ML-DSA custody.
 
-An authorized recipient may reconstruct the seed from both exported shares.
-That seed must reproduce the same ordinary ML-DSA keypair.
-Backup ownership and recovery after permanent participant loss need a separate design.
+The key cannot be exported. No seed exists, and the combined secret is outside
+the FIPS 204 private-key range. A user leaves the key through NEAR access-key rotation.
+Recovery after permanent participant loss is an open decision in the plan.
 Do not claim that one remaining share can restore the key.
-
-The host reference harness uses fixed public fixtures.
-Its complete test keys do not establish private threshold execution.
-Production protocol selection requires complete signing and recovery measurements.
-Mithril, Trilithium, and general 2PC remain candidates under the investigation plan.
 
 ## NEAR wire boundary
 
-The experiment contract pins nearcore source and records the algorithm baseline.
-The reviewed source defines these values:
+Pin nearcore at `a45238b883d23673e7eac94549126bbb6f0d9307` for source review.
+Its [protocol feature table](https://github.com/near/nearcore/blob/a45238b883d23673e7eac94549126bbb6f0d9307/core/primitives-core/src/version.rs)
+sets `PostQuantumSignatures` at protocol version 85.
+The [read-only network observations](../evidence/ml-dsa-near-network-20261013.json)
+record mainnet protocol 86 and testnet protocol 87 on October 13, 2026.
+This version comparison does not exercise either deployed verifier.
+
+The pinned [signature implementation](https://github.com/near/nearcore/blob/a45238b883d23673e7eac94549126bbb6f0d9307/core/crypto/src/signature.rs)
+defines these values:
 
 | Value | Representation |
 | --- | --- |
 | Full public key | `ml-dsa-65:` plus base58-encoded 1,952 bytes |
-| Expanded private key | 4,032 bytes; excluded from server persistence and logs |
+| Expanded private key | 4,032 bytes; the threshold key never forms one |
 | Signature | Wire tag 2 plus 3,309 bytes |
 | Access-key list handle | `ml-dsa-65-hash:` plus a 32-byte digest |
 
@@ -48,30 +46,30 @@ A handle cannot replace a full key in signing or verification.
 The handle digest uses SHA3-256 with the domain
 `near:ml-dsa-65-pubkey-hash:v1` followed by the full public-key bytes.
 
-The reviewed transaction path signs the SHA-256 digest of exact Borsh transaction bytes.
-Confirm pure ML-DSA context behavior through the pinned NEAR verifier before integration.
+The pinned [transaction implementation](https://github.com/near/nearcore/blob/a45238b883d23673e7eac94549126bbb6f0d9307/core/primitives/src/transaction.rs)
+signs the SHA-256 digest of exact Borsh transaction bytes.
+Its signature path uses the AWS-LC signing API without an explicit context argument.
+Confirm empty-context behavior through the pinned NEAR verifier before integration.
 Query active protocol configuration from the target network before enrollment.
 A node's software version does not establish network activation.
 
 Existing NEAR representations in this repository assume Ed25519.
-Add precise ML-DSA variants only after the investigation selects a protocol.
+Add precise ML-DSA variants as step 5 of the plan.
 Include key parsing, exact Borsh encoding, access-key lookup, and transaction-size accounting.
 Do not assume an ML-DSA key has an Ed25519 implicit-account identifier.
 
 ## Integration conditions
 
-The investigation must establish these results before public SDK enablement:
+These results must exist before public SDK enablement:
 
 - Standard key and signature encodings pass independent implementations and the pinned NEAR verifier.
-- Private key generation produces shares that the selected signing protocol consumes directly.
 - Both roles execute separately through the intended Cloudflare transport and storage boundaries.
-- Seed export reproduces the exact public key at the authorized recipient.
-- Refresh, interruption, unavailable-peer, restart, concurrency, and exhausted-material scenarios produce repeatable evidence.
-- Wallet authorization binds the exact wallet, key, message, operation, material version, and export recipient.
+- Interruption, unavailable-peer, restart, concurrency, reused-state and rotation scenarios produce repeatable evidence.
+- Wallet authorization binds the exact wallet, key, message and operation.
 - Every released signature passes verification before the signing boundary returns it.
-- Performance reports include preprocessing, failed attempts, queue time, and replenishment.
-- Dependency licenses, implementation assumptions, and the complete privacy composition receive review.
+- Performance reports include prepared round-1 state, failed executions and queue time.
+- Dependency licenses, implementation assumptions, and the complete protocol composition receive review.
 
-ML-DSA output alone does not establish post-quantum confidentiality for OT,
-envelopes, transport, authentication, or recovery delivery.
-Keep those claims separate in the selected library's documentation.
+The selected protocol uses no OT and moves no secret between roles.
+Client authorization and role-message authentication still use classical cryptography.
+Keep that limit in the library's documentation.

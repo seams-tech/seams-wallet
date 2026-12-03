@@ -160,3 +160,12 @@ text at a commit.
   [Slice 0 handoff](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/handoffs/refactor-250-slice-0.md) and its
   [questions to the providers](https://github.com/seams-tech/seams-wallet/blob/569ee3ee0/docs/handoffs/refactor-250-provider-questions.md). The code is
   `packages/checkout`, `tests/checkout` and `examples/checkout-shop` at the same commit.
+- The ML-DSA-65 garbled-circuit investigation, closed on 2026-12-03. Servers A and B generated a
+  canonical key from a hidden seed inside garbled circuits, and an authorized recipient could
+  export the seed. One key generation sent about 123 MB, and the signing mask alone needed
+  35.6 MB per signing attempt. The owner dropped key export. The
+  [ML-DSA-65 plan](router-ab/ml-dsa-65-plan.md) replaces it with Mithril key generation and
+  signing. The last texts are the
+  [investigation plan at `f2f04a133`](https://github.com/seams-tech/seams-wallet/blob/f2f04a133/docs/router-ab/ml-dsa-65-investigation-plan.md),
+  the [experiment contract](https://github.com/seams-tech/seams-wallet/blob/f2f04a133/docs/router-ab/ml-dsa-65-experiment-contract.md) and the
+  [signing options](https://github.com/seams-tech/seams-wallet/blob/f2f04a133/docs/router-ab/ml-dsa-65-signing-options.md).
