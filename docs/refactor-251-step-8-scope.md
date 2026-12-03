@@ -222,6 +222,15 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
      dialog, in the page and in React. The new fields of `sign_in` are optional, so a page of
      0.82.0 still works with a new account frame. A page of 0.83.0 needs an account frame of
      0.83.0: deploy the account origin first.
+   - **Released and moved (2026-12-03).** 0.83.0 is on npm from `main` 3cfb72467 (release run
+     47045489615). The Console (16c7f986) gives the pages of a lane whose accounts are on the
+     origin of the account frame. There the homepage demo draws the card in the page and then
+     opens the wallet (`create`, `unlock`, or `restore` for a row), and the settings page uses
+     the account. The production lanes have no accounts, so they keep the old menu until 8B. A
+     full deploy now puts the Wallet host before the site (1de39fcd). Staging runs it since
+     staging run 47049221431: the account frame equals npm byte for byte, the theme buttons
+     restyle the card, a restore row opens the wallet's card and a close brings the card back.
+     Nobody signed in yet: that is step 7.
 7. **The check that no test replaces:** on staging, a real sign-up, a sign-in, an email code from the
    real sender, a wallet unlock, a signature and a VoiceID signature. Then the copied wallets:
    each one signs in and unlocks.
