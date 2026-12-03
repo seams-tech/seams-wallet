@@ -9,6 +9,8 @@ import type {
   MethodsResult,
   ProveResult,
   SessionResult,
+  SignInIntent,
+  SignInRequest,
   SignInResult,
 } from '../shared/protocol';
 import type { ApiFailure, AuthApi } from './api';
@@ -22,7 +24,8 @@ import {
   signWithDeviceKey,
   type DeviceKeyRecord,
 } from './deviceKeys';
-import { el, MenuClosedError, type Menu } from './menu';
+import type { CardIconName } from '../../../card-kit/src/icons';
+import { MenuClosedError, type Menu } from './menu';
 import {
   PasskeyCancelledError,
   PasskeyUnsupportedError,
@@ -84,6 +87,12 @@ function summary(method: WireMethod): AuthMethodSummary {
   };
 }
 
+const METHOD_ICON = {
+  passkey: 'fingerprint',
+  email_code: 'mail',
+  voiceid: 'voiceMethod',
+} as const satisfies Record<AuthMethodName, CardIconName>;
+
 function methodLabel(text: AuthMenuText, method: AuthMethodSummary): string {
   const names = {
     passkey: text.methodPasskey,
@@ -113,10 +122,19 @@ function showPasskeyFault(context: FlowContext, error: unknown): void {
   }
 }
 
-function signedIn(context: FlowContext, body: SignedInBody): SignInResult {
+/** Keeps the session, shows the success view and gives the login to the page. */
+async function signedIn(
+  context: FlowContext,
+  body: SignedInBody,
+  intent: SignInIntent,
+): Promise<SignInResult> {
   context.sessions.write({ sessionToken: body.sessionToken, accountId: body.accountId });
+  await context.menu.succeed(
+    intent === 'create' ? context.text.accountCreated : context.text.signedIn,
+  );
   return {
     kind: 'signed_in',
+    intent,
     accountId: body.accountId,
     token: body.loginToken,
     tokenExpiresAtMs: body.loginTokenExpiresAtMs,
@@ -156,24 +174,17 @@ function askCode(context: FlowContext, address: string): Promise<CodeChoice> {
   const { menu, text } = context;
   return menu.ask<CodeChoice>((choose) => ({
     name: 'email_code',
+    layout: 'prompt',
     title: text.codeTitle,
     subtitle: text.codeSubtitle.replace('{email}', address),
+    onBack: () => choose({ kind: 'back' }),
     content: [
-      menu.form({
+      menu.codeForm({
         label: text.codeLabel,
         cta: text.codeCta,
-        field: {
-          className: 'field code',
-          inputMode: 'numeric',
-          autocomplete: 'one-time-code',
-          pattern: '[0-9]{6}',
-          maxLength: 6,
-          autofocus: true,
-        },
         onSubmit: (code) => choose({ kind: 'code', code }),
       }),
       menu.button(text.resendCta, () => choose({ kind: 'resend' }), 'quiet'),
-      menu.button(text.backCta, () => choose({ kind: 'back' }), 'quiet'),
     ],
   }));
 }
@@ -192,6 +203,7 @@ async function withEmailCode<Body extends object>(
     code: string;
   }) => Promise<({ ok: true } & Body) | (ApiFailure & Record<string, unknown>)>,
 ): Promise<(({ ok: true } & Body) | (ApiFailure & Record<string, unknown>)) | null> {
+  context.menu.wait('busy');
   let sent = await send();
   for (;;) {
     if (!sent.ok) {
@@ -200,6 +212,7 @@ async function withEmailCode<Body extends object>(
     }
     const choice = await askCode(context, address);
     if (choice.kind === 'back') return null;
+    context.menu.wait('busy');
     if (choice.kind === 'resend') {
       sent = await send();
       continue;
@@ -218,37 +231,70 @@ async function withEmailCode<Body extends object>(
 type StartChoice =
   | { kind: 'passkey' }
   | { kind: 'create' }
-  | { kind: 'email'; email: string }
-  | { kind: 'voiceid'; record: DeviceKeyRecord };
+  | { kind: 'email' }
+  | { kind: 'voiceid'; record: DeviceKeyRecord }
+  | { kind: 'switch' }
+  | { kind: 'option'; id: string };
 
-export async function signInFlow(context: FlowContext): Promise<SignInResult> {
+/**
+ * The sign-in menu: a passkey, VoiceID or an email code, for a new account or an account that
+ * exists. The user can switch between the two, and choose a row of the app.
+ */
+export async function signInFlow(
+  context: FlowContext,
+  request: Pick<SignInRequest, 'intent' | 'options'>,
+): Promise<SignInResult> {
   const { menu, text, methods } = context;
   const deviceKeys = methods.includes('voiceid') ? await boundDeviceKeys() : [];
+  let intent = request.intent;
   for (;;) {
+    const creating = intent === 'create';
+    const voiceKey = creating ? undefined : deviceKeys[0];
     const choice = await menu.ask<StartChoice>((choose) => ({
-      name: 'sign_in',
-      title: text.title,
-      subtitle: text.subtitle,
+      name: creating ? 'create_account' : 'sign_in',
+      eyebrow: creating ? text.createLabel : text.signInLabel,
+      title: creating ? text.createTitle : text.title,
+      subtitle: creating ? text.createSubtitle : text.subtitle,
       content: [
+        menu.methods(
+          methods.includes('passkey') &&
+            menu.button(
+              creating ? text.createAccountCta : text.passkeyCta,
+              () => choose(creating ? { kind: 'create' } : { kind: 'passkey' }),
+              'primary',
+              'fingerprint',
+            ),
+          methods.includes('email_code') &&
+            menu.button(
+              text.emailCta,
+              () => choose({ kind: 'email' }),
+              methods.includes('passkey') ? 'plain' : 'primary',
+              'mail',
+            ),
+          voiceKey &&
+            menu.button(
+              text.voiceIdCta,
+              () => choose({ kind: 'voiceid', record: voiceKey }),
+              'plain',
+              'voiceMethod',
+            ),
+        ),
+        request.options && menu.options(request.options, (id) => choose({ kind: 'option', id })),
         methods.includes('passkey') &&
-          menu.button(text.passkeyCta, () => choose({ kind: 'passkey' }), 'primary'),
-        deviceKeys[0] !== undefined &&
-          menu.button(text.voiceIdCta, () => choose({ kind: 'voiceid', record: deviceKeys[0]! })),
-        methods.includes('email_code') && el('div', { className: 'divider' }),
-        methods.includes('email_code') &&
-          menu.form({
-            label: text.emailLabel,
-            cta: text.emailCta,
-            field: { type: 'email', autocomplete: 'email', name: 'email' },
-            primary: !methods.includes('passkey'),
-            onSubmit: (email) => choose({ kind: 'email', email }),
-          }),
-        methods.includes('passkey') &&
-          menu.button(text.createAccountCta, () => choose({ kind: 'create' }), 'quiet'),
+          menu.intentSwitch(
+            creating ? text.signInPrompt : text.createPrompt,
+            creating ? text.signInLabel : text.createLabel,
+            () => choose({ kind: 'switch' }),
+          ),
       ],
     }));
+    if (choice.kind === 'switch') {
+      intent = creating ? 'sign_in' : 'create';
+      continue;
+    }
+    if (choice.kind === 'option') return { kind: 'option', id: choice.id };
     try {
-      const result = await signInWith(context, choice);
+      const result = await signInWith(context, choice, intent);
       if (result) return result;
     } catch (error) {
       showPasskeyFault(context, error);
@@ -256,28 +302,39 @@ export async function signInFlow(context: FlowContext): Promise<SignInResult> {
   }
 }
 
-async function signInWith(context: FlowContext, choice: StartChoice): Promise<SignInResult | null> {
-  const { api, signal } = context;
+async function signInWith(
+  context: FlowContext,
+  choice: Exclude<StartChoice, { kind: 'switch' } | { kind: 'option' }>,
+  intent: SignInIntent,
+): Promise<SignInResult | null> {
+  const { api, menu, signal } = context;
   switch (choice.kind) {
     case 'create': {
+      menu.wait('busy');
       const options = await api.post<PasskeyCreationOptions & { challengeId: string }>(
         '/v1/passkeys/options',
       );
       if (!options.ok) return (showFailure(context, options), null);
+      menu.wait('passkey');
       const registration = await createPasskey(options, signal);
+      menu.wait('busy');
       const created = await api.post<SignedInBody>('/v1/passkeys', {
         challengeId: options.challengeId,
         registration,
       });
-      return created.ok ? signedIn(context, created) : (showFailure(context, created), null);
+      return created.ok
+        ? await signedIn(context, created, intent)
+        : (showFailure(context, created), null);
     }
     case 'passkey':
     case 'voiceid': {
       if (choice.kind === 'voiceid' && !(await passGate(context, choice.record, 'sign_in'))) {
         return null;
       }
+      menu.wait('busy');
       const start = await api.post<{ challengeId: string; challenge: string }>('/v1/sign-in/start');
       if (!start.ok) return (showFailure(context, start), null);
+      if (choice.kind === 'passkey') menu.wait('passkey');
       const proof =
         choice.kind === 'passkey'
           ? {
@@ -293,15 +350,41 @@ async function signInWith(context: FlowContext, choice: StartChoice): Promise<Si
               ).assertion,
             }
           : await deviceKeyProof(choice.record, LOGIN_AUDIENCE, start.challenge);
+      menu.wait('busy');
       const result = await api.post<SignedInBody>('/v1/sign-in', {
         challengeId: start.challengeId,
         proof,
       });
-      return result.ok ? signedIn(context, result) : (showFailure(context, result), null);
+      return result.ok
+        ? await signedIn(context, result, intent)
+        : (showFailure(context, result), null);
     }
-    case 'email':
-      return await signInWithEmail(context, choice.email);
+    case 'email': {
+      const email = await askEmail(context, intent);
+      return email === null ? null : await signInWithEmail(context, email, intent);
+    }
   }
+}
+
+/** The address for an email code. Null: the user went back. */
+function askEmail(context: FlowContext, intent: SignInIntent): Promise<string | null> {
+  const { menu, text } = context;
+  const creating = intent === 'create';
+  return menu.ask<string | null>((choose) => ({
+    name: 'email_address',
+    layout: 'prompt',
+    title: creating ? text.createTitle : text.title,
+    subtitle: text.emailPrompt,
+    onBack: () => choose(null),
+    content: [
+      menu.form({
+        label: text.emailLabel,
+        cta: text.emailSendCta,
+        field: { type: 'email', autocomplete: 'email', name: 'email', autofocus: true },
+        onSubmit: choose,
+      }),
+    ],
+  }));
 }
 
 async function deviceKeyProof(record: DeviceKeyRecord, audience: string, challenge: string) {
@@ -316,7 +399,11 @@ async function deviceKeyProof(record: DeviceKeyRecord, audience: string, challen
   };
 }
 
-async function signInWithEmail(context: FlowContext, email: string): Promise<SignInResult | null> {
+async function signInWithEmail(
+  context: FlowContext,
+  email: string,
+  intent: SignInIntent,
+): Promise<SignInResult | null> {
   const { api, menu, text, locale } = context;
   let accountId: string | undefined;
   let proof: { factor: 'email_code'; codeId: string; code: string } | undefined;
@@ -330,7 +417,7 @@ async function signInWithEmail(context: FlowContext, email: string): Promise<Sig
     },
   );
   if (!result) return null;
-  if (result.ok) return signedIn(context, result);
+  if (result.ok) return await signedIn(context, result, intent);
   if (result.code !== 'account_choice_required' || !Array.isArray(result.accounts) || !proof) {
     return (showFailure(context, result), null);
   }
@@ -339,10 +426,11 @@ async function signInWithEmail(context: FlowContext, email: string): Promise<Sig
   accountId = await menu.ask<string>((choose) => ({
     name: 'account_choice',
     title: text.accountChoiceTitle,
-    content: accounts.map((id) => menu.button(id, () => choose(id))),
+    content: [menu.methods(...accounts.map((id) => menu.button(id, () => choose(id))))],
   }));
+  menu.wait('busy');
   const chosen = await api.post<SignedInBody>('/v1/sign-in', { proof, accountId });
-  return chosen.ok ? signedIn(context, chosen) : (showFailure(context, chosen), null);
+  return chosen.ok ? await signedIn(context, chosen, intent) : (showFailure(context, chosen), null);
 }
 
 /** The login session as the app page sees it: a new login token, with no dialog. */
@@ -440,18 +528,20 @@ async function proveWithOneMethod(
   const method = await menu.ask<AuthMethodSummary>((choose) => ({
     name: source.view,
     title: source.title,
-    subtitle: source.subtitle,
+    subtitle: purposeText ?? source.subtitle,
     content: [
-      purposeText ? el('p', { className: 'purpose', textContent: purposeText }) : null,
-      ...usable.map((candidate, index) =>
-        menu.button(
-          candidate.method === 'passkey'
-            ? text.provePasskeyCta
-            : candidate.method === 'email_code'
-              ? text.proveEmailCta.replace('{email}', candidate.label)
-              : text.proveVoiceIdCta,
-          () => choose(candidate),
-          index === 0 ? 'primary' : 'plain',
+      menu.methods(
+        ...usable.map((candidate, index) =>
+          menu.button(
+            candidate.method === 'passkey'
+              ? text.provePasskeyCta
+              : candidate.method === 'email_code'
+                ? text.proveEmailCta.replace('{email}', candidate.label)
+                : text.proveVoiceIdCta,
+            () => choose(candidate),
+            index === 0 ? 'primary' : 'plain',
+            METHOD_ICON[candidate.method],
+          ),
         ),
       ),
     ],
@@ -459,6 +549,7 @@ async function proveWithOneMethod(
   try {
     switch (method.method) {
       case 'passkey': {
+        menu.wait('passkey');
         const asserted = await getPasskeyAssertion(
           {
             rpId: context.rpId,
@@ -619,8 +710,13 @@ export async function addMethodFlow(
         await menu.ask<true>((choose) => ({
           name: 'add_passkey',
           title: text.addPasskeyCta,
-          content: [menu.button(text.addPasskeyCta, () => choose(true), 'primary')],
+          content: [
+            menu.methods(
+              menu.button(text.addPasskeyCta, () => choose(true), 'primary', 'fingerprint'),
+            ),
+          ],
         }));
+        menu.wait('busy');
         const options = await api.post<PasskeyCreationOptions & { challengeId: string }>(
           '/v1/passkeys/options',
           {},
@@ -630,7 +726,9 @@ export async function addMethodFlow(
           showFailure(context, options);
           continue;
         }
+        menu.wait('passkey');
         const registration = await createPasskey(options, signal);
+        menu.wait('busy');
         const added = await api.post(
           '/v1/passkeys',
           { challengeId: options.challengeId, registration },
@@ -664,7 +762,11 @@ export async function addMethodFlow(
         await menu.ask<true>((choose) => ({
           name: 'add_voiceid',
           title: text.addVoiceIdCta,
-          content: [menu.button(text.addVoiceIdCta, () => choose(true), 'primary')],
+          content: [
+            menu.methods(
+              menu.button(text.addVoiceIdCta, () => choose(true), 'primary', 'voiceMethod'),
+            ),
+          ],
         }));
         if (await addVoiceId(context, account)) return await done();
       }

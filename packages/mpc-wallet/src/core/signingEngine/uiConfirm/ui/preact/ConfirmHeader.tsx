@@ -2,7 +2,7 @@
 import { WalletText, useWalletLocale } from '@/core/signingEngine/uiConfirm/ui/preact/WalletLocale';
 import { walletText } from '@/core/ui/messages';
 import type { CspStylesheetManager } from '@/core/browser/walletIframe/csp-stylesheet';
-import { PadlockIcon } from './PadlockIcon';
+import { PadlockIcon } from './cardIcon';
 import { PasskeyHaloLoading } from './PasskeyHaloLoading';
 
 export type ConfirmationStatusText =

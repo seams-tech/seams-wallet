@@ -187,8 +187,8 @@ refresh, cancellation, and authentication changes without selecting a sibling ke
 Update the existing host surface and styles:
 
 - `packages/mpc-wallet/src/SeamsWeb/walletIframe/host/ui/auth-menu/AuthMenuSurface.tsx`
-- `packages/mpc-wallet/src/SeamsWeb/walletIframe/host/ui/auth-menu/auth-menu.css`
-- `packages/mpc-wallet/src/SeamsWeb/walletIframe/host/ui/auth-menu/menu-view.css`
+- `packages/card-kit/src/styles/auth-menu.css`
+- `packages/card-kit/src/styles/menu-view.css`
 - `packages/mpc-wallet/src/react/components/AccountMenuButton/LinkedDevicesModal.tsx`
   and `packages/mpc-wallet/src/react/hooks/useWalletDevices.ts` only for required device projections.
 

@@ -2,7 +2,7 @@
 import { render } from 'preact';
 import { withWalletLocale } from './WalletLocale';
 import type { AppearanceConfig } from '@/core/types/seams';
-import { appearanceTokenCssRule } from '../appearance-token-vars';
+import { appearanceTokenCssRule } from '../../../../../../../card-kit/src/appearance';
 import { confirmationDocumentStyles } from './confirmation-styles';
 import {
   RecoveryCodeBackupSurface,

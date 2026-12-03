@@ -1,7 +1,7 @@
 import type { AppearanceConfigInput } from '@/core/types/seams';
 import { resolveAppearanceTheme } from '@/core/config/configHelpers';
 import { DARK_THEME, LIGHT_THEME } from '@/base-styles';
-import { appearanceTokenCssRule } from '@/core/signingEngine/uiConfirm/ui/appearance-token-vars';
+import { appearanceTokenCssRule } from '../../../../../../card-kit/src/appearance';
 /**
  * CSP-safe styles for the host-owned wallet iframe dialog.
  *
@@ -584,10 +584,7 @@ export function setTransactionReviewAppearance(
   getStyleManager().setDynamicRule(
     `transaction-review-appearance-${slot.id}`,
     appearanceTokenCssRule(slot.id, {
-      palette: 'default',
       theme: {
-        id: theme.id,
-        mode: theme.mode,
         colors: { ...(theme.mode === 'light' ? LIGHT_THEME : DARK_THEME), ...theme.colors },
         ...(theme.shape ? { shape: theme.shape } : {}),
       },

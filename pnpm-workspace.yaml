@@ -5,6 +5,7 @@ packages:
   - examples/seams-login
   - examples/wallet-console-lite
   - packages/auth
+  - packages/card-kit
   - packages/cli
   - packages/frame-kit
   - packages/host

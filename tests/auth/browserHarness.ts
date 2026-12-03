@@ -38,6 +38,8 @@ export function authBundle(entry: 'client/index.ts' | 'origin/main.ts') {
         platform: 'browser',
         target: 'es2022',
         tsconfig: path.join(ROOT, 'packages/auth/tsconfig.json'),
+        // The card kit's stylesheets are text that the frame adopts.
+        loader: { '.css': 'text' },
       });
       // The paths of the bundled files, from the repository root.
       const inputs = Object.keys(result.metafile.inputs).map((file) =>

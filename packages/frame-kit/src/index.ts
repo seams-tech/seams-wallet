@@ -12,6 +12,7 @@ export {
   type StageSize,
 } from './stageHost';
 export { createStageDialog, type StageDialog } from './stageDialog';
+export { createInlineStage, type InlineStage } from './inlineStage';
 export {
   FrameConnectError,
   connectFrame,

@@ -1,7 +1,7 @@
 // Shared facade for base theme tokens
-// Build tokens from palette.json using the pure factory in theme/base-styles.js
-import palette from './theme/palette.json';
-import { createThemeTokens } from './theme/base-styles.js';
+// Build tokens from the card kit's palette.json with the pure factory in theme/base-styles.js
+import palette from '../../card-kit/src/theme/palette.json';
+import { createThemeTokens } from '../../card-kit/src/theme/base-styles.js';
 
 const built = createThemeTokens(palette);
 

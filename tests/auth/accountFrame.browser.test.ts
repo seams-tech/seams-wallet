@@ -1,9 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
+import { build } from 'esbuild';
+import * as path from 'node:path';
 import {
   verifyLoginTokenWithJwks,
   verifyProofStatement,
 } from '../../packages/auth/src/proofs/tokens';
-import { ACCOUNT_ORIGIN, authBundle, openAuthApp, type AuthApp } from './browserHarness';
+import {
+  ACCOUNT_ORIGIN,
+  APP_ORIGIN,
+  authBundle,
+  openAuthApp,
+  type AuthApp,
+} from './browserHarness';
 import { PROJECT_ID } from './harness';
 
 // Seams Auth in a browser: the app page with `createSeamsAuth`, the account frame on its own
@@ -35,6 +43,8 @@ function signInResult(page: Page): Promise<string | null> {
 
 async function signUpWithPasskey(page: Page): Promise<string> {
   await startSignIn(page);
+  // The menu opens on the sign-in view. Its switch goes to the view of a new account.
+  await app.frame().getByRole('button', { name: 'Create an account', exact: true }).click();
   await app.frame().getByRole('button', { name: 'Create an account with a passkey' }).click();
   const token = await signInResult(page);
   if (!token) throw new Error('The sign-in gave no token');
@@ -106,8 +116,9 @@ test('an email code signs in, and a wrong code shows its text and reports the ra
   app = await openAuthApp(page);
   await startSignIn(page);
   const frame = app.frame();
-  await frame.getByLabel('Email address').fill('owner@example.test');
   await frame.getByRole('button', { name: 'Continue with email' }).click();
+  await frame.getByRole('textbox', { name: 'Email address' }).fill('owner@example.test');
+  await frame.getByRole('button', { name: 'Send a code' }).click();
   await expect(frame.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
   await expect(frame.getByText('We sent a 6-digit code to owner@example.test.')).toBeVisible();
   const code = app.worker.emailCode('owner@example.test');
@@ -279,7 +290,7 @@ test('methods are listed, added and removed, and a plugin can refuse a removal',
       method: 'email_code',
     });
   });
-  await frame.getByLabel('Email address').fill('second@example.test');
+  await frame.getByRole('textbox', { name: 'Email address' }).fill('second@example.test');
   await frame.getByRole('button', { name: 'Continue with email' }).click();
   await expect(frame.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
   await frame.getByLabel('6-digit code').fill(app.worker.emailCode('second@example.test'));
@@ -425,16 +436,135 @@ test('a login-only app starts no worker and loads no wallet code', async ({ page
   await signUpWithPasskey(page);
   expect(page.workers()).toEqual([]);
   expect(requests.filter((url) => /\.wasm|\/sdk\/|worker/i.test(url))).toEqual([]);
-  // The two bundles hold auth, the frame kit and pure helpers only.
+  // The two bundles hold auth, the frame kit, the card kit and pure helpers only.
   for (const entry of ['client/index.ts', 'origin/main.ts'] as const) {
     const { inputs } = await authBundle(entry);
     const foreign = inputs.filter(
       (file) =>
         !file.startsWith('packages/auth/src/') &&
         !file.startsWith('packages/frame-kit/src/') &&
+        !file.startsWith('packages/card-kit/src/') &&
         !file.startsWith('packages/shared-ts/src/utils/'),
     );
     expect(foreign).toEqual([]);
     expect(inputs.filter((file) => file.includes('/worker/'))).toEqual([]);
   }
+});
+
+test('the card in the page opens on the intent, gives an app row back, takes the appearance and signs up', async ({
+  page,
+}) => {
+  app = await openAuthApp(page, {
+    config: {
+      appearance: {
+        theme: { mode: 'light', colors: { colorBackground: 'rgb(250, 240, 230)' }, shape: {} },
+      },
+    },
+  });
+  const openCard = () =>
+    page.evaluate(() => {
+      const element = document.createElement('div');
+      element.id = `card-${document.querySelectorAll('[id^="card-"]').length}`;
+      document.body.append(element);
+      const { createInlineStage } = globalThis.seamsAuthClient;
+      (globalThis as { pendingMenu?: unknown }).pendingMenu = globalThis.auth.openMenu({
+        stage: createInlineStage(element),
+        intent: 'create',
+        options: {
+          label: 'Recover or link wallet',
+          display: 'expanded',
+          items: [
+            {
+              id: 'recover',
+              title: 'Recover wallet',
+              detail: 'Use your recovery code',
+              icon: 'recovery',
+            },
+          ],
+        },
+      });
+      return element.id;
+    });
+  const menuResult = () =>
+    page.evaluate(() => (globalThis as { pendingMenu?: unknown }).pendingMenu);
+
+  const first = await openCard();
+  const card = page.frameLocator(`#${first} iframe`);
+  // The card opens on the view of a new account, in the page: no dialog and no close button.
+  await expect(card.getByRole('heading', { name: 'Create an account' })).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Close' })).toBeHidden();
+  await expect(card.getByText('localhost:4610')).toBeVisible();
+  // The card kit's styles and the app's appearance apply, and no element has a style attribute.
+  const background = () =>
+    card
+      .locator('.seams-signup-menu-root')
+      .evaluate((root) => getComputedStyle(root).backgroundColor);
+  expect(await background()).toBe('rgb(250, 240, 230)');
+  await page.evaluate(() =>
+    globalThis.auth.setAppearance({
+      theme: { mode: 'dark', colors: { colorBackground: 'rgb(20, 30, 40)' } },
+    }),
+  );
+  await expect.poll(background).toBe('rgb(20, 30, 40)');
+  expect(await card.locator('[style]').count()).toBe(0);
+  // The frame fills the element's width and takes the card's height.
+  const box = await page.locator(`#${first} iframe`).boundingBox();
+  expect(box?.height).toBeGreaterThan(200);
+
+  await card.getByRole('button', { name: /Recover wallet/ }).click();
+  expect(await menuResult()).toEqual({ kind: 'option', id: 'recover' });
+  await expect(page.locator(`#${first} iframe`)).toBeHidden();
+
+  const second = await openCard();
+  const again = page.frameLocator(`#${second} iframe`);
+  await again.getByRole('button', { name: 'Create an account with a passkey' }).click();
+  await expect(again.getByRole('status')).toContainText('Account created');
+  const result = (await menuResult()) as { kind: string; intent: string; token: string };
+  expect(result).toMatchObject({ kind: 'signed_in', intent: 'create' });
+  expect(
+    await verifyLoginTokenWithJwks(result.token, { ...checkOf(app), audience: PROJECT_ID }),
+  ).toMatchObject({ ok: true, method: 'passkey' });
+});
+
+test('the React card mounts in the page, opens on its intent and gives the result', async ({
+  page,
+}) => {
+  app = await openAuthApp(page);
+  const bundle = await build({
+    entryPoints: [path.join(import.meta.dirname, 'menuApp.ts')],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    // React is a peer of auth: the page and auth share the app's one copy.
+    alias: { react: path.join(import.meta.dirname, '../../node_modules/react') },
+    tsconfig: path.join(import.meta.dirname, '../../packages/auth/tsconfig.json'),
+  });
+  await page.route(`${APP_ORIGIN}/menu-app.js`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: bundle.outputFiles[0]!.text,
+    }),
+  );
+  await page.evaluate(async () => {
+    const appPath = '/menu-app.js';
+    const { mountMenuApp } = await import(appPath);
+    const element = document.createElement('div');
+    element.id = 'react-menu';
+    document.body.append(element);
+    (globalThis as { menuResults?: unknown[] }).menuResults = mountMenuApp(
+      globalThis.auth,
+      element,
+    );
+  });
+  const card = page.frameLocator('#react-menu .menu-slot iframe');
+  await card.getByRole('button', { name: 'Create an account with a passkey' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (globalThis as { menuResults?: unknown[] }).menuResults))
+    .toEqual([expect.objectContaining({ kind: 'signed_in', intent: 'create' })]);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
 });

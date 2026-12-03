@@ -5,7 +5,7 @@ import type { AppearanceConfig } from '@/core/types/seams';
 import { WalletIframeDomEvents } from '@/core/browser/walletIframe/events';
 import type { CspStylesheetManager } from '@/core/browser/walletIframe/csp-stylesheet';
 import { confirmationDocumentStyles } from './confirmation-styles';
-import { appearanceTokenCssRule } from '../appearance-token-vars';
+import { appearanceTokenCssRule } from '../../../../../../../card-kit/src/appearance';
 import { ConfirmationModal } from './ConfirmationModal';
 import { ConfirmationDrawer } from './ConfirmationDrawer';
 import { ExportPrivateKeySurface, type ExportPrivateKeyViewModel } from './ExportPrivateKeySurface';

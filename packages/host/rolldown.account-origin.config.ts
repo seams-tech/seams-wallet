@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { minifyCss } from '../card-kit/src/minifyCss';
 
 const PACKAGE_ROOT = process.cwd();
 
@@ -14,4 +15,14 @@ export default {
     sourcemap: true,
   },
   resolve: { alias: { '@shared/*': path.resolve(PACKAGE_ROOT, '../shared-ts/src/*') } },
+  // The card kit's stylesheets are text that the frame adopts.
+  moduleTypes: { '.css': 'text' },
+  plugins: [
+    {
+      name: 'minify-card-css',
+      transform(code: string, id: string) {
+        return id.endsWith('.css') ? { code: minifyCss(code) } : null;
+      },
+    },
+  ],
 } satisfies import('rolldown').RolldownOptions;

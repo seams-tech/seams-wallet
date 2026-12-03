@@ -70,7 +70,7 @@ Each row blocks the deletion, or needs a decision.
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | G1  | **VoiceID unlock.** `auth.unlockWithAuthMethod`. All 4 staging wallets have a VoiceID method beside their passkey (measured: 8 methods, 4 passkey, 4 VoiceID, 0 email) | None. `unlockAccountWallet` refuses a method that is not a passkey and not an email address. Auth has `voiceId()`, but no package ships its gate `/sdk/voiceid/gate.js`, and auth takes no VoiceID method of the wallet (`methodSource.ts`) | Keep the wallet's own VoiceID: `wallet.unlock({ with: 'voiceid' })`, for the wallet of the signed-in account. VoiceID as a login (Q5 of Refactor 262) comes later, on its own |
 | G2  | **`surfaces` and the modal steps**, for the wallet's cards in the app's own dialog                                                                                     | Not in `MpcWallet`                                                                                                                                                                                                                          | Add `surfaces`. The code does not change                                                                                                                                      |
-| G3  | **An embedded menu in the page** (`HostedSeamsAuthMenu`), with the app's copy, card radius and host event                                                              | `auth.signIn(stage)` opens a dialog. The copy exists, and the other two are contracts of integrators (Fact F16)                                                                                                                             | Keep the dialog only. The homepage then shows a button (S4)                                                                                                                   |
+| G3  | **An embedded menu in the page** (`HostedSeamsAuthMenu`), with the app's copy, card radius and host event                                                              | `auth.signIn(stage)` opens a dialog. The copy exists, and the other two are contracts of integrators (Fact F16)                                                                                                                             | The account frame draws the old card, in a dialog or in a page element (S4, step 6a)                                                                                                       |
 | G4  | **Google sign-in**                                                                                                                                                     | The Auth Worker can check a Google token, but `createSeamsAuth` has no call for it, and a Google login opens no wallet by design                                                                                                            | Delete it. The same address signs in with an email code (S2)                                                                                                                  |
 | G5  | **Google recovery and rotation** (5 contracts)                                                                                                                         | Row 5.15: no replacement. An email account recovers with a recovery code and a new passkey                                                                                                                                                  | Delete it with G4 (S2)                                                                                                                                                        |
 | G6  | **External auth**: the app's own login gives settings access, and links an app account                                                                                 | The Auth Worker checks a handoff, but `createSeamsAuth` has no call for it. `/wallet/external-auth/*` gives what no account needs                                                                                                           | Delete the wallet's routes. Add the handoff to `createSeamsAuth` when an app asks for it (S3)                                                                                 |
@@ -191,6 +191,37 @@ changes a worker updates [Browser workers](browser-workers.md) in the same chang
    public`, then runs `npm trust github @seams/auth --file release-wallet-packages.yml --repository
    seams-tech/seams-wallet --allow-publish --yes`, before the release workflow runs.
 6. Release. The Console moves the homepage and the settings page to it, on staging.
+   **6a. The card in the account frame (owner, 2026-12-03: "keep the old ones. they are
+   polished").** This replaces the button of S4. The account frame draws the old card, and the
+   homepage embeds it as before. Parts:
+   - **Card kit.** The look of a Seams card moves out of the wallet into
+     `packages/card-kit/src`, which the wallet frame and the account frame both bundle, as they
+     bundle the frame kit: the card's base styles (frame, origin row, header, method buttons,
+     code slots, waiting and success views, intent switch, options, footer), the icons as SVG
+     data, and the rule of the appearance tokens. The wallet keeps the styles that only it uses
+     (link device, recovery code, account list). Nothing is copied.
+   - **The account frame draws the card.** The same markup and classes as the old card. The
+     page gives the appearance (`appearance` in `createSeamsAuth`, and `setAppearance`), so the
+     theme buttons of the homepage restyle it. Errors show in the footer, as before. The app's
+     copy, the card radius and the error event stay contracts.
+   - **The card in the page.** `createInlineStage(element)` (frame kit) is a stage host in a page
+     element, not a dialog. `auth.openMenu({ stage, mode, options })` gives the login with the
+     mode that the user chose (`create` or `sign_in`), or an option row that the user chose (for
+     example the wallet's recovery or device link), or `cancelled`. `signIn` stays and uses it.
+     `@seams/auth/react` gets `SeamsAuthMenu`, the component in the page.
+   - Differences from the old card. Google is not on the card until S2. The list of saved
+     wallets goes, because a passkey sign-in lets the browser choose the passkey. A new wallet
+     asks for the passkey twice: once for the account and once for the wallet's key.
+   - It needs a release (0.83.0, the owner's yes), because the Console uses the published
+     packages. Then the Console moves.
+   - **Built.** The card kit holds the styles, the theme, the icons, the token rule, the success
+     timing, the wordmark and the CSS minifier. The wallet's `wallet-ui.css` is the same byte
+     for byte. The account frame bundles the card styles as text (32 KB of script, gzipped; the
+     wallet's link-device and recovery styles are in it too). `openMenu`, `setAppearance`,
+     `createInlineStage` and `SeamsAuthMenu` are built, with browser tests for the card in a
+     dialog, in the page and in React. The new fields of `sign_in` are optional, so a page of
+     0.82.0 still works with a new account frame. A page of 0.83.0 needs an account frame of
+     0.83.0: deploy the account origin first.
 7. **The check that no test replaces:** on staging, a real sign-up, a sign-in, an email code from the
    real sender, a wallet unlock, a signature and a VoiceID signature. Then the copied wallets:
    each one signs in and unlocks.
@@ -239,7 +270,7 @@ need a yes of their own. Rows G4 and G5 wait with it.
 | S1  | Split the step: add and publish first (8A), delete after the real check on staging (8B)? Until now the order was: delete, then publish `@seams/auth` | **Split**                                                             |
 | S2  | Google: delete sign-in, recovery and rotation? The same user signs in with an email code                                                             | **Delete**                                                            |
 | S3  | External auth (the app's own login opens the settings): delete it from the wallet?                                                                   | **Delete**, and add the handoff to `createSeamsAuth` when an app asks |
-| S4  | The homepage: a button that opens the sign-in dialog, in place of the embedded menu?                                                                 | **A button**, with a mock first                                       |
+| S4  | The homepage: a button that opens the sign-in dialog, in place of the embedded menu?                                                                 | ~~A button, with a mock first~~. Changed 2026-12-03: keep the old card, drawn by the account frame (step 6a) |
 | S5  | VoiceID: keep it as the wallet's own unlock, and make it a login later?                                                                              | **Keep**                                                              |
 | S6  | Drop the old D1 tables in Release B, or one release later?                                                                                           | **Later**                                                             |
 

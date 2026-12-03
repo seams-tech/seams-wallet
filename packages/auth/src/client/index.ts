@@ -15,28 +15,36 @@ import {
   AUTH_FRAME_WIDTH_CSS_PX,
   AUTH_PROTOCOL,
   parseFrameMessage,
+  type AuthAppearance,
   type AuthMethodName,
   type AuthSessionSummary,
   type InitMessage,
+  type MenuOptions,
   type MethodChangeResult,
   type MethodsResult,
   type PageRequestBody,
   type ProveResult,
   type SessionResult,
+  type SignInIntent,
   type SignInResult,
 } from '../shared/protocol';
 
 export type { StageHost } from '../../../frame-kit/src/index';
+export { createInlineStage, type InlineStage } from '../../../frame-kit/src/index';
 export type { AuthLocale, AuthMenuCopy } from '../shared/copy';
 export {
   AUTH_ERROR_EVENT,
+  type AuthAppearance,
   type AuthErrorDetail,
   type AuthMethodName,
   type AuthMethodSummary,
   type AuthSessionSummary,
   type MethodChangeResult,
   type MethodsResult,
+  type MenuOption,
+  type MenuOptions,
   type ProveResult,
+  type SignInIntent,
 } from '../shared/protocol';
 
 // Seams Auth for an app page. The page gets only results: a login token, a proof statement and
@@ -71,6 +79,11 @@ export type SeamsAuthConfig = {
   /** The app's own words for the auth menu. */
   readonly copy?: AuthMenuCopy;
   /**
+   * The colors and shapes of the auth menu's card, as the wallet's `appearance` gives them:
+   * `theme.mode`, `theme.colors` and `theme.shape`. Other fields are left out.
+   */
+  readonly appearance?: AuthAppearance;
+  /**
    * The dialog of the page, when another Seams package on the page already has one. Without it
    * auth makes its own dialog.
    */
@@ -85,12 +98,36 @@ export class SeamsAuthError extends Error {
   }
 }
 
+/** The end of the auth menu. */
+export type MenuResult =
+  | {
+      readonly kind: 'signed_in';
+      /** The login token for the app's backend. */
+      readonly token: string;
+      /** `create`: the user made a new account. `sign_in`: the user signed in to one. */
+      readonly intent: SignInIntent;
+    }
+  /** The user chose a row of `options`. */
+  | { readonly kind: 'option'; readonly id: string }
+  | { readonly kind: 'cancelled' };
+
 export type SeamsAuth = {
   /**
    * Opens the auth menu. It gives the login token for the app's backend, or null when the user
    * closed the menu. With `stage`, the menu is a stage of that dialog.
    */
   signIn(stage?: StageHost): Promise<string | null>;
+  /**
+   * Opens the auth menu with the view of `intent` first, and the app's rows below the methods.
+   * With a stage of `createInlineStage`, the menu is a card in the page.
+   */
+  openMenu(request?: {
+    readonly stage?: StageHost;
+    readonly intent?: SignInIntent;
+    readonly options?: MenuOptions;
+  }): Promise<MenuResult>;
+  /** Changes the colors and shapes of the menu's card, also while it is open. */
+  setAppearance(appearance: AuthAppearance): void;
   /** The login token of the signed-in user, or null. It opens no dialog. */
   token(): Promise<string | null>;
   /** The signed-in user, or null. It opens no dialog. */
@@ -142,6 +179,7 @@ export function createSeamsAuth(config: SeamsAuthConfig): SeamsAuth {
     locale: config.locale ?? 'en',
     copy: config.copy ?? {},
   };
+  let appearance = config.appearance ?? null;
   const sessionListeners = new Set<(accountId: string | null) => void>();
   const links = new Map<StageHost, Promise<Link>>();
   let ownDialog: StageHost | null = null;
@@ -234,6 +272,7 @@ export function createSeamsAuth(config: SeamsAuthConfig): SeamsAuth {
     });
     port.postMessage(init);
     await ready;
+    if (appearance) port.postMessage({ type: 'appearance', appearance });
     return {
       connection,
       pending,
@@ -278,14 +317,45 @@ export function createSeamsAuth(config: SeamsAuthConfig): SeamsAuth {
     return summary;
   }
 
+  async function openMenu(request: Parameters<SeamsAuth['openMenu']>[0] = {}): Promise<MenuResult> {
+    const { stage } = request;
+    if (stage !== undefined && !isStageHost(stage)) {
+      throw new SeamsAuthError('stage is not a stage host of this frame kit version');
+    }
+    const result = await ask<SignInResult>(
+      {
+        type: 'sign_in',
+        intent: request.intent ?? 'sign_in',
+        options: request.options ?? null,
+        inPage: stage?.placement === 'page',
+      },
+      stage,
+    );
+    switch (result.kind) {
+      case 'unavailable':
+        throw new SeamsAuthError(result.reason);
+      case 'signed_in':
+        return { kind: 'signed_in', token: result.token, intent: result.intent };
+      default:
+        return result;
+    }
+  }
+
   return {
     async signIn(stage) {
-      if (stage !== undefined && !isStageHost(stage)) {
-        throw new SeamsAuthError('stage is not a stage host of this frame kit version');
-      }
-      const result = await ask<SignInResult>({ type: 'sign_in' }, stage);
-      if (result.kind === 'unavailable') throw new SeamsAuthError(result.reason);
+      const result = await openMenu({ stage });
       return result.kind === 'signed_in' ? result.token : null;
+    },
+    openMenu,
+    setAppearance(next) {
+      appearance = next;
+      for (const link of links.values()) {
+        link
+          .then(({ connection }) =>
+            connection.port.postMessage({ type: 'appearance', appearance: next }),
+          )
+          .catch(() => {});
+      }
     },
     async token() {
       return (await session())?.token ?? null;

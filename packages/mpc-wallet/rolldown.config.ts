@@ -2,7 +2,8 @@
 import { BUILD_PATHS } from './build-paths.ts';
 import * as path from 'path';
 import * as fs from 'fs';
-import { pathToFileURL } from 'url';
+import { minifyCss } from '../card-kit/src/minifyCss.ts';
+import { cardThemeCss } from '../card-kit/src/themeCss.ts';
 
 // NOTE: Rolldown's `preserveModulesRoot` is sensitive to relative paths; when it
 // can't resolve the root cleanly it will preserve `client/src/...` (or similar)
@@ -182,118 +183,6 @@ const copyWalletStaticAssets = (sdkDir: string): void => {
   }
 };
 
-const SEAMS_UI_SURFACE_SELECTORS = ['.seams-wallet-ui'] as const;
-
-const emitSeamsThemeAliases = (vars: any, indent = '  '): string[] => [
-  `${indent}--seams-colors-textPrimary: ${vars.textPrimary};`,
-  `${indent}--seams-colors-textSecondary: ${vars.textSecondary};`,
-  `${indent}--seams-colors-textMuted: ${vars.textMuted};`,
-  `${indent}--seams-colors-textButton: ${vars.textButton};`,
-  `${indent}--seams-colors-colorBackground: ${vars.colorBackground};`,
-  `${indent}--seams-colors-surface: ${vars.surface};`,
-  `${indent}--seams-colors-surface2: ${vars.surface2};`,
-  `${indent}--seams-colors-txDetailsBackground: ${vars.txDetailsBackground};`,
-  `${indent}--seams-colors-surface3: ${vars.surface3};`,
-  `${indent}--seams-colors-surface4: ${vars.surface4};`,
-  `${indent}--seams-colors-primary: ${vars.primary};`,
-  `${indent}--seams-colors-primaryHover: ${vars.primaryHover};`,
-  `${indent}--seams-colors-secondary: ${vars.secondary};`,
-  `${indent}--seams-colors-secondaryHover: ${vars.secondaryHover};`,
-  `${indent}--seams-colors-accent: ${vars.accent};`,
-  `${indent}--seams-colors-buttonBackground: ${vars.buttonBackground};`,
-  `${indent}--seams-colors-buttonHoverBackground: ${vars.buttonHoverBackground};`,
-  `${indent}--seams-colors-hover: ${vars.hover};`,
-  `${indent}--seams-colors-active: ${vars.active};`,
-  `${indent}--seams-colors-focus: ${vars.focus};`,
-  `${indent}--seams-colors-success: ${vars.success};`,
-  `${indent}--seams-colors-warning: ${vars.warning};`,
-  `${indent}--seams-colors-error: ${vars.error};`,
-  `${indent}--seams-colors-info: ${vars.info};`,
-  `${indent}--seams-colors-borderPrimary: ${vars.borderPrimary};`,
-  `${indent}--seams-colors-borderSecondary: ${vars.borderSecondary};`,
-  `${indent}--seams-colors-borderHover: ${vars.borderHover};`,
-  `${indent}--seams-colors-gradientPrimary: ${vars.gradientPrimary};`,
-  `${indent}--seams-colors-gradientSecondary: ${vars.gradientSecondary};`,
-  `${indent}--seams-colors-gradientTertiary: ${vars.gradientTertiary};`,
-  `${indent}--seams-colors-highlightReceiverId: ${vars.highlightReceiverId};`,
-  `${indent}--seams-colors-highlightMethodName: ${vars.highlightMethodName};`,
-  `${indent}--seams-colors-highlightAmount: ${vars.highlightAmount};`,
-];
-
-const buildWalletThemeCss = async (sdkRoot: string): Promise<string> => {
-  const palettePath = path.join(sdkRoot, 'src/theme/palette.json');
-  const paletteRaw = fs.readFileSync(palettePath, 'utf-8');
-  const palette = JSON.parse(paletteRaw) as any;
-
-  const baseStylesPath = path.join(sdkRoot, 'src/theme/base-styles.js');
-  const base = await import(pathToFileURL(baseStylesPath).href);
-  const { createThemeTokens } = base as any;
-  const { DARK_THEME: darkVars, LIGHT_THEME: lightVars } = createThemeTokens(palette);
-
-  const surfaceSelector = SEAMS_UI_SURFACE_SELECTORS.join(',\n');
-  const lines: string[] = [];
-
-  lines.push(
-    '/* Generated from src/theme/palette.json + src/theme/base-styles.js. Do not edit by hand. */',
-  );
-  lines.push(`${surfaceSelector} {`);
-  lines.push(`  --seams-modal__btn__focus-outline-color: ${darkVars?.focus || '#3b82f6'};`);
-  lines.push(
-    '  --seams-tree__file-content__scrollbar-track__background: rgba(255, 255, 255, 0.06);',
-  );
-  lines.push(
-    '  --seams-tree__file-content__scrollbar-thumb__background: rgba(255, 255, 255, 0.22);',
-  );
-
-  const pushScale = (name: string, scale: Record<string, string>) => {
-    Object.keys(scale || {}).forEach((k) => {
-      lines.push(`  --seams-${name}${k}: ${scale[k]};`);
-    });
-  };
-
-  pushScale('grey', palette.grey || {});
-  pushScale('slate', palette.slate || {});
-
-  const exclude = new Set(['grey', 'slate', 'gradients', 'tokens', 'themes']);
-  Object.keys(palette)
-    .filter((k) => !exclude.has(k))
-    .forEach((fam) => {
-      if (palette[fam] && typeof palette[fam] === 'object') pushScale(fam, palette[fam]);
-    });
-
-  Object.keys(palette.gradients || {}).forEach((name) => {
-    lines.push(`  --seams-gradient-${name}: ${palette.gradients[name]};`);
-  });
-
-  lines.push('');
-  lines.push('  /* Default token aliases (dark) for UI surfaces */');
-  lines.push(...emitSeamsThemeAliases(darkVars));
-  lines.push('}');
-
-  lines.push('');
-  lines.push(':root {');
-  lines.push(...emitSeamsThemeAliases(darkVars, '  '));
-  lines.push('}');
-  lines.push('');
-  lines.push(':root[data-seams-theme="light"] {');
-  lines.push(...emitSeamsThemeAliases(lightVars, '  '));
-  lines.push('}');
-
-  const themedSelLight = SEAMS_UI_SURFACE_SELECTORS.map((s) => {
-    if (s === '.seams-wallet-ui') {
-      return `${s}[data-theme="light"],\n:root[data-seams-theme="light"] ${s}:not([data-theme="dark"])`;
-    }
-    return `:root[data-seams-theme="light"] ${s}`;
-  }).join(',\n');
-
-  lines.push('');
-  lines.push(`${themedSelLight} {`);
-  lines.push(...emitSeamsThemeAliases(lightVars, '  '));
-  lines.push('}');
-
-  return `${lines.join('\n')}\n`;
-};
-
 const buildPreactConfirmationCss = (sdkRoot: string): string => {
   const preactRoot = path.join(sdkRoot, 'src/core/signingEngine/uiConfirm/ui/preact');
   return `${PREACT_CONFIRMATION_CSS_FILES.map((fileName) => {
@@ -302,94 +191,17 @@ const buildPreactConfirmationCss = (sdkRoot: string): string => {
   }).join('\n')}\n`;
 };
 
-// Drops comments and the whitespace CSS does not need. Every selector, at-rule and value
-// keeps its tokens: strings, url() and escapes are copied as written, a run of whitespace
-// becomes one space, and that space goes only at the edges of a prelude or a value.
-const stripCssCommentsAndWhitespace = (css: string): string => {
-  let out = '';
-  let segment = '';
-  let pendingSpace = false;
-  let pendingSemicolon = false;
-  let parenDepth = 0;
-  let valueStart = -1;
-  const append = (text: string): void => {
-    if (pendingSpace && segment) segment += ' ';
-    pendingSpace = false;
-    segment += text;
-  };
-  const endSegment = (): void => {
-    if (valueStart >= 0) {
-      const name = segment.slice(0, valueStart).trimEnd();
-      segment = `${name}:${segment.slice(valueStart + 1).trimStart()}`;
-    }
-    if (segment && pendingSemicolon) out += ';';
-    if (segment) pendingSemicolon = false;
-    out += segment;
-    segment = '';
-    pendingSpace = false;
-    parenDepth = 0;
-    valueStart = -1;
-  };
-  for (let i = 0; i < css.length; i += 1) {
-    const char = css[i];
-    const atTokenStart = pendingSpace || !/[\w-]$/.test(segment);
-    if (char === '/' && css[i + 1] === '*') {
-      const end = css.indexOf('*/', i + 2);
-      const next = end < 0 ? css.length : end + 2;
-      // A comment with no whitespace on either side is all that separates two tokens.
-      if (!pendingSpace && segment && next < css.length && !/[\s{};]/.test(css[next])) {
-        append('/**/');
-      }
-      i = next - 1;
-    } else if (/\s/.test(char)) {
-      pendingSpace = true;
-    } else if (char === '"' || char === "'") {
-      let end = i + 1;
-      while (end < css.length && css[end] !== char) end += css[end] === '\\' ? 2 : 1;
-      append(css.slice(i, end + 1));
-      i = end;
-    } else if (char === '\\') {
-      append(css.slice(i, i + 2));
-      i += 1;
-    } else if (atTokenStart && /^url\(\s*[^\s"')]/i.test(css.slice(i, i + 16))) {
-      const end = css.indexOf(')', i);
-      append(css.slice(i, end < 0 ? css.length : end + 1));
-      i = end < 0 ? css.length : end;
-    } else if (parenDepth === 0 && char === '{') {
-      valueStart = -1;
-      endSegment();
-      out += '{';
-    } else if (parenDepth === 0 && char === ';') {
-      const hadStatement = segment !== '';
-      endSegment();
-      if (hadStatement) pendingSemicolon = true;
-    } else if (parenDepth === 0 && char === '}') {
-      endSegment();
-      pendingSemicolon = false;
-      out += '}';
-    } else {
-      if (char === '(') parenDepth += 1;
-      if (char === ')' && parenDepth > 0) parenDepth -= 1;
-      append(char);
-      if (char === ':' && parenDepth === 0 && valueStart < 0 && !segment.startsWith('@')) {
-        valueStart = segment.length - 1;
-      }
-    }
-  }
-  endSegment();
-  return pendingSemicolon ? `${out};` : out;
-};
 
 const buildWalletUiCss = async (sdkRoot: string): Promise<string> => {
   const read = (relativePath: string): string =>
     fs.readFileSync(path.join(sdkRoot, relativePath), 'utf-8');
-  const walletThemeCss = await buildWalletThemeCss(sdkRoot);
+  const walletThemeCss = cardThemeCss();
   const confirmationCss = buildPreactConfirmationCss(sdkRoot);
   const sections = [
     ['wallet-service.css', read('src/static/wallet-assets/wallet-service.css')],
     ['wallet-theme-tokens', walletThemeCss],
-    ['auth-menu-surface', read('src/SeamsWeb/walletIframe/host/ui/auth-menu/auth-menu.css')],
-    ['auth-menu-view', read('src/SeamsWeb/walletIframe/host/ui/auth-menu/menu-view.css')],
+    ['auth-menu-surface', read('../card-kit/src/styles/auth-menu.css')],
+    ['auth-menu-view', read('../card-kit/src/styles/menu-view.css')],
     ['confirmation-surfaces', confirmationCss],
     [
       'recovery-backup-surface',
@@ -397,7 +209,7 @@ const buildWalletUiCss = async (sdkRoot: string): Promise<string> => {
     ],
     ['copy-controls', read('src/core/signingEngine/uiConfirm/ui/preact/copy-icon.css')],
   ];
-  return stripCssCommentsAndWhitespace(
+  return minifyCss(
     `${sections.map(([name, css]) => `/* ${name} */\n${css}`).join('\n')}\n`,
   );
 };

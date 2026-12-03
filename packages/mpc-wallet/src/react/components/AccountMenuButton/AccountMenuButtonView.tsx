@@ -10,7 +10,7 @@ import TouchIcon from './icons/TouchIcon';
 import {
   SEAMS_STANDARD_WORDMARK_PATH,
   SEAMS_WALLET_SITE_URL,
-} from '../../../core/signingEngine/uiConfirm/ui/seamsWordmarkPaths';
+} from '../../../../../card-kit/src/wordmark';
 import './Web3AuthProfileButton.css';
 
 type AccountMenuButtonViewProps = {

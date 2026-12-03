@@ -11,11 +11,11 @@ own proof of a method.
 pnpm add @seams/auth
 ```
 
-| Import path          | Exports                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `@seams/auth/client` | `createSeamsAuth`, the method descriptors `passkey`, `emailCode` and `voiceId`, `SeamsAuthError`, `AUTH_ERROR_EVENT` and their types |
-| `@seams/auth/react`  | `SeamsAuthProvider`, `useSeamsAuth`                                                                                                  |
-| `@seams/auth/server` | `verifyLoginToken`, `createLoginHandoff`                                                                                             |
+| Import path          | Exports                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@seams/auth/client` | `createSeamsAuth`, `createInlineStage`, the method descriptors `passkey`, `emailCode` and `voiceId`, `SeamsAuthError`, `AUTH_ERROR_EVENT` and their types |
+| `@seams/auth/react`  | `SeamsAuthProvider`, `useSeamsAuth`, `SeamsAuthMenu`                                                                                                      |
+| `@seams/auth/server` | `verifyLoginToken`, `createLoginHandoff`                                                                                                                  |
 
 ```ts
 import { createSeamsAuth, emailCode, passkey } from '@seams/auth/client';
@@ -29,6 +29,10 @@ const auth = createSeamsAuth({
 
 const token = await auth.signIn(); // null: the user closed the menu
 ```
+
+The menu is a Seams card. It opens in a dialog, or in an element of your page with
+`auth.openMenu({ stage: createInlineStage(element) })` or `<SeamsAuthMenu />`. `copy` and
+`appearance` in `createSeamsAuth` give it your words, colors and shapes.
 
 Your backend checks the token. A token of another project, another issuer or an expired token
 gives null:

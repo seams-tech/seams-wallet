@@ -144,6 +144,8 @@ importers:
 
   packages/cli: {}
 
+  packages/card-kit: {}
+
   packages/frame-kit: {}
 
   packages/host:

@@ -13,11 +13,11 @@ description: '@seams/authでユーザーをサインインさせ、バックエ�
 pnpm add @seams/auth @seams/mpc-wallet
 ```
 
-| インポートパス       | エクスポート                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `@seams/auth/client` | `createSeamsAuth`、`passkey`、`emailCode`、`voiceId`、`SeamsAuthError`、`AUTH_ERROR_EVENT` |
-| `@seams/auth/react`  | `SeamsAuthProvider`、`useSeamsAuth`                                                        |
-| `@seams/auth/server` | `verifyLoginToken`、`createLoginHandoff`                                                   |
+| インポートパス       | エクスポート                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `@seams/auth/client` | `createSeamsAuth`、`createInlineStage`、`passkey`、`emailCode`、`voiceId`、`SeamsAuthError`、`AUTH_ERROR_EVENT` |
+| `@seams/auth/react`  | `SeamsAuthProvider`、`useSeamsAuth`、`SeamsAuthMenu`                                                            |
+| `@seams/auth/server` | `verifyLoginToken`、`createLoginHandoff`                                                                        |
 
 ## サインイン {#sign-in}
 
@@ -44,6 +44,47 @@ if (token === null) {
 - `auth.methods.list()`、`auth.methods.add({ method })`、`auth.methods.remove({ id })`は、アカウントのサインイン方式を管理します。
 
 アカウントフレームに届かないとき、またはアカウントフレームが設定を拒否したとき、`createSeamsAuth`は`SeamsAuthError`を投げます。ページは、認証メニューの元のエラーを持つイベント`AUTH_ERROR_EVENT`も受け取ります。アプリのログに使ってください。
+
+## メニューをページに置く {#put-the-menu-in-your-page}
+
+認証メニューはSeamsのカードです。既定ではダイアログで開きます。ページの中のカードとして表示するには、`auth.openMenu`に`createInlineStage`のステージを渡します。
+
+```ts [部分的な実装例]
+import { createInlineStage } from '@seams/auth/client';
+
+const result = await auth.openMenu({
+  stage: createInlineStage(document.getElementById('sign-in')!),
+  intent: 'create',
+  options: {
+    label: 'ウォレットを復元またはリンク',
+    display: 'collapsible',
+    items: [
+      {
+        id: 'recover',
+        title: 'ウォレットを復元',
+        detail: '復元コードを使います',
+        icon: 'recovery',
+      },
+    ],
+  },
+});
+if (result.kind === 'signed_in') {
+  // result.tokenはログイントークンです。新しいアカウントのとき、result.intentは'create'です。
+} else if (result.kind === 'option') {
+  // ユーザーはIDがresult.idの行を選びました。
+}
+```
+
+- `intent`は最初に開く画面です。`create`（新しいアカウント）または`sign_in`です。ユーザーは2つの画面を切り替えられます。
+- `options`は、方式の下に置くアプリの行です。最大4行です。メニューは、ユーザーが選んだ行の`id`を返して閉じます。
+- ページの中のカードには閉じるボタンがありません。終わると非表示になります。
+- `auth.signIn(stage)`は、サインイン画面で開く`openMenu`です。トークンまたはnullを返します。
+
+## アプリの文言と色 {#your-words-and-colors}
+
+`createSeamsAuth`の`copy`は、メニューの文言を置き換えます。キーは`signInLabel`、`title`、`subtitle`、`passkeyCta`、`signInPrompt`、`createLabel`、`createTitle`、`createSubtitle`、`createAccountCta`、`createPrompt`、`emailCta`、`voiceIdCta`、`signedIn`、`accountCreated`です。空の`subtitle`または`createSubtitle`は、その行を消します。不明なキーがあると、アカウントフレームは設定を拒否します。
+
+`appearance`は、カードにアプリの色と形を与えます。形式はウォレットの`appearance`と同じです。`theme.mode`（`light`または`dark`）、`theme.colors`、`theme.shape`です。各トークンは、カードの`--seams-colors-<name>`または`--seams-shape-<name>`になります。`auth.setAppearance`は、メニューが開いている間も、これを変更します。
 
 ## バックエンドでトークンを確認する {#check-the-token-on-your-backend}
 
@@ -103,6 +144,20 @@ function SignInButton() {
     <button onClick={() => void signIn()}>Sign in</button>
   );
 }
+```
+
+`SeamsAuthMenu`は、ページの中のカードです。マウントしたときに1回開きます。
+
+```tsx [部分的な実装例]
+import { SeamsAuthMenu } from '@seams/auth/react';
+
+<SeamsAuthMenu
+  intent="create"
+  onResult={(result) => {
+    if (result.kind === 'signed_in' && result.intent === 'create') void wallet.create();
+    if (result.kind === 'signed_in' && result.intent === 'sign_in') void wallet.unlock();
+  }}
+/>;
 ```
 
 Reactは任意のピア依存です（`>=19.0.0`）。

@@ -1,3 +1,4 @@
+import { CARD_SUCCESS_FADE_MS, CARD_SUCCESS_HOLD_MS } from '../../../../../../card-kit/src/motion';
 import {
   type WalletConnectionState,
   type WalletConnectionResolution,
@@ -27,8 +28,6 @@ import {
   passkeyCeremonyHeadline,
   walletCardFailureStatus,
   walletCardSuccessCopy,
-  WALLET_CARD_SUCCESS_FADE_MS,
-  WALLET_CARD_SUCCESS_HOLD_MS,
   type WalletCardSucceededStatus,
 } from '../restore/domain';
 import { LinkFlow, type StartDeviceLinking } from '../restore/linkFlow';
@@ -1917,14 +1916,8 @@ export class AuthMenuSession {
       // Only the surface and the outcome wait for the success view to end.
       this.invalidatePreparation();
       this.successTimers = [
-        setTimeout(
-          this.showSuccess.bind(this, lastView, outcome, 'leaving'),
-          WALLET_CARD_SUCCESS_HOLD_MS,
-        ),
-        setTimeout(
-          this.finish.bind(this, outcome),
-          WALLET_CARD_SUCCESS_HOLD_MS + WALLET_CARD_SUCCESS_FADE_MS,
-        ),
+        setTimeout(this.showSuccess.bind(this, lastView, outcome, 'leaving'), CARD_SUCCESS_HOLD_MS),
+        setTimeout(this.finish.bind(this, outcome), CARD_SUCCESS_HOLD_MS + CARD_SUCCESS_FADE_MS),
       ];
       return;
     }

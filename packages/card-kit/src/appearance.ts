@@ -1,4 +1,13 @@
-import type { AppearanceConfig } from '@/core/types/seams';
+// The appearance of one card: the app's colors and shapes as CSS custom properties of the
+// card's element. The names and values come from an app, so each one is checked first.
+
+/** The tokens of an appearance. The wallet's `AppearanceConfig` has this shape. */
+export type CardAppearance = {
+  readonly theme: {
+    readonly colors?: Readonly<Record<string, unknown>>;
+    readonly shape?: Readonly<Record<string, unknown>>;
+  };
+};
 
 function sanitizeTokenName(name: string): string | undefined {
   const trimmed = name.trim();
@@ -13,7 +22,7 @@ function sanitizeTokenValue(value: string): string | undefined {
   return trimmed;
 }
 
-function appearanceTokenCssVars(appearance?: AppearanceConfig): Record<string, string> {
+function appearanceTokenCssVars(appearance?: CardAppearance): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const group of ['colors', 'shape'] as const) {
     for (const [rawName, rawValue] of Object.entries(appearance?.theme[group] ?? {})) {
@@ -28,10 +37,8 @@ function appearanceTokenCssVars(appearance?: AppearanceConfig): Record<string, s
   return vars;
 }
 
-export function appearanceTokenCssRule(
-  elementId: string,
-  appearance?: AppearanceConfig,
-): string {
+/** The rule that gives the element with this ID the appearance's tokens. */
+export function appearanceTokenCssRule(elementId: string, appearance?: CardAppearance): string {
   const declarations = Object.entries(appearanceTokenCssVars(appearance))
     .map(([name, value]) => `${name}:${value};`)
     .join('');

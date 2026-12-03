@@ -6,7 +6,7 @@ import {
   getDefaultCspNonce,
   type CspStylesheetManager,
 } from '@/core/browser/walletIframe/csp-stylesheet';
-import { appearanceTokenCssRule } from '@/core/signingEngine/uiConfirm/ui/appearance-token-vars';
+import { appearanceTokenCssRule } from '../../../../../../../card-kit/src/appearance';
 
 const documentStyles = new WeakMap<Document, CspStylesheetManager>();
 let nextCardId = 0;

@@ -4,12 +4,12 @@ import { withWalletLocale } from './WalletLocale';
 import type { AppearanceConfig } from '@/core/types/seams';
 import type { CspStylesheetManager } from '@/core/browser/walletIframe/csp-stylesheet';
 import { confirmationDocumentStyles } from './confirmation-styles';
-import { appearanceTokenCssRule } from '../appearance-token-vars';
+import { appearanceTokenCssRule } from '../../../../../../../card-kit/src/appearance';
 import { ConfirmationContent, type ConfirmationContentModel } from './ConfirmationContent';
 import { ConfirmationModal } from './ConfirmationModal';
 import { ConfirmationDrawer } from './ConfirmationDrawer';
 import { TransactionReceipt } from './TransactionReceipt';
-import { PadlockIcon } from './PadlockIcon';
+import { PadlockIcon } from './cardIcon';
 import { receiptIsPending, type TransactionReceiptModel } from '../transaction-receipt';
 import {
   announceSurfaceResize,

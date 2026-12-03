@@ -34,6 +34,8 @@ async function bundle(entry, platform) {
     target: 'es2022',
     tsconfig: path.join(example, 'tsconfig.json'),
     external: platform === 'browser' ? ['/sdk/*'] : [],
+    // The card kit's stylesheets are text that the account frame adopts.
+    loader: { '.css': 'text' },
   });
   return outfile;
 }

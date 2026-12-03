@@ -69,6 +69,64 @@ test('the first message names known methods, plugin IDs, a locale and copy keys'
   });
 });
 
+test('a sign-in names its intent, the app rows and its placement, and a page of 0.82.0 names none', () => {
+  expect(parsePageRequest({ type: 'sign_in', requestId: 'auth-1' })).toEqual({
+    type: 'sign_in',
+    requestId: 'auth-1',
+    intent: 'sign_in',
+    options: null,
+    inPage: false,
+  });
+  const options = {
+    label: 'Recover or link wallet',
+    display: 'collapsible',
+    items: [
+      {
+        id: 'recover',
+        title: 'Recover wallet',
+        detail: 'Use your recovery code',
+        icon: 'recovery',
+      },
+    ],
+  };
+  const request = { type: 'sign_in', requestId: 'auth-2', intent: 'create', options, inPage: true };
+  expect(parsePageRequest(request)).toEqual(request);
+  for (const change of [
+    { intent: 'unlock' },
+    { inPage: 'yes' },
+    { options: { ...options, items: [] } },
+    { options: { ...options, display: 'grid' } },
+    { options: { ...options, items: [options.items[0], options.items[0]] } },
+    { options: { ...options, items: [{ ...options.items[0], icon: 'google' }] } },
+    { options: { ...options, items: [{ ...options.items[0], onClick: 'x' }] } },
+  ]) {
+    expect(parsePageRequest({ ...request, ...change })).toBeNull();
+  }
+});
+
+test('an appearance keeps the mode and the tokens of the card, and refuses another name', () => {
+  const appearance = {
+    palette: 'default',
+    theme: { id: 'paper', mode: 'light', colors: { primary: '#2b7a52' }, shape: { card: '0px' } },
+  };
+  expect(parsePageRequest({ type: 'appearance', appearance })).toEqual({
+    type: 'appearance',
+    appearance: {
+      theme: { mode: 'light', colors: { primary: '#2b7a52' }, shape: { card: '0px' } },
+    },
+  });
+  for (const theme of [
+    { mode: 'sepia' },
+    { colors: { 'bad name': '#fff' } },
+    { colors: { primary: 3 } },
+    { shape: { card: '' } },
+  ]) {
+    expect(parsePageRequest({ type: 'appearance', appearance: { theme } })).toBeNull();
+  }
+  expect(parseAuthMenuCopy({ subtitle: '' })).toEqual({ subtitle: '' });
+  expect(parseAuthMenuCopy({ title: '' })).toBeNull();
+});
+
 test('a message of the frame has a known type and bounded values', () => {
   expect(parseFrameMessage({ type: 'resize', requestId: 'auth-1', heightCssPx: 420 })).toEqual({
     type: 'resize',

@@ -14,8 +14,8 @@ export const AUTH_PROTOCOL = { name: 'seams-auth', version: '1' } as const;
 /** The path of the account frame document on the account origin. */
 export const ACCOUNT_FRAME_PATH = '/account/';
 
-/** The width of the account frame in a dialog. The frame reports its height. */
-export const AUTH_FRAME_WIDTH_CSS_PX = 400;
+/** The width of the account frame in a dialog: the width of a Seams card. The frame reports its height. */
+export const AUTH_FRAME_WIDTH_CSS_PX = 420;
 
 /** The methods as the app API names them. */
 export const AUTH_METHOD_NAMES = ['passkey', 'email_code', 'voiceid'] as const;
@@ -52,8 +52,41 @@ export type AuthSessionSummary = {
 type Unavailable = { readonly kind: 'unavailable'; readonly reason: string };
 type Cancelled = { readonly kind: 'cancelled' };
 
+/** What the user came to do: make a new account, or sign in to one. */
+export type SignInIntent = 'create' | 'sign_in';
+
+/** An app's row below the sign-in methods, for example the recovery of a wallet. */
+export type MenuOption = {
+  /** The app's name for the row. The menu gives it back when the user chooses the row. */
+  readonly id: string;
+  readonly title: string;
+  readonly detail?: string;
+  readonly icon?: 'link_device' | 'recovery';
+};
+
+export type MenuOptions = {
+  /** The label above the rows, or the summary of the rows when they collapse. */
+  readonly label: string;
+  readonly display: 'collapsible' | 'expanded';
+  readonly items: readonly MenuOption[];
+};
+
+/**
+ * The appearance of the card: its light or dark mode and its tokens, as CSS custom properties
+ * `--seams-colors-<name>` and `--seams-shape-<name>`. The wallet's appearance has this shape.
+ */
+export type AuthAppearance = {
+  readonly theme: {
+    readonly mode?: 'light' | 'dark';
+    readonly colors?: Readonly<Record<string, string>>;
+    readonly shape?: Readonly<Record<string, string>>;
+  };
+};
+
 export type SignInResult =
-  | ({ readonly kind: 'signed_in' } & AuthSessionSummary)
+  | ({ readonly kind: 'signed_in'; readonly intent: SignInIntent } & AuthSessionSummary)
+  /** The user chose an app's row. */
+  | { readonly kind: 'option'; readonly id: string }
   | Cancelled
   | Unavailable;
 export type SessionResult =
@@ -82,8 +115,18 @@ export type InitMessage = {
   readonly copy: AuthMenuCopy;
 };
 
+export type SignInRequest = {
+  readonly type: 'sign_in';
+  readonly requestId: string;
+  /** The view that opens first. The user can switch it. */
+  readonly intent: SignInIntent;
+  readonly options: MenuOptions | null;
+  /** The card is in the app's page, not in a dialog, so it has no close button. */
+  readonly inPage: boolean;
+};
+
 export type PageRequest =
-  | { readonly type: 'sign_in'; readonly requestId: string }
+  | SignInRequest
   | { readonly type: 'session'; readonly requestId: string }
   | { readonly type: 'sign_out'; readonly requestId: string }
   | {
@@ -98,11 +141,84 @@ export type PageRequest =
   /** The user closed the dialog of an open request. */
   | { readonly type: 'cancel'; readonly requestId: string }
   /** Opens a channel to one plugin. The message carries one port for the plugin. */
-  | { readonly type: 'channel'; readonly pluginId: string };
+  | { readonly type: 'channel'; readonly pluginId: string }
+  /** The app's appearance for the card, at the start and at each change. */
+  | { readonly type: 'appearance'; readonly appearance: AuthAppearance };
+
+function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return Object.keys(value).every((key) => keys.includes(key));
+}
 
 type WithoutRequestId<Request> = Request extends { readonly requestId: string }
   ? Omit<Request, 'requestId'>
   : never;
+
+const TOKEN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+
+/** One group of tokens. Each name and value is checked again when the frame writes its rule. */
+function parseTokens(value: unknown): Record<string, string> | null {
+  if (value === undefined) return {};
+  if (!isPlainObject(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length > 96) return null;
+  const tokens: Record<string, string> = {};
+  for (const [name, token] of entries) {
+    if (!TOKEN_NAME.test(name) || !text(token, 1024)) return null;
+    tokens[name] = token;
+  }
+  return tokens;
+}
+
+/** The app's appearance. Fields of the wallet's appearance that the card does not use are dropped. */
+export function parseAuthAppearance(value: unknown): AuthAppearance | null {
+  if (!isPlainObject(value) || !isPlainObject(value.theme)) return null;
+  const { mode } = value.theme;
+  const colors = parseTokens(value.theme.colors);
+  const shape = parseTokens(value.theme.shape);
+  if (!colors || !shape || (mode !== undefined && mode !== 'light' && mode !== 'dark')) {
+    return null;
+  }
+  return { theme: { ...(mode ? { mode } : {}), colors, shape } };
+}
+
+function parseMenuOption(value: unknown): MenuOption | null {
+  if (
+    !isPlainObject(value) ||
+    !hasOnlyKeys(value, ['id', 'title', 'detail', 'icon']) ||
+    !text(value.id, 64) ||
+    !text(value.title, 120)
+  ) {
+    return null;
+  }
+  const { detail, icon } = value;
+  if (detail !== undefined && !text(detail, 120)) return null;
+  if (icon !== undefined && icon !== 'link_device' && icon !== 'recovery') return null;
+  return {
+    id: value.id,
+    title: value.title,
+    ...(detail === undefined ? {} : { detail }),
+    ...(icon === undefined ? {} : { icon }),
+  };
+}
+
+/** Undefined: the options are not valid. */
+function parseMenuOptions(value: unknown): MenuOptions | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (
+    !hasExactKeys(value, ['label', 'display', 'items']) ||
+    !text(value.label, 120) ||
+    (value.display !== 'collapsible' && value.display !== 'expanded') ||
+    !Array.isArray(value.items) ||
+    value.items.length === 0 ||
+    value.items.length > 4
+  ) {
+    return undefined;
+  }
+  const items = value.items.map(parseMenuOption);
+  const ids = new Set(items.map((item) => item?.id));
+  if (items.some((item) => item === null) || ids.size !== items.length) return undefined;
+  return { label: value.label, display: value.display, items: items as MenuOption[] };
+}
 
 /** A request before the page gives it an ID. */
 export type PageRequestBody = WithoutRequestId<PageRequest>;
@@ -192,10 +308,27 @@ export function parsePageRequest(value: unknown): PageRequest | null {
       ? { type: 'channel', pluginId }
       : null;
   }
+  if (value.type === 'appearance') {
+    const appearance = parseAuthAppearance(value.appearance);
+    return hasExactKeys(value, ['type', 'appearance']) && appearance
+      ? { type: 'appearance', appearance }
+      : null;
+  }
   const requestId = value.requestId;
   if (!text(requestId, 64)) return null;
   switch (value.type) {
-    case 'sign_in':
+    case 'sign_in': {
+      // The intent, the options and the placement are optional: a page of 0.82.0 has none.
+      const options = parseMenuOptions(value.options);
+      const intent = value.intent ?? 'sign_in';
+      const inPage = value.inPage ?? false;
+      return hasOnlyKeys(value, ['type', 'requestId', 'intent', 'options', 'inPage']) &&
+        (intent === 'create' || intent === 'sign_in') &&
+        options !== undefined &&
+        typeof inPage === 'boolean'
+        ? { type: 'sign_in', requestId, intent, options, inPage }
+        : null;
+    }
     case 'session':
     case 'sign_out':
     case 'methods_list':

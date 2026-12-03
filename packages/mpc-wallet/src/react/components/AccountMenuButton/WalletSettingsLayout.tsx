@@ -5,7 +5,7 @@ import { WalletRegionSection } from './WalletRegionSection';
 import type { WalletPlacementCapability } from '@/SeamsWeb/publicApi/placement';
 import type { WalletId } from '@protocol/domainIds';
 import React, { Component, type ReactNode } from 'react';
-import { SEAMS_STANDARD_WORDMARK_PATH } from '@/core/signingEngine/uiConfirm/ui/seamsWordmarkPaths';
+import { SEAMS_STANDARD_WORDMARK_PATH } from '../../../../../card-kit/src/wordmark';
 import { blinkMenuItem } from '@/utils/menuItemBlink';
 import type { MenuItem, ProfileSettingsMenuItemId } from './types';
 import { PROFILE_MENU_ITEM_IDS } from './types';

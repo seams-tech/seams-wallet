@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import type { ComponentChildren } from 'preact';
-import { PadlockIcon } from '@/core/signingEngine/uiConfirm/ui/preact/PadlockIcon';
+import { PadlockIcon } from '@/core/signingEngine/uiConfirm/ui/preact/cardIcon';
 import { useWalletLocale } from '@/core/signingEngine/uiConfirm/ui/preact/WalletLocale';
 import { walletDisplayText } from '@/core/ui/messages';
 import { pressCardControl } from '@/core/signingEngine/uiConfirm/anchoredCard';

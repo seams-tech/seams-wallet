@@ -1,3 +1,4 @@
+import { CARD_SUCCESS_FADE_MS, CARD_SUCCESS_HOLD_MS } from '../../../../../../card-kit/src/motion';
 import type { WalletId } from '@protocol/domainIds';
 import type { WalletRestoreOutcome, WalletRestoreRequest } from '../../shared/walletRestore';
 import type { UiConfirmSurfaceMeasurementBinding } from '@/core/signingEngine/uiConfirm/uiConfirm.types';
@@ -9,8 +10,6 @@ import type { RestoreViewModel } from '../ui/wallet-card/RestoreCard';
 import type { mountRestoreCard, RestoreCardHandle } from '../ui/wallet-card/mountRestoreCard';
 import {
   recoverySuccessView,
-  WALLET_CARD_SUCCESS_FADE_MS,
-  WALLET_CARD_SUCCESS_HOLD_MS,
   walletCardSuccessCopy,
   type LinkDeviceIntent,
   type RecoveryIntent,
@@ -158,11 +157,8 @@ export class RestoreSession {
       kind: 'succeeded',
       outcome,
       timers: [
-        setTimeout(() => draw('leaving'), WALLET_CARD_SUCCESS_HOLD_MS),
-        setTimeout(
-          () => this.end(outcome),
-          WALLET_CARD_SUCCESS_HOLD_MS + WALLET_CARD_SUCCESS_FADE_MS,
-        ),
+        setTimeout(() => draw('leaving'), CARD_SUCCESS_HOLD_MS),
+        setTimeout(() => this.end(outcome), CARD_SUCCESS_HOLD_MS + CARD_SUCCESS_FADE_MS),
       ],
     };
   }

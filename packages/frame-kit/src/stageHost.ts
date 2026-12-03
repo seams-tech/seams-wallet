@@ -55,6 +55,8 @@ export interface Stage {
 
 export interface StageHost {
   readonly stageHostVersion: typeof STAGE_HOST_VERSION;
+  /** `page`: the stages are in an element of the page, so a frame draws no close button. */
+  readonly placement?: 'dialog' | 'page';
   /** Makes a frame inside the host. The host never moves it, because a moved frame reloads. */
   createFrame(spec: FrameSpec): HTMLIFrameElement;
   show(request: StageRequest): Stage;

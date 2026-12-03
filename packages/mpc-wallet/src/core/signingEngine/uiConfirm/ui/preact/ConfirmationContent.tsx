@@ -25,7 +25,7 @@ import {
   type PasskeyRegistrationContentProps,
 } from './PasskeyRegistrationContent';
 import { EmailOtpContent, type EmailOtpContentProps } from './EmailOtpContent';
-import { PadlockIcon } from './PadlockIcon';
+import { PadlockIcon } from './cardIcon';
 import { anchoredCardChrome, pressCardControl } from '../../anchoredCard';
 import {
   chromeHasBack,

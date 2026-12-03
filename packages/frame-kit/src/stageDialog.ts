@@ -70,6 +70,7 @@ function isOutside(event: PointerEvent, rect: DOMRect): boolean {
 
 class StageDialogHost implements StageDialog {
   readonly stageHostVersion = STAGE_HOST_VERSION;
+  readonly placement = 'dialog';
   private readonly doc: Document;
   private readonly view: Window;
   private readonly laterTopLayer: LaterTopLayer;

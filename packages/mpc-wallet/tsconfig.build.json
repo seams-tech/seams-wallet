@@ -7,7 +7,7 @@
     "strict": true,
     "rootDir": ".."
   },
-  "include": ["src/**/*", "../shared-ts/src/**/*", "build-paths.ts"],
+  "include": ["src/**/*", "../shared-ts/src/**/*", "../card-kit/src/**/*", "build-paths.ts"],
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",

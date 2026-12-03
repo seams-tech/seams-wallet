@@ -17,11 +17,11 @@ its own proof of a method. To move an app from the old sign-in, follow the
 pnpm add @seams/auth @seams/mpc-wallet
 ```
 
-| Import path          | Exports                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `@seams/auth/client` | `createSeamsAuth`, `passkey`, `emailCode`, `voiceId`, `SeamsAuthError`, `AUTH_ERROR_EVENT` |
-| `@seams/auth/react`  | `SeamsAuthProvider`, `useSeamsAuth`                                                        |
-| `@seams/auth/server` | `verifyLoginToken`, `createLoginHandoff`                                                   |
+| Import path          | Exports                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `@seams/auth/client` | `createSeamsAuth`, `createInlineStage`, `passkey`, `emailCode`, `voiceId`, `SeamsAuthError`, `AUTH_ERROR_EVENT` |
+| `@seams/auth/react`  | `SeamsAuthProvider`, `useSeamsAuth`, `SeamsAuthMenu`                                                            |
+| `@seams/auth/server` | `verifyLoginToken`, `createLoginHandoff`                                                                        |
 
 ## Sign in
 
@@ -53,6 +53,57 @@ if (token === null) {
 `createSeamsAuth` throws `SeamsAuthError` when the account frame cannot be reached, or when it
 refuses the configuration. The page also gets the event `AUTH_ERROR_EVENT` with the raw error of
 the auth menu, for your own log.
+
+## Put the menu in your page
+
+The auth menu is a Seams card. By default it opens in a dialog. To show it as a card in your
+page, give `auth.openMenu` a stage of `createInlineStage`:
+
+```ts [Partial example]
+import { createInlineStage } from '@seams/auth/client';
+
+const result = await auth.openMenu({
+  stage: createInlineStage(document.getElementById('sign-in')!),
+  intent: 'create',
+  options: {
+    label: 'Recover or link wallet',
+    display: 'collapsible',
+    items: [
+      {
+        id: 'recover',
+        title: 'Recover wallet',
+        detail: 'Use your recovery code',
+        icon: 'recovery',
+      },
+    ],
+  },
+});
+if (result.kind === 'signed_in') {
+  // result.token is the login token. result.intent is 'create' for a new account.
+} else if (result.kind === 'option') {
+  // The user chose the row with result.id.
+}
+```
+
+- `intent` is the view that opens first: `create` (a new account) or `sign_in`. The user can
+  switch between the two.
+- `options` are your rows below the methods, at most four. The menu gives back the `id` of the
+  row that the user chose, and it closes.
+- A card in the page has no close button. It hides when it ends.
+- `auth.signIn(stage)` is `openMenu` with the sign-in view, and it gives the token or null.
+
+## Your words and colors
+
+`copy` in `createSeamsAuth` replaces the text of the menu. The keys are `signInLabel`, `title`,
+`subtitle`, `passkeyCta`, `signInPrompt`, `createLabel`, `createTitle`, `createSubtitle`,
+`createAccountCta`, `createPrompt`, `emailCta`, `voiceIdCta`, `signedIn` and `accountCreated`.
+An empty `subtitle` or `createSubtitle` removes the line. An unknown key makes the account frame
+refuse the configuration.
+
+`appearance` gives the card your colors and shapes, in the same form as the wallet's
+`appearance`: `theme.mode` (`light` or `dark`), `theme.colors` and `theme.shape`. Each token
+becomes `--seams-colors-<name>` or `--seams-shape-<name>` of the card. `auth.setAppearance`
+changes it, also while the menu is open.
 
 ## Check the token on your backend
 
@@ -119,6 +170,20 @@ function SignInButton() {
     <button onClick={() => void signIn()}>Sign in</button>
   );
 }
+```
+
+`SeamsAuthMenu` is the card in the page. It opens once, when it mounts:
+
+```tsx [Partial example]
+import { SeamsAuthMenu } from '@seams/auth/react';
+
+<SeamsAuthMenu
+  intent="create"
+  onResult={(result) => {
+    if (result.kind === 'signed_in' && result.intent === 'create') void wallet.create();
+    if (result.kind === 'signed_in' && result.intent === 'sign_in') void wallet.unlock();
+  }}
+/>;
 ```
 
 React is an optional peer (`>=19.0.0`).

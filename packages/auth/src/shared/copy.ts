@@ -10,10 +10,18 @@ export function parseAuthLocale(value: unknown): AuthLocale | null {
 }
 
 const EN = {
+  signInLabel: 'Sign in',
   title: 'Sign in',
   subtitle: 'Use a passkey or your email address.',
   passkeyCta: 'Continue with a passkey',
+  signInPrompt: 'Already have an account?',
+  createLabel: 'Create an account',
+  createTitle: 'Create an account',
+  createSubtitle: 'Use a passkey or your email address.',
   createAccountCta: 'Create an account with a passkey',
+  createPrompt: "Don't have an account?",
+  emailSendCta: 'Send a code',
+  emailPrompt: 'We will send a 6-digit code to this address.',
   emailLabel: 'Email address',
   emailCta: 'Continue with email',
   voiceIdCta: 'Continue with VoiceID',
@@ -22,8 +30,15 @@ const EN = {
   codeLabel: '6-digit code',
   codeCta: 'Continue',
   resendCta: 'Send a new code',
+  sendingCode: 'Sending…',
   backCta: 'Back',
   closeCta: 'Close',
+  passkeyWaiting: 'Waiting for passkey',
+  passkeyLabel: 'Passkey authentication',
+  passkeyInstruction: 'Complete the prompt on your device.',
+  signedIn: "You're in",
+  accountCreated: 'Account created',
+  securedBy: 'Secured by',
   accountChoiceTitle: 'Choose an account',
   proveTitle: 'Confirm it is you',
   provePasskeyCta: 'Confirm with a passkey',
@@ -47,10 +62,18 @@ const EN = {
 export type AuthMenuText = { readonly [Key in keyof typeof EN]: string };
 
 const JA: AuthMenuText = {
+  signInLabel: 'サインイン',
   title: 'サインイン',
   subtitle: 'パスキーまたはメールアドレスを使用します。',
   passkeyCta: 'パスキーで続ける',
+  signInPrompt: 'すでにアカウントをお持ちですか？',
+  createLabel: 'アカウントを作成',
+  createTitle: 'アカウントを作成',
+  createSubtitle: 'パスキーまたはメールアドレスを使用します。',
   createAccountCta: 'パスキーでアカウントを作成',
+  createPrompt: 'アカウントをお持ちでないですか？',
+  emailSendCta: 'コードを送信',
+  emailPrompt: 'このアドレスに6桁のコードを送信します。',
   emailLabel: 'メールアドレス',
   emailCta: 'メールで続ける',
   voiceIdCta: 'VoiceIDで続ける',
@@ -59,8 +82,15 @@ const JA: AuthMenuText = {
   codeLabel: '6桁のコード',
   codeCta: '続ける',
   resendCta: '新しいコードを送信',
+  sendingCode: '送信中…',
   backCta: '戻る',
   closeCta: '閉じる',
+  passkeyWaiting: 'パスキーを待機中',
+  passkeyLabel: 'パスキー認証',
+  passkeyInstruction: 'デバイスに表示された操作を完了してください。',
+  signedIn: 'サインインしました',
+  accountCreated: 'アカウントを作成しました',
+  securedBy: 'セキュリティ提供：',
   accountChoiceTitle: 'アカウントを選択',
   proveTitle: 'ご本人確認',
   provePasskeyCta: 'パスキーで確認',
@@ -83,13 +113,24 @@ const JA: AuthMenuText = {
 
 /** The keys that an app can replace with its own words. */
 export const AUTH_MENU_COPY_KEYS = [
+  'signInLabel',
   'title',
   'subtitle',
   'passkeyCta',
+  'signInPrompt',
+  'createLabel',
+  'createTitle',
+  'createSubtitle',
   'createAccountCta',
+  'createPrompt',
   'emailCta',
   'voiceIdCta',
+  'signedIn',
+  'accountCreated',
 ] as const satisfies readonly (keyof AuthMenuText)[];
+
+/** The keys whose empty text removes the line. */
+const OPTIONAL_COPY_KEYS: readonly string[] = ['subtitle', 'createSubtitle'];
 
 export type AuthMenuCopy = { readonly [Key in (typeof AUTH_MENU_COPY_KEYS)[number]]?: string };
 
@@ -102,7 +143,12 @@ export function parseAuthMenuCopy(value: unknown): AuthMenuCopy | null {
   const copy: { -readonly [Key in keyof AuthMenuCopy]: string } = {};
   for (const [key, text] of Object.entries(value)) {
     const known = AUTH_MENU_COPY_KEYS.find((candidate) => candidate === key);
-    if (!known || typeof text !== 'string' || !text.trim() || text.length > MAX_COPY_LENGTH) {
+    if (
+      !known ||
+      typeof text !== 'string' ||
+      (!text.trim() && !OPTIONAL_COPY_KEYS.includes(known)) ||
+      text.length > MAX_COPY_LENGTH
+    ) {
       return null;
     }
     copy[known] = text;

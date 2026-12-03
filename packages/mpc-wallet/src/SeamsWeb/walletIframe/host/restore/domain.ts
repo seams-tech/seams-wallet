@@ -79,14 +79,6 @@ export const WAITING_PROMPTS = {
   google: { label: 'Google sign-in', instruction: 'Choose your Google account.' },
 } as const;
 
-/* A successful card ends on the success view. The ring closes into a check on
-   the CSS timeline, the view holds so the result can be read, and then the
-   card fades out. Only then does the outcome reach the app, so the app's
-   signed-in view arrives after the card has gone. The fade matches the
-   card's opacity transition in auth-menu.css. */
-export const WALLET_CARD_SUCCESS_HOLD_MS = 1300;
-export const WALLET_CARD_SUCCESS_FADE_MS = 240;
-
 /** The waiting headline for the passkey ceremony itself. */
 export function passkeyCeremonyHeadline(mode: 'login' | 'register'): string {
   return mode === 'register' ? 'Creating passkey wallet…' : 'Unlocking wallet…';

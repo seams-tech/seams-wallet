@@ -10,6 +10,8 @@ import {
   type InitMessage,
   type PageRequest,
 } from '../shared/protocol';
+import { appearanceTokenCssRule } from '../../../card-kit/src/appearance';
+import type { AuthAppearance } from '../shared/protocol';
 import { createAuthApi } from './api';
 import { ACCOUNT_CONFIG_ELEMENT_ID, type AccountOriginConfig } from './document';
 import {
@@ -23,7 +25,7 @@ import {
   signInFlow,
   type FlowContext,
 } from './flows';
-import { Menu, el } from './menu';
+import { CARD_ID, Menu, el } from './menu';
 import { loadPlugins, type AuthPlugin, type PluginHost } from './plugins';
 import { createSessionStore } from './sessionStore';
 import { ACCOUNT_FRAME_CSS } from './styles';
@@ -56,12 +58,31 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
     port.postMessage(message, transfer);
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(ACCOUNT_FRAME_CSS);
-  document.adoptedStyleSheets = [sheet];
+  // The rules that change: the app's appearance and the height of the card's content.
+  const appearanceSheet = new CSSStyleSheet();
+  const heightSheet = new CSSStyleSheet();
+  document.adoptedStyleSheets = [sheet, appearanceSheet, heightSheet];
   document.documentElement.lang = init.locale;
   const text = authMenuText(init.locale, init.copy);
-  const menu = new Menu(document.body, text, (detail) =>
-    post({ type: 'error', kind: 'auth_error_v1', ...detail }),
+  const surface = el('div', { className: 'seams-wallet-ui seams-auth-menu-surface', id: CARD_ID });
+  document.body.append(surface);
+  const menu = new Menu(
+    surface,
+    text,
+    new URL(appOrigin).host,
+    (detail) => post({ type: 'error', kind: 'auth_error_v1', ...detail }),
+    (heightCssPx) =>
+      heightSheet.replaceSync(`#${CARD_ID} .seams-content-switcher{height:${heightCssPx}px}`),
   );
+
+  function applyAppearance(appearance: AuthAppearance): void {
+    const { mode } = appearance.theme;
+    if (mode) {
+      document.documentElement.dataset.seamsTheme = mode;
+      surface.dataset.theme = mode;
+    }
+    appearanceSheet.replaceSync(appearanceTokenCssRule(CARD_ID, appearance));
+  }
   const gateSurface = el('div', { className: 'surface', hidden: true });
   const pluginSurface = el('div', { className: 'surface', hidden: true });
   document.body.append(gateSurface, pluginSurface);
@@ -99,10 +120,13 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
     requestId: string,
     title: string,
     run: (context: FlowContext) => Promise<Result>,
+    /** The card is in the app's page, so it has no close button. */
+    inPage = false,
   ): Promise<Result | { kind: 'cancelled' } | null> {
     if (dialog) return null;
     const controller = new AbortController();
     dialog = { requestId, controller };
+    menu.setInPage(inPage);
     menu.onClose = () => controller.abort();
     controller.signal.addEventListener('abort', () => menu.cancelView());
     post({ type: 'show', requestId, title });
@@ -210,6 +234,7 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
       if (dialog?.requestId === request.requestId) dialog.controller.abort();
       return;
     }
+    if (request.type === 'appearance') return applyAppearance(request.appearance);
     const { requestId } = request;
     const reply = (result: object | null): void =>
       post({ type: 'reply', requestId, result: result ?? { kind: 'unavailable', reason: 'busy' } });
@@ -226,7 +251,12 @@ function start(port: MessagePort, appOrigin: string, init: InitMessage): void {
       case 'methods_list':
         return reply(await listMethods({ api, sessions }));
       case 'sign_in': {
-        const result = await inDialog(requestId, text.title, signInFlow);
+        const result = await inDialog(
+          requestId,
+          text.title,
+          (context) => signInFlow(context, request),
+          request.inPage,
+        );
         if (result?.kind === 'signed_in') {
           post({ type: 'session_changed', accountId: result.accountId });
         }
