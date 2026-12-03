@@ -7,19 +7,18 @@ The [ML-DSA-65 plan](../router-ab/ml-dsa-65-plan.md) defines this work.
 
 ## Custody and recovery
 
-Two server participants, A and B, each hold one short secret share.
-They create the key through the distributed key generation in the plan.
-No party ever holds the complete key, the client included.
-Normal signing requires both participants and emits a standard signature.
+The client and the SigningWorker each hold one short secret share, as in the
+Ed25519 and ECDSA lanes. They create the key through the distributed key
+generation in the plan. No party ever holds the complete key.
+Normal signing requires both parties and emits a standard signature.
 
-The client authorizes the operation. The Router holds no secret share.
-A and B keep their own shares and one-use signing state.
-Keep this key separate from the wallet custody seed and tenant derivation roots.
-The existing client/SigningWorker Ed25519 arrangement does not define ML-DSA custody.
+The client derives its share from the wallet custody seed, so recovery reproduces it.
+The SigningWorker derives its share from a role-private root that its backups carry.
+The Router combines public values and holds no secret share.
+Derivers A and B take no part in ML-DSA.
 
 The key cannot be exported. No seed exists, and the combined secret is outside
 the FIPS 204 private-key range. A user leaves the key through NEAR access-key rotation.
-Recovery after permanent participant loss is an open decision in the plan.
 Do not claim that one remaining share can restore the key.
 
 ## NEAR wire boundary
